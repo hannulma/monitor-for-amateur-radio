@@ -313,6 +313,8 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
   .netsrc input, .netown input, .netown select { min-width: 0; }
   .covwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 12px 14px; }
   @media (max-width: 980px) { .covwrap { grid-template-columns: 1fr; } }
+  /* Leafletin tasot (z-index 400–1000) pysyvät kartan sisällä eivätkä nouse kuuntelupaneelin tai valikoiden päälle */
+  .leaflet-container { isolation: isolate; z-index: 0; }
   #propMap { height: 560px; border-radius: 8px; background: var(--covmap); border: 1px solid var(--line); }
   #propMap .leaflet-control-attribution { background: var(--overlay); color: var(--muted); }
   #propMap .leaflet-control-attribution a { color: var(--accent); }
@@ -2509,7 +2511,7 @@ function renderRpt() {
   if (!rptMap || !S.rpt) return;
   rptFit();
   const R = S.rpt, z = rptMap.getZoom(), t = now();
-  const key = JSON.stringify([R.pts, R.cc, Math.floor(t / 15), z < 4.5]);
+  const key = JSON.stringify([R.pts, R.cc, Math.floor(t / 15), z < 3.5]);
   if (key === rptKey) return;
   rptKey = key;
   // maat: puhujien maatunnusten mukaan, kun koko maailma tai useampi maa näkyy
@@ -2517,7 +2519,7 @@ function renderRpt() {
   const land = col("--covland"), acc = col("--accent");
   Object.entries(rptLayers).forEach(([c, l]) => {
     const n = (R.cc || {})[c] || 0;
-    if (z < 4.5 && n) l.setStyle({fillColor: acc, fillOpacity: 0.35 + 0.55 * Math.log(1 + n) / Math.log(1 + maxc)});
+    if (z < 3.5 && n) l.setStyle({fillColor: acc, fillOpacity: 0.35 + 0.55 * Math.log(1 + n) / Math.log(1 + maxc)});
     else l.setStyle({fillColor: land, fillOpacity: 1});
   });
   rptPts.clearLayers();
