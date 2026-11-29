@@ -93,7 +93,12 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
 
 - **Contact log** – contacts (QSOs) are recognised from BrandMeister calls when you speak, another station answers and
   you speak again on a talkgroup (a check-in net exchange alone doesn't count), or have a private call; add them to the log with one click. Candidates wait (also across restarts)
-  until you add or skip them, for at most 7 days. Manual entries for any mode (SSB, CW, FM, FT8, D-STAR, C4FM, …;
+  until you add or skip them, for at most 7 days. The same section can show a **repeater map** instead (*QSO log /
+  Repeater map*): traffic on your monitored talkgroups during the last 30 minutes at the repeater or hotspot each
+  speaker used (hotspots rounded to about 5–10 km), live transmissions pulsing with the callsign. The map area follows
+  the country codes of your talkgroups (244 → Finland, 262 → Germany, 91 → world) or can be set to the world, Europe,
+  a country or a saved view; on the world map countries are coloured by the speakers' DMR ID country. Device locations
+  are fetched from BrandMeister only while the map is shown and cached for a month. Manual entries for any mode (SSB, CW, FM, FT8, D-STAR, C4FM, …;
   quick buttons plus all ADIF modes, RST defaults 59/599). Logs tab: search, filter by mode, edit, ADIF/CSV export.
   The log is stored locally; optional upload to **QRZ Logbook** (requires a QRZ subscription, XML level or higher),
   **eQSL** (free account; note that eQSL's interface does not accept passwords longer than 14 characters) and

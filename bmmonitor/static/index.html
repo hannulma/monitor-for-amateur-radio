@@ -122,6 +122,15 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
   .livebadge { display: inline-flex; align-items: center; gap: 5px; color: var(--live); font-weight: 600; }
   .livebadge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: pulse 1s infinite; }
   @keyframes pulse { 50% { opacity: .25; } }
+  #rptMap { height: 440px; margin: 10px; border-radius: 8px; background: var(--covmap); border: 1px solid var(--line); }
+  #rptMap .leaflet-control-attribution { background: var(--overlay); color: var(--muted); }
+  #rptMap .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
+  #rptMap .leaflet-tooltip.rptlab { background: var(--panel); color: var(--text); border: 1px solid var(--accent); padding: 1px 5px; font-weight: 600; box-shadow: none; }
+  #rptMap .leaflet-tooltip.rptlab::before { display: none; }
+  .rptlive { animation: rptpulse 1.1s ease-in-out infinite; }
+  @keyframes rptpulse { 50% { stroke-width: 9; stroke-opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .rptlive { animation: none; } }
+  .qsobadge { font-size: 12px; font-weight: 600; margin-left: 8px; color: var(--warn, #ffb547); text-transform: none; letter-spacing: 0; }
   .tg { font-weight: 600; color: var(--accent); }
   .muted { color: var(--muted); }
   .call { font-weight: 600; }
@@ -1003,7 +1012,18 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
     </div>
   </section>
   <section data-tab="seuranta" data-fold="bm-qso">
-    <h2>Kirjaa yhteys (QSO) lokiin <span class="count" id="qsoCount"></span></h2>
+    <h2><span id="bmPanelTitle">Kirjaa yhteys (QSO) lokiin</span> <span class="count" id="qsoCount"></span>
+      <a href="#" id="qsoBadge" class="qsobadge" style="display:none"></a>
+      <select class="filter" id="bmPanel" title="Osion sisältö">
+        <option value="qso">QSO-loki</option><option value="map">Toistinkartta</option></select>
+      <select class="filter" id="rptRegion" style="margin-left:6px;display:none" title="Kartan alue"></select></h2>
+    <div id="rptPane" style="display:none">
+      <div id="rptMap" aria-label="Toistinkartta: seurattujen puheryhmien liikenne toistimien ja hotspottien kohdalla"></div>
+      <div class="hint" style="margin:6px 10px 10px"><span id="rptInfo"></span><br>
+        Puhuja näkyy toistimen tai hotspotin kohdalla, jonka kautta hän lähetti (oma sijainti ei ole tiedossa). Hotspottien sijainti on karkeistettu noin 5–10 km:n tarkkuuteen.
+        Maailmankartalla maat on väritetty puhujien DMR-ID:n maatunnuksen mukaan. Vain seuratut puheryhmät, viimeiset 30 min.</div>
+    </div>
+    <div id="qsoPane">
     <div class="note" id="qsoNoCall" style="display:none;margin:10px">Aseta oma kutsu Lokit-välilehden asetuksissa,
       niin ohjelma tunnistaa yhteytesi puhelulistasta.</div>
     <div class="scroll" style="max-height:none">
@@ -1015,6 +1035,7 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
       Oma kutsu ja tunnistus: <a href="#" id="toLogCfg">Lokit → Asetukset</a>.<br>
       Lokitiedot tallentuvat oletuksena paikallisesti tälle tietokoneelle. Halutessasi voit lähettää ne QRZ.comiin (maksullinen tilaus), eQSL:ään tai HamQTH:hon (ilmaisia):
       <a href="#" id="toQrzCfg">Lokit → Asetukset</a>.</div>
+    </div>
   </section>
   <section class="wide" data-tab="seuranta" data-fold="bm-nets">
     <h2>Netit tänään ja huomenna <span class="count" id="netCount"></span>
@@ -2137,6 +2158,7 @@ function themeChanged() {   // canvas- ja SVG-piirrokset lukevat värit muuttuji
   if (TAB === "satelliitit") { try { drawSatMap(); drawSky(); } catch (e) { /* */ } }
   if (TAB === "tilastot" && typeof STATS !== "undefined" && STATS) { try { drawColumns(STATS); } catch (e) { /* */ } }
   if (typeof covLand !== "undefined" && covLand) covLand.setStyle({fillColor: col("--covland")});
+  if (typeof rptMap !== "undefined" && rptMap) { rptKey = ""; renderRpt(); }
   if (TAB === "aprs" && typeof covMap !== "undefined" && covMap) { renderCov(); covLoadCells(); }
 }
 themeMQ.addEventListener("change", () => { if (THEME === "auto") applyTheme("auto"); });
@@ -2406,8 +2428,158 @@ function fillBands(sel, val) {
   if (!sel.options.length) sel.innerHTML = LOG_BANDS.map(b => `<option value="${b}">${b}</option>`).join("");
   sel.value = LOG_BANDS.includes(val) ? val : "70cm";
 }
+// ---------------- Toistinkartta (BrandMeister-välilehti, QSO-osion vaihtoehto) ----------------
+let rptMap = null, rptCountries = null, rptLayers = {}, rptPts = null, rptKey = "", rptFitKey = "", rptSeen = 0, rptQsoSeen = -1;
+let BM_PANEL = "qso", RPT_VIEW = "auto";
+try { BM_PANEL = localStorage.getItem("bmm.bmPanel") === "map" ? "map" : "qso"; RPT_VIEW = localStorage.getItem("bmm.rptView") || "auto"; } catch (e) { /* oletukset */ }
+const RPT_WORLD = [[-50, -165], [78, 175]];
+const RPT_AREAS = {europe: [[35, -12], [71, 42]], namerica: [[14, -168], [72, -52]], asia: [[-10, 25], [58, 150]],
+  oceania: [[-48, 110], [0, 180]], africa: [[-36, -19], [38, 52]], samerica: [[-56, -82], [13, -34]]};
+function ccName(c) {
+  try { return new Intl.DisplayNames([LANG], {type: "region"}).of(c) || c; } catch (e) { return c; }
+}
+function rptBox(c) {   // maan näkymälaatikko [[lat, lon], [lat, lon]]
+  const x = rptCountries && rptCountries[c];
+  return x ? [[x.v[1], x.v[0]], [x.v[3], x.v[2]]] : null;
+}
+function rptBounds(view) {
+  const R = (S.rpt && S.rpt.region) || {countries: [], areas: []};
+  if (view === "world") return RPT_WORLD;
+  if (RPT_AREAS[view]) return RPT_AREAS[view];
+  if (view && view.startsWith("c:")) return rptBox(view.slice(2)) || RPT_WORLD;
+  if (view === "custom") return null;
+  // automaattinen: seurattujen puheryhmien maat ja maanosat; muuten liikenteen mukaan
+  if (R.areas.includes("world")) return RPT_WORLD;
+  const boxes = R.countries.map(rptBox).filter(Boolean).concat(R.areas.map(a => RPT_AREAS[a]).filter(Boolean));
+  if (!boxes.length) {
+    const pts = (S.rpt && S.rpt.pts) || [];
+    if (!pts.length) return RPT_WORLD;
+    const lats = pts.map(p => p.lat), lons = pts.map(p => p.lon);
+    return [[Math.min(...lats) - 1, Math.min(...lons) - 1], [Math.max(...lats) + 1, Math.max(...lons) + 1]];
+  }
+  let b = [[90, 180], [-90, -180]];
+  boxes.forEach(x => { b = [[Math.min(b[0][0], x[0][0]), Math.min(b[0][1], x[0][1])], [Math.max(b[1][0], x[1][0]), Math.max(b[1][1], x[1][1])]]; });
+  return b[1][1] - b[0][1] > 200 ? RPT_WORLD : b;
+}
+function rptFit(force) {
+  if (!rptMap || !rptMap.getSize().x) return;
+  const R = (S.rpt && S.rpt.region) || {};
+  const key = RPT_VIEW + "|" + JSON.stringify(R) + "|" + (RPT_VIEW === "auto" && !(R.countries || []).length && !(R.areas || []).length ? (S.rpt.pts || []).length > 0 : "");
+  if (!force && key === rptFitKey) return;
+  rptFitKey = key;
+  if (RPT_VIEW === "custom") {
+    try { const v = JSON.parse(localStorage.getItem("bmm.rptCustom") || "null"); if (v) { rptMap.setView([v[0], v[1]], v[2]); return; } } catch (e) { /* */ }
+  }
+  rptMap.fitBounds(rptBounds(RPT_VIEW), {padding: [24, 24]});
+}
+function fillRptRegion() {
+  const R = (S.rpt && S.rpt.region) || {countries: []};
+  const opts = [["auto", T("Automaattinen (seuratut puheryhmät)")], ["world", T("Maailma")], ["europe", T("Eurooppa")]]
+    .concat(R.countries.map(c => ["c:" + c, ccName(c)]));
+  if (RPT_VIEW.startsWith("c:") && !R.countries.includes(RPT_VIEW.slice(2))) opts.push([RPT_VIEW, ccName(RPT_VIEW.slice(2))]);
+  opts.push(["custom", T("Tallennettu näkymä")], ["save", T("Tallenna nykyinen näkymä")]);
+  const h = opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
+  const sel = $("rptRegion");
+  if (sel.dataset.html !== h) { sel.innerHTML = h; sel.dataset.html = h; }
+  sel.value = RPT_VIEW;
+}
+async function rptInit() {
+  if (rptMap || !window.L) return;
+  rptMap = L.map("rptMap", {zoomControl: true, zoomSnap: 0.25, attributionControl: true, minZoom: 1, maxZoom: 12}).setView([60, 20], 3);
+  rptMap.attributionControl.setPrefix(false);
+  rptMap.attributionControl.addAttribution("Natural Earth · BrandMeister");
+  rptPts = L.layerGroup().addTo(rptMap);
+  try {
+    const w = await (await fetchT("/static/countries.json", 20000)).json();
+    rptCountries = {};
+    w.countries.forEach(c => {
+      rptCountries[c.c] = c;
+      const polys = c.r.map(r => { const ll = []; for (let i = 0; i + 1 < r.length; i += 2) ll.push([r[i + 1], r[i]]); return ll; });
+      rptLayers[c.c] = L.polygon(polys, {weight: 0.8, color: col("--muted"), opacity: 0.45, fillColor: col("--covland"), fillOpacity: 1, interactive: true})
+        .bindTooltip(() => { const n = ((S.rpt && S.rpt.cc) || {})[c.c] || 0; return esc(ccName(c.c)) + (n ? " – " + esc(T("{n} lähetystä", {n})) : ""); }, {sticky: true})
+        .addTo(rptMap);
+    });
+    rptPts.bringToFront && rptPts.eachLayer(l => l.bringToFront && l.bringToFront());
+  } catch (e) { /* ei pohjakarttaa */ }
+  rptMap.on("zoomend", () => { rptKey = ""; renderRpt(); });
+  new ResizeObserver(() => { if (rptMap) { rptMap.invalidateSize(); rptFit(); } }).observe($("rptMap"));
+  rptKey = ""; rptFitKey = "";
+}
+function renderRpt() {
+  if (!rptMap || !S.rpt) return;
+  rptFit();
+  const R = S.rpt, z = rptMap.getZoom(), t = now();
+  const key = JSON.stringify([R.pts, R.cc, Math.floor(t / 15), z < 4.5]);
+  if (key === rptKey) return;
+  rptKey = key;
+  // maat: puhujien maatunnusten mukaan, kun koko maailma tai useampi maa näkyy
+  const maxc = Math.max(1, ...Object.values(R.cc || {}));
+  const land = col("--covland"), acc = col("--accent");
+  Object.entries(rptLayers).forEach(([c, l]) => {
+    const n = (R.cc || {})[c] || 0;
+    if (z < 4.5 && n) l.setStyle({fillColor: acc, fillOpacity: 0.35 + 0.55 * Math.log(1 + n) / Math.log(1 + maxc)});
+    else l.setStyle({fillColor: land, fillOpacity: 1});
+  });
+  rptPts.clearLayers();
+  (R.pts || []).forEach(p => {
+    const live = p.act.length > 0, age = Math.max(0, t - p.last);
+    const op = live ? 1 : Math.max(0.25, 1 - age / (R.window || 1800));
+    const m = L.circleMarker([p.lat, p.lon], {radius: live ? 7 : (p.hs ? 4 : 5.5), weight: live ? 3 : 1.5,
+      color: live ? acc : col("--text"), opacity: op, fillColor: live ? acc : (p.hs ? col("--muted") : acc),
+      fillOpacity: live ? 0.9 : 0.55 * op, dashArray: p.hs && !live ? "2 2" : null, className: live ? "rptlive" : ""});
+    const head = p.hs ? T("Hotspot (sijainti karkeistettu)") : `${esc(p.dev || ("ID " + p.id))}${p.city ? " · " + esc(p.city) : ""}`;
+    const rows = p.act.map(a => `<b>${esc(a.call)}</b> TG ${esc(a.tg)} – <span class="ok">${esc(T("lähettää"))}</span>`)
+      .concat(p.recent.map(a => `${esc(a.call)} TG ${esc(a.tg)} – ${esc(ago(a.t))}`));
+    m.bindTooltip(`<b>${p.hs ? esc(head) : head}</b><br>${rows.join("<br>")}<br><span class="muted">${esc(T("{n} lähetystä / 30 min", {n: p.n}))}</span>`);
+    if (live) m.bindTooltip(esc(p.act.map(a => a.call).join(", ")), {permanent: true, direction: "right", offset: [8, 0], className: "rptlab"});
+    m.addTo(rptPts);
+  });
+  const shown = (R.pts || []).length;
+  $("rptInfo").textContent = T("Kartalla {n} toistinta tai hotspottia.", {n: shown})
+    + (R.nopos ? " " + T("{n} lähetystä laitteista, joiden sijaintia ei tiedetä.", {n: R.nopos}) : "")
+    + (R.pending ? " " + T("Haetaan {n} laitteen sijaintia BrandMeisterista…", {n: R.pending}) : "");
+}
+function applyBmPanel() {
+  const map = BM_PANEL === "map";
+  $("bmPanel").value = BM_PANEL;
+  $("rptPane").style.display = map ? "" : "none";
+  $("qsoPane").style.display = map ? "none" : "";
+  $("rptRegion").style.display = map ? "" : "none";
+  $("bmPanelTitle").textContent = map ? T("Toistinkartta") : T("Kirjaa yhteys (QSO) lokiin");
+  if (map) rptInit().then(() => { if (!rptMap) return; rptMap.invalidateSize(); rptFitKey = ""; rptFit(true); rptKey = ""; renderRpt(); });
+  else { try { rptQsoSeen = (S.log && S.log.candidates || []).length; } catch (e) { /* */ } }
+}
+$("bmPanel").onchange = () => {
+  BM_PANEL = $("bmPanel").value;
+  try { localStorage.setItem("bmm.bmPanel", BM_PANEL); } catch (e) { /* */ }
+  applyBmPanel(); if (S) renderQso();
+};
+$("rptRegion").onchange = () => {
+  let v = $("rptRegion").value;
+  if (v === "save") {
+    if (rptMap) { const c = rptMap.getCenter(); try { localStorage.setItem("bmm.rptCustom", JSON.stringify([c.lat, c.lng, rptMap.getZoom()])); } catch (e) { /* */ } }
+    v = "custom";
+  }
+  RPT_VIEW = v;
+  try { localStorage.setItem("bmm.rptView", v); } catch (e) { /* */ }
+  fillRptRegion(); rptFit(true);
+};
+$("qsoBadge").onclick = e => { e.preventDefault(); BM_PANEL = "qso"; try { localStorage.setItem("bmm.bmPanel", "qso"); } catch (x) { /* */ } applyBmPanel(); renderQso(); };
 function renderQso() {
   const L = S.log; if (!L) return;
+  if ($("bmPanel").value !== BM_PANEL) applyBmPanel();
+  if (BM_PANEL === "map") {
+    const n = (L.candidates || []).length;
+    if (rptQsoSeen < 0) rptQsoSeen = n;          // avattaessa olemassa olevat eivät ole uusia
+    $("qsoCount").style.display = "none";
+    $("qsoBadge").style.display = n > rptQsoSeen ? "" : "none";
+    $("qsoBadge").textContent = T("● uusi yhteysehdokas ({n})", {n});
+    if (n < rptQsoSeen) rptQsoSeen = n;
+    if (TAB === "seuranta") {
+      fillRptRegion(); renderRpt();
+      if (Date.now() - rptSeen > 60000) { rptSeen = Date.now(); fetch("/api/rptmap/seen").catch(() => {}); }
+    }
+  } else { $("qsoBadge").style.display = "none"; $("qsoCount").style.display = ""; }
   $("qsoNoCall").style.display = L.my_call ? "none" : "";
   const c = L.candidates || [];
   $("qsoCount").textContent = c.length ? `(${c.length})` : "";
@@ -4217,6 +4389,7 @@ const PROP_COL = {"160m": "#8e44ad", "80m": "#3b5bdb", "60m": "#1098ad", "40m": 
   "17m": "#e8590c", "15m": "#e03131", "12m": "#d6336c", "10m": "#ae3ec9", "6m": "#22b8cf", "4m": "#20c997", "2m": "#51cf66",
   "70cm": "#fcc419", "23cm": "#adb5bd"};
 const PROP_LAYERS_KEY = "bmm.propLayers", PROP_BANDS_KEY = "bmm.propBands";
+const PROP_WORLD = [[-50, -165], [78, 175]];   // Radiosään oletusnäkymä: Pohjois-Amerikka–Japani, n. 50° S – 78° N
 let propMap = null, propTiles = null, propMine = null, propHf = null, propVhf = null, propGrey = null, propHome = null;
 let propData = null, propTimer = null, propTropo = null, propOval = null, tropoData = null;
 const propCanvas = window.L ? L.canvas({padding: 0.3}) : null;
@@ -4282,7 +4455,8 @@ function propDrawGrey() {
 }
 async function propInit() {
   if (propMap || !window.L) return;
-  propMap = L.map("propMap", {zoomControl: true, worldCopyJump: true}).setView(covHome() || [55, 15], 2);
+  // oletuksena suurin osa maailmasta näkyvissä (ei kotiin keskitettyä zoomia); zoomaus käsin kuten ennen
+  propMap = L.map("propMap", {zoomControl: true, worldCopyJump: true, zoomSnap: 0.25}).setView([30, 15], 2);
   try {
     const w = await (await fetchT("/static/world.json", 20000)).json();
     const polys = w.land.map(r => { const ll = []; for (let i = 0; i + 1 < r.length; i += 2) ll.push([r[i + 1], r[i]]); return ll; });
@@ -4305,7 +4479,14 @@ async function propInit() {
 }
 function propShow() {
   fillProp();
-  propInit().then(() => { setTimeout(() => propMap && propMap.invalidateSize(), 50); propLoad(); tropoLoad(); });
+  propInit().then(() => {
+    setTimeout(() => {
+      if (!propMap) return;
+      propMap.invalidateSize();
+      if (!propMap._bmmFitted && propMap.getSize().x > 0) { propMap._bmmFitted = true; propMap.fitBounds(PROP_WORLD); }
+    }, 50);
+    propLoad(); tropoLoad();
+  });
   clearInterval(propTimer); propTimer = setInterval(() => { if (TAB === "radiosaa") { propLoad(); propDrawGrey(); tropoLoad(); } }, 30000);
 }
 async function propLoad() {

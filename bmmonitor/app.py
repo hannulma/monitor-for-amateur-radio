@@ -34,6 +34,7 @@ from .checkin import CheckIn
 from .sheetsync import SheetError
 from . import APP_ID, APP_NAME, __date__, __version__, desktop, feedback, secret_store
 from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
+from .rptmap import RepeaterMap
 from .qso import DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from .propagation import DEFAULT_PROP, WINDOWS as PROP_WINDOWS, PropFeed, normalize_prop
@@ -278,6 +279,7 @@ class Monitor:
         self.hub.rf = self.aprsrx              # APRS-viestit myös radiolla (jos sallittu)
         self.nets = NetCalendar(self, cfg_path.parent / "nets_cache")
         self.qso = QsoLog(self, cfg_path.parent / "qso_log.sqlite")
+        self.rptmap = RepeaterMap(self, cfg_path.parent / "rptmap_devices.json", demo=demo)
         self.ais = AisFeed(self, demo=demo)
         self.prop = PropFeed(self, demo=demo)
         self.tropo = TropoFeed(self, demo=demo)
@@ -641,6 +643,7 @@ class Monitor:
                 return
             s["count"] += 1
             s["airtime"] += dur
+            self.rptmap.on_voice(info, sid, True)
             s["last"] = info
             keep = True
             if len(self.calls) == self.calls.maxlen:
@@ -659,6 +662,7 @@ class Monitor:
         else:
             info["sid"] = sid
             self.sessions[sid] = info
+            self.rptmap.on_voice(info, sid, False)
             if s["active"] is None or s["active"].get("sid") == sid or \
                     float(start) >= float(s["active"].get("start", 0)):
                 s["active"] = info
@@ -741,6 +745,7 @@ class Monitor:
 
     def housekeeping(self):
         self.qso.housekeeping()
+        self.rptmap.housekeeping()
         now = time.time()
         for sid, info in list(self.sessions.items()):
             if now - float(info.get("start", now)) > STALE_ACTIVE_SEC:
@@ -783,6 +788,7 @@ class Monitor:
             "ais": self.ais.snapshot(),
             "prop": self.prop.snapshot(),
             "log": self.qso.snapshot(),
+            "rpt": self.rptmap.snapshot(),
             "config": self.public_config(),
             "status": self.status,
             "started": self.started,
@@ -1008,6 +1014,8 @@ async def demo_loop(mon: Monitor):
     users = [("OH2ABC", "Matti", 2440001), ("OH3XYZ", "Pekka", 2440002), ("OH6QQ", "Liisa", 2440003),
              ("OH1TT", "Juha", 2440004), ("DL1AAA", "Hans", 2620001), ("OH8RR", "Anna", 2440005)]
     tgs = [244, 2441, 2442, 2443, 2449, 91, 24400, 3100]
+    rpts = [(244101, "OH2RUC"), (244202, "OH3RAA"), (244603, "OH6RAE"), (244804, "OH8RAB"), (244905, "OH9RAA"),
+            (244012345, "OH1TT"), (262102, "DB0ABC"), (310203, "W1ABC")]
     me = mon.qso.my_call()
     if me:      # esimerkkiyhteydet lokin kokeilemiseen: vuorottelu TG 244:ssä ja yksityispuhelu
         t = time.time() - 900
@@ -1036,8 +1044,9 @@ async def demo_loop(mon: Monitor):
             await asyncio.sleep(random.uniform(1, 3))
             continue
         tg = random.choice(tgs)
-        base = {"SessionID": sid, "SourceCall": call, "SourceName": name, "SourceID": uid,
-                "DestinationID": tg, "CallTypes": ["Voice", "Group"], "LinkCall": "OH2RUC",
+        ctx, link = random.choice(rpts[:6]) if uid // 10000 == 244 else (rpts[6] if uid // 10000 == 262 else rpts[7])
+        base = {"SessionID": sid, "SourceCall": call, "SourceName": name, "SourceID": uid, "ContextID": ctx,
+                "DestinationID": tg, "CallTypes": ["Voice", "Group"], "LinkCall": link,
                 "Slot": 2, "Start": int(start), "Stop": 0}
         mon.handle_payload({**base, "Event": "Session-Start"})
         dur = random.uniform(1, 12)
@@ -1770,6 +1779,11 @@ def make_app(mon: Monitor) -> web.Application:
     def _fw_exe() -> str:
         return sys.executable if getattr(sys, "frozen", False) else ""
 
+    async def rptmap_seen(_):
+        """Selain kertoo toistinkartan olevan näkyvissä: laitteiden sijainteja haetaan vain silloin."""
+        mon.rptmap.wanted = time.time() + 180
+        return web.json_response({"ok": True})
+
     async def lan_fw_get(_):
         st = await asyncio.to_thread(lanmod.firewall_status, mon.cfg["lan"]["port"], _fw_exe())
         if st.get("error"):
@@ -1800,6 +1814,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/lan", lan_post)
     app.router.add_post("/api/lan/logout_all", lan_logout_all)
     app.router.add_get("/api/lan/qr.svg", lan_qr)
+    app.router.add_get("/api/rptmap/seen", rptmap_seen)
     app.router.add_get("/api/lan/firewall", lan_fw_get)
     app.router.add_post("/api/lan/firewall", lan_fw_post)
     app.router.add_get("/", index)
@@ -1942,6 +1957,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.prop.run()))
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
     tasks.append(asyncio.create_task(mon.tropo.run()))
+    tasks.append(asyncio.create_task(mon.rptmap.run()))
     start_loop_watchdog(asyncio.get_running_loop())
     if not args.demo:
         tasks.append(asyncio.create_task(mon.updater.run()))

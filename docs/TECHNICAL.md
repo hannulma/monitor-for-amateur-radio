@@ -35,6 +35,16 @@ Implementation notes for developers. The app is a Python asyncio application (`a
   `…/dropCallRoute/{slot}`, `…/removeContext`. Simplex hotspots use slot 0.
 - Requests with a custom `User-Agent` containing the app name returned HTTP 403, so the default client UA is used.
 
+**Repeater map** (`bmmonitor/rptmap.py`) – every voice session on a monitored talkgroup is stored with its
+`ContextID` (the repeater or hotspot). Missing device locations are fetched one at a time (1.5 s apart) from
+`/v2/device/{id}` (`lat`, `lng`, `callsign`, `city`) – only while a browser reports the map visible
+(`GET /api/rptmap/seen`, valid 3 min) – and cached in `rptmap_devices.json` for 30 days (devices without a location
+or 404: 7 days). Hotspots (9-digit IDs) are rounded to 0.1°. The speaker's country comes from the MCC prefix of the DMR
+ID. The map area is derived from the talkgroup patterns: first three digits = ITU E.212 MCC (UK 234/235, USA 310–316),
+TG 91–97 = world/continents; unknown patterns fall back to the extent of the traffic. Base map:
+`static/countries.json`, Natural Earth 1:50m admin-0 countries simplified with `tools/make_countries.py`
+(ISO alpha-2 code, rings and a view box of the mainland and nearby areas).
+
 **Hoseline audio** – `wss://hose.brandmeister.network/spotter/?token=test:test`, sub-protocol `spotter`
 (the same public interface as the Hoseline web page). Messages are MessagePack arrays:
 - client → server: `[1, [tg, …]]` join, `[2, [tg, …]]` leave, `[3]` reset

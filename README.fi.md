@@ -73,6 +73,14 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   pidätte yksityispuhelun, yhteys näkyy ehdokkaana. *Lisää lokiin* avaa valmiiksi täytetyn lomakkeen (tila DMR); *Ohita* poistaa ehdokkaan.
   Ehdokkaat odottavat (myös ohjelman uudelleenkäynnistyksen yli), kunnes lisäät tai ohitat ne, kuitenkin enintään 7 päivää.
   Loki tallentuu oletuksena paikallisesti; lähetys QRZ.comiin, eQSL:ään ja HamQTH:hon on valinnainen.
+- **Toistinkartta** (saman osion otsikon valinnalla *QSO-loki / Toistinkartta*): seurattujen puheryhmien liikenne
+  kartalla viimeisen 30 minuutin ajalta. Puhuja näkyy toistimen tai hotspotin kohdalla, jonka kautta hän lähetti
+  (oma sijainti ei ole tiedossa); käynnissä oleva lähetys sykkii kutsun kanssa, vanhemmat himmenevät. Hotspottien
+  sijainti karkeistetaan noin 5–10 km:n tarkkuuteen. Kartan alue valitaan automaattisesti seurattujen puheryhmien
+  maatunnuksista (esim. 244 → Suomi, 262 → Saksa, 91 → maailma); valikosta voi valita myös maailman, Euroopan, yksittäisen
+  maan tai tallentaa oman näkymän. Maailmankartalla maat väritetään puhujien DMR-ID:n maan mukaan. Laitteiden sijainnit
+  haetaan BrandMeisterista vain, kun kartta on näkyvissä, ja ne pidetään muistissa kuukauden. Yhteysehdokkaiden
+  tunnistus jatkuu kartan aikana, ja uusi ehdokas näkyy otsikossa.
 - **Netit tänään ja huomenna:** FinDMR-kierros ([6kw.fi](https://6kw.fi/findmr/)), W0WC:n BrandMeister-nettikalenteri
   ja omat ICS-kalenterit sekä oma lista. Ajat omassa ajassa, "käynnissä – liikennettä" kun netin puheryhmässä
   puhutaan, kuuntelu- ja check-in-painikkeet, muistutus ennen seurattujen puheryhmien nettejä.

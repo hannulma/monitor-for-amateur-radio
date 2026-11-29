@@ -3,7 +3,7 @@
 Monitor for Amateur Radio collects no data about its users for the maintainer: no telemetry, analytics or advertising. Settings, logs and stored data stay on this computer.
 
 The program contacts external services only while the corresponding feature is in use:
-- BrandMeister (core function: Last Heard feed and lookups; Hoseline while listening)
+- BrandMeister (core function: Last Heard feed and lookups; Hoseline while listening; device locations for the repeater map)
 - APRS-IS, when APRS messaging or feeds to your radio are enabled
 - GitHub: update check once a day (can be switched off in Settings)
 - open data services (e.g. FMI, MeteoAlarm, NOAA, Digitraffic, CelesTrak), only those switched on in Services

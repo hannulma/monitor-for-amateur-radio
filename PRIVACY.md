@@ -21,7 +21,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 
 | Palvelu | Milloin | Mitä lähetetään | Miten pois |
 |---|---|---|---|
-| BrandMeister (api.brandmeister.network) | aina (ohjelman perustoiminto) | yhteys Last Heard -syötteeseen; puheryhmä- ja asemahaut; API-avaimella omien laitteiden hallinta | sulje ohjelma; API-avaimen voi jättää antamatta |
+| BrandMeister (api.brandmeister.network) | aina (ohjelman perustoiminto) | yhteys Last Heard -syötteeseen; puheryhmä- ja asemahaut; API-avaimella omien laitteiden hallinta; toistinkartan ollessa näkyvissä kuultujen toistinten ja hotspottien sijainnit (vain laitteen tunnus, välimuisti kuukausi) | sulje ohjelma; API-avaimen voi jättää antamatta |
 | BrandMeister Hoseline (hose.brandmeister.network) | kun kuuntelet puheryhmää | valittu puheryhmä | älä käynnistä kuuntelua |
 | APRS-IS (esim. rotate.aprs2.net) | kun APRS-viestit / syötteet radioon ovat käytössä | oma kutsu ja passcode, lähtevät APRS-viestit | Syötteet- ja APRS-välilehden kytkimet; jätä APRS-IS-tunnus tyhjäksi |
 | GitHub (api.github.com, github.com) | päivitystarkistus kerran päivässä ja päivitys | versiotarkistus, julkaisun lataus | Asetukset → Versio ja päivitykset → automaattinen tarkistus pois |
@@ -58,7 +58,8 @@ contacts the services listed above only while the corresponding feature is in us
 and what is requested, as with any internet connection; their own privacy policies apply.
 
 - **BrandMeister** – always (core function): Last Heard feed, talkgroup and station lookups; with an API key, managing
-  your own devices.
+  your own devices. While the repeater map is shown: the locations of repeaters and hotspots heard on your talkgroups
+  (device ID only; cached for a month).
 - **BrandMeister Hoseline** – only while you listen to a talkgroup.
 - **APRS-IS** – only when APRS messaging or feeds to your radio are enabled (your callsign, passcode, outgoing messages).
 - **GitHub** – daily update check and downloading updates (can be switched off in Settings).

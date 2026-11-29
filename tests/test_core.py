@@ -1781,3 +1781,77 @@ def test_static_files_intact_to_slow_client(tmp_path):
 
     import aiohttp
     asyncio.run(run())
+
+
+def test_rptmap(tmp_path):
+    """Toistinkartta: MCC → maa ja alue, hotspotin karkeistus, liikenne ja laitesijaintien välimuisti."""
+    from types import SimpleNamespace
+    from bmmonitor import rptmap as R
+    assert R.country_of(2440123) == "FI" and R.country_of("2620") == "DE" and R.country_of(3101) == "US"
+    assert R.country_of(9) == "" and R.country_of(91) == "" and R.is_hotspot(244012345) and not R.is_hotspot(244101)
+    assert R.region_from_patterns(["244*", "2441"]) == {"countries": ["FI"], "areas": [], "unknown": 0}
+    r = R.region_from_patterns(["244*", "262*", "91", "9", "24?1"])
+    assert r["countries"] == ["FI", "DE"] and r["areas"] == ["world"] and r["unknown"] == 2
+    assert R.region_from_patterns(["235*"])["countries"] == ["GB"]
+    import json as _j
+    cs = {c["c"]: c for c in _j.loads((Path(R.__file__).parent / "static" / "countries.json").read_text())["countries"]}
+    assert set(R.MCC.values()) - set(cs) <= {"GI", "VA", "MC", "SM", "GP", "MS", "RE", "PM", "BM", "AI", "VG", "KY", "TC",
+                                             "AG", "KN", "LC", "VC", "GD", "BB", "DM", "AW", "CW", "MO", "HK", "SG", "BH",
+                                             "MV", "MT", "LI", "AD", "TO", "KI", "NR", "PW", "MH", "FM", "WS", "CK", "PF",
+                                             "NC", "AS", "SC", "MU", "KM", "ST", "CV", "FK", "FO", "TL", "BN"}
+    assert 59 < cs["FI"]["v"][1] < 60.5 and cs["FI"]["v"][3] > 69
+
+    calls = []
+
+    async def device(dev_id, ttl=0):
+        calls.append(dev_id)
+        return {"lat": 60.1234, "lng": 24.9876, "callsign": "OH2RUC", "city": "Espoo"}
+
+    mon = SimpleNamespace(cfg={"talkgroups": ["244*"]}, dirty=False, api=SimpleNamespace(device=device))
+    m = R.RepeaterMap(mon, tmp_path / "dev.json")
+    now = time.time()
+    m.on_voice({"context": 244101, "call": "OH2ABC", "id": 2440001, "tg": 244, "start": now - 60, "stop": now - 50,
+                "via": "OH2RUC"}, "s1", True)
+    m.on_voice({"context": 244012345, "call": "OH3XYZ", "id": 2440002, "tg": 2441, "start": now - 5}, "s2", False)
+    m.on_voice({"context": 2620001, "call": "DL1AAA", "id": 2620001, "tg": 244, "start": now - 30, "stop": now - 20}, "s3", True)
+    assert set(m.queue) == {"244101", "244012345", "2620001"}
+    snap = m.snapshot()
+    assert snap["pts"] == [] and snap["nopos"] == 3 and snap["cc"] == {"FI": 2, "DE": 1}
+    assert snap["region"]["countries"] == ["FI"]
+
+    async def run():
+        m.wanted = 0                                    # kartta ei näkyvissä → ei hakuja
+        t = asyncio.create_task(m.run())
+        await asyncio.sleep(0.2)
+        assert calls == []
+        m.wanted = time.time() + 60
+        R.LOOKUP_GAP = 0.01
+        for _ in range(100):
+            if not m.queue:
+                break
+            await asyncio.sleep(0.05)
+        t.cancel()
+        try:
+            await t
+        except asyncio.CancelledError:
+            pass
+    gap = R.LOOKUP_GAP
+    try:
+        asyncio.run(run())
+    finally:
+        R.LOOKUP_GAP = gap
+    assert len(calls) == 3
+    pts = {p["id"]: p for p in m.snapshot()["pts"]}
+    assert pts[244101]["lat"] == 60.1234 and pts[244101]["dev"] == "OH2RUC" and not pts[244101]["hs"]
+    hs = pts[244012345]
+    assert hs["hs"] and (hs["lat"], hs["lon"]) == (60.1, 25.0) and hs["dev"] == "" and hs["city"] == ""   # karkeistettu
+    assert hs["act"] == [{"call": "OH3XYZ", "tg": 2441}]
+    assert pts[244101]["recent"][0]["call"] == "OH2ABC"
+    # välimuisti levyllä: uusi käynnistys ei hae uudelleen
+    m2 = R.RepeaterMap(mon, tmp_path / "dev.json")
+    m2.on_voice({"context": 244101, "call": "OH2ABC", "id": 2440001, "tg": 244, "start": now, "stop": now + 5}, "x", True)
+    assert m2.queue == [] and m2.snapshot()["pts"][0]["id"] == 244101
+    # vanhat lähetykset poistuvat
+    m2.calls[0]["stop"] = now - 4000
+    m2.housekeeping()
+    assert m2.snapshot()["pts"] == []

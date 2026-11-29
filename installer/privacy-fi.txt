@@ -3,7 +3,7 @@
 Monitor for Amateur Radio ei kerää käyttäjistään mitään tietoja ylläpitäjälle: ei käyttötilastoja, analytiikkaa eikä mainoksia. Asetukset, lokit ja tallennetut tiedot ovat vain tällä koneella.
 
 Ohjelma ottaa yhteyttä ulkoisiin palveluihin vain niiden toimintojen ollessa käytössä:
-- BrandMeister (perustoiminto: Last Heard -syöte ja haut; Hoseline kuunneltaessa)
+- BrandMeister (perustoiminto: Last Heard -syöte ja haut; Hoseline kuunneltaessa; toistinkartalla laitteiden sijainnit)
 - APRS-IS, kun APRS-viestit tai syötteet radioon ovat päällä
 - GitHub: päivitystarkistus kerran päivässä (voi kytkeä pois Asetuksista)
 - avoimet datapalvelut (esim. Ilmatieteen laitos, MeteoAlarm, NOAA, Digitraffic, CelesTrak), vain Palvelut-välilehdellä päälle kytketyt
