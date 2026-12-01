@@ -19,7 +19,7 @@ internal names still use that name so that updates and saved settings keep worki
 > **Stable release 0.19.0.** New features arrive first in test versions (beta), which you can enable in
 > *App → Version and updates*. Bug reports and feedback are very welcome in
 > [Issues](https://github.com/hannulma/monitor-for-amateur-radio/issues).
-> The user interface is available in **English**, **Finnish**, **German**, **Spanish** and **French** (App → Language and units). Feature settings are in the *Settings* section at the bottom of each tab.
+> The user interface is available in **English**, **Finnish**, **German**, **Spanish**, **French** and **Italian** (App → Language and units). Feature settings are in the *Settings* section at the bottom of each tab.
 
 ![Monitor view](docs/screenshot-monitor.png)
 
@@ -106,6 +106,13 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   [HamQTH.com](https://www.hamqth.com/)*). Contacts recognised from BrandMeister are marked as internet-assisted
   (ADIF `PROP_MODE=INTERNET`, also DMR/D-STAR/C4FM/M17 by default); each service can be set to skip them, since they do
   not count for most awards. The log can be filtered by propagation mode.
+  **Confirmations (QSL)** are fetched from **QRZ Logbook** (same API key), **eQSL** incoming cards (same account) and
+  **LoTW** (username and password; no TQSL needed) and shown in the log's QSL column – matched by callsign, band and a
+  time difference of at most 30 min; automatically every 12 hours or with *Fetch confirmations now*. Filter confirmed /
+  unconfirmed / by service; the ADIF export includes confirmations. HamQTH's API offers no confirmations.
+  **ADIF import** (*Import ADIF…*) brings in contacts from another logging program (e.g. Log4OM, N1MM+, WSJT-X): you see
+  how many are new, already in the log (same callsign and band, ±15 min) or invalid before importing; imported contacts
+  are not uploaded automatically. Contacts missing from your log can also be imported from your **QRZ logbook**.
 
 ![Logbook](docs/screenshot-logs.png)
 
@@ -162,10 +169,10 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   **If a remote device can't connect:** first open the address on the program's computer; check that the Windows
   network profile is *Private*, not *Public*; try the other listed addresses (`ipconfig` in a command prompt shows the
   computer's addresses); make sure the device isn't on a guest network or behind the router's AP isolation.
-- **English, Finnish, German (Deutsch), Spanish (Español) and French (Français)** – choose the language on the App tab; on first start it follows the
+- **English, Finnish, German (Deutsch), Spanish (Español), French (Français) and Italian (Italiano)** – choose the language on the App tab; on first start it follows the
   operating system language (English otherwise). It covers the user interface, the program's own alerts and the
   replies sent to your radio (radio commands: `CMD`, `WHO`, `NOW`, in Finnish also `OHJE`, `KUKA`, `NYT`). The German,
-  Spanish and French translations are machine-made – corrections are welcome through the feedback function. FMI warnings and Digitraffic
+  Spanish, French and Italian translations are machine-made – corrections are welcome through the feedback function. FMI warnings and Digitraffic
   bulletins stay in Finnish, their source language.
 - **Light, dark or automatic theme** (follows the operating system).
 - **Automatic updates** – the app checks GitHub for a new version once a day (can be turned off). On Windows

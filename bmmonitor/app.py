@@ -89,7 +89,7 @@ DEFAULT_CONFIG = {
     "log_csv": True,
     "calls_limit": 10,          # Viimeisimmät puhelut -listan pituus (10/25/50/100)
     "bm_api_key": "",           # BM SelfCare API-avain (vain laitteen hallintaan)
-    "language": "",             # "fi" / "en" / "de" / "es" / "fr"; tyhjä = valitaan selaimen kielen mukaan
+    "language": "",             # "fi" / "en" / "de" / "es" / "fr" / "it"; tyhjä = valitaan selaimen kielen mukaan
     "units": "metric",          # "metric" (km) / "imperial" (mailit); asetukset tallennetaan aina kilometreinä
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
@@ -1105,7 +1105,7 @@ def make_app(mon: Monitor) -> web.Application:
         if request.path == "/" or request.path == "/login" or request.path.startswith("/static/"):
             response.headers["Cache-Control"] = "no-cache"
 
-    app = web.Application(middlewares=[lan_guard])
+    app = web.Application(middlewares=[lan_guard], client_max_size=24 * 1024 * 1024)   # ADIF-tuonti
     app.on_response_prepare.append(no_stale_page)
 
     index_cache: dict = {}
@@ -1503,7 +1503,7 @@ def make_app(mon: Monitor) -> web.Application:
         except ValueError:
             limit = 200
         return web.json_response({"ok": True, "rows": mon.qso.list(limit, q.get("q", "").strip(), q.get("mode", "").strip(),
-                                                                   q.get("prop", "").strip()),
+                                                                   q.get("prop", "").strip(), q.get("qsl", "").strip()),
                                   "count": mon.qso.count()})
 
     async def log_save(request):
@@ -1517,6 +1517,39 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": True, "id": qid})
         except (ValueError, KeyError) as e:
             return web.json_response({"ok": False, "error": str(e)})
+
+    async def log_import(request):
+        """ADIF-tiedoston tuonti: {adif, dry}. dry = vain laskenta (uudet / kaksoiskappaleet / virheelliset)."""
+        try:
+            body = await request.json()
+            res = mon.qso.import_adif(str(body.get("adif") or ""), bool(body.get("dry")))
+            if not body.get("dry"):
+                log.info("Loki: ADIF-tuonti %s", res)
+            return web.json_response({"ok": True, **res})
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)})
+
+    async def log_import_qrz(request):
+        try:
+            body = await request.json()
+            res = await mon.qso.import_qrz(bool(body.get("dry")))
+            if not body.get("dry"):
+                log.info("Loki: tuonti QRZ:sta %s", res)
+            return web.json_response({"ok": True, **res})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e) or e.__class__.__name__})
+
+    async def log_qsl_sync(request):
+        try:
+            body = await request.json()
+        except ValueError:
+            body = {}
+        svc = body.get("svc")
+        try:
+            res = await mon.qso.qsl_sync([svc] if svc else None, full=bool(body.get("full")))
+            return web.json_response({"ok": True, "result": res})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e) or e.__class__.__name__})
 
     async def log_delete(request):
         mon.qso.delete(int(request.match_info["id"]), remote=request.query.get("remote") == "1")
@@ -1661,6 +1694,9 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/log/export.{fmt:(adi|csv)}", log_export)
     app.router.add_get("/api/log/candidate/{cid}", log_candidate)
     app.router.add_post("/api/log/dismiss", log_dismiss)
+    app.router.add_post("/api/log/import", log_import)
+    app.router.add_post("/api/log/import/qrz", log_import_qrz)
+    app.router.add_post("/api/log/qsl/sync", log_qsl_sync)
     app.router.add_post("/api/log/qrz/test", log_qrz_test)
     app.router.add_post("/api/log/qrz/retry", log_qrz_retry)
     app.router.add_post("/api/log/hamqth/test", log_hamqth_test)

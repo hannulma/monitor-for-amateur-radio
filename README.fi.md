@@ -104,6 +104,15 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **HamQTH:** lokiin lisätyt yhteydet lähetetään HamQTH.comin lokikirjaan heti; myös muokkaukset ja poistot päivittyvät. Tarvitset
   oman API-avaimen (HamQTH → Settings → Apps and API keys, alkaa `hqk_`); salasanaa ei tarvita. *Lokin lähetys: [HamQTH.com](https://www.hamqth.com/)*
   – HamQTH toivoo, että rekisteröidyt ja pidät profiilisi ajan tasalla.
+- **Vahvistukset (QSL):** ohjelma hakee vahvistukset **QRZ Logbookista** (sama API-avain), **eQSL:n** saapuneista
+  korteista (sama tunnus) ja **LoTW:stä** (Logbook of the World: käyttäjätunnus ja salasana; TQSL:ää ei tarvita) ja
+  merkitsee ne lokin QSL-sarakkeeseen. Vahvistus liitetään yhteyteen, kun kutsu ja kaista ovat samat ja aikaero on
+  enintään 30 min. Haku automaattisesti 12 tunnin välein tai käsin (*Hae vahvistukset nyt*). Lokin voi suodattaa
+  vahvistettuihin, vahvistamattomiin tai palvelun mukaan, ja ADIF-vienti sisältää vahvistukset. HamQTH:n rajapinnasta
+  vahvistuksia ei voi hakea.
+- **ADIF-tuonti:** *Tuo ADIF…* tuo yhteydet toisesta lokiohjelmasta (esim. Log4OM, N1MM+, WSJT-X). Ennen tuontia näet,
+  montako uutta, jo lokissa olevaa (sama kutsu ja kaista, ±15 min) ja virheellistä yhteyttä tiedostossa on. Tuotuja
+  yhteyksiä ei lähetetä palveluihin automaattisesti. **QRZ-lokista** voi tuoda yhteydet, jotka puuttuvat omasta lokista.
 
 ![Loki](docs/screenshot-logs-fi.png)
 
@@ -255,9 +264,9 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
   **Jos etälaite ei saa yhteyttä:** avaa osoite ensin ohjelman koneella selaimeen; tarkista, että Windowsin
   verkkoprofiili on *Yksityinen* eikä *Julkinen*; kokeile muita listattuja osoitteita (komentokehotteessa `ipconfig`
   näyttää koneen osoitteet); varmista, ettei laite ole vierasverkossa tai reitittimen AP-eristyksen takana.
-- **Kieli (suomi / English / Deutsch / Español / Français)** koskee käyttöliittymää, ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
+- **Kieli (suomi / English / Deutsch / Español / Français / Italiano)** koskee käyttöliittymää, ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
   Ensimmäisellä käynnistyksellä kieli valitaan käyttöjärjestelmän kielen mukaan (muuten englanti). Radiokomennot toimivat
-  suomeksi ja englanniksi (`OHJE`/`CMD`, `KUKA`/`WHO`, `NYT`/`NOW`; saksaksi, espanjaksi ja ranskaksi käytetään englanninkielisiä). Saksan-, espanjan- ja ranskankielinen
+  suomeksi ja englanniksi (`OHJE`/`CMD`, `KUKA`/`WHO`, `NYT`/`NOW`; saksaksi, espanjaksi, ranskaksi ja italiaksi käytetään englanninkielisiä). Saksan-, espanjan-, ranskan- ja italiankielinen
   käännös on konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla. Ilmatieteen laitoksen varoitukset ja
   Digitrafficin tiedotteet ovat lähteen kielellä (suomeksi).
 - **Palaute / lokit** (Ohjelma-välilehti) lähettää viestin ja zip-paketin ylläpidolle. Salaisuudet (API-avain, passcode,

@@ -35,6 +35,18 @@ Implementation notes for developers. The app is a Python asyncio application (`a
   `…/dropCallRoute/{slot}`, `…/removeContext`. Simplex hotspots use slot 0.
 - Requests with a custom `User-Agent` containing the app name returned HTTP 403, so the default client UA is used.
 
+**Log phase 2** (`bmmonitor/qsl.py`) – ADIF parser (field length in characters, falling back to UTF-8 bytes when a
+character count would run into the next tag, as this program's own export writes byte lengths). Import:
+duplicates = same base callsign, same band (if both known) and start within ±15 min; unknown modes, bands and
+PROP_MODE values are kept as given; imported rows get no upload status (not sent automatically). Confirmations are
+stored in `qsl_qrz`, `qsl_eqsl`, `qsl_lotw` (date YYYYMMDD or "Y") and matched with ±30 min. QRZ: `ACTION=FETCH`,
+`OPTION=MAX:250,AFTERLOGID:n[,STATUS:CONFIRMED]` paged by the highest `app_qrzlog_logid`; confirmed =
+`app_qrzlog_status=C`. eQSL: `DownloadInBox.cfm?ConfirmedOnly=1[&RcvdSince=YYYYMMDDHHMM]`, then the linked `.adi` (only
+followed on eqsl.cc over HTTPS). LoTW: `lotwreport.adi?qso_query=1&qso_qsl=yes&qso_qslsince=…`; a reply without
+`<eoh>` is an error page; `APP_LoTW_LASTQSL` is stored as the next start date. Cursors and last-check times live in the
+`meta` table of `qso_log.sqlite`; automatic fetch every 12 h (`qsl_auto`). The LoTW password is in the keyring
+(`lotw-password`).
+
 **Repeater map** (`bmmonitor/rptmap.py`) – every voice session on a monitored talkgroup is stored with its
 `ContextID` (the repeater or hotspot). Missing device locations are fetched one at a time (1.5 s apart) from
 `/v2/device/{id}` (`lat`, `lng`, `callsign`, `city`) – only while a browser reports the map visible

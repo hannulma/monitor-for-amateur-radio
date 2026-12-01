@@ -1100,7 +1100,7 @@ def test_sheet_guide_languages():
     """Check-in-taulukon ohjeikkunassa on oma lohko jokaiselle kielelle (fi, en, de)."""
     html = (Path(__file__).resolve().parent.parent / "bmmonitor" / "static" / "index.html").read_text(encoding="utf-8")
     guide = html[html.index('id="shBg"'):html.index('id="modalBg"')]
-    for lang in ("fi", "en", "de", "es", "fr"):
+    for lang in ("fi", "en", "de", "es", "fr", "it"):
         assert guide.count(f'<div lang="{lang}" data-noi18n>') == 1, lang
         assert f'.guide.{lang} [lang="{lang}"]' in html
 
@@ -1348,6 +1348,37 @@ def test_french_translation_complete():
         assert i18n.tr("Tuntematon komento. Laheta OHJE") == "Commande inconnue. Envoyez CMD"
         assert i18n.num(1.25, 2) == "1,25" and i18n.bearing(270) == "O"
         assert clean_text("Œuvre « Noël » à Tôkyô", True) == 'OEuvre "Noel" a Tokyo'
+    finally:
+        i18n.set_lang("fi")
+
+
+def test_italian_translation_complete():
+    """Italia: jokaisella englanninkielisellä tekstillä on käännös samoilla paikkamerkeillä; tr/num/ilmansuunnat/ASCII."""
+    from bmmonitor import i18n
+    from bmmonitor.i18n_it import IT
+    from bmmonitor.messaging import clean_text
+    root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
+    ph = re.compile(r"\{(\w*)\}")
+    pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*\n?\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.js").read_text("utf-8"))
+    en_ui = {json.loads('"' + en + '"') for en in dict(pairs).values()}
+    it_pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.it.js").read_text("utf-8"))
+    it_ui = {json.loads('"' + k + '"'): json.loads('"' + v + '"') for k, v in it_pairs}
+    missing = sorted(en_ui - set(it_ui))
+    assert not missing, missing[:10]
+    for en, it in it_ui.items():
+        assert sorted(ph.findall(en)) == sorted(ph.findall(it)), en
+    missing = sorted(set(i18n.EN.values()) - set(IT))
+    assert not missing, missing[:10]
+    for en, it in IT.items():
+        assert sorted(ph.findall(en)) == sorted(ph.findall(it)), en
+    html = (root / "index.html").read_text("utf-8")
+    assert '<script src="/static/i18n.it.js' in html and '<option value="it">Italiano</option>' in html
+    assert 'it: "it-IT"' in (root / "i18n.js").read_text("utf-8")
+    try:
+        i18n.set_lang("it")
+        assert i18n.tr("Tuntematon komento. Laheta OHJE") == "Comando sconosciuto. Invia CMD"
+        assert i18n.num(1.25, 2) == "1,25" and i18n.bearing(5) == "SO"
+        assert clean_text("Città più è perché", True) == "Citta piu e perche"
     finally:
         i18n.set_lang("fi")
 
@@ -1855,3 +1886,109 @@ def test_rptmap(tmp_path):
     m2.calls[0]["stop"] = now - 4000
     m2.housekeeping()
     assert m2.snapshot()["pts"] == []
+
+
+def test_log_import_and_qsl(tmp_path, monkeypatch):
+    """Loki, vaihe 2: ADIF-tuonti (kaksoiskappaleet, tuntemattomat tilat), vahvistusten täsmäys, QRZ-haun sivutus,
+    LoTW-haku ja vienti vahvistuksineen."""
+    from types import SimpleNamespace
+    from aiohttp import web
+    from bmmonitor import qsl, secret_store
+    from bmmonitor.qso import DEFAULT_LOG, QsoLog, adif_file
+    monkeypatch.setattr(secret_store, "load_field", lambda cfg, field, name: (cfg.get(field, ""), False))
+    monkeypatch.setattr(secret_store, "save_field", lambda cfg, field, name, v: None)
+    mon = SimpleNamespace(cfg={"log": dict(DEFAULT_LOG), "devices": {"my_call": "OH2BEA"}, "messaging": {}},
+                          dirty=False, save_config=lambda: None, devmon=SimpleNamespace(state={}))
+    lg = QsoLog(mon, tmp_path / "log.sqlite")
+    t0 = 1700000000.0                                   # 2023-11-14 22:13:20 UTC
+    lg.add({"call": "OH2ABC", "start": t0, "end": t0 + 60, "band": "70cm", "mode_label": "DMR"})
+    lg.add({"call": "W1AW", "start": t0 + 7200, "band": "20m", "mode_label": "FT8"})
+    adif = ("Exported by X <ADIF_VER:5>3.1.4 <PROGRAMID:4>Test <eoh>\n"
+            "<CALL:6>OH2ABC<QSO_DATE:8>20231114<TIME_ON:4>2220<BAND:4>70cm<MODE:12>DIGITALVOICE<SUBMODE:3>DMR<eor>\n"  # kaksoiskappale
+            "<CALL:8>DL/OH2XY<QSO_DATE:8>20231115<TIME_ON:6>101500<TIME_OFF:6>102000<BAND:3>40M<FREQ:5>7.074"
+            "<MODE:4>MFSK<SUBMODE:3>FT4<NAME:5>Jörkö<GRIDSQUARE:6>KP20lf<STATION_CALLSIGN:6>OH2BEA<eor>\n"
+            "<CALL:5>JA1XX<QSO_DATE:8>20231116<TIME_ON:4>0500<BAND:5>2190m<MODE:4>WSPR<PROP_MODE:2>ES"
+            "<LOTW_QSL_RCVD:1>Y<LOTW_QSLRDATE:8>20231120<eor>\n"
+            "<CALL:3>???<QSO_DATE:8>20231116<TIME_ON:4>0500<MODE:2>CW<eor>\n"            # virheellinen kutsu
+            "<CALL:5>SM5AB<QSO_DATE:3>bad<MODE:2>CW<eor>\n")                              # virheellinen aika
+    dry = lg.import_adif(adif, dry=True)
+    assert (dry["total"], dry["new"], dry["dup"], dry["bad"]) == (5, 2, 1, 2) and lg.count() == 2
+    res = lg.import_adif(adif, dry=False)
+    assert res["new"] == 2 and lg.count() == 4
+    rows = {r["call"]: r for r in lg.list(0)}
+    p = rows["DL/OH2XY"]
+    assert p["mode"] == "MFSK" and p["submode"] == "FT4" and p["band"] == "40m" and p["name"] == "Jörkö"
+    assert p["end"] - p["start"] == 300 and p["source"] == "adif" and p["qrz_status"] is None
+    j = rows["JA1XX"]
+    assert j["mode"] == "WSPR" and j["band"] == "2190m" and j["prop_mode"] == "ES" and j["qsl_lotw"] == "20231120"
+    assert lg.import_adif(adif, dry=True)["new"] == 0              # toinen tuonti: kaikki kaksoiskappaleita
+    with pytest.raises(ValueError):
+        lg.import_adif("ei adif-dataa", dry=True)
+
+    # vahvistukset: aika ±30 min, sama kaista, perusosa kutsusta
+    recs = [{"CALL": "OH2ABC/P", "QSO_DATE": "20231114", "TIME_ON": "2235", "BAND": "70CM", "APP_QRZLOG_STATUS": "C",
+             "APP_QRZLOG_QSLDATE": "20231201"},
+            {"CALL": "W1AW", "QSO_DATE": "20231115", "TIME_ON": "0013", "BAND": "40M", "APP_QRZLOG_STATUS": "C"},  # eri kaista
+            {"CALL": "W1AW", "QSO_DATE": "20231115", "TIME_ON": "0013", "BAND": "20M"}]                          # ei vahvistettu
+    r = qsl.apply_confirmations(lg, "qrz", recs)
+    assert r == {"matched": 1, "new": 1, "unmatched": 1}
+    assert {x["call"]: x["qsl_qrz"] for x in lg.list(0)}["OH2ABC"] == "20231201"
+    assert qsl.apply_confirmations(lg, "qrz", recs)["new"] == 0
+    assert [x["call"] for x in lg.list(0, qsl="yes")] == ["JA1XX", "OH2ABC"]
+    assert len(lg.list(0, qsl="no")) == 2 and [x["call"] for x in lg.list(0, qsl="lotw")] == ["JA1XX"]
+    assert qsl.confirmed("eqsl", {"CALL": "X"}) == "Y" and qsl.confirmed("lotw", {"QSL_RCVD": "N"}) == ""
+    exp = adif_file(lg.list(0))
+    assert "<APP_QRZLOG_STATUS:1>C" in exp and "<LOTW_QSL_RCVD:1>Y<LOTW_QSLRDATE:8>20231120" in exp
+    assert qsl.parse_adif(exp)[1][0]["CALL"]                     # oma vienti luetaan takaisin
+
+    # QRZ FETCH: sivutus AFTERLOGID:lla ja tuonti QRZ:sta (tila "ok", ei lähetetä uudelleen)
+    lg.qrz_key = "KEY"
+    calls = []
+
+    async def fake_qrz(data):
+        calls.append(data)
+        after = int(data["OPTION"].split("AFTERLOGID:")[1].split(",")[0])
+        n = 250 if after == 0 else 3
+        recs = "".join(f"<CALL:6>OH{i % 10}ZZZ<QSO_DATE:8>2024010{1 + i % 9}<TIME_ON:4>1{i % 10}00<BAND:3>20M<MODE:3>SSB"
+                       f"<APP_QRZLOG_LOGID:{len(str(after + i + 1))}>{after + i + 1}<eor>" for i in range(n))
+        return {"RESULT": "OK", "COUNT": str(n), "ADIF": recs}
+    monkeypatch.setattr(lg, "_qrz", fake_qrz)
+    got = asyncio.run(qsl.fetch_qrz(lg, confirmed_only=True))
+    assert len(got) == 253 and len(calls) == 2 and "STATUS:CONFIRMED" in calls[0]["OPTION"] and "AFTERLOGID:250" in calls[1]["OPTION"]
+    res = asyncio.run(lg.import_qrz(dry=False))
+    assert res["new"] == 90 and res["dup"] == 163                  # 10 kutsua × 9 päivää × eri tunnit = 90 erilaista
+    one = [x for x in lg.list(0) if x["source"] == "qrz"][0]
+    assert one["qrz_status"] == "ok" and one["qrz_logid"]
+
+    # LoTW: paikallinen palvelin; virhesivu ilman <eoh> = tunnukset eivät kelpaa
+    async def lotw(req):
+        if req.query.get("password") != "pw":
+            return web.Response(text="<html>Username/password incorrect</html>", content_type="text/html")
+        assert req.query["qso_qsl"] == "yes" and req.query["qso_qslsince"] == "1900-01-01"
+        return web.Response(text="ARRL Logbook <APP_LoTW_LASTQSL:19>2023-12-01 10:00:00 <eoh>"
+                                 "<CALL:6>OH2ABC<QSO_DATE:8>20231114<TIME_ON:6>221400<BAND:4>70CM<QSL_RCVD:1>Y"
+                                 "<QSLRDATE:8>20231202<eor>")
+
+    async def run_lotw():
+        app = web.Application()
+        app.router.add_get("/lotw", lotw)
+        rr = web.AppRunner(app)
+        await rr.setup()
+        port = _free_port()
+        await web.TCPSite(rr, "127.0.0.1", port).start()
+        monkeypatch.setattr(qsl, "LOTW_REPORT", f"http://127.0.0.1:{port}/lotw")
+        try:
+            lg.cfg["lotw_user"] = "OH2BEA"
+            lg.secrets["lotw"] = "wrong"
+            out = await lg.qsl_sync(["lotw"])
+            assert out["lotw"]["ok"] is False and "incorrect" in out["lotw"]["error"]
+            lg.secrets["lotw"] = "pw"
+            out = await lg.qsl_sync(["lotw"])
+            assert out["lotw"]["ok"] and out["lotw"]["new"] == 1 and lg.meta_get("qsl_lotw_since") == "2023-12-01"
+        finally:
+            await rr.cleanup()
+    asyncio.run(run_lotw())
+    assert {x["call"]: x["qsl_lotw"] for x in lg.list(0)}["OH2ABC"] == "20231202"
+    snap = lg.snapshot()["qsl"]
+    assert snap["counts"]["lotw"] == 2 and snap["avail"]["lotw"] and snap["state"]["lotw"]["ok"]
+    lg.close()

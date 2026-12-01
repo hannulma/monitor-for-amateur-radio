@@ -481,7 +481,6 @@
     "Oletuskaista": "Default band",
     "jos taajuus ei ole tiedossa": "when the frequency is not known",
     "Tunnista yhteydet BrandMeisterin puheluista": "Detect contacts from BrandMeister calls",
-    "Yhteysehdokas syntyy, kun sinä ja toinen asema vuorottelette samassa puheryhmässä (vuorojen väli enintään 3 min) tai pidätte yksityispuhelun. Ehdokas päättyy 10 minuutin hiljaisuuden jälkeen. Ehdokkaat näkyvät BrandMeister-välilehdellä.": "A contact candidate appears when you and another station take turns on the same talkgroup (at most 3 min between overs) or have a private call. It ends after 10 minutes of silence. Candidates are shown on the BrandMeister tab.",
     "Lähetä lokiin lisätyt yhteydet QRZ Logbookiin": "Send logged contacts to QRZ Logbook",
     "API-avain": "API key",
     "Testaa yhteys": "Test connection",
@@ -909,6 +908,55 @@
     "{n} lähetystä / 30 min": "{n} transmissions / 30 min",
     "{n} lähetystä laitteista, joiden sijaintia ei tiedetä.": "{n} transmissions from devices with an unknown location.",
     "● uusi yhteysehdokas ({n})": "● new contact candidate ({n})",
+    "(Logbook of the World; tunnus ja salasana alla, ei TQSL:ää). Vahvistus liitetään omaan yhteyteen, kun kutsu ja kaista ovat samat ja aikaero on enintään 30 minuuttia. HamQTH:n rajapinnasta vahvistuksia ei voi hakea.": "(Logbook of the World; username and password below, no TQSL needed). A confirmation is linked to your contact when the callsign and band match and the times are at most 30 minutes apart. Confirmations cannot be fetched from the HamQTH API.",
+    "(saapuneet eQSL-kortit, sama tunnus kuin lähetyksessä) ja": "(incoming eQSL cards, same account as for uploads) and",
+    "(sama API-avain kuin lähetyksessä; maksullinen tilaus),": "(same API key as for uploads; paid subscription),",
+    "-painikkeella tuot yhteydet toisesta lokiohjelmasta (esim. Log4OM, N1MM+, WSJT-X). Lokissa jo olevat (sama kutsu ja kaista, aikaero enintään 15 min) ohitetaan, ja ennen tuontia näet, montako uutta yhteyttä tiedostossa on. Tuotuja yhteyksiä ei lähetetä palveluihin automaattisesti.": "button imports contacts from another logging program (e.g. Log4OM, N1MM+, WSJT-X). Contacts already in the log (same callsign and band, at most 15 min apart) are skipped, and before importing you see how many new contacts the file has. Imported contacts are not uploaded to services automatically.",
+    "Esim. {e}": "E.g. {e}",
+    "Hae kaikki vahvistukset alusta": "Fetch all confirmations from the start",
+    "Hae vahvistukset automaattisesti 12 tunnin välein": "Fetch confirmations automatically every 12 hours",
+    "Hae vahvistukset nyt": "Fetch confirmations now",
+    "Haetaan QRZ-lokia…": "Fetching the QRZ logbook…",
+    "Haetaan vahvistuksia…": "Fetching confirmations…",
+    "Haku käynnissä…": "Fetching…",
+    "Kaikki vahvistukset": "All confirmations",
+    "LoTW": "LoTW",
+    "LoTW-käyttäjätunnus": "LoTW username",
+    "LoTW-salasana": "LoTW password",
+    "LoTW-verkkosivun salasana": "password of the LoTW website",
+    "Loki-osion": "The Log section's",
+    "Luetaan {f}…": "Reading {f}…",
+    "Ohjelma hakee vahvistukset palveluista ja merkitsee ne lokin QSL-sarakkeeseen:": "The program fetches confirmations from the services and marks them in the log's QSL column:",
+    "QRZ-lokissa {t} yhteyttä: {n} puuttuu omasta lokista, {d} on jo lokissa, {b} virheellistä.": "QRZ logbook has {t} contacts: {n} missing from your log, {d} already in the log, {b} invalid.",
+    "QSL": "QSL",
+    "Tiedosto on liian suuri (yli 20 Mt).": "The file is too large (over 20 MB).",
+    "Tiedoston luku epäonnistui.": "Reading the file failed.",
+    "Tiedostossa {t} yhteyttä: {n} uutta, {d} on jo lokissa, {b} virheellistä.": "The file has {t} contacts: {n} new, {d} already in the log, {b} invalid.",
+    "Tuo ADIF…": "Import ADIF…",
+    "Tuo puuttuvat yhteydet QRZ-lokista": "Import missing contacts from the QRZ logbook",
+    "Tuo {n} yhteyttä": "Import {n} contacts",
+    "Tuonti:": "Import:",
+    "Tuotiin {n} yhteyttä lokiin.": "Imported {n} contacts into the log.",
+    "Vahvistamattomat": "Unconfirmed",
+    "Vahvistettu LoTW:ssä": "Confirmed in LoTW",
+    "Vahvistettu QRZ:ssa": "Confirmed in QRZ",
+    "Vahvistettu eQSL:ssä": "Confirmed in eQSL",
+    "Vahvistettu: {s}": "Confirmed: {s}",
+    "Vahvistetut": "Confirmed",
+    "Vahvistukset (QSL)": "Confirmations (QSL)",
+    "Vahvistukset (QSL) ja tuonti": "Confirmations (QSL) and import",
+    "Valmis: {n} uutta vahvistusta.": "Done: {n} new confirmations.",
+    "Yhteysehdokas syntyy, kun puhut, toinen asema vastaa ja puhut vielä uudelleen samassa puheryhmässä (vuorojen väli enintään 3 min), tai kun pidätte yksityispuhelun. Ehdokas päättyy 10 minuutin hiljaisuuden jälkeen. Ehdokkaat näkyvät BrandMeister-välilehdellä.": "A contact candidate appears when you speak, another station answers and you speak again on the same talkgroup (at most 3 min between overs), or when you have a private call. It ends after 10 minutes of silence. Candidates are shown on the BrandMeister tab.",
+    "Yhtään palvelua ei ole asetettu.": "No service has been set up.",
+    "haettu {t}": "fetched {t}",
+    "vahvistettuja lokissa {n}": "{n} confirmed in the log",
+    "yleensä oma kutsu": "usually your callsign",
+    "{n} uutta": "{n} new",
+    "· automaattinen": "· automatic",
+    "aseta käyttäjätunnus ja salasana": "set the username and password",
+    "aseta API-avain QRZ Logbook -osiossa": "set the API key in the QRZ Logbook section",
+    "aseta salasana eQSL-osiossa": "set the password in the eQSL section",
+    "Mode": "Mode",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
@@ -951,7 +999,7 @@
     if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
     return out;
   };
-  const LOCALES = {fi: "fi-FI", en: "en-GB", de: "de-DE", es: "es-ES", fr: "fr-FR"};
+  const LOCALES = {fi: "fi-FI", en: "en-GB", de: "de-DE", es: "es-ES", fr: "fr-FR", it: "it-IT"};
   window.LOC = () => LOCALES[window.LANG] || "en-GB";
   window.dec = s => (window.LANG === "en" ? String(s) : String(s).replace(".", ","));   // desimaalipilkku muilla kuin englannilla
 

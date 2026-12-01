@@ -35,8 +35,9 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | Uutis- ja kalenterisyötteet, jotka itse lisäät | kun syötteet ovat käytössä | syötteen haku | poista syöte |
 | Google Apps Script: check-in-taulukko | vain jos yhdistät check-in-taulukon | kirjatut check-in-rivit omaan taulukkoosi | irrota taulukko |
 | Google Apps Script: palaute (script.google.com) | **vain kun itse lähetät palautteen** | viestisi ja halutessasi lokit; salaisuudet poistetaan ja sijainti pyöristetään 4-merkkiseksi lokaattoriksi; paketin voi tarkistaa ennen lähetystä | älä lähetä palautetta |
-| QRZ Logbook (logbook.qrz.com) | vain jos kytket QRZ-synkronoinnin päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet (kutsu, aika, kaista, raportit, nimi, kommentti) ja oma API-avaimesi; poistettaessa halutessasi poisto QRZ:sta | Lokit → QRZ Logbook → lähetys pois |
-| eQSL (www.eqsl.cc) | vain jos kytket eQSL-lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet sekä eQSL-käyttäjätunnuksesi ja -salasanasi (HTTPS) | Lokit → eQSL → lähetys pois |
+| QRZ Logbook (logbook.qrz.com) | vain jos kytket QRZ-synkronoinnin päälle (Lokit-välilehti); vahvistusten haku ja tuonti, kun API-avain on asetettu | lokiin lisäämäsi yhteydet (kutsu, aika, kaista, raportit, nimi, kommentti) ja oma API-avaimesi; poistettaessa halutessasi poisto QRZ:sta; vahvistusten haussa ja tuonnissa QRZ-lokisi ladataan | Lokit → QRZ Logbook → lähetys pois; Lokit → Vahvistukset → automaattinen haku pois |
+| eQSL (www.eqsl.cc) | vain jos kytket eQSL-lähetyksen päälle (Lokit-välilehti); vahvistusten haku, kun salasana on asetettu | lokiin lisäämäsi yhteydet sekä eQSL-käyttäjätunnuksesi ja -salasanasi (HTTPS); vahvistusten haussa tunnus ja salasana (saapuneet kortit ladataan) | Lokit → eQSL → lähetys pois; Lokit → Vahvistukset → automaattinen haku pois |
+| LoTW (lotw.arrl.org) | vain jos asetat LoTW-tunnuksen (Lokit → Vahvistukset) | LoTW-käyttäjätunnuksesi ja -salasanasi (HTTPS); ohjelma lataa vain vahvistuksesi, ei lähetä yhteyksiä | poista tunnus tai automaattinen haku |
 | HamQTH (www.hamqth.com) | vain jos kytket HamQTH-lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet, muokkaukset ja halutessasi poistot sekä oma API-avaimesi | Lokit → HamQTH → lähetys pois |
 | Radiot ja TNC:t (Graywolf / Dire Wolf KISS TCP tai AGWPE, oletus 127.0.0.1; KISS-TNC sarjaportissa) | kun vastaanotto on päällä | ei mitään; vain jos sallit APRS-viestien lähetyksen radiolla, viestit ja kuittaukset lähetetään radiolla (ja Graywolfin iGate voi välittää ne APRS-IS:ään) | APRS → Asetukset → Radiot ja TNC:t pois tai Asetukset → APRS-viestit radiolla pois |
 
@@ -80,9 +81,12 @@ and what is requested, as with any internet connection; their own privacy polici
   feedback yourself** (your message and, if you choose, logs with secrets removed and location rounded to a
   4-character locator; you can inspect the bundle before sending).
 - **QRZ Logbook** (logbook.qrz.com) – only if you switch QRZ sync on (Logs tab): the contacts you add to your log and
-  your own API key; optionally deletions.
+  your own API key; optionally deletions. With the key set, confirmations are fetched and, on request, your QRZ log is
+  downloaded for import. Automatic confirmation fetching can be turned off (Logs → Confirmations).
 - **eQSL** (www.eqsl.cc) – only if you switch eQSL upload on (Logs tab): the contacts you add to your log and your eQSL
-  username and password (over HTTPS).
+  username and password (over HTTPS). With the password set, confirmations are fetched (your incoming cards are downloaded).
+- **LoTW** (lotw.arrl.org) – only if you set a LoTW username and password (Logs → Confirmations): only your
+  confirmations are downloaded; nothing is uploaded.
 - **HamQTH** (www.hamqth.com) – only if you switch HamQTH upload on (Logs tab): the contacts you add, edits and optionally
   deletions, and your own API key.
 - **Radios and TNCs** (Graywolf / Dire Wolf KISS TCP or AGWPE, KISS TNC on a serial port) – receive only, unless you allow APRS messages on the radio (Settings);

@@ -1,7 +1,7 @@
-"""Ohjelman omien tekstien kieli (suomi/englanti/saksa/espanja/ranska).
+"""Ohjelman omien tekstien kieli (suomi/englanti/saksa/espanja/ranska/italia).
 
 Avaimina ovat suomenkieliset tekstit, joten suomi toimii ilman sanakirjaa. Englanti on tämän
-tiedoston EN-sanakirjassa; muut kielet omissa tiedostoissaan (i18n_de.py, i18n_es.py, i18n_fr.py), avaimena
+tiedoston EN-sanakirjassa; muut kielet omissa tiedostoissaan (i18n_de.py, i18n_es.py, i18n_fr.py, i18n_it.py), avaimena
 englanninkielinen teksti. Puuttuva käännös → englanti.
 Käyttö:  tr("Virheellinen kutsu: {x}", x=call)
 
@@ -14,8 +14,9 @@ from __future__ import annotations
 from .i18n_de import DE
 from .i18n_es import ES
 from .i18n_fr import FR
+from .i18n_it import IT
 
-LANGS = ("fi", "en", "de", "es", "fr")
+LANGS = ("fi", "en", "de", "es", "fr", "it")
 _lang = "fi"
 
 
@@ -38,6 +39,8 @@ def tr(text: str, **kw) -> str:
             out = ES.get(out, out)
         elif _lang == "fr":
             out = FR.get(out, out)
+        elif _lang == "it":
+            out = IT.get(out, out)
     return out.format(**kw) if kw else out
 
 
@@ -77,6 +80,7 @@ BEARINGS = {
     "de": ["N", "NO", "O", "SO", "S", "SW", "W", "NW"],
     "es": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
     "fr": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
+    "it": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
 }
 
 
@@ -289,6 +293,12 @@ EN: dict[str, str] = {
     "Virheellinen polku: {x}": "Invalid path: {x}",
     "Virheellinen lokaattori: {x}": "Invalid locator: {x}",
     "Virheellinen aika": "Invalid time",
+    "Aseta eQSL-salasana": "Set the eQSL password",
+    "vastauksessa ei ollut ADIF-tiedostoa": "the response contained no ADIF file",
+    "Aseta LoTW-käyttäjätunnus ja salasana": "Set the LoTW username and password",
+    "käyttäjätunnus tai salasana ei kelpaa": "username or password not accepted",
+    "Haku on jo käynnissä": "A fetch is already running",
+    "Tiedostossa ei ollut ADIF-tietueita": "The file contained no ADIF records",
     "Sääntö lisättiin, mutta sitä ei löydy tarkistuksessa": "The rule was added but the check can't find it",
     "Palvelin- ja syöteosoitteita voi muuttaa vain ohjelman omalla koneella.": "Server and feed addresses can only be changed on the program's own computer.",
     "Peruttu": "Cancelled",

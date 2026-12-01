@@ -130,6 +130,11 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
   .rptlive { animation: rptpulse 1.1s ease-in-out infinite; }
   @keyframes rptpulse { 50% { stroke-width: 9; stroke-opacity: .25; } }
   @media (prefers-reduced-motion: reduce) { .rptlive { animation: none; } }
+  #logProp { max-width: 200px; } #logQsl { max-width: 180px; }
+  [data-fold="log-list"] > h2 button.filter, [data-fold="log-list"] > h2 a.filter { white-space: nowrap; }
+  .importbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 10px; }
+  .qslb { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 4px; border-radius: 4px; margin-right: 2px;
+          border: 1px solid var(--ok, #3fb950); color: var(--ok, #3fb950); }
   .qsobadge { font-size: 12px; font-weight: 600; margin-left: 8px; color: var(--warn, #ffb547); text-transform: none; letter-spacing: 0; }
   .tg { font-weight: 600; color: var(--accent); }
   .muted { color: var(--muted); }
@@ -265,7 +270,7 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
   .guide dl.faq dt { font-weight: 600; margin-top: 8px; }
   .guide dl.faq dd { margin: 2px 0 0 14px; color: var(--muted); }
   .guide [lang] { display: none; }
-  .guide.fi [lang="fi"], .guide.en [lang="en"], .guide.de [lang="de"], .guide.es [lang="es"], .guide.fr [lang="fr"] { display: block; }
+  .guide.fi [lang="fi"], .guide.en [lang="en"], .guide.de [lang="de"], .guide.es [lang="es"], .guide.fr [lang="fr"], .guide.it [lang="it"] { display: block; }
   .about { font-size: 14px; color: var(--text); margin: 4px 0 6px; }
   .about b { font-weight: 700; }
   .fbform textarea, .fbform input[type=text], .fbform input[type=email] { background: var(--bg); color: var(--text); border: 1px solid var(--line);
@@ -610,7 +615,7 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
     <div class="inner">
     <div class="row">
       <div><label for="langSel">Käyttöliittymän kieli</label>
-        <select id="langSel" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option></select></div>
+        <select id="langSel" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option></select></div>
       <div><label for="unitSel">Mittayksiköt</label>
         <select id="unitSel"><option value="metric">Metrijärjestelmä (km)</option><option value="imperial">Yhdysvaltalainen (mailit)</option></select></div>
       <div class="hint" style="max-width:560px">Kieli koskee myös ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
@@ -1135,11 +1140,18 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
       <select class="filter" id="logProp" style="margin-left:6px" title="Etenemistapa">
         <option value="">Kaikki etenemistavat</option><option value="inet">Internetin kautta (BrandMeister, toistin, EchoLink)</option>
         <option value="direct">Suorat yhteydet</option></select>
+      <select class="filter" id="logQsl" style="margin-left:6px" title="Vahvistukset (QSL)">
+        <option value="">Kaikki vahvistukset</option><option value="yes">Vahvistetut</option><option value="no">Vahvistamattomat</option>
+        <option value="qrz">Vahvistettu QRZ:ssa</option><option value="eqsl">Vahvistettu eQSL:ssä</option><option value="lotw">Vahvistettu LoTW:ssä</option></select>
       <button class="filter" id="btnLogNew" style="margin-left:6px">+ Uusi yhteys</button>
+      <button class="filter" id="btnLogImport" style="margin-left:6px">Tuo ADIF…</button>
+      <input type="file" id="logImportFile" accept=".adi,.adif,.ADI,.ADIF,text/plain" style="display:none">
       <a class="filter" href="/api/log/export.adi" download style="margin-left:6px">ADIF ↓</a>
       <a class="filter" href="/api/log/export.csv" download style="margin-left:6px">CSV ↓</a></h2>
+    <div class="note importbar" id="logImportBar" style="display:none"><span id="logImportMsg"></span>
+      <button class="primary" id="btnLogImportGo" style="display:none"></button> <button id="btnLogImportCancel">Sulje</button></div>
     <div class="scroll" style="max-height:none">
-      <table><thead><tr><th>Päivä (UTC)</th><th>Aika</th><th>Kutsu</th><th>Nimi</th><th>Kaista</th><th>Mode</th><th>RST</th><th>Kommentti</th><th>Palvelut</th><th></th></tr></thead>
+      <table><thead><tr><th>Päivä (UTC)</th><th>Aika</th><th>Kutsu</th><th>Nimi</th><th>Kaista</th><th>Mode</th><th>RST</th><th>Kommentti</th><th>Palvelut</th><th>QSL</th><th></th></tr></thead>
         <tbody id="logBody"></tbody></table>
       <div class="empty" id="logEmpty">Lokissa ei ole vielä yhteyksiä.</div>
       <div style="text-align:center;margin:8px"><button id="btnLogMore" style="display:none">Näytä kaikki</button></div>
@@ -1162,7 +1174,7 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
           <div class="hint">käsin lisättävät; tunnistetut aina DMR</div></div>
       </div>
       <div class="frow"><div class="fld checks"><label><input type="checkbox" id="logDetect"> Tunnista yhteydet BrandMeisterin puheluista</label>
-        <div class="hint">Yhteysehdokas syntyy, kun sinä ja toinen asema vuorottelette samassa puheryhmässä (vuorojen väli enintään 3 min) tai pidätte yksityispuhelun.
+        <div class="hint">Yhteysehdokas syntyy, kun puhut, toinen asema vastaa ja puhut vielä uudelleen samassa puheryhmässä (vuorojen väli enintään 3 min), tai kun pidätte yksityispuhelun.
           Ehdokas päättyy 10 minuutin hiljaisuuden jälkeen. Ehdokkaat näkyvät BrandMeister-välilehdellä.</div></div></div>
       <div class="frow svcsave"><button class="primary" id="btnLogCfgSave">Tallenna</button><span class="err" id="logCfgErr"></span></div>
       </div>
@@ -1208,6 +1220,30 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
       <div class="frow svcsave"><button class="primary" id="btnEqslSave">Tallenna</button>
         <button id="btnEqslRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="eqslErr"></span></div>
       <div class="hint" id="eqslState"></div>
+      </div>
+    </section>
+    <section class="cfg form" data-tab="lokit" data-fold="log-qsl">
+      <h2>Vahvistukset (QSL) ja tuonti <span class="count" id="qslHead"></span></h2>
+      <div class="inner">
+      <div class="note">Ohjelma hakee vahvistukset palveluista ja merkitsee ne lokin QSL-sarakkeeseen: <b>QRZ</b> (sama API-avain kuin lähetyksessä; maksullinen tilaus),
+        <b>eQSL</b> (saapuneet eQSL-kortit, sama tunnus kuin lähetyksessä) ja <b>LoTW</b> (Logbook of the World; tunnus ja salasana alla, ei TQSL:ää).
+        Vahvistus liitetään omaan yhteyteen, kun kutsu ja kaista ovat samat ja aikaero on enintään 30 minuuttia. HamQTH:n rajapinnasta vahvistuksia ei voi hakea.</div>
+      <div class="frow" style="margin-top:10px;margin-bottom:8px">
+        <div class="fld checks"><label><input type="checkbox" id="qslAuto"> Hae vahvistukset automaattisesti 12 tunnin välein</label></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="lotwUser">LoTW-käyttäjätunnus</label><input id="lotwUser" type="text" autocomplete="off" style="width:150px">
+          <div class="hint">yleensä oma kutsu</div></div>
+        <div class="fld"><label for="lotwPass">LoTW-salasana</label><input id="lotwPass" type="password" autocomplete="off" style="width:180px">
+          <div class="hint">LoTW-verkkosivun salasana</div></div>
+      </div>
+      <div class="frow svcsave"><button class="primary" id="btnQslSave">Tallenna</button><button id="btnQslSync">Hae vahvistukset nyt</button>
+        <button id="btnQslFull">Hae kaikki vahvistukset alusta</button><span class="err" id="qslErr"></span></div>
+      <div class="hint" id="qslState"></div>
+      <div class="note" style="margin-top:12px"><b>Tuonti:</b> Loki-osion <i>Tuo ADIF…</i> -painikkeella tuot yhteydet toisesta lokiohjelmasta (esim. Log4OM, N1MM+, WSJT-X).
+        Lokissa jo olevat (sama kutsu ja kaista, aikaero enintään 15 min) ohitetaan, ja ennen tuontia näet, montako uutta yhteyttä tiedostossa on.
+        Tuotuja yhteyksiä ei lähetetä palveluihin automaattisesti.</div>
+      <div class="frow svcsave"><button id="btnQrzImport">Tuo puuttuvat yhteydet QRZ-lokista</button><span class="err" id="qrzImportErr"></span></div>
       </div>
     </section>
     <section class="cfg form" data-tab="lokit" data-fold="log-hamqth">
@@ -2065,6 +2101,96 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
       </dl>
       <p class="muted">Les messages du script s'affichent en finnois, car le modèle (FinDMR) est finlandais. Code source du script et description de sécurité plus détaillée : <a href="https://github.com/hannulma/monitor-for-amateur-radio/tree/main/sheets" target="_blank" rel="noopener">GitHub → sheets</a>.</p>
     </div>
+    <div lang="it" data-noi18n>
+      <p>Con un foglio collegato, le voci di check-in vanno direttamente in Google Fogli. Il foglio assegna il numero di registrazione,
+        così più net controller possono registrare contemporaneamente senza numeri duplicati.</p>
+      <p class="who"><b>Chi fa cosa?</b> Il <b>proprietario</b> del foglio esegue una volta i passi 1–9. Gli altri <b>net controller</b> eseguono solo il passo 10:
+        non serve loro né un account Google né l'accesso in modifica al foglio.</p>
+      <p class="muted">I nomi dei menu di Google sono quelli dell'interfaccia italiana e possono variare leggermente.</p>
+
+      <h3>A. Installazione dello script (proprietario)</h3>
+      <ol class="steps">
+        <li><b>Apri il foglio.</b> Accedi a Google nel browser con l'account proprietario del foglio e aprilo.
+          <div class="tip">Suggerimento: prova prima su una copia (<b>File → Crea una copia</b>). Quando tutto funziona, ripeti i passi sul foglio vero.
+          Il foglio deve avere una scheda modello il cui nome inizia con <code>LOGIPOHJA</code> (foglio FinDMR v0.68).</div></li>
+        <li><b>Apri l'editor degli script.</b> Nel menu del foglio scegli <b>Estensioni → Apps Script</b>. L'editor si apre in una nuova scheda del browser.
+          Puoi dare un nome al progetto nell'angolo in alto a sinistra, es. <i>Check-in</i>.</li>
+        <li><b>Incolla Code.gs.</b> Premi <b>Copia Code.gs</b> in alto in questa finestra. Nel riquadro sinistro dell'editor scegli <b>File → Code.gs</b>,
+          seleziona tutto il contenuto (<kbd>Ctrl</kbd>+<kbd>A</kbd>, su Mac <kbd>Cmd</kbd>+<kbd>A</kbd>) e incolla al suo posto il testo copiato
+          (<kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Cmd</kbd>+<kbd>V</kbd>).</li>
+        <li><b>Mostra appsscript.json.</b> Nel riquadro sinistro scegli <b>Impostazioni progetto</b> (icona a ingranaggio) e spunta
+          <b>Mostra il file manifest "appsscript.json" nell'editor</b>. Torna all'editor (icona <b>&lt;&gt;</b>).</li>
+        <li><b>Incolla appsscript.json.</b> Premi <b>Copia appsscript.json</b>, apri il file <b>appsscript.json</b> nell'editor e sostituisci
+          tutto il contenuto come al passo 3. Salva (<kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Cmd</kbd>+<kbd>S</kbd> o l'icona del disco).
+          <div class="tip">Questo file limita l'accesso dello script a <b>questo solo foglio di lavoro</b>. Non può raggiungere gli altri file del proprietario.</div></li>
+        <li><b>Controlla le impostazioni.</b> In cima a <code>Code.gs</code> c'è un blocco <code>CONFIG</code>. I valori predefiniti vanno bene per il foglio FinDMR:
+          scheda modello <code>LOGIPOHJA</code>, schede dei giri <code>Kierros &lt;numero&gt; &lt;ggmmaa&gt;</code>, dati dalla riga 3 nelle colonne A–F
+          (NRO, nominativo, RPT/HOTSPOT, KUNTA, Lisätietoja, Oper), data in D1, numero del giro in F1 e operatore in G2.
+          Se il tuo foglio è diverso, cambia i valori e salva. Altrimenti lasciali come sono.</li>
+        <li><b>Pubblica come app web.</b> In alto a destra scegli <b>Esegui il deployment → Nuovo deployment</b>. Premi l'ingranaggio accanto a
+          <b>Seleziona tipo</b> e scegli <b>App web</b>. Imposta:
+          <ul><li><b>Esegui come:</b> Io (il tuo indirizzo)</li>
+              <li><b>Chi ha accesso:</b> Chiunque</li></ul>
+          e premi <b>Esegui il deployment</b>.
+          <div class="tip">"Chiunque" significa solo che si possono inviare richieste all'indirizzo senza accedere. Lo script accetta comunque solo
+          le richieste firmate con la chiave personale di un net controller aggiunto. Senza questa impostazione l'app non può collegarsi.</div></li>
+        <li><b>Autorizza.</b> Google chiede l'autorizzazione: premi <b>Autorizza accesso</b> e scegli il tuo account.
+          Poiché lo script è tuo e non è stato verificato da Google, vedrai l'avviso <i>"Google non ha verificato questa app"</i>.
+          Scegli <b>Avanzate → Vai a … (non sicuro)</b> e poi <b>Consenti</b>.</li>
+        <li><b>Copia l'indirizzo.</b> Copia l'<b>URL dell'app web</b> mostrato. Ha la forma
+          <code>https://script.google.com/macros/s/…/exec</code>. Usa l'indirizzo che termina con <code>/exec</code>, non <code>/dev</code>.
+          Poi ricarica il foglio nel browser: nella barra dei menu compare un menu <b>Check-in</b> (dopo qualche secondo).</li>
+      </ol>
+
+      <h3>B. Aggiungere e collegare un net controller</h3>
+      <ol class="steps" start="10">
+        <li><b>Crea un codice di abbinamento e collegati.</b> Il proprietario sceglie nel foglio <b>Check-in → Lisää ylläpitäjä / uusi parituskoodi</b> (aggiungi net controller)
+          e inserisce il nominativo del net controller (anche il proprio, se registra lui stesso). La prima volta Google potrebbe chiedere di nuovo
+          l'autorizzazione come al passo 8. Il foglio mostra un codice, es. <code>K7M-42Q</code>. Il codice vale 15 minuti e funziona una sola volta.
+          <ul><li>Dai al net controller il codice e l'indirizzo dell'app web.</li>
+              <li>Il net controller li inserisce nella sezione <b>Foglio Google</b> di questa scheda, nei campi <b>Indirizzo dello script</b> e <b>Codice di abbinamento</b>, e preme <b>Connetti</b>.</li>
+              <li>L'app scambia il codice con una chiave propria, salvata nell'archivio password del sistema operativo. La chiave non viene mai inviata in
+                rete; ogni richiesta viene firmata con essa.</li></ul></li>
+      </ol>
+
+      <h3>Gestire i net controller</h3>
+      <ul>
+        <li><b>Check-in → Poista ylläpitäjä</b> (rimuovi): l'app del net controller non può più registrare nel foglio.</li>
+        <li><b>Check-in → Näytä ylläpitäjät</b> (mostra): i net controller aggiunti e quando hanno usato il foglio l'ultima volta.</li>
+        <li>Se un net controller passa a un altro computer, crea per lui un nuovo codice di abbinamento. La vecchia chiave smette di funzionare.</li>
+        <li>Tutti gli eventi (abbinamenti, voci, modifiche) sono registrati nella scheda nascosta <i>Check-in-tapahtumat</i>.</li>
+      </ul>
+
+      <h3>Durante il net</h3>
+      <p>Avvia il giro nell'app come al solito. Se la scheda del giro non esiste ancora, lo script la crea dal modello, la sposta in prima posizione e
+        compila data, numero del giro e operatore. Se un altro net controller ha già avviato lo stesso giro, tutti registrano nella stessa scheda.
+        L'app legge il foglio ogni 5 secondi, così vedi anche le voci degli altri.</p>
+
+      <h3>Aggiornare lo script</h3>
+      <p>Quando l'app include una nuova versione dello script: copia di nuovo Code.gs, incolla e salva. Poi scegli <b>Esegui il deployment → Gestisci deployment</b>,
+        premi l'icona a matita, scegli <b>Versione: Nuova versione</b> e <b>Esegui il deployment</b>. L'indirizzo resta lo stesso e i net controller non devono fare nulla.
+        <span class="warnline">Non usare "Nuovo deployment" per gli aggiornamenti: crea un nuovo indirizzo e tutti dovrebbero ricollegarsi.</span></p>
+
+      <h3>Problemi comuni</h3>
+      <dl class="faq">
+        <dt>"Il foglio ha risposto in modo inatteso (HTTP …)"</dt>
+        <dd>L'indirizzo è sbagliato o l'accesso non è "Chiunque". Controlla che l'indirizzo termini con <code>/exec</code> e correggi l'impostazione in
+          Esegui il deployment → Gestisci deployment → matita.</dd>
+        <dt>"Pairing code is not valid or already used" / "has expired" (messaggi dello script in finlandese o inglese)</dt>
+        <dd>Un codice funziona una volta e per 15 minuti. Creane uno nuovo dal menu Check-in del foglio.</dd>
+        <dt>"Autenticazione non riuscita" o "Net controller … has not been added"</dt>
+        <dd>L'accesso è stato rimosso o è stato creato per te un nuovo codice su un altro computer. Chiedi al proprietario un nuovo codice di abbinamento e ricollegati.</dd>
+        <dt>"L'orologio del computer è sbagliato"</dt>
+        <dd>Le richieste vengono rifiutate se l'orologio è sfasato di più di 5 minuti. Attiva l'ora automatica nel sistema operativo.</dd>
+        <dt>"Template tab "LOGIPOHJA…" not found"</dt>
+        <dd>Il foglio non ha una scheda modello, oppure ha un altro nome. Aggiungi la scheda o cambia <code>TEMPLATE_PREFIX</code> in CONFIG.</dd>
+        <dt>Il menu Check-in non compare nel foglio</dt>
+        <dd>Ricarica il foglio e attendi un momento. Controlla che Code.gs sia stato salvato.</dd>
+        <dt>Una modifica allo script non ha effetto</dt>
+        <dd>Una modifica salvata ha effetto solo dopo aver pubblicato una nuova versione (vedi Aggiornare lo script).</dd>
+      </dl>
+      <p class="muted">Codice sorgente dello script e descrizione più dettagliata della sicurezza: <a href="https://github.com/hannulma/monitor-for-amateur-radio/tree/main/sheets" target="_blank" rel="noopener">GitHub → sheets</a>.</p>
+    </div>
   </div>
 </div></div>
 
@@ -2085,6 +2211,7 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
 <script src="/static/i18n.de.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.de.js ladattu";</script>
 <script src="/static/i18n.es.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.es.js ladattu";</script>
 <script src="/static/i18n.fr.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.fr.js ladattu";</script>
+<script src="/static/i18n.it.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.it.js ladattu";</script>
 <script src="/static/i18n.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.js ladattu";</script>
 <script src="/static/player.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "player.js ladattu";</script>
 
@@ -2635,6 +2762,7 @@ $("qModeBtns").addEventListener("click", e => { const b = e.target.closest("butt
 $("qMode").onchange = () => setQsoMode($("qMode").value, true);
 $("logMode").onchange = () => loadLog();
 $("logProp").onchange = () => loadLog();
+$("logQsl").onchange = () => loadLog();
 $("qProp").onchange = () => { $("qProp").dataset.user = "1"; };
 function openQso(q) {
   q = q || {};
@@ -2690,16 +2818,106 @@ function svcLabel(r, svc) {
           skip: ["muted", T("ohitettu (internet)")]}[r[svc + "_status"]] || ["muted", "–"];
 }
 function qrzLabel(r) { return svcLabel(r, "qrz"); }
+const QSL_SVCS = ["qrz", "eqsl", "lotw"], QSL_NAME = {qrz: "QRZ", eqsl: "eQSL", lotw: "LoTW"};
+function qslDate(v) { return v && v.length === 8 ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}` : ""; }
+function qslCell(r) {
+  const b = QSL_SVCS.filter(s => r["qsl_" + s]).map(s => {
+    const d = qslDate(r["qsl_" + s]);
+    return `<span class="qslb" title="${esc(T("Vahvistettu: {s}", {s: QSL_NAME[s]}) + (d ? " " + d : ""))}">${esc(QSL_NAME[s])}</span>`;
+  });
+  return b.join("") || `<span class="muted">–</span>`;
+}
+// ---------- ADIF-tuonti ja tuonti QRZ:sta ----------
+let importPending = null;     // {kind: "adif"|"qrz", text}
+function importShow(msg, goText) {
+  $("logImportBar").style.display = "";
+  $("logImportMsg").textContent = msg;
+  $("btnLogImportGo").style.display = goText ? "" : "none";
+  $("btnLogImportGo").textContent = goText || "";
+  $("btnLogImportGo").disabled = false;
+}
+function importSummary(j) {
+  let m = T("Tiedostossa {t} yhteyttä: {n} uutta, {d} on jo lokissa, {b} virheellistä.", {t: j.total, n: j.new, d: j.dup, b: j.bad});
+  if ((j.errors || []).length) m += " " + T("Esim. {e}", {e: j.errors.slice(0, 2).join("; ")});
+  return m;
+}
+$("btnLogImport").onclick = () => { $("logImportFile").value = ""; $("logImportFile").click(); };
+$("logImportFile").onchange = async () => {
+  const f = $("logImportFile").files[0]; if (!f) return;
+  if (f.size > 20 * 1024 * 1024) { importShow(T("Tiedosto on liian suuri (yli 20 Mt).")); return; }
+  importShow(T("Luetaan {f}…", {f: f.name}));
+  let text; try { text = await f.text(); } catch (e) { importShow(T("Tiedoston luku epäonnistui.")); return; }
+  const j = await api("/api/log/import", {adif: text, dry: true});
+  if (!j.ok) { importShow(T("Virhe: {e}", {e: j.error || "?"})); return; }
+  importPending = {kind: "adif", text};
+  importShow(importSummary(j), j.new ? T("Tuo {n} yhteyttä", {n: j.new}) : "");
+};
+$("btnLogImportGo").onclick = async () => {
+  if (!importPending) return;
+  $("btnLogImportGo").disabled = true;
+  const j = importPending.kind === "adif" ? await api("/api/log/import", {adif: importPending.text, dry: false})
+    : await api("/api/log/import/qrz", {dry: false});
+  importPending = null;
+  importShow(j.ok ? T("Tuotiin {n} yhteyttä lokiin.", {n: j.new}) : T("Virhe: {e}", {e: j.error || "?"}));
+  logRev = -1; loadLog();
+};
+$("btnLogImportCancel").onclick = () => { importPending = null; $("logImportBar").style.display = "none"; };
+$("btnQrzImport").onclick = async () => {
+  $("qrzImportErr").textContent = T("Haetaan QRZ-lokia…");
+  const j = await api("/api/log/import/qrz", {dry: true});
+  if (!j.ok) { $("qrzImportErr").textContent = T("Virhe: {e}", {e: j.error || "?"}); return; }
+  $("qrzImportErr").textContent = "";
+  importPending = {kind: "qrz"};
+  importShow(T("QRZ-lokissa {t} yhteyttä: {n} puuttuu omasta lokista, {d} on jo lokissa, {b} virheellistä.", {t: j.total, n: j.new, d: j.dup, b: j.bad}),
+    j.new ? T("Tuo {n} yhteyttä", {n: j.new}) : "");
+  $("logImportBar").scrollIntoView({block: "center", behavior: "smooth"});
+};
+// ---------- vahvistukset ----------
+function renderQslState() {
+  const Q = (S.log && S.log.qsl) || {}, st = Q.state || {}, av = Q.avail || {}, cnt = Q.counts || {};
+  $("qslHead").textContent = Q.auto && QSL_SVCS.some(s => av[s]) ? T("· automaattinen") : "";
+  const parts = QSL_SVCS.map(s => {
+    const x = st[s] || {};
+    let t = `<b>${esc(QSL_NAME[s])}</b>: `;
+    if (!av[s]) t += esc(T(s === "lotw" ? "aseta käyttäjätunnus ja salasana" : s === "qrz" ? "aseta API-avain QRZ Logbook -osiossa" : "aseta salasana eQSL-osiossa"));
+    else if (x.ok === false) t += `<span class="bad">${esc(T("Virhe: {e}", {e: x.error || "?"}))}</span>`;
+    else if (x.checked) t += esc(T("haettu {t}", {t: ago(x.checked)})) + (x.new != null ? esc(" · " + T("{n} uutta", {n: x.new})) : "");
+    else t += esc(T("ei vielä haettu"));
+    return t + esc(" · " + T("vahvistettuja lokissa {n}", {n: cnt[s] || 0}));
+  });
+  if (Q.busy) parts.unshift(`<span class="warn">${esc(T("Haku käynnissä…"))}</span>`);
+  const h = parts.join("<br>");
+  if ($("qslState").dataset.html !== h) { $("qslState").innerHTML = h; $("qslState").dataset.html = h; }
+  ["btnQslSync", "btnQslFull", "btnQrzImport"].forEach(id => { $(id).disabled = !!Q.busy; });
+}
+$("btnQslSave").onclick = async () => {
+  $("qslErr").textContent = "";
+  const j = await saveCfg({log: {qsl_auto: $("qslAuto").checked, lotw_user: $("lotwUser").value, lotw_pass: $("lotwPass").value}});
+  if (!j.ok) { $("qslErr").textContent = j.error; return; }
+  S.config = j.config; fillLogCfg(); $("qslErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+async function qslSync(full) {
+  $("qslErr").textContent = T("Haetaan vahvistuksia…");
+  const j = await api("/api/log/qsl/sync", {full});
+  if (!j.ok) { $("qslErr").textContent = T("Virhe: {e}", {e: j.error || "?"}); return; }
+  const r = j.result || {};
+  const got = Object.keys(r);
+  $("qslErr").innerHTML = got.length ? `<span class="ok">${esc(T("Valmis: {n} uutta vahvistusta.", {n: got.reduce((a, s) => a + (r[s].new || 0), 0)}))}</span>`
+    : esc(T("Yhtään palvelua ei ole asetettu."));
+  logRev = -1; if (TAB === "lokit") loadLog();
+}
+$("btnQslSync").onclick = () => qslSync(false);
+$("btnQslFull").onclick = () => qslSync(true);
 async function loadLog() {
   const q = $("logSearch").value.trim();
-  const md = $("logMode").value, pr = $("logProp").value;
-  let j; try { j = await (await fetchT(`/api/log?limit=${logAll ? 0 : 200}&q=${encodeURIComponent(q)}&mode=${encodeURIComponent(md)}&prop=${pr}`, 30000)).json(); } catch (e) { return; }
+  const md = $("logMode").value, pr = $("logProp").value, qs = $("logQsl").value;
+  let j; try { j = await (await fetchT(`/api/log?limit=${logAll ? 0 : 200}&q=${encodeURIComponent(q)}&mode=${encodeURIComponent(md)}&prop=${pr}&qsl=${qs}`, 30000)).json(); } catch (e) { return; }
   logRev = S && S.log ? S.log.rev : -1;
   logRows = j.rows || [];
   $("logCount").textContent = j.count ? `(${j.count})` : "";
   $("logEmpty").style.display = logRows.length ? "none" : "";
-  $("logEmpty").textContent = T(q || md || pr ? "Ei hakua vastaavia yhteyksiä." : "Lokissa ei ole vielä yhteyksiä.");
-  $("btnLogMore").style.display = !logAll && !q && !md && !pr && j.count > logRows.length ? "" : "none";
+  $("logEmpty").textContent = T(q || md || pr || qs ? "Ei hakua vastaavia yhteyksiä." : "Lokissa ei ole vielä yhteyksiä.");
+  $("btnLogMore").style.display = !logAll && !q && !md && !pr && !qs && j.count > logRows.length ? "" : "none";
   $("logBody").innerHTML = logRows.map(r => {
     const svc = SVCS.filter(s => r[s + "_status"]).map(s => {
       const [cls, txt] = svcLabel(r, s);
@@ -2714,6 +2932,7 @@ async function loadLog() {
       <td style="white-space:nowrap">${esc(r.rst_sent || "")}/${esc(r.rst_rcvd || "")}</td>
       <td class="logcomment" title="${esc(r.comment || "")}">${esc(r.comment || "")}</td>
       <td style="white-space:nowrap">${svc}</td>
+      <td style="white-space:nowrap">${qslCell(r)}</td>
       <td><button data-ledit="${r.id}">${esc(T("Muokkaa"))}</button></td></tr>`;
   }).join("");
 }
@@ -2735,9 +2954,12 @@ function fillLogCfg() {
   $("eqslOn").checked = !!c.eqsl; $("eqslNoInet").checked = c.eqsl_inet === false; $("eqslUser").value = c.eqsl_user || "";
   $("eqslUser").placeholder = (S.log && S.log.my_call) || ""; $("eqslPass").value = c.eqsl_pass || ""; $("eqslQth").value = c.eqsl_qth || "";
   $("hamqthOn").checked = !!c.hamqth; $("hamqthNoInet").checked = c.hamqth_inet === false; $("hamqthKey").value = c.hamqth_key || "";
+  $("qslAuto").checked = c.qsl_auto !== false; $("lotwUser").value = c.lotw_user || ""; $("lotwPass").value = c.lotw_pass || "";
+  $("lotwUser").placeholder = (S.log && S.log.my_call) || "";
   renderQrzState();
 }
 function renderQrzState() {
+  renderQslState();
   const q = (S.log && S.log.qrz) || {};
   $("qrzHead").textContent = q.enabled ? T("· päällä") : "";
   const parts = [q.key ? T("API-avain tallennettu.") : T("Ei API-avainta.")];
@@ -3351,7 +3573,7 @@ $("toLogCfg").onclick = e => { e.preventDefault(); showTab("lokit"); unfold("log
 function openSheetHelp(e) {
   if (e) e.preventDefault();
   const g = document.querySelector("#shBg .guide"); const gl = g.querySelector(`[lang="${LANG}"]`) ? LANG : "en";   // ohje kielellä, jos sellainen on, muuten englanniksi
-  for (const l of ["fi", "en", "de", "es", "fr"]) g.classList.toggle(l, l === gl);
+  for (const l of ["fi", "en", "de", "es", "fr", "it"]) g.classList.toggle(l, l === gl);
   $("shCopied").textContent = ""; $("shBg").classList.add("open"); $("shBg").scrollTop = 0;
 }
 $("ciSheetHelp").onclick = openSheetHelp; $("ciSheetHelp2").onclick = openSheetHelp;

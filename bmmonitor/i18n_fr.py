@@ -5,6 +5,12 @@ Si une entrée manque, l'anglais est utilisé.
 """
 
 FR: dict[str, str] = {
+    "Set the eQSL password": "Saisissez le mot de passe eQSL",
+    "the response contained no ADIF file": "la réponse ne contenait aucun fichier ADIF",
+    "Set the LoTW username and password": "Saisissez l'identifiant et le mot de passe LoTW",
+    "username or password not accepted": "identifiant ou mot de passe refusé",
+    "A fetch is already running": "Une récupération est déjà en cours",
+    "The file contained no ADIF records": "Le fichier ne contenait aucun enregistrement ADIF",
     "The rule was added but the check can't find it": "La règle a été ajoutée, mais la vérification ne la trouve pas",
     "Server and feed addresses can only be changed on the program's own computer.": "Les adresses de serveurs et de flux ne peuvent être modifiées que sur l'ordinateur du programme.",
     "Cancelled": "Annulé",

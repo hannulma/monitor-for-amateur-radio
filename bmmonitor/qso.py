@@ -25,6 +25,12 @@ from urllib.parse import parse_qs
 
 from . import __version__, secret_store
 from .i18n import tr
+from .qsl import AUTO_EVERY, QSL_SERVICES
+from .qsl import BAND_RE as _QSL_BAND_RE
+
+
+def qsl_band_ok(b: str) -> bool:
+    return bool(_QSL_BAND_RE.match(b or ""))
 
 log = logging.getLogger("bmmonitor.qso")
 
@@ -39,7 +45,7 @@ HAMQTH_API = "https://www.hamqth.com/api/v2"
 EQSL_PASS_MAX = 14     # eQSL:n rajapinta ei hyväksy pidempää salasanaa (käyttäjien raportit)
 SERVICES = ("qrz", "eqsl", "hamqth")
 SECRETS = {"qrz": ("qrz_key", "qrz-logbook-key"), "eqsl": ("eqsl_pass", "eqsl-password"),
-           "hamqth": ("hamqth_key", "hamqth-api-key")}
+           "hamqth": ("hamqth_key", "hamqth-api-key"), "lotw": ("lotw_pass", "lotw-password")}
 # ADIF PROP_MODE: etenemistapa. Internet-avusteiset (BrandMeister, EchoLink, toistimet) eivät kelpaa useimpiin diplomeihin.
 PROP_MODES = ("", "INTERNET", "RPT", "SAT", "ECH")
 ASSISTED = {"INTERNET", "RPT", "ECH"}
@@ -59,6 +65,9 @@ DEFAULT_LOG = {
     # "eqsl_pass": salasanavarastossa (eqsl-password)
     "hamqth": False, "hamqth_inet": True,
     # "hamqth_key": salasanavarastossa (hamqth-api-key)
+    "lotw_user": "",        # LoTW: vain vahvistusten haku (lähetys vaatii TQSL:n)
+    # "lotw_pass": salasanavarastossa (lotw-password)
+    "qsl_auto": True,       # hae vahvistukset käytössä olevista palveluista automaattisesti (12 h välein)
 }
 
 
@@ -93,7 +102,7 @@ BANDS = [(1.8, 2.0, "160m"), (3.5, 4.0, "80m"), (5.06, 5.45, "60m"), (7.0, 7.3, 
          (28.0, 29.7, "10m"), (50.0, 54.0, "6m"), (70.0, 71.0, "4m"), (144.0, 148.0, "2m"), (222.0, 225.0, "1.25m"),
          (420.0, 450.0, "70cm"), (902.0, 928.0, "33cm"), (1240.0, 1300.0, "23cm")]
 BAND_NAMES = [b for _, _, b in BANDS]
-CALL_RE = re.compile(r"^[A-Z0-9]{1,4}[0-9][A-Z0-9]{0,4}(/[A-Z0-9]{1,4})?$")
+CALL_RE = re.compile(r"^([A-Z0-9]{1,4}/)?[A-Z0-9]{1,4}[0-9][A-Z0-9]{0,4}(/[A-Z0-9]{1,4})?$")
 GRID_RE = re.compile(r"^[A-R]{2}[0-9]{2}([A-X]{2}([0-9]{2})?)?$", re.I)
 
 
@@ -135,8 +144,8 @@ def _adif_field(name: str, value) -> str:
     return f"<{name}:{len(v.encode('utf-8'))}>{v}"
 
 
-def qso_adif(q: dict) -> str:
-    """Yksi yhteys ADIF-tietueena (<eor> lopussa)."""
+def qso_adif(q: dict, export: bool = False) -> str:
+    """Yksi yhteys ADIF-tietueena (<eor> lopussa). export: myös vahvistukset (QSL) tiedostoon."""
     parts = [
         _adif_field("CALL", q["call"]),
         _adif_field("QSO_DATE", _utc(q["start"], "%Y%m%d")),
@@ -158,6 +167,14 @@ def qso_adif(q: dict) -> str:
         _adif_field("MY_GRIDSQUARE", (q.get("my_grid") or "").upper()),
         _adif_field("PROP_MODE", q.get("prop_mode")),
     ]
+    if export:
+        for svc, f in (("eqsl", "EQSL"), ("lotw", "LOTW")):
+            v = q.get(f"qsl_{svc}")
+            if v:
+                parts += [_adif_field(f"{f}_QSL_RCVD", "Y"), _adif_field(f"{f}_QSLRDATE", v if len(v) == 8 else "")]
+        if q.get("qsl_qrz"):
+            parts += [_adif_field("APP_QRZLOG_STATUS", "C"),
+                      _adif_field("APP_QRZLOG_QSLDATE", q["qsl_qrz"] if len(q["qsl_qrz"]) == 8 else "")]
     return "".join(parts) + "<eor>"
 
 
@@ -166,21 +183,23 @@ def adif_file(rows: list[dict]) -> str:
             + _adif_field("ADIF_VER", "3.1.4") + _adif_field("PROGRAMID", "MonitorForAmateurRadio")
             + _adif_field("PROGRAMVERSION", __version__) + _adif_field("CREATED_TIMESTAMP", _utc(time.time(), "%Y%m%d %H%M%S"))
             + "<eoh>\n")
-    return head + "\n".join(qso_adif(r) for r in rows) + "\n"
+    return head + "\n".join(qso_adif(r, export=True) for r in rows) + "\n"
 
 
 def csv_file(rows: list[dict]) -> str:
     out = io.StringIO()
     w = csv.writer(out, delimiter=";")
     w.writerow(["date_utc", "time_on", "time_off", "call", "name", "band", "freq", "mode", "prop_mode", "rst_sent",
-                "rst_rcvd", "qth", "grid", "tg", "via", "comment", "qrz", "eqsl", "hamqth"])
+                "rst_rcvd", "qth", "grid", "tg", "via", "comment", "qrz", "eqsl", "hamqth", "qsl_qrz", "qsl_eqsl",
+                "qsl_lotw"])
     for r in rows:
         w.writerow([_utc(r["start"], "%Y-%m-%d"), _utc(r["start"], "%H:%M"), _utc(r["end"], "%H:%M") if r.get("end") else "",
                     r["call"], r.get("name") or "", r.get("band") or "", r.get("freq") or "",
                     mode_label(r.get("mode"), r.get("submode")) or "DMR", r.get("prop_mode") or "",
                     r.get("rst_sent") or "", r.get("rst_rcvd") or "", r.get("qth") or "", r.get("grid") or "",
                     r.get("tg") or "", r.get("via") or "", r.get("comment") or "", r.get("qrz_status") or "",
-                    r.get("eqsl_status") or "", r.get("hamqth_status") or ""])
+                    r.get("eqsl_status") or "", r.get("hamqth_status") or "", r.get("qsl_qrz") or "",
+                    r.get("qsl_eqsl") or "", r.get("qsl_lotw") or ""])
     return out.getvalue()
 
 
@@ -207,7 +226,7 @@ def normalize_log(new: dict, old: dict) -> dict:
         if m not in MODES:
             raise ValueError(tr("Virheellinen arvo: {x}", x=m))
         out["mode"] = m
-    for k in ("detect", "qrz", "eqsl", "hamqth", "qrz_inet", "eqsl_inet", "hamqth_inet"):
+    for k in ("detect", "qrz", "eqsl", "hamqth", "qrz_inet", "eqsl_inet", "hamqth_inet", "qsl_auto"):
         if k in new:
             out[k] = bool(new[k])
     if "eqsl_user" in new:
@@ -217,6 +236,8 @@ def normalize_log(new: dict, old: dict) -> dict:
         out["eqsl_user"] = u
     if "eqsl_qth" in new:
         out["eqsl_qth"] = str(new["eqsl_qth"] or "").strip()[:40]
+    if "lotw_user" in new:
+        out["lotw_user"] = str(new["lotw_user"] or "").strip()[:40]
     return out
 
 
@@ -410,6 +431,10 @@ class QsoLog:
             for c, t in (("status", "TEXT"), ("logid", "TEXT"), ("error", "TEXT"), ("time", "REAL")):
                 if f"{svc}_{c}" not in cols:
                     self.db.execute(f"ALTER TABLE qsos ADD COLUMN {svc}_{c} {t}")
+        for svc in QSL_SERVICES:                # 0.20: vahvistukset (päivä YYYYMMDD tai "Y")
+            if f"qsl_{svc}" not in cols:
+                self.db.execute(f"ALTER TABLE qsos ADD COLUMN qsl_{svc} TEXT")
+        self.db.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
         self.db.commit()
         self.rev = 0
         self.detector = QsoDetector(self.is_mine)
@@ -423,6 +448,9 @@ class QsoLog:
             mon.save_config()
         self.qrz_state = {"ok": None, "error": None, "callsign": None, "count": None, "checked": None}
         self.svc_state = {s: {"ok": None, "error": None, "checked": None} for s in ("eqsl", "hamqth")}
+        self.qsl_state = {s: {"ok": None, "error": None, "checked": self.meta_get(f"qsl_{s}_checked", 0.0, float),
+                              "new": None, "matched": None, "unmatched": None} for s in QSL_SERVICES}
+        self.qsl_busy = False
         self._pending_deletes: list[str] = []
         self._pending_hq_deletes: list[dict] = []
         self._wake = asyncio.Event()
@@ -458,9 +486,12 @@ class QsoLog:
             self.qrz_state = {"ok": None, "error": None, "callsign": None, "count": None, "checked": None}
         else:
             self.svc_state[svc] = {"ok": None, "error": None, "checked": None}
-        # aiemmin tunnusten takia hylätyt yritetään uudelleen
-        self.db.execute(f"UPDATE qsos SET {svc}_status='queued' WHERE {svc}_status='auth'")
-        self.db.commit()
+        if svc in QSL_SERVICES:
+            self.qsl_state[svc].update(ok=None, error=None)
+        if svc in SERVICES:
+            # aiemmin tunnusten takia hylätyt yritetään uudelleen
+            self.db.execute(f"UPDATE qsos SET {svc}_status='queued' WHERE {svc}_status='auth'")
+            self.db.commit()
         self._changed()
 
     def set_qrz_key(self, key: str):
@@ -509,6 +540,19 @@ class QsoLog:
         self.mon.dirty = True
         self._wake.set()
 
+    changed = _changed
+
+    def meta_get(self, k: str, default=None, conv=str):
+        r = self.db.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
+        try:
+            return conv(r[0]) if r and r[0] is not None else default
+        except (TypeError, ValueError):
+            return default
+
+    def meta_set(self, k: str, v):
+        self.db.execute("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, str(v)))
+        self.db.commit()
+
     def _clean(self, d: dict) -> dict:
         out = {}
         call = str(d.get("call") or "").strip().upper()
@@ -552,6 +596,48 @@ class QsoLog:
         out["my_call"] = self.my_call() or None
         out["my_grid"] = self.cfg.get("my_grid") or ""
         return out
+
+    def clean_import(self, q: dict) -> dict:
+        """ADIF-tuonnin tietue lokin muotoon. Tuntemattomat tilat, kaistat ja etenemistavat säilytetään sellaisinaan."""
+        mode, sub = q.pop("adif_mode", ""), q.pop("adif_submode", "")
+        label = sub or mode
+        raw_mode = None
+        if label in MODES:
+            q["mode_label"] = label
+        elif mode in MODES and MODES[mode] == (mode, ""):
+            q["mode_label"] = mode
+        else:
+            if not mode:
+                raise ValueError(tr("Virheellinen arvo: {x}", x="MODE"))
+            raw_mode = (mode, sub)
+            q["mode_label"] = "SSB"
+        pm = q.get("prop_mode") or ""
+        q["prop_mode"] = pm if pm in PROP_MODES else ""
+        band = q.get("band") or ""
+        if q.get("freq") in ("", None):
+            q.pop("freq", None)
+        out = self._clean(q)
+        if raw_mode:
+            out["mode"], out["submode"] = raw_mode
+        if pm and pm not in PROP_MODES:
+            out["prop_mode"] = pm[:10]
+        if not band_for(out.get("freq")) and band:
+            out["band"] = band if (band in BAND_NAMES or qsl_band_ok(band)) else ""
+        elif not out.get("freq") and not band:
+            out["band"] = ""                      # ei arvata asetusten oletuskaistaa
+        if q.get("my_call") and CALL_RE.match(q["my_call"]):
+            out["my_call"] = q["my_call"]
+        if q.get("my_grid") and GRID_RE.match(q["my_grid"]):
+            out["my_grid"] = q["my_grid"]
+        return out
+
+    def insert_imported(self, q: dict, source: str, extra: dict) -> int:
+        """Tuotu yhteys: ei lähetetä palveluihin automaattisesti (ne ovat yleensä jo siellä); ↻ lähettää käsin."""
+        now = time.time()
+        cols = list(self.FIELDS) + ["source", "created", "updated"] + list(extra)
+        cur = self.db.execute(f"INSERT INTO qsos ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                              [q.get(f) for f in self.FIELDS] + [source, now, now] + list(extra.values()))
+        return cur.lastrowid
 
     def add(self, d: dict) -> int:
         q = self._clean(d)
@@ -609,8 +695,15 @@ class QsoLog:
         r = self.db.execute("SELECT * FROM qsos WHERE id=?", (qid,)).fetchone()
         return {**dict(r), "mode_label": mode_label(r["mode"], r["submode"])} if r else None
 
-    def list(self, limit: int = 200, q: str = "", mode: str = "", prop: str = "") -> list[dict]:
+    def list(self, limit: int = 200, q: str = "", mode: str = "", prop: str = "", qsl: str = "") -> list[dict]:
         sql, args, where = "SELECT * FROM qsos", [], []
+        anyqsl = "(" + " OR ".join(f"COALESCE(qsl_{s},'')<>''" for s in QSL_SERVICES) + ")"
+        if qsl == "yes":
+            where.append(anyqsl)
+        elif qsl == "no":
+            where.append("NOT " + anyqsl)
+        elif qsl in QSL_SERVICES:
+            where.append(f"COALESCE(qsl_{qsl},'')<>''")
         if prop == "inet":
             where.append("prop_mode IN ('INTERNET','RPT','ECH')")
         elif prop == "direct":
@@ -646,7 +739,13 @@ class QsoLog:
                 "eqsl": {**self.svc_state["eqsl"], "enabled": bool(self.cfg.get("eqsl")), "key": bool(self.secrets.get("eqsl")),
                          "long_pass": len(self.secrets.get("eqsl") or "") > EQSL_PASS_MAX, "pending": pend("eqsl")},
                 "hamqth": {**self.svc_state["hamqth"], "enabled": bool(self.cfg.get("hamqth")),
-                           "key": bool(self.secrets.get("hamqth")), "pending": pend("hamqth")}}
+                           "key": bool(self.secrets.get("hamqth")), "pending": pend("hamqth")},
+                "qsl": {"auto": bool(self.cfg.get("qsl_auto", True)), "busy": self.qsl_busy,
+                        "avail": {s: self.qsl_available(s) for s in QSL_SERVICES},
+                        "lotw_key": bool(self.secrets.get("lotw")),
+                        "counts": {s: self.db.execute(f"SELECT COUNT(*) FROM qsos WHERE COALESCE(qsl_{s},'')<>''").fetchone()[0]
+                                   for s in QSL_SERVICES},
+                        "state": self.qsl_state}}
 
     def housekeeping(self):
         before = self.detector.rev
@@ -900,6 +999,86 @@ class QsoLog:
                         f"SELECT {svc}_status FROM qsos WHERE id=?", (row["id"],)).fetchone()[0] == "auth":
                     break          # väärät tunnukset: ei toisteta pyyntöjä (palvelu voi estää osoitteen)
 
+    # ---------------- vahvistukset ja tuonti (qsl.py) ----------------
+    def qsl_available(self, svc: str) -> bool:
+        """Onko palvelun tunnukset asetettu vahvistusten hakuun."""
+        if svc == "qrz":
+            return bool(self.qrz_key)
+        if svc == "eqsl":
+            return bool(self.secrets.get("eqsl"))
+        if svc == "lotw":
+            return bool(self.cfg.get("lotw_user") and self.secrets.get("lotw"))
+        return False
+
+    async def qsl_sync(self, svcs=None, full: bool = False) -> dict:
+        """Hakee vahvistukset palveluista ja merkitsee ne lokiin. full: koko historia (muuten edellisestä hausta)."""
+        from . import qsl
+        if self.qsl_busy:
+            raise RuntimeError(tr("Haku on jo käynnissä"))
+        self.qsl_busy = True
+        self.mon.dirty = True
+        out = {}
+        try:
+            for svc in (svcs or QSL_SERVICES):
+                if not self.qsl_available(svc):
+                    continue
+                st = self.qsl_state[svc]
+                try:
+                    if svc == "qrz":
+                        recs = await qsl.fetch_qrz(self, confirmed_only=True)
+                    elif svc == "eqsl":
+                        since = "" if full else self.meta_get("qsl_eqsl_since", "")
+                        started = time.strftime("%Y%m%d%H%M", time.gmtime(time.time() - 86400))
+                        recs = await qsl.fetch_eqsl(self, since)
+                        self.meta_set("qsl_eqsl_since", started)
+                    else:
+                        since = "" if full else self.meta_get("qsl_lotw_since", "")
+                        recs, last = await qsl.fetch_lotw(self, since)
+                        if last:
+                            self.meta_set("qsl_lotw_since", last[:10])
+                    r = qsl.apply_confirmations(self, svc, recs)
+                    st.update(ok=True, error=None, checked=time.time(), **r)
+                except Exception as e:  # noqa: BLE001
+                    st.update(ok=False, error=str(e) or e.__class__.__name__, checked=time.time())
+                    log.info("Vahvistukset %s: %s", svc, e)
+                self.meta_set(f"qsl_{svc}_checked", st["checked"])
+                out[svc] = dict(st)
+                self.rev += 1
+                self.mon.dirty = True
+        finally:
+            self.qsl_busy = False
+            self.mon.dirty = True
+        return out
+
+    async def import_qrz(self, dry: bool) -> dict:
+        """QRZ Logbookin yhteydet, joita paikallisessa lokissa ei ole (lokitiedot palvelusta)."""
+        from . import qsl
+        if self.qsl_busy:
+            raise RuntimeError(tr("Haku on jo käynnissä"))
+        self.qsl_busy = True
+        self.mon.dirty = True
+        try:
+            recs = await qsl.fetch_qrz(self, confirmed_only=False)
+            return qsl.import_records(self, recs, "qrz", dry=dry, svc_ok="qrz")
+        finally:
+            self.qsl_busy = False
+            self.mon.dirty = True
+
+    def import_adif(self, text: str, dry: bool) -> dict:
+        from . import qsl
+        head, recs = qsl.parse_adif(text)
+        if not recs:
+            raise ValueError(tr("Tiedostossa ei ollut ADIF-tietueita"))
+        return qsl.import_records(self, recs, "adif", dry=dry)
+
+    async def _qsl_auto(self):
+        if not self.cfg.get("qsl_auto", True) or self.qsl_busy:
+            return
+        due = [s for s in QSL_SERVICES if self.qsl_available(s)
+               and time.time() - float(self.qsl_state[s].get("checked") or 0) > AUTO_EVERY]
+        if due:
+            await self.qsl_sync(due)
+
     async def run(self):
         while True:
             try:
@@ -911,6 +1090,10 @@ class QsoLog:
                 await self.sync_once()
             except Exception:  # noqa: BLE001
                 log.exception("Lokin synkronointi")
+            try:
+                await self._qsl_auto()
+            except Exception:  # noqa: BLE001
+                log.exception("Vahvistusten haku")
 
 
 def _api_error(text: str) -> str:
