@@ -132,6 +132,20 @@ marked. Windows firewall: `Get-NetFirewallRule`/`Get-NetConnectionProfile` for s
 inbound block rules for the program (created when the Windows prompt was cancelled). *View only* additionally rejects every non-GET request except logout. QR codes
 with `segno`.
 
+**Radio commands** (`features.Commands`): `answer()` may return a coroutine (WX); `MessagingHub.handle_message` then
+schedules it and sends the reply when it completes. Order: help words → feed commands (a feed with the same word as a
+built-in wins) → `ECHO` (original case kept, max 60 chars) → `WX` → `RST` → `TG` → `NYT` → `KUKA` → bare callsign.
+`WX`: Open-Meteo `current` (temperature, RH, wind 10 m in m/s with gusts, MSL pressure, WMO weather code → one word),
+location rounded to 0.1°, cached 10 min, reply ≤ 67 chars with the 4-character locator, wind direction as N/NE/… in
+every language. `RST`: `Heard` keeps `RSSI`, `BER` and `LossCount/TotalCount` from the Last Heard payload per session
+(cleared when `SessionID` changes; zero values mean "not reported"); S-units on the VHF/UHF scale (S9 = −93 dBm,
+6 dB per unit); BER ≤ 1 is treated as a fraction.
+
+**Splash screen**: inline HTML/CSS/ES5 at the top of `index.html`, so it shows before (and without) the main script, in
+the app window, browser and LAN devices alike. The server replaces `__BMM_VERSION__` and `__BMM_LANG__` when serving the
+page. It is hidden on the first state; after 12 s without the main script or 20 s without state it shows an error and a
+reload button. Arcs pulse in turn unless `prefers-reduced-motion`.
+
 ## Open data services
 
 | Service | Endpoint | Notes |
@@ -141,6 +155,7 @@ with `segno`.
 | Space weather | NOAA SWPC `json/planetary_k_index_1m.json`, `products/alerts.json` | flare and K-index warnings parsed from message text |
 | Aurora | FMI WFS `fmi::observations::magnetometer::simple` (`MAGNX_PT1M_AVG`) | hourly range of the X component at the nearest station; cloud cover from `fmi::observations::weather::multipointcoverage` (`n_man`) |
 | Radiation | FMI WFS `stuk::observations::external-radiation::latest::multipointcoverage` | `DR_PT10M_avg` µSv/h, station names included |
+| Radiation (Safecast) | `https://api.safecast.org/measurements.json?latitude&longitude&distance(m)&captured_after&order=captured_at desc&per_page=1000` | location rounded to 0.1°; no `captured_before` (with it the API ignores `order` and returns the oldest rows first); max 1000 rows, so a 2 h window; future timestamps and bGeigie drive imports (`measurement_import_id`) dropped; cpm ÷ 334 = µSv/h (LND 7317); per device the median of its 5 latest readings; one-off points dropped if fixed devices exist; alert from the median of the stations within the radius |
 | Road traffic | `https://tie.digitraffic.fi/api/traffic-message/v1/messages` | requires `Accept-Encoding: gzip`; precise place from `alertCLocation.name` of primary/secondary points |
 
 Short message rules (traffic): `<Tie N | street> <municipality>, <place>: <event>, <effects>`; to fit 67 characters

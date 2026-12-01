@@ -20,6 +20,7 @@ import math
 import re
 import time
 import xml.etree.ElementTree as ET
+from urllib.parse import urlencode
 from datetime import datetime, timezone
 
 from .i18n import bearing, dist, get_lang, num, tr
@@ -58,7 +59,7 @@ DEFAULT_SERVICES = {
     "space": {"enabled": False, "kp_threshold": 5, "forecasts": True, "flares": True, "sms": False},
     "aurora": {"enabled": False, "source": "fmi", "threshold_nt": 100, "min_prob": 10, "dark_only": True,
                "skip_overcast": False, "sms": False},
-    "radiation": {"enabled": False, "threshold": 0.4, "radius_km": 100, "sms": False},
+    "radiation": {"enabled": False, "source": "stuk", "threshold": 0.4, "radius_km": 100, "sms": False},
     "traffic": {"enabled": False, "use_location": True, "radius_km": 30, "provinces": [], "roads": [],
                 "types": ["TRAFFIC_ANNOUNCEMENT"], "updates": False, "details": False, "sms": False},
     "satellites": {"enabled": False, "lead_min": 30, "min_el": 20, "alert_sats": [25544], "iss_visible": True,
@@ -831,8 +832,70 @@ class Aurora(Service):
 
 
 # --------------------------------------------------------------------------
-# Säteilyvalvonta (STUK)
+# Säteilyvalvonta (STUK tai Safecast)
 # --------------------------------------------------------------------------
+SAFECAST_URL = "https://api.safecast.org/measurements.json"
+SAFECAST_WINDOW = 2 * 3600      # vain tuoreet mittaukset
+CPM_PER_USV = 334.0             # LND 7317 -putki (bGeigie, Pointcast), Cs-137-kalibrointi
+
+
+def _median(xs: list[float]) -> float:
+    xs = sorted(xs)
+    n = len(xs)
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+
+def _iso_ts(s: str) -> float | None:
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def safecast_stations(rows: list, loc: tuple | None, now: float | None = None) -> list[dict]:
+    """Safecastin mittaukset -> asemat. Mukaan vain tuoreet (SAFECAST_WINDOW) kiinteiden laitteiden mittaukset:
+    ajomittaukset (bGeigie-tuonnit) jätetään pois. cpm muunnetaan µSv/h:ksi, aseman arvo on sen viimeisimpien
+    mittausten mediaani. Jos kiinteitä laitteita löytyy, kertaluontoiset mittaukset jätetään pois."""
+    now = now or time.time()
+    groups: dict[tuple, list] = {}
+    for x in rows if isinstance(rows, list) else []:
+        if not isinstance(x, dict) or x.get("measurement_import_id"):
+            continue
+        try:
+            val, la, lo = float(x["value"]), float(x["latitude"]), float(x["longitude"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        t = _iso_ts(x.get("captured_at"))
+        if t is None or t > now + 600 or t < now - SAFECAST_WINDOW:
+            continue           # myös laitteiden virheelliset tulevaisuuden aikaleimat pois
+        unit = str(x.get("unit") or "").lower().replace("µ", "u")
+        if unit == "cpm":
+            if not 3 <= val <= 1e6:
+                continue
+            dr = val / CPM_PER_USV
+        elif unit in ("usv", "usv/h", "usvh"):
+            dr = val
+        else:
+            continue
+        if not 0 < dr < 5000:
+            continue
+        dev = x.get("device_id") or x.get("sensor_id") or x.get("station_id")
+        key = (f"d{dev}" if dev else f"u{x.get('user_id')}", round(la, 2), round(lo, 2))
+        groups.setdefault(key, []).append((t, dr, bool(dev)))
+    out = []
+    for (ident, la, lo), g in groups.items():
+        g.sort(reverse=True)
+        st = {"name": f"Safecast {'#' + ident[1:] if ident[0] == 'd' else ident} ({la:.2f}, {lo:.2f})",
+              "lat": la, "lon": lo, "dr": round(_median([r[1] for r in g[:5]]), 3), "time": g[0][0], "n": len(g),
+              "fixed": len(g) >= 3 or g[0][2]}
+        if loc:
+            st["km"] = round(distance_km(loc[0], loc[1], la, lo))
+        out.append(st)
+    if any(s["fixed"] for s in out):
+        out = [s for s in out if s["fixed"]]
+    return sorted(out, key=lambda s: s.get("km", 0))
+
+
 class Radiation(Service):
     name = "radiation"
     title = "Säteilyvalvonta"
@@ -846,6 +909,10 @@ class Radiation(Service):
         self.stations: list[dict] = []
 
     async def check(self):
+        if self.cfg.get("source") == "safecast":
+            return await self.check_safecast()
+        self.status.pop("median", None)
+        self.status["source"] = "stuk"
         radius = float(self.cfg.get("radius_km") or 0)
         if radius > 0 and not self.loc:
             raise ValueError(tr("Aseta oma sijainti tai valitse koko Suomi (säde 0)"))
@@ -899,6 +966,44 @@ class Radiation(Service):
         txt = tr("Säteily koholla: {name} {dr} µSv/h{more}", name=top["name"], dr=num(top["dr"], 2), more=more)
         self.alert(f"☢ {txt}", tr("Raja {thr} µSv/h{dist}. Normaali taso Suomessa n. 0,05–0,3 µSv/h. "
                                  "Tarkista tilanne STUK:n sivuilta.", thr=num(thr, 2), dist=dist_),
+                   txt.replace("µSv/h", "uSv/h"), "bad")
+
+    async def check_safecast(self):
+        """Safecast (CC0, ei avainta). Kysely tehdään 0,1°:een pyöristetyllä sijainnilla. Hälytys perustuu
+        lähiasemien arvojen mediaaniin, jottei yksittäinen virheellinen laite hälytä."""
+        if not self.loc:
+            raise ValueError(tr("Aseta oma sijainti"))
+        radius = max(10.0, float(self.cfg.get("radius_km") or 100))
+        lat, lon = round(self.loc[0], 1), round(self.loc[1], 1)
+        since = datetime.fromtimestamp(time.time() - SAFECAST_WINDOW, timezone.utc).strftime("%Y-%m-%d %H:%M")
+        # captured_before jätetään pois: sen kanssa API ohittaa järjestyksen ja palauttaa vanhimmat ensin.
+        # Vastaus on enintään 1000 riviä; tiheästi raportoivat laitteet täyttävät sitä nopeasti, siksi lyhyt ikkuna.
+        q = urlencode({"latitude": lat, "longitude": lon, "distance": int(radius * 1000), "captured_after": since,
+                       "order": "captured_at desc", "per_page": 1000})
+        rows = await fetch_json(f"{SAFECAST_URL}?{q}", 60)
+        area = [s for s in safecast_stations(rows, self.loc) if s.get("km", 0) <= radius]
+        self.stations = area[:8]
+        if not area:
+            self.status.update(source="safecast", count=0, nearest=None, area_max=None, fin_max=None, median=None)
+            raise ValueError(tr("Safecastissa ei ole tuoreita mittauksia {r} säteellä", r=dist(radius)))
+        med = round(_median([s["dr"] for s in area]), 3)
+        self.status.update(source="safecast", count=len(area), nearest=area[0], fin_max=None, median=med,
+                           area_max=max(area, key=lambda s: s["dr"]))
+        thr = float(self.cfg.get("threshold") or 0.4)
+        key = "safecast"
+        if key in self.alerted and med < thr * 0.8:
+            self.alerted.pop(key, None)
+        if not self.primed:
+            self.primed = True
+            if med >= thr:
+                self.alerted[key] = time.time()
+            return
+        if med < thr or key in self.alerted:
+            return
+        self.alerted[key] = time.time()
+        txt = tr("Säteily koholla: mediaani {dr} µSv/h ({n} Safecast-asemaa)", dr=num(med, 2), n=len(area))
+        self.alert(f"☢ {txt}", tr("Raja {thr} µSv/h, {r} säteellä. Safecastin mittarit ovat vapaaehtoisten; "
+                                 "tarkista tilanne viranomaisen sivuilta.", thr=num(thr, 2), r=dist(radius)),
                    txt.replace("µSv/h", "uSv/h"), "bad")
 
 
@@ -1411,6 +1516,8 @@ def normalize_services(new: dict, old: dict) -> tuple[dict, set[str]]:
     setn("aurora", "threshold_nt", 20, 2000)
     setb("aurora", "dark_only")
     setb("aurora", "skip_overcast")
+    if new.get("radiation", {}).get("source") in ("stuk", "safecast"):
+        out["radiation"]["source"] = new["radiation"]["source"]
     setn("radiation", "threshold", 0.1, 100)
     setn("radiation", "radius_km", 0, 1500)
     setn("satellites", "lead_min", 1, 240)
@@ -1456,8 +1563,10 @@ def normalize_services(new: dict, old: dict) -> tuple[dict, set[str]]:
     for k in out:
         if out[k] != old.get(k):
             changed.add(k)
+    if out["radiation"].get("source") == "safecast" and out["radiation"].get("radius_km", 0) < 10:
+        raise ValueError(tr("Safecastissa säde on 10–1500 km"))
     for sec in ("lightning", "warnings", "traffic", "aurora", "radiation", "satellites"):
-        if sec == "radiation" and not out[sec].get("radius_km"):
+        if sec == "radiation" and not out[sec].get("radius_km") and out[sec].get("source") != "safecast":
             continue
         if sec == "warnings" and out[sec].get("source") == "meteoalarm" and out[sec].get("areas"):
             continue

@@ -1118,8 +1118,10 @@ def make_app(mon: Monitor) -> web.Application:
         if index_cache.get("mt") != mt:
             html = f.read_text(encoding="utf-8")
             html = re.sub(r'((?:src|href)="/static/[^"?#]+\.(?:js|css))"', rf'\1?v={__version__}"', html)
+            html = html.replace("__BMM_VERSION__", __version__)
             index_cache.update(mt=mt, body=html.encode("utf-8"))
-        return web.Response(body=index_cache["body"], content_type="text/html", charset="utf-8")
+        lang = (mon.cfg.get("language") or "").encode("ascii", "ignore")[:5]
+        return web.Response(body=index_cache["body"].replace(b"__BMM_LANG__", lang), content_type="text/html", charset="utf-8")
 
     async def ws_handler(request):
         remote = request.get(REMOTE_KEY)

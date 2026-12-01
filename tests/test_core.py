@@ -1992,3 +1992,147 @@ def test_log_import_and_qsl(tmp_path, monkeypatch):
     snap = lg.snapshot()["qsl"]
     assert snap["counts"]["lotw"] == 2 and snap["avail"]["lotw"] and snap["state"]["lotw"]["ok"]
     lg.close()
+
+
+def test_bot_commands_wx_echo_rst(tmp_path, monkeypatch):
+    """WX, ECHO ja RST kaikilla kielillä samoin; syötteen samanniminen komento voittaa; WX haetaan
+    asynkronisesti ja vastaus mahtuu yhteen APRS-viestiin (67 merkkiä)."""
+    from types import SimpleNamespace
+    from bmmonitor import features, services
+    from bmmonitor.features import Commands, Heard, s_meter, signal_info, wx_text
+    from bmmonitor.messaging import DEFAULT_MESSAGING, MessagingHub
+    assert signal_info({"RSSI": -87, "BER": 0.004, "TotalCount": 200, "LossCount": 3}) == {"rssi": -87, "ber": 0.4, "loss": 1.5}
+    assert signal_info({"RSSI": 0, "BER": 0}) == {}            # hotspot ilman signaalitietoja
+    assert [s_meter(x) for x in (-93, -99, -121, -60, -150)] == ["S9", "S8", "S4", "S9+30", "S0"]
+    cfg = {**DEFAULT_MESSAGING, "login": "OH2BEA-10", "recipients": ["OH2BEA-7"], "commands_enabled": True,
+           "feeds": [{"cmd": "SAA", "name": "S", "url": "u"}]}
+    hub = MessagingHub(cfg, tmp_path, lambda: None)
+    heard = Heard()
+    mon = SimpleNamespace(cfg={"messaging": cfg, "services": {"location": {"lat": 60.1712, "lon": 24.9411}}},
+                          hub=SimpleNamespace(feeds=SimpleNamespace(status={"u": {"latest": "Uutinen"}})), heard=heard)
+    c = Commands(mon)
+    assert c.handle("OH2BEA-7", "echo  Testi 123 ") == "ECHO: Testi 123"     # kirjainkoko säilyy
+    assert "WX" in c.handle("OH2BEA-7", "OHJE") and "SAA" in c.handle("OH2BEA-7", "OHJE")
+    assert "ei kuultu" in c.handle("OH2BEA-7", "RST")
+    base = {"SourceID": 2440001, "SourceCall": "OH2BEA", "DestinationID": 244, "CallTypes": ["Voice", "Group"],
+            "LinkCall": "OH2RUC", "Start": 1796100000, "SessionID": "a"}
+    heard.update({**base, "Event": "Session-Start", "Stop": 0}, lambda x: "")
+    heard.update({**base, "Event": "Session-Stop", "Stop": 1796100010, "RSSI": -87, "BER": 0.004}, lambda x: "")
+    r = c.handle("OH2BEA-7", "RST")
+    assert r.startswith("RST OH2BEA: TG244 OH2RUC") and "-87dBm" in r and "BER 0,4%" in r and len(r) <= 67
+    heard.update({**base, "SessionID": "b", "Event": "Session-Stop", "Stop": 1796100100}, lambda x: "")
+    assert "ei signaalitietoa" in c.handle("OH2BEA-7", "rst oh2bea")     # uusi lähetys: vanha RSSI ei jää
+    # syötteen samanniminen komento voittaa
+    cfg["feeds"].append({"cmd": "wx", "name": "Sää", "url": "u"})
+    assert c.handle("OH2BEA-7", "WX") == "Sää: Uutinen"
+    cfg["feeds"].pop()
+    # WX: korutiini, sijainti pyöristetään hakuun, vastauksessa vain 4-merkkinen lokaattori
+    seen = {}
+
+    async def fake_json(url, timeout=30, headers=None):
+        seen["url"] = url
+        return {"current": {"temperature_2m": -12.34, "wind_speed_10m": 4.2, "wind_direction_10m": 225,
+                            "wind_gusts_10m": 9.6, "relative_humidity_2m": 87, "pressure_msl": 1012.4, "weather_code": 71}}
+    monkeypatch.setattr(services, "fetch_json", fake_json)
+    coro = c.handle("OH2BEA-7", "wx")
+    assert asyncio.iscoroutine(coro)
+    txt = asyncio.run(coro)
+    assert txt == "WX KP20: -12,3C SW 4(10)m/s RH87% 1012hPa lunta" and "latitude=60.2&longitude=24.9" in seen["url"]
+    long_ = wx_text("KP20", {"temperature_2m": -12.3, "wind_speed_10m": 14, "wind_direction_10m": 10, "wind_gusts_10m": 25,
+                             "relative_humidity_2m": 100, "pressure_msl": 1012, "weather_code": 86})
+    assert len(long_) <= 67
+    # viestikeskus lähettää korutiinin tuloksen vastauksena
+    sent = []
+    hub.aprs.send = lambda to, text, **kw: sent.append((to, text))
+    hub.command_handler = c.handle
+
+    async def via_hub():
+        hub.handle_message("OH2BEA-7", "OH2BEA-10", "WX{5", "is")
+        await asyncio.sleep(0.05)
+    asyncio.run(via_hub())
+    assert sent and sent[-1][0] == "OH2BEA-7" and sent[-1][1].startswith("WX KP20")
+    assert {"WX", "ECHO", "RST"} <= set(features.Commands.BUILTIN)
+
+
+def test_safecast_radiation(monkeypatch):
+    """Safecast: vain tuoreet kiinteiden mittarien lukemat, cpm -> µSv/h, ajomittaukset ja tulevaisuuden
+    aikaleimat pois, hälytys mediaanista, haku pyöristetyllä sijainnilla."""
+    from datetime import datetime, timezone
+    from bmmonitor import services
+    now = time.time()
+
+    def iso(t):
+        return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+    def m(dev, lat, lon, val, unit="cpm", age=60, imp=None, user=1):
+        return {"value": val, "unit": unit, "device_id": dev, "latitude": lat, "longitude": lon, "user_id": user,
+                "captured_at": iso(now - age), "measurement_import_id": imp}
+    rows = [m(1, 60.2, 24.9, 30), m(1, 60.2, 24.9, 32, age=120), m(1, 60.2, 24.9, 31, age=180),
+            m(2, 60.4, 25.1, 0.08, unit="usv"),
+            m(None, 60.3, 24.8, 5000, imp=77),                 # ajomittaus
+            m(3, 60.1, 24.7, 9999, age=-86400 * 365),          # virheellinen tulevaisuuden aika
+            m(4, 60.0, 24.0, 40, age=5 * 3600)]                # liian vanha
+    st = services.safecast_stations(rows, (60.17, 24.94), now)
+    assert [s["name"].split()[1] for s in st] == ["#1", "#2"]
+    assert abs(st[0]["dr"] - 31 / 334) < 0.001 and st[1]["dr"] == 0.08 and st[0]["km"] <= 5
+
+    class H:
+        cfg = {"location": {"lat": 60.1712, "lon": 24.9411},
+               "radiation": {"enabled": True, "source": "safecast", "threshold": 0.4, "radius_km": 100, "sms": False}}
+        alerts = []
+
+        def touch(self):
+            pass
+
+        def alert(self, *a):
+            self.alerts.append(a)
+    seen = {}
+    data = {"rows": rows}
+
+    async def fake_json(url, timeout=30, headers=None):
+        seen["url"] = url
+        return data["rows"]
+    monkeypatch.setattr(services, "fetch_json", fake_json)
+    r = services.Radiation(H())
+    asyncio.run(r.check())
+    assert "latitude=60.2&longitude=24.9&distance=100000" in seen["url"] and "captured_before" not in seen["url"]
+    assert r.status["source"] == "safecast" and r.status["count"] == 2 and not H.alerts
+    # yksi koholla oleva mittari ei hälytä, mediaani hälyttää
+    data["rows"] = rows + [m(5, 60.3, 25.0, 0.9, unit="usv")]
+    asyncio.run(r.check())
+    assert not H.alerts
+    data["rows"] = [m(d, 60.2 + d / 100, 24.9, 0.6, unit="usv") for d in range(1, 4)]
+    asyncio.run(r.check())
+    assert len(H.alerts) == 1 and "mediaani" in H.alerts[0][1]
+    # asetukset: lähde ja säde
+    old = json.loads(json.dumps({**services.DEFAULT_SERVICES, "location": H.cfg["location"]}))
+    out, ch = services.normalize_services({"radiation": {"source": "safecast", "enabled": True}}, old)
+    assert out["radiation"]["source"] == "safecast" and "radiation" in ch
+    with pytest.raises(ValueError):
+        services.normalize_services({"radiation": {"source": "safecast", "radius_km": 0}}, old)
+    out, _ = services.normalize_services({"radiation": {"source": "x"}}, old)
+    assert out["radiation"]["source"] == "stuk"
+
+
+def test_splash_in_page(tmp_path):
+    """Käynnistysruutu on sivun alussa ilman pääskriptiä; palvelin täyttää version ja kielen."""
+    from aiohttp import web
+    from bmmonitor.app import Monitor, make_app
+
+    async def run():
+        mon = Monitor(tmp_path / "config.json")
+        mon.update_config({"language": "it"})
+        port = _free_port()
+        runner = web.AppRunner(make_app(mon))
+        await runner.setup()
+        await web.TCPSite(runner, "127.0.0.1", port).start()
+        loop = asyncio.get_running_loop()
+        body = await loop.run_in_executor(None, lambda: urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/", timeout=5).read().decode("utf-8"))
+        await runner.cleanup()
+        return body
+    html = asyncio.run(run())
+    assert "__BMM_" not in html
+    assert f'ver = "{__version__}"' in html and 'var lang = "it"' in html
+    assert html.index('id="splash"') < html.index("<header>") < html.index("window.bmmStarted = true")
+    assert "prefers-reduced-motion" in html and "bmmSplash.hide()" in html

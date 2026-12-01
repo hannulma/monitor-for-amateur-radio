@@ -46,6 +46,42 @@
 try { var t = localStorage.getItem("bmm.theme") || "dark";
   if (t === "auto") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   document.documentElement.dataset.theme = t; } catch (e) { document.documentElement.dataset.theme = "dark"; }</script>
+<style>/* Käynnistysruutu: toimii ilman pääskriptiä, näkyy kunnes ensimmäinen tila on saapunut */
+#splash { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center;
+  background: #0f1419; color: #d9e1e8; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  transition: opacity .35s ease; }
+html[data-theme="light"] #splash { background: #f3f5f7; color: #1d2731; }
+#splash.gone { opacity: 0; pointer-events: none; }
+#splash .sp-card { width: min(440px, 88vw); }
+#splash .sp-top { display: flex; align-items: center; gap: 22px; }
+#splash svg { width: 84px; height: 84px; flex: none; }
+#splash .sp-div { width: 1px; align-self: stretch; background: currentColor; opacity: .2; }
+#splash .sp-name { font-size: 26px; line-height: 1.15; letter-spacing: .2px; }
+#splash .sp-name span { display: block; }
+#splash .sp-l1 { font-weight: 300; opacity: .8; }
+#splash .sp-l2 { font-weight: 650; color: #4fb3ff; }
+html[data-theme="light"] #splash .sp-l2 { color: #0b6bb5; }
+#splash .sp-arc { stroke: #4fb3ff; }
+html[data-theme="light"] #splash .sp-arc { stroke: #0b6bb5; }
+#splash .sp-mast { stroke: #d9e1e8; }
+html[data-theme="light"] #splash .sp-mast { stroke: #1d2731; }
+#splash .sp-bot { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; padding-top: 10px; font-size: 12.5px;
+  border-top: 1px solid rgba(127,127,127,.25); }
+#splash .sp-st { opacity: .75; }
+#splash .sp-st.sp-err { opacity: 1; color: #ff6b6b; }
+html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
+#splash .sp-ver { opacity: .5; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#splash button { margin-top: 10px; font: inherit; padding: 4px 12px; border-radius: 6px; border: 1px solid rgba(127,127,127,.5);
+  background: transparent; color: inherit; cursor: pointer; }
+#splash .sp-a1, #splash .sp-a2, #splash .sp-a3 { animation: sp-pulse 1.8s ease-in-out infinite; opacity: .25; }
+#splash .sp-a2 { animation-delay: .3s; } #splash .sp-a3 { animation-delay: .6s; }
+@keyframes sp-pulse { 0%, 100% { opacity: .2; } 30% { opacity: 1; } 60% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  #splash .sp-a1, #splash .sp-a2, #splash .sp-a3 { animation: none; }
+  #splash .sp-a1 { opacity: 1; } #splash .sp-a2 { opacity: .75; } #splash .sp-a3 { opacity: .5; }
+  #splash { transition: none; }
+}
+</style>
 <link rel="icon" type="image/png" href="/static/icons/favicon-32.png">
 <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
 <script src="/static/vendor/leaflet/leaflet.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "leaflet ladattu";</script>
@@ -132,6 +168,7 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
   @media (prefers-reduced-motion: reduce) { .rptlive { animation: none; } }
   #logProp { max-width: 200px; } #logQsl { max-width: 180px; }
   [data-fold="log-list"] > h2 button.filter, [data-fold="log-list"] > h2 a.filter { white-space: nowrap; }
+  .frow .fld.checks .smshint { margin: -2px 0 4px 22px; }
   .importbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 10px; }
   .qslb { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 4px; border-radius: 4px; margin-right: 2px;
           border: 1px solid var(--ok, #3fb950); color: var(--ok, #3fb950); }
@@ -246,6 +283,7 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
   .svc.off .svcbody { opacity: .55; }
   .svc[data-source="fmi"] .ma-only, .svc[data-source="fmi"] .noaa-only, .svc[data-source="meteoalarm"] .fmi-only,
   .svc[data-source="noaa"] .fmi-only, .svc:not([data-source]) .ma-only, .svc:not([data-source]) .noaa-only { display: none; }
+  .svc[data-source="safecast"] .stuk-only, .svc[data-source="stuk"] .sc-only, .svc:not([data-source]) .sc-only { display: none; }
   .provgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 10px; margin-top: 4px; }
   .provgrid label { display: flex !important; align-items: center; gap: 6px; margin: 0 !important; color: var(--text) !important; font-size: 13px !important; }
   .wcol { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 9px; color: #111; }
@@ -290,6 +328,7 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
   .feedrow .fname { width: 110px; flex: none; }
   .feedrow .furl { flex: 1; min-width: 200px; }
   .feedrow .fcmd { width: 90px; flex: none; }
+  .feedrow .fcmd.warnfld { border-color: var(--warn); }
   .feedrow .fbtns { width: 170px; flex: none; }
   .feedrow.feedhead { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
   .msgform h3:first-of-type { margin-top: 14px; }
@@ -474,6 +513,59 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
 </style>
 </head>
 <body>
+<div id="splash" role="status" aria-live="polite" data-noi18n>
+  <div class="sp-card">
+    <div class="sp-top">
+      <svg viewBox="96 60 320 380" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="sp-arc sp-a1" d="M202 155 A70 70 0 0 0 202 245 M310 155 A70 70 0 0 1 310 245" stroke-width="24"/>
+        <path class="sp-arc sp-a2" d="M164 123 A120 120 0 0 0 164 277 M348 123 A120 120 0 0 1 348 277" stroke-width="24"/>
+        <path class="sp-arc sp-a3" d="M126 91 A170 170 0 0 0 126 309 M386 91 A170 170 0 0 1 386 309" stroke-width="22"/>
+        <path class="sp-mast" d="M256 226 L256 300 M256 300 L192 424 M256 300 L320 424 M222 366 L290 366" stroke-width="22"/>
+        </g><circle class="sp-dot" cx="256" cy="200" r="26" fill="#4fb3ff"/></svg>
+      <div class="sp-div"></div>
+      <div class="sp-name"><span class="sp-l1">Monitor for</span><span class="sp-l2">Amateur Radio</span></div>
+    </div>
+    <div class="sp-bot"><span class="sp-st" id="splashSt"></span><span class="sp-ver" id="splashVer"></span></div>
+    <div id="splashErr"></div>
+  </div>
+</div>
+<script>/* Käynnistysruudun tekstit (ES5, ilman pääskriptiä). Palvelin korvaa __BMM_VERSION__ ja __BMM_LANG__. */
+(function () {
+  var L = {
+    fi: ["Käynnistetään…", "Yhdistetään ohjelmaan…", "Ohjelmaan ei saada yhteyttä. Onko se käynnissä?", "Sivu ei käynnistynyt. Kokeile ladata se uudelleen.", "Lataa uudelleen"],
+    en: ["Starting…", "Connecting to the app…", "Can't reach the app. Is it running?", "The page didn't start. Try reloading it.", "Reload"],
+    de: ["Wird gestartet…", "Verbindung zur App…", "Die App ist nicht erreichbar. Läuft sie?", "Die Seite ist nicht gestartet. Bitte neu laden.", "Neu laden"],
+    es: ["Iniciando…", "Conectando con la aplicación…", "No se puede conectar con la aplicación. ¿Está en ejecución?", "La página no se inició. Prueba a recargarla.", "Recargar"],
+    fr: ["Démarrage…", "Connexion à l'application…", "Impossible de joindre l'application. Est-elle lancée ?", "La page n'a pas démarré. Essayez de la recharger.", "Recharger"],
+    it: ["Avvio…", "Connessione all'app…", "Impossibile raggiungere l'app. È in esecuzione?", "La pagina non si è avviata. Prova a ricaricarla.", "Ricarica"]
+  };
+  var lang = "__BMM_LANG__";
+  if (!L[lang]) lang = String(navigator.language || "fi").slice(0, 2);
+  var t = L[lang] || L.en, ver = "__BMM_VERSION__", st = document.getElementById("splashSt");
+  document.getElementById("splashVer").textContent = ver.indexOf("__") === 0 ? "" : "v" + ver;
+  st.textContent = t[0];
+  window.bmmSplash = {
+    texts: t,
+    set: function (msg, err) {
+      if (!st) return;
+      st.textContent = msg; st.className = "sp-st" + (err ? " sp-err" : "");
+      var box = document.getElementById("splashErr");
+      if (err && box && !box.firstChild) {
+        var b = document.createElement("button"); b.textContent = t[4];
+        b.onclick = function () { location.reload(); }; box.appendChild(b);
+      }
+    },
+    hide: function () {
+      var el = document.getElementById("splash");
+      if (!el || el.className === "gone") return;
+      el.className = "gone"; st = null;
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+    }
+  };
+  setTimeout(function () { if (!window.bmmStarted) window.bmmSplash.set(t[3], true); }, 12000);
+  setTimeout(function () { if (st && window.bmmStarted && !window.bmmGotState) window.bmmSplash.set(t[2], true); }, 20000);
+})();
+</script>
 <header>
   <h1>Monitor for Amateur Radio <span class="pill" id="betaPill" style="vertical-align:middle;display:none">beta</span></h1>
   <div class="status"><span id="dot" class="dot"></span><span id="statusText">Yhdistetään…</span></div>
@@ -924,7 +1016,10 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
         <div class="note">Lähetä radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon <b>244999</b> (yksityisviesti) muodossa
           <code>&lt;oma APRS-IS-tunnus&gt; &lt;komento&gt;</code>, esim. <code id="cmdExample">OH2ABC-13 TG244</code>. Ohjelma vastaa radioosi.<br>
           Komennot: <b>OHJE</b> (komentolista) · <b>TG244</b> (kuka puhui viimeksi) · <b>KUKA OH2ABC</b> (milloin ja missä kuultu) ·
-          <b>NYT</b> (lähetykset seuratuissa ryhmissä) · syötteiden komennot (esim. <b>SAA</b> = uusin otsikko).</div>
+          <b>NYT</b> (lähetykset seuratuissa ryhmissä) · <b>WX</b> (sää kotisijainnissa) · <b>RST</b> tai <b>RST OH2ABC</b>
+          (signaaliraportti: viimeisin lähetys, laite, puheryhmä ja aika sekä RSSI/BER, jos toistin tai hotspot ilmoittaa ne) ·
+          <b>ECHO teksti</b> (palauttaa tekstin, yhteyden testaukseen) · syötteiden komennot (esim. <b>SAA</b> = uusin otsikko).
+          WX, RST ja ECHO ovat samat kaikilla kielillä. Jos syötteellä on sama komento, syöte voittaa.</div>
         <div class="frow" style="margin-top:14px">
           <div class="fld checks">
             <label><input type="checkbox" id="mCmd"> Vastaa komentoihin</label>
@@ -1522,15 +1617,19 @@ try { var t = localStorage.getItem("bmm.theme") || "dark";
       <div class="svcstatus" data-st="aurora"></div>
     </section>
     <section class="svc form" data-svc="radiation">
-      <h2>☢ Säteilyvalvonta <span class="fionly" title="Lähde kattaa vain Suomen">vain Suomessa</span> <label class="switch"><input type="checkbox" data-en="radiation"><span class="sl"></span><span class="swtxt">Pois</span></label></h2>
+      <h2>☢ Säteilyvalvonta <span class="fionly stuk-only" title="Lähde kattaa vain Suomen">vain Suomessa</span> <label class="switch"><input type="checkbox" data-en="radiation"><span class="sl"></span><span class="swtxt">Pois</span></label></h2>
       <div class="svcbody inner">
         <div class="frow">
+          <div class="fld"><label>Lähde</label><select data-k="source" data-src="radiation"><option value="stuk">STUK (Suomi)</option><option value="safecast">Safecast (koko maailma)</option></select></div>
           <div class="fld"><label>Hälytysraja (µSv/h)</label><input type="number" data-k="threshold" min="0.1" step="0.05" style="width:90px"></div>
-          <div class="fld"><label>Säde (<span class="ukm">km</span>)</label><input type="number" data-k="radius_km" min="0" data-unit="km" style="width:90px"><div class="hint">0 = koko Suomi</div></div>
+          <div class="fld"><label>Säde (<span class="ukm">km</span>)</label><input type="number" data-k="radius_km" min="0" data-unit="km" style="width:90px"><div class="hint stuk-only">0 = koko Suomi</div></div>
           <div class="fld checks"><label><input type="checkbox" data-k="sms"> Tekstiviesti radioon</label></div>
         </div>
-        <div class="hint">STUK:n noin 250 mittausasemaa, päivitys 10 min välein. Normaali taso Suomessa n. 0,05–0,3 µSv/h; sade voi nostaa
+        <div class="hint stuk-only">STUK:n noin 250 mittausasemaa, päivitys 10 min välein. Normaali taso Suomessa n. 0,05–0,3 µSv/h; sade voi nostaa
           lukemaa hetkellisesti. Oletusraja 0,4 µSv/h on STUK:n oma hälytysraja.</div>
+        <div class="hint sc-only">Safecast on vapaaehtoisten maailmanlaajuinen mittariverkko (data CC0, ei tunnusta). Mukana vain kahden viime
+          tunnin kiinteiden mittarien lukemat; hälytys perustuu säteen sisällä olevien asemien mediaaniin. Haussa käytetään noin 10 km
+          tarkkuuteen pyöristettyä sijaintia. Normaali taustasäteily on yleensä 0,05–0,3 µSv/h.</div>
         <div class="frow svcsave"><button class="primary" data-save="radiation">Tallenna</button><span class="err" data-err="radiation"></span></div>
         <div class="svcview" data-view="radiation"></div>
       </div>
@@ -2358,6 +2457,37 @@ function aprsMsgBadge() {
     }
   });
 }
+// ---------- "Tekstiviesti radioon": vastaanottajan ohje ja linkki asetuksiin ----------
+const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, [data-tab='palvelut'] input[data-k='sms']";
+function smsHints() {
+  if (!S || !S.config) return;
+  const m = S.config.messaging || {}, rc = (m.recipients || []).filter(Boolean);
+  let state, txt;
+  if (!m.enabled) { state = "bad"; txt = T("APRS-viestien lähetys ei ole päällä, joten viestiä ei lähetetä."); }
+  else if (!m.login) { state = "bad"; txt = T("Oma APRS-IS-tunnus puuttuu, joten viestiä ei lähetetä."); }
+  else if (!rc.length) { state = "bad"; txt = T("Vastaanottajaa ei ole asetettu: kirjoita radiosi kutsu ja SSID (esim. OH2ABC-7)."); }
+  else { state = "ok"; txt = T("Lähetetään APRS-viestinä radioon: {r}.", {r: rc.join(", ")}); }
+  document.querySelectorAll(SMS_BOXES).forEach(cb => {
+    const lab = cb.closest("label"); if (!lab) return;
+    let h = lab.nextElementSibling;
+    if (!h || !h.classList.contains("smshint")) {
+      h = document.createElement("div"); h.className = "hint smshint";
+      lab.after(h);
+      cb.addEventListener("change", smsHints);
+    }
+    const on = cb.checked;
+    const cls = !on ? "muted" : state === "ok" ? "" : "bad";
+    const html = (on ? `<span class="${cls}">${esc(state === "ok" ? txt : "⚠ " + txt)}</span> ` : `${esc(T("Vastaanottaja asetetaan kohdassa"))} `)
+      + `<a href="#" data-smscfg>${esc(T("APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat"))}</a>`;
+    if (h.dataset.html !== html) { h.innerHTML = html; h.dataset.html = html; }
+  });
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("a[data-smscfg]");
+  if (!a) return;
+  e.preventDefault(); showTab("aprs"); unfold("aprs-cfg");
+  setTimeout(() => { const r = $("mRecip"); if (r) r.focus({preventScroll: true}); }, 400);
+});
 function render() {
   bmLiveTab(); aprsMsgBadge();
   if (!S) return;
@@ -2401,6 +2531,7 @@ function render() {
   renderWatch();
   renderDevices();
   if (TAB === "palvelut") renderServices();
+  if (["palvelut", "laitteet", "kaverit", "radiosaa", "aprs"].includes(TAB)) smsHints();
 
   // Puhelusuodatin
   const sel = $("callFilter"), cur = sel.value;
@@ -2467,7 +2598,8 @@ function feedRow(f) {
     <input type="text" class="furl addr" placeholder="https://…/feed/" value="${esc(f.url || "")}">
     <input type="text" class="fcmd" placeholder="Komento" title="Radiokomento, esim. SAA" value="${esc(f.cmd || "")}">
     <span class="fbtns"><button class="fprev localonly">Esikatsele</button> <button class="fdel">Poista</button></span>`;
-  d.querySelector(".fdel").onclick = () => d.remove();
+  d.querySelector(".fdel").onclick = () => { d.remove(); feedCmdWarn(); };
+  d.querySelector(".fcmd").addEventListener("input", feedCmdWarn);
   d.querySelector(".fprev").onclick = async () => {
     const url = d.querySelector(".furl").value.trim();
     const r = await fetch("/api/feeds/preview?url=" + encodeURIComponent(url)); const j = await r.json();
@@ -2475,13 +2607,30 @@ function feedRow(f) {
   };
   return d;
 }
+// syötteen komento, joka on sama kuin botin oma komento: syöte voittaa (paitsi ohjekomennot)
+const BOT_CMDS = ["OHJE", "CMD", "KOMENNOT", "COMMANDS", "NYT", "AKTIIVISET", "NOW", "KUKA", "WHO", "MISSA", "MISSÄ", "WX", "ECHO", "RST"];
+const HELP_CMDS = ["OHJE", "CMD", "KOMENNOT", "COMMANDS"];
+function feedCmdWarn() {
+  const msgs = [];
+  document.querySelectorAll("#feedRows .fcmd").forEach(i => {
+    const c = i.value.trim().toUpperCase(), dup = !!c && (BOT_CMDS.includes(c) || /^TG ?\d+$/.test(c));
+    i.classList.toggle("warnfld", dup);
+    if (dup) msgs.push(HELP_CMDS.includes(c) || /^TG/.test(c)
+      ? T("Komento {c} on botin oma komento, eikä syöte vastaa siihen. Valitse toinen nimi.", {c})
+      : T("Komento {c} on myös botin oma komento. Syöte voittaa, eli botin {c}-komento ei ole käytössä.", {c}));
+  });
+  let w = $("feedCmdWarn");
+  if (!w) { w = document.createElement("div"); w.id = "feedCmdWarn"; w.className = "hint warn"; $("feedRows").after(w); }
+  w.textContent = [...new Set(msgs)].join(" ");
+  w.style.display = msgs.length ? "" : "none";
+}
 function alertBox(text) { $("msgErr").textContent = ""; const p = document.createElement("pre"); p.className = "note"; p.style.whiteSpace = "pre-wrap"; p.textContent = text; const old = $("previewBox"); if (old) old.remove(); p.id = "previewBox"; $("feedRows").after(p); }
 function fillMsg() {
   const m = S.config.messaging;
   $("mEnabled").checked = !!m.enabled; $("mEnabledTxt").textContent = T(m.enabled ? "Päällä" : "Pois"); $("mLogin").value = m.login || ""; $("mPass").value = m.passcode || "";
   $("mServer").value = m.server || ""; $("mRecip").value = (m.recipients || []).join(" ");
   $("mParts").value = m.max_parts; $("mInterval").value = Math.round(m.feed_interval / 60); $("mAscii").checked = !!m.ascii; $("mNoAck").checked = !!m.no_ack; $("mNotifyMsgs").checked = !!m.notify_msgs; $("mAprsWatch").value = (m.aprs_watch || []).join(" ");
-  $("feedRows").innerHTML = ""; (m.feeds || []).forEach(f => $("feedRows").append(feedRow(f)));
+  $("feedRows").innerHTML = ""; (m.feeds || []).forEach(f => $("feedRows").append(feedRow(f))); feedCmdWarn();
   $("mCmd").checked = m.commands_enabled !== false; $("mCmdAll").checked = !!m.commands_all;
   $("mCmdAllow").value = (m.commands_allow || []).join(" ");
   $("cmdExample").textContent = (m.login || "OH2ABC-13") + " TG244";
@@ -3325,6 +3474,7 @@ function renderUpdate() {
   if ($("updBox").dataset.html !== h) { $("updBox").innerHTML = h; $("updBox").dataset.html = h; }
 }
 window.bmmStarted = true; window.bmmStage = "yhteys";
+if (window.bmmSplash) bmmSplash.set(bmmSplash.texts[1]);
 let firstSnapshot = true, quitting = false, bootVersion = null;
 // Selaimen virheet ja yhteystapahtumat ohjelman lokiin (vianetsintä esim. tabletilla)
 function clientLog(msg) {
@@ -3340,6 +3490,7 @@ function onSnapshot(text) {
     bootVersion = bootVersion || S.version;
     $("betaPill").style.display = /(a|b|rc)\d+$/.test(S.version || "") ? "" : "none";
     if (firstSnapshot) { firstSnapshot = false; applyTheme(S.config.theme); initLang(); seenAlerts = lastNotified = maxAlertSeq(); showTab(TAB); }
+    if (!window.bmmGotState) { window.bmmGotState = true; if (window.bmmSplash) bmmSplash.hide(); }
     handleAlerts();
     render();
 }
@@ -3352,6 +3503,7 @@ async function pollLoop() {
       onSnapshot(await r.text());
     } catch (e) {
       $("dot").className = "dot"; $("statusText").textContent = T("Sovellus ei vastaa – onko se suljettu? Yritetään uudelleen…");
+      if (!window.bmmGotState && window.bmmSplash) bmmSplash.set(bmmSplash.texts[2], true);
     }
     await new Promise(res => setTimeout(res, 1500));
   }
@@ -3390,6 +3542,7 @@ function connect() {
     $("dot").className = "dot";
     $("statusText").textContent = S && S.update && S.update.busy ? T("Päivitetään – ohjelma käynnistyy uudelleen…")
       : T("Sovellus ei vastaa – onko se suljettu? Yritetään uudelleen…");
+    if (!window.bmmGotState && window.bmmSplash) bmmSplash.set(bmmSplash.texts[2], true);
     setTimeout(connect, 2000);
   };
 }
@@ -4231,15 +4384,16 @@ function renderServices() {
         <td style="width:45%"><div class="hbar"><div style="width:${Math.min(100, x.range / mx * 100).toFixed(1)}%"></div></div></td></tr>`).join("")}</tbody></table>
         <div class="muted" style="margin-top:4px">${esc(T("Asemat pohjoisesta etelään. Raja {thr} nT/h.", {thr}))}</div>`;
     }
-    if (n === "radiation" && on && s.fin_max) {
-      const f = x => dec(x.toFixed(3)), thr = c.radiation.threshold;
+    if (n === "radiation" && on && (s.fin_max || s.median != null)) {
+      const f = x => dec(x.toFixed(3)), thr = c.radiation.threshold, sc = s.source === "safecast";
       v = `<div class="tiles" style="padding:10px 0 0">
         ${s.nearest ? `<div class="tile"><div class="lbl">${esc(T("Lähin: {name} ({km})", {name: s.nearest.name, km: D(s.nearest.km)}))}</div><div class="val ${s.nearest.dr >= thr ? "bad" : ""}">${f(s.nearest.dr)}</div><div class="muted">µSv/h</div></div>` : ""}
         ${s.area_max ? `<div class="tile"><div class="lbl">${esc(c.radiation.radius_km ? T("Korkein {r} säteellä ({n} asemaa)", {r: D(c.radiation.radius_km), n: s.count}) : T("Korkein Suomessa ({n} asemaa)", {n: s.count}))}</div><div class="val ${s.area_max.dr >= thr ? "bad" : ""}">${f(s.area_max.dr)}</div><div class="muted">${esc(s.area_max.name)}</div></div>` : ""}
-        <div class="tile"><div class="lbl">Korkein koko Suomessa</div><div class="val">${f(s.fin_max.dr)}</div><div class="muted">${esc(s.fin_max.name)}</div></div></div>
+        ${sc ? `<div class="tile"><div class="lbl">${esc(T("Mediaani ({n} asemaa)", {n: s.count}))}</div><div class="val ${s.median >= thr ? "bad" : ""}">${f(s.median)}</div><div class="muted">${esc(T("hälytys perustuu tähän"))}</div></div>`
+          : `<div class="tile"><div class="lbl">Korkein koko Suomessa</div><div class="val">${f(s.fin_max.dr)}</div><div class="muted">${esc(s.fin_max.name)}</div></div>`}</div>
         <table class="radtab"><tbody>${(s.stations || []).map(x => `<tr${x.dr >= thr ? ' class="over"' : ""}><td>${esc(x.name)}</td><td class="num muted">${x.km != null ? esc(D(x.km)) : ""}</td>
           <td class="num">${esc(f(x.dr))}</td><td class="bar"><div class="hbar"><div style="width:${Math.min(100, x.dr / thr * 100).toFixed(1)}%"></div></div></td></tr>`).join("")}</tbody></table>
-        <div class="muted" style="margin-top:4px">${esc(T("µSv/h. Pylvään täysi pituus = hälytysraja {thr} µSv/h.", {thr: f(thr)}))}</div>`;
+        <div class="muted" style="margin-top:4px">${esc(T("µSv/h. Pylvään täysi pituus = hälytysraja {thr} µSv/h.", {thr: f(thr)}))}${sc ? ` ${esc(T("Lähde: Safecast (CC0), cpm muunnettu kertoimella 334 cpm = 1 µSv/h."))} <a href="https://map.safecast.org/" target="_blank" rel="noopener">map.safecast.org</a>` : ""}</div>`;
     }
     if (n === "satellites" && on && s.passes) {
       const al = new Set(c.satellites.alert_sats || []), ps = s.passes;

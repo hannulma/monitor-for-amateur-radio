@@ -8,6 +8,7 @@ APRS-IS-verkkoon omalla kutsulla ja passcodella.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import html
 import json
 import logging
@@ -608,11 +609,26 @@ class MessagingHub:
                 known = getattr(getattr(self.command_handler, "__self__", None), "last_known", True)
                 if known and self.aprs_msgs and self.aprs_msgs[0].get("dir") == "in" and self.aprs_msgs[0]["from"] == src:
                     self.aprs_msgs[0]["cmd"] = True     # tunnettu botin komento: ei lasketa uudeksi viestiksi
-                text = clean_text(reply, bool(self.cfg.get("ascii")))
-                # vastaus samaa reittiä kuin komento tuli (radiosta → radioon, jos lähetys sallittu)
-                r = "rf" if route == "rf" and self.rf_ready() else "is"
-                for part in split_message(text, max(2, int(self.cfg.get("max_parts") or 2))):
-                    self.aprs.send(src.upper(), part, source="komento", route=r)
+                if inspect.isawaitable(reply):          # esim. WX: vastaus haetaan verkosta
+                    asyncio.get_running_loop().create_task(self._reply_later(src, reply, route))
+                else:
+                    self._send_reply(src, reply, route)
+
+    async def _reply_later(self, src: str, coro, route: str):
+        try:
+            reply = await coro
+        except Exception as e:  # noqa: BLE001
+            log.warning("Komennon käsittely: %s", e)
+            return
+        if reply:
+            self._send_reply(src, reply, route)
+
+    def _send_reply(self, src: str, reply: str, route: str):
+        text = clean_text(reply, bool(self.cfg.get("ascii")))
+        # vastaus samaa reittiä kuin komento tuli (radiosta → radioon, jos lähetys sallittu)
+        r = "rf" if route == "rf" and self.rf_ready() else "is"
+        for part in split_message(text, max(2, int(self.cfg.get("max_parts") or 2))):
+            self.aprs.send(src.upper(), part, source="komento", route=r)
 
     def add_log(self, entry: dict):
         self.log.appendleft(entry)

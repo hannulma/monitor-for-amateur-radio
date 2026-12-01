@@ -83,8 +83,8 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   common paths, and an alert when a known digipeater or a station you choose (e.g. an iGate) goes silent –
   only while your own reception works. Base map © OpenStreetMap contributors (tiles fetched through the app
   with its own User-Agent and cached; the tile URL can be changed).
-- **Radio commands** – send `CMD`, `TG244`, `WHO OH2ABC`, `NOW` or a feed command from your DMR radio and get the
-  answer back as a text message (in Finnish also `OHJE`, `KUKA`, `NYT`).
+- **Radio commands** – send `CMD`, `TG244`, `WHO OH2ABC`, `NOW`, `WX`, `RST`, `ECHO` or a feed command from your DMR
+  radio and get the answer back as a text message (in Finnish also `OHJE`, `KUKA`, `NYT`).
 - **News feeds → DMR SMS** – new RSS/Atom/JSON Feed items sent to your radio as short text messages.
 
 ![APRS map with ships](docs/screenshot-aprs.png)
@@ -126,7 +126,7 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   | ⚠ Official weather warnings for your exact location | FMI CAP warnings |
   | ☀ Space weather (Kp index, solar flares) | NOAA SWPC |
   | 🌌 Local aurora alert (magnetometers, darkness and cloud cover aware) | FMI magnetometer network |
-  | ☢ Radiation monitoring | STUK (Radiation and Nuclear Safety Authority of Finland) |
+  | ☢ Radiation monitoring | STUK (Radiation and Nuclear Safety Authority of Finland) or Safecast (worldwide volunteer network, CC0; alert from the median of fixed meters within the radius) |
   | 🚧 Road traffic announcements by radius, region or road number | Fintraffic Digitraffic |
 
   Messages are condensed to fit a single 67-character APRS/DMR text message, e.g.
@@ -171,7 +171,7 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   computer's addresses); make sure the device isn't on a guest network or behind the router's AP isolation.
 - **English, Finnish, German (Deutsch), Spanish (Español), French (Français) and Italian (Italiano)** – choose the language on the App tab; on first start it follows the
   operating system language (English otherwise). It covers the user interface, the program's own alerts and the
-  replies sent to your radio (radio commands: `CMD`, `WHO`, `NOW`, in Finnish also `OHJE`, `KUKA`, `NYT`). The German,
+  replies sent to your radio (radio commands: `CMD`, `WHO`, `NOW`, in Finnish also `OHJE`, `KUKA`, `NYT`; `WX`, `RST` and `ECHO` are the same in every language). The German,
   Spanish, French and Italian translations are machine-made – corrections are welcome through the feedback function. FMI warnings and Digitraffic
   bulletins stay in Finnish, their source language.
 - **Light, dark or automatic theme** (follows the operating system).
@@ -250,7 +250,14 @@ Send a private text message to the BrandMeister APRS gateway of your country (*c
 | `TG244` | who is talking now / talked last, when and how long |
 | `WHO OH2ABC` (`KUKA`) | when and where the station was last heard |
 | `NOW` (`NYT`) | active transmissions in your monitored talkgroups |
+| `WX` | weather at your home location (Open-Meteo), e.g. `WX KP20: -2,1C SW 4(9)m/s RH87% 1012hPa snow` |
+| `RST` or `RST OH2ABC` | signal report from BrandMeister data: last transmission, device, talkgroup and time, plus RSSI (dBm and S-units) and BER when the repeater or hotspot reports them |
+| `ECHO text` | sends the text back, for testing the link |
 | feed command, e.g. `SAA` | latest item of that feed |
+
+`WX`, `RST` and `ECHO` work the same in every language. If a feed uses the same command word, the feed wins (the settings
+show a warning). The `WX` reply goes through the public APRS-IS, so it only shows your 4-character locator, and the
+weather is fetched for your location rounded to 0.1°.
 
 Only your own callsign and the configured recipients may send commands by default.
 

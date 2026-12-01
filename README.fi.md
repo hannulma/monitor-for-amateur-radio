@@ -202,7 +202,7 @@ Jokaisella palvelulla on oma **päälle/pois-kytkin**; kaikki ovat oletuksena po
 | ⚠ Säävaroitukset | Ilmatieteen laitoksen CAP-varoitukset tai MeteoAlarm (38 Euroopan maata) | vähimmäistaso (keltainen/oranssi/punainen), liikennesää (IL); varoitus tulee kun sijaintisi on varoitusalueella. MeteoAlarmissa valitaan maa, ja jos maan varoituksissa ei ole aluerajoja, alue nimellä tai EMMA-tunnuksella |
 | ☀ Avaruussää | NOAA SWPC | Kp-raja (oletus 5), auringonpurkaukset ≥ M5, NOAA:n K-ennusteet |
 | 🌌 Revontulihälytys | Ilmatieteen laitoksen magnetometrit tai NOAA:n OVATION-ennuste (koko maailma, raja %, suurin arvo 300 km säteellä) | raja nT/h (raja = mahdollisia, 2× = todennäköisiä, 4× = voimakkaita), vain pimeällä, ei täysin pilvisellä; viestissä pilvisyys |
-| ☢ Säteilyvalvonta (vain Suomi) | STUK (~250 asemaa) | raja (oletus 0,4 µSv/h = STUK:n hälytysraja), säde tai koko Suomi |
+| ☢ Säteilyvalvonta | STUK (~250 asemaa, vain Suomi) tai Safecast (vapaaehtoisten mittariverkko koko maailmassa, CC0) | raja (oletus 0,4 µSv/h = STUK:n hälytysraja), säde tai koko Suomi; Safecastissa mukana vain kahden viime tunnin kiinteiden mittarien lukemat ja hälytys säteen sisällä olevien asemien mediaanista |
 | 🚧 Tieliikenne (vain Suomi) | Fintraffic Digitraffic | säde oman sijainnin tai muun pisteen ympärillä, maakunnat, tienumerot, tiedotetyypit |
 | 🛰 Satelliittien ylilennot | CelesTrak (ratatiedot), SatNOGS DB (taajuudet), SGP4-laskenta | ISS ja aktiiviset radioamatöörisatelliitit: seuraavat ylilennot suuntineen ja taajuuksineen, ISS:n näkyvät ylilennot, hälytys valituista satelliiteista (oletuksena ISS, 30 min ennen nousua, korkeuskulma ≥ 20°) |
 
@@ -266,7 +266,7 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
   näyttää koneen osoitteet); varmista, ettei laite ole vierasverkossa tai reitittimen AP-eristyksen takana.
 - **Kieli (suomi / English / Deutsch / Español / Français / Italiano)** koskee käyttöliittymää, ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
   Ensimmäisellä käynnistyksellä kieli valitaan käyttöjärjestelmän kielen mukaan (muuten englanti). Radiokomennot toimivat
-  suomeksi ja englanniksi (`OHJE`/`CMD`, `KUKA`/`WHO`, `NYT`/`NOW`; saksaksi, espanjaksi, ranskaksi ja italiaksi käytetään englanninkielisiä). Saksan-, espanjan-, ranskan- ja italiankielinen
+  suomeksi ja englanniksi (`OHJE`/`CMD`, `KUKA`/`WHO`, `NYT`/`NOW`; saksaksi, espanjaksi, ranskaksi ja italiaksi käytetään englanninkielisiä); `WX`, `RST` ja `ECHO` ovat samat kaikilla kielillä. Saksan-, espanjan-, ranskan- ja italiankielinen
   käännös on konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla. Ilmatieteen laitoksen varoitukset ja
   Digitrafficin tiedotteet ovat lähteen kielellä (suomeksi).
 - **Palaute / lokit** (Ohjelma-välilehti) lähettää viestin ja zip-paketin ylläpidolle. Salaisuudet (API-avain, passcode,
@@ -313,7 +313,14 @@ muodossa `<ohjelman APRS-IS-tunnus> <komento>`, esim. `OH2ABC-13 TG244`.
 | `TG244` | kuka puhuu nyt tai puhui viimeksi, milloin ja kauanko |
 | `KUKA OH2ABC` (tai pelkkä kutsu) | milloin ja missä asema viimeksi kuultiin |
 | `NYT` | käynnissä olevat lähetykset seuratuissa ryhmissä |
+| `WX` | sää kotisijainnissa (Open-Meteo), esim. `WX KP20: -2,1C SW 4(9)m/s RH87% 1012hPa lunta` |
+| `RST` tai `RST OH2ABC` | signaaliraportti BrandMeisterin tiedoista: viimeisin lähetys, laite, puheryhmä ja aika sekä RSSI (dBm ja S-arvo) ja BER, jos toistin tai hotspot ilmoittaa ne |
+| `ECHO teksti` | palauttaa tekstin, yhteyden testaukseen |
 | syötteen komento, esim. `SAA` | syötteen uusin otsikko |
+
+`WX`, `RST` ja `ECHO` ovat samat kaikilla kielillä. Jos syötteellä on sama komento, syöte voittaa (asetuksissa näkyy
+varoitus). `WX`-vastaus kulkee julkisen APRS-IS:n kautta, joten siinä näkyy vain 4-merkkinen lokaattori, ja sää haetaan
+0,1°:een pyöristetylle sijainnille.
 
 Oletuksena komentoja saa lähettää vain oma kutsu ja vastaanottajien kutsut (enintään 10/min).
 

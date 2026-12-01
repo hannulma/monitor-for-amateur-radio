@@ -6,7 +6,8 @@ The program contacts external services only while the corresponding feature is i
 - BrandMeister (core function: Last Heard feed and lookups; Hoseline while listening; device locations for the repeater map)
 - APRS-IS, when APRS messaging or feeds to your radio are enabled
 - GitHub: update check once a day (can be switched off in Settings)
-- open data services (e.g. FMI, MeteoAlarm, NOAA, Digitraffic, CelesTrak), only those switched on in Services
+- open data services (e.g. FMI, MeteoAlarm, NOAA, Digitraffic, CelesTrak, Safecast), only those switched on in Services
+- Open-Meteo when you send the WX command from your radio (location rounded)
 - OpenStreetMap tiles while viewing the APRS coverage map
 - PSK Reporter, Reverse Beacon Network and Open-Meteo, if you switch Propagation on
 - Fintraffic Digitraffic or aisstream.io for ships, if you switch the Ships (AIS) map layer on

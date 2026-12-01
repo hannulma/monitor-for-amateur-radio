@@ -9,7 +9,7 @@ import time
 from collections import deque
 from pathlib import Path
 
-from .i18n import tr
+from .i18n import num, tr
 from .bmapi import BMApi, BMApiError, default_slot, parse_bm_time
 
 log = logging.getLogger("bmmonitor.features")
@@ -47,6 +47,39 @@ def _ago(ts) -> str:
     return tr("{n}pv sitten", n=s // 86400)
 
 
+def signal_info(p: dict) -> dict:
+    """BrandMeisterin lähetystiedoista signaalin laatu, jos toistin/hotspot ilmoittaa sen: RSSI (dBm), BER ja
+    kadonneiden kehysten osuus (LossCount / TotalCount). Puuttuvat tai nolla-arvot jätetään pois."""
+    out = {}
+    try:
+        r = float(p.get("RSSI") or 0)
+        if -150 < r < 0:
+            out["rssi"] = round(r)
+    except (TypeError, ValueError):
+        pass
+    try:
+        b = float(p.get("BER") or 0)
+        if b > 0 or "rssi" in out:
+            out["ber"] = round(b * 100 if b <= 1 else b, 1)
+    except (TypeError, ValueError):
+        pass
+    try:
+        tot, lost = int(p.get("TotalCount") or 0), int(p.get("LossCount") or 0)
+        if tot > 0:
+            out["loss"] = round(100 * min(lost, tot) / tot, 1)
+    except (TypeError, ValueError):
+        pass
+    return out
+
+
+def s_meter(dbm: float) -> str:
+    """S-arvo VHF/UHF-asteikolla (IARU: S9 = -93 dBm, 6 dB / S-yksikkö)."""
+    if dbm >= -93:
+        over = int(round((dbm + 93) / 10) * 10)
+        return f"S9+{over}" if over > 0 else "S9"
+    return f"S{max(0, min(9, 9 + round((dbm + 93) / 6)))}"
+
+
 # --------------------------------------------------------------------------
 # Kaikkien kuultujen asemien rekisteri (koko verkko)
 # --------------------------------------------------------------------------
@@ -77,6 +110,12 @@ class Heard:
             self.by_call[call] = sid
         if p.get("SourceName"):
             e["name"] = p["SourceName"]
+        if p.get("SessionID") != e.get("sess"):      # uusi lähetys: edellisen signaalitiedot pois
+            for k in ("rssi", "ber", "loss"):
+                e.pop(k, None)
+            e["sess"] = p.get("SessionID")
+        sig = signal_info(p)
+        e.update(sig)
         dst = p.get("DestinationID")
         e.update(start=p.get("Start") or time.time(), tg=dst if group else None,
                  to_call=None if group else (p.get("DestinationCall") or str(dst)),
@@ -409,6 +448,48 @@ def bm_user_history(talkgroups: list[int], timeout: float = 15) -> list[dict]:
     return out
 
 
+WIND8 = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")     # tuulen suunta kaikilla kielillä samoin
+WX_CODES = ((0, "selkeaa"), (3, "pilvista"), (48, "sumua"), (57, "tihkua"), (67, "sadetta"), (77, "lunta"),
+            (82, "sadekuuroja"), (86, "lumikuuroja"), (99, "ukkosta"))
+
+
+def wx_text(grid: str, cur: dict) -> str:
+    """Open-Meteon current-tiedoista enintään 67 merkin säärivi, esim.
+    'WX KP20: 3,2C SW 4(9)m/s RH87% 1012hPa pilvista'."""
+    def f(k):
+        try:
+            return float(cur[k])
+        except (KeyError, TypeError, ValueError):
+            return None
+    out = [f"WX {grid}:"]
+    t = f("temperature_2m")
+    if t is not None:
+        out.append(f"{num(t, 1)}C")
+    ws, wd, wg = f("wind_speed_10m"), f("wind_direction_10m"), f("wind_gusts_10m")
+    if ws is not None:
+        w = (WIND8[int((wd + 22.5) // 45) % 8] + " " if wd is not None and ws >= 0.5 else "") + f"{round(ws)}"
+        if wg is not None and wg >= ws + 2:
+            w += f"({round(wg)})"
+        out.append(w + "m/s")
+    rh = f("relative_humidity_2m")
+    if rh is not None:
+        out.append(f"RH{round(rh)}%")
+    p = f("pressure_msl")
+    if p is not None:
+        out.append(f"{round(p)}hPa")
+    code = f("weather_code")
+    if code is not None:
+        for lim, word in WX_CODES:
+            if code <= lim:
+                out.append(tr(word))
+                break
+    txt = " ".join(out)
+    while len(txt) > 67 and len(out) > 2:
+        out.pop()
+        txt = " ".join(out)
+    return txt[:67]
+
+
 # --------------------------------------------------------------------------
 # SMS-komennot radiosta
 # --------------------------------------------------------------------------
@@ -419,6 +500,7 @@ class Commands:
         self.mon = mon
         self.recent: dict[str, deque] = {}
         self.last_known = False      # oliko viimeksi käsitelty teksti tunnettu komento
+        self._wx = None              # (sijainti, aika, current) – WX-välimuisti 10 min
 
     @property
     def cfg(self):
@@ -446,7 +528,7 @@ class Commands:
         if len(q) == self.RATE and time.time() - q[0] < 60:
             return None
         q.append(time.time())
-        reply = self.answer(text.strip())
+        reply = self.answer(text.strip(), src)
         self.last_known = reply != tr("Tuntematon komento. Laheta OHJE")
         return reply
 
@@ -458,12 +540,27 @@ class Commands:
                 out[c] = f
         return out
 
-    def answer(self, text: str) -> str:
+    # Kaikilla kielillä samat: WX (sää), ECHO, RST (signaaliraportti). Syötteen samanniminen komento voittaa.
+    BUILTIN = ("OHJE", "CMD", "KOMENNOT", "COMMANDS", "NYT", "AKTIIVISET", "NOW", "KUKA", "WHO", "MISSA", "MISSÄ",
+               "WX", "ECHO", "RST")
+
+    def answer(self, text: str, src: str = ""):
         t = re.sub(r"\s+", " ", text.upper()).strip(" ?!.")
         feeds = self.feed_cmds()
         if t in ("", "OHJE", "CMD", "KOMENNOT", "COMMANDS"):   # ei APUA/HELP: voisi sekoittua hätäliikenteeseen
-            extra = " ".join(sorted(feeds))
-            return tr("Komennot: TG<nro>, KUKA <kutsu>, NYT{extra}", extra=(", " + extra) if extra else "")
+            extra = " ".join(sorted(c for c in feeds if c not in self.BUILTIN))
+            return tr("Komennot: TG<nro>, KUKA <kutsu>, NYT, WX, RST, ECHO{extra}", extra=(", " + extra) if extra else "")
+        if t in feeds:
+            return self.feed_info(t, feeds[t])
+        m = re.match(r"\s*ECHO(?:\s+(.*))?$", text.strip(), re.I | re.S)
+        if m:
+            body = re.sub(r"\s+", " ", m.group(1) or "").strip()
+            return "ECHO: " + (body[:60] if body else "-")
+        if t == "WX":
+            return self.wx_info()
+        m = re.fullmatch(r"RST(?: ([A-Z0-9]{3,8}(?:-\d{1,2})?|\d{5,9}))?", t)
+        if m:
+            return self.rst_info((m.group(1) or src or "").split("-")[0])
         m = re.fullmatch(r"TG ?(\d{1,9})", t)
         if m:
             return self.tg_info(int(m.group(1)))
@@ -472,14 +569,57 @@ class Commands:
         m = re.fullmatch(r"(?:KUKA|WHO|MISSA|MISSÄ) ([A-Z0-9]{3,8}|\d{5,9})", t)
         if m:
             return self.who_info(m.group(1))
-        if t in feeds:
-            f = feeds[t]
-            st = self.mon.hub.feeds.status.get(f["url"], {})
-            latest = st.get("latest")
-            return f"{f.get('name') or t}: {latest}" if latest else tr("{t}: ei uutisia (syötettä ei vielä luettu)", t=t)
         if CALL_OR_ID.fullmatch(t) and not t.isdigit() and re.search(r"\d", t):
             return self.who_info(t)
         return tr("Tuntematon komento. Laheta OHJE")
+
+    def feed_info(self, t: str, f: dict) -> str:
+        st = self.mon.hub.feeds.status.get(f["url"], {})
+        latest = st.get("latest")
+        return f"{f.get('name') or t}: {latest}" if latest else tr("{t}: ei uutisia (syötettä ei vielä luettu)", t=t)
+
+    def rst_info(self, q: str) -> str:
+        """Signaaliraportti BrandMeisterin tiedoista: viimeisin lähetys, laite, TG ja aika sekä RSSI/BER, jos
+        toistin tai hotspot ilmoittaa ne (moni hotspot ei ilmoita)."""
+        if not q:
+            return tr("RST: kenen raportti? Esim. RST OH2ABC")
+        res = self.mon.heard.lookup(call="" if q.isdigit() else q, dmr_id=q if q.isdigit() else None)
+        if not res:
+            return tr("RST {q}: ei kuultu ohjelman kaynnistyksen jalkeen", q=q)
+        e = res[0]
+        where = f"TG{e['tg']}" if e.get("group") else f"->{e.get('to_call')}"
+        parts = [f"RST {e.get('call') or e['id']}:", where, e.get("via") or "?",
+                 tr("NYT") if e.get("active") else _hm(e.get("start"))]
+        if e.get("rssi") is not None:
+            parts.append(f"{e['rssi']}dBm {s_meter(e['rssi'])}")
+        if e.get("ber") is not None:
+            parts.append(f"BER {num(e['ber'], 1)}%")
+        if e.get("loss"):
+            parts.append(tr("hukka {p}%", p=num(e["loss"], 1)))
+        if e.get("rssi") is None and e.get("ber") is None:
+            parts.append(tr("(ei signaalitietoa)"))
+        return " ".join(parts)[:67]
+
+    async def wx_info(self) -> str:
+        """Sää kotisijainnissa (Open-Meteo, CC BY 4.0). Vastaus kulkee julkisen APRS-IS:n kautta, joten siinä
+        näkyy vain 4-merkkinen lokaattori, ja haussa käytetään 0,1°:een pyöristettyä sijaintia."""
+        from .services import latlon_to_locator, fetch_json
+        loc = self.mon.cfg["services"]["location"]
+        if loc.get("lat") is None:
+            return tr("WX: kotisijaintia ei ole asetettu")
+        lat, lon = round(loc["lat"], 1), round(loc["lon"], 1)
+        hit = self._wx
+        if not hit or hit[0] != (lat, lon) or time.time() - hit[1] > 600:
+            url = (f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&wind_speed_unit=ms"
+                   "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,"
+                   "pressure_msl,weather_code")
+            try:
+                cur = (await fetch_json(url, 20)).get("current") or {}
+            except Exception as e:  # noqa: BLE001
+                log.warning("WX: %s", e)
+                return tr("WX: säätietoa ei saatu")
+            self._wx = hit = ((lat, lon), time.time(), cur)
+        return wx_text(latlon_to_locator(loc["lat"], loc["lon"])[:4], hit[2])
 
     def tg_info(self, tg: int) -> str:
         h = self.mon.heard
