@@ -1,13 +1,16 @@
-**Vakaa versio 0.19.0.** Tämän version uutuus on toistinkartta BrandMeister-välilehdellä.
-*Stable release 0.19.0 – a repeater map on the BrandMeister tab.*
+**Vakaa versio 0.20.0.** Uutta: lokin vahvistukset ja ADIF-tuonti, italian kieli, Safecast-säteilyvalvonta, käynnistysruutu sekä radiokomennot WX, RST ja ECHO.
+*Stable release 0.20.0 – log confirmations and ADIF import, Italian, Safecast radiation monitoring, a splash screen and the radio commands WX, RST and ECHO.*
 
-### Uutta 0.18.0:n jälkeen / New since 0.18.0
+### Uutta 0.19.0:n jälkeen / New since 0.19.0
 
-- **Toistinkartta:** BrandMeister-välilehden QSO-osion otsikosta voi valita *QSO-loki* tai *Toistinkartta*. Kartalla näkyy seurattujen puheryhmien liikenne viimeisen 30 minuutin ajalta sen toistimen tai hotspotin kohdalla, jonka kautta puhuja lähetti; käynnissä oleva lähetys sykkii kutsun kanssa ja vanhemmat himmenevät. Hotspottien sijainti on karkeistettu noin 5–10 km:n tarkkuuteen. Kartan alue tulee automaattisesti seurattujen puheryhmien maatunnuksista (esim. 244 → Suomi, 91 → maailma), tai sen voi valita (maailma, Eurooppa, maa, oma tallennettu näkymä). Laajoissa näkymissä maat väritetään puhujien maan mukaan. Laitteiden sijainnit haetaan BrandMeisterista vain kartan ollessa näkyvissä. Yhteysehdokkaiden tunnistus jatkuu kartan aikana, ja uusi ehdokas näkyy otsikossa.
-- **Radiosää** avautuu koko maailman näkymään.
-- Korjaus: kartat eivät enää nouse kuuntelupaneelin päälle.
+- **Loki, vaihe 2:** ADIF-tuonti muista lokiohjelmista (esikatselu: uudet, jo lokissa olevat ja virheelliset). Vahvistukset (QSL) haetaan QRZ Logbookista, eQSL:stä ja LoTW:stä, käsin tai automaattisesti 12 tunnin välein. Lokissa on QSL-sarake ja vahvistussuodatin, ja ADIF-vienti sisältää vahvistukset. Puuttuvat yhteydet voi tuoda QRZ-lokista.
+- **Italiano:** käyttöliittymä, radiokomentojen vastaukset ja check-in-ohje italiaksi.
+- **Säteilyvalvonnan lähteeksi Safecast:** vapaaehtoisten mittariverkko koko maailmassa (CC0). Mukana vain tuoreet kiinteiden mittarien lukemat, ja hälytys perustuu säteen sisällä olevien asemien mediaaniin. STUK on edelleen vaihtoehtona Suomessa.
+- **Radiokomennot WX, RST ja ECHO** (samat kaikilla kielillä): sää kotisijainnissa, signaaliraportti BrandMeisterin tiedoista (RSSI/BER, jos toistin tai hotspot ilmoittaa ne) ja tekstin palautus yhteyden testaukseen. Jos syötteellä on sama komento, syöte voittaa, ja asetuksissa näkyy varoitus.
+- **Käynnistysruutu** ohjelman ikkunassa, selaimessa ja lähiverkon laitteilla; virhetilanteessa selkeä ilmoitus ja *Lataa uudelleen*.
+- **"Tekstiviesti radioon" -valintojen alla** näkyy, kenelle viesti lähtee, tai varoitus, jos vastaanottaja tai APRS-IS-tunnus puuttuu, sekä suora linkki asetukseen.
 
-*Repeater map: the QSO section on the BrandMeister tab can show a QSO log or a repeater map. The map shows traffic on your monitored talkgroups during the last 30 minutes at the repeater or hotspot each speaker used; live transmissions pulse with the callsign and older ones fade. Hotspot locations are rounded to about 5–10 km. The map area follows the country codes of your talkgroups (e.g. 244 → Finland, 91 → world) or can be chosen (world, Europe, a country, a saved view). Wide views colour countries by the speakers' country. Device locations are fetched from BrandMeister only while the map is shown. Contact candidates are still detected while the map is shown, and a new one appears in the header. The Propagation map opens to a world view. Fix: maps no longer cover the listening panel.*
+*Log phase 2: ADIF import from other logging programs (preview of new, already logged and invalid records). Confirmations (QSL) are fetched from QRZ Logbook, eQSL and LoTW, manually or automatically every 12 hours; the log has a QSL column and filter, and ADIF export includes confirmations. Missing contacts can be imported from the QRZ log. Italian: UI, radio command replies and the check-in guide. Safecast as a radiation source: a worldwide volunteer network (CC0); only fresh readings from fixed meters are used and the alert is based on the median of the stations within the radius; STUK remains an option in Finland. Radio commands WX, RST and ECHO (the same in every language): weather at your home location, a signal report from BrandMeister data (RSSI/BER when the repeater or hotspot reports them) and an echo for testing the link; a feed with the same command wins, with a warning in the settings. A splash screen in the app window, browser and LAN devices, with a clear error and Reload when something fails. "Text message to radio" options now show who the message goes to, or a warning if the recipient or APRS-IS login is missing, with a direct link to the setting.*
 
 ### Lataa / Download
 
