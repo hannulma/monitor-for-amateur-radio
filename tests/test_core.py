@@ -2136,3 +2136,171 @@ def test_splash_in_page(tmp_path):
     assert f'ver = "{__version__}"' in html and 'var lang = "it"' in html
     assert html.index('id="splash"') < html.index("<header>") < html.index("window.bmmStarted = true")
     assert "prefers-reduced-motion" in html and "bmmSplash.hide()" in html
+
+
+def test_winlink_pat_integration(tmp_path, monkeypatch):
+    """Winlink-välilehti Patin HTTP-rajapinnan kautta (vale-Pat): lista, uuden viestin hälytys, luku ja luetuksi
+    merkintä, uusi viesti, haku, arkistointi, poisto, liitteen lataus; asetukset ja lähiverkon rajoitukset."""
+    from aiohttp import web
+    from bmmonitor import lan as L
+    from bmmonitor import winlink as WL
+    from bmmonitor.app import Monitor, make_app
+
+    monkeypatch.setattr(WL, "find_pat", lambda custom="": "")
+    boxes = {b: {} for b in WL.BOXES}
+
+    def mk(mid, frm, subj, unread=True, files=()):
+        return {"MID": mid, "Date": "2026-12-04T16:00:00Z", "From": {"Proto": "", "Addr": frm},
+                "To": [{"Proto": "", "Addr": "OH2ABC"}], "Cc": None, "Subject": subj, "Body": "", "Unread": unread,
+                "Files": [{"Name": n, "Size": len(d)} for n, d in files], "P2POnly": False, "_body": "Hei\r\n\r\n73\r\n",
+                "_files": dict(files)}
+    boxes["in"]["AAA111"] = mk("AAA111", "OH3XYZ", "Vanha", unread=False)
+    seen = {"connect": [], "posted": []}
+
+    async def status(_):
+        return web.json_response({"connected": False, "dialing": False})
+
+    async def config(_):
+        return web.json_response({"mycall": "oh2abc", "secure_login_password": "[REDACTED]"})
+
+    async def listbox(r):
+        b = r.match_info["box"]
+        return web.json_response([{k: v for k, v in m.items() if not k.startswith("_")} for m in boxes[b].values()])
+
+    async def getmsg(r):
+        m = boxes[r.match_info["box"]].get(r.match_info["mid"])
+        if not m:
+            return web.Response(status=404, text="404 page not found")
+        return web.json_response({**{k: v for k, v in m.items() if not k.startswith("_")}, "Body": m["_body"]})
+
+    async def read(r):
+        body = await r.json()
+        boxes[r.match_info["box"]][r.match_info["mid"]]["Unread"] = not body["Read"]
+        return web.Response()
+
+    async def delete(r):
+        boxes[r.match_info["box"]].pop(r.match_info["mid"])
+        return web.json_response("OK")
+
+    async def post(r):
+        b = r.match_info["box"]
+        if b == "out":
+            f = await r.post()
+            if not f.get("subject"):
+                return web.Response(status=400, text="Validation error: Empty subject")
+            seen["posted"].append(dict(f))
+            boxes["out"]["OUT001"] = mk("OUT001", "OH2ABC", f["subject"], unread=False)
+            return web.Response(status=201, text="Message posted")
+        src = r.headers["X-Pat-SourcePath"].rsplit("/", 1)[-1]
+        boxes[b][src] = boxes["in"].pop(src)
+        return web.json_response("OK")
+
+    async def att(r):
+        return web.Response(body=boxes[r.match_info["box"]][r.match_info["mid"]]["_files"][r.match_info["name"]],
+                            content_type="text/html")
+
+    async def connect(r):
+        seen["connect"].append(r.query.get("url"))
+        boxes["sent"].update(boxes["out"])
+        boxes["out"].clear()
+        boxes["in"]["NEW222"] = mk("NEW222", "oh6def@example.com", "Uusi viesti", files=(("lomake.html", b"<script>x</script>"),))
+        return web.json_response({"NumReceived": 1})
+
+    pat = web.Application()
+    pat.router.add_get("/api/status", status)
+    pat.router.add_get("/api/config", config)
+    pat.router.add_get("/api/mailbox/{box}", listbox)
+    pat.router.add_post("/api/mailbox/{box}", post)
+    pat.router.add_get("/api/mailbox/{box}/{mid}", getmsg)
+    pat.router.add_delete("/api/mailbox/{box}/{mid}", delete)
+    pat.router.add_post("/api/mailbox/{box}/{mid}/read", read)
+    pat.router.add_get("/api/mailbox/{box}/{mid}/{name}", att)
+    pat.router.add_get("/api/connect", connect)
+
+    assert WL.normalize_winlink({"interval": "120", "url": "http://localhost:8080/"}, {})["url"] == "http://localhost:8080"
+    for bad in ({"interval": 7}, {"url": "ftp://x"}, {"connect": "a\nb"}):
+        with pytest.raises(ValueError):
+            WL.normalize_winlink(bad, {})
+    assert WL.msg_head(mk("X1", "A", "S"))["from"] == "A" and WL.is_local_url("http://127.0.0.1:8080")
+
+    async def run():
+        pport, port = _free_port(), _free_port()
+        prun = web.AppRunner(pat)
+        await prun.setup()
+        await web.TCPSite(prun, "127.0.0.1", pport).start()
+        mon = Monitor(tmp_path / "config.json")
+        assert "winlink" in mon.cfg["hidden_tabs"]             # uusi välilehti piilossa, kun Patia ei löydy
+        mon.update_config({"winlink": {"enabled": True, "url": f"http://127.0.0.1:{pport}", "sms": True}})
+        sent = []
+        mon.hub.announce = lambda prefix, text, source="": sent.append(text)
+        wl = mon.winlink
+        await wl.refresh()
+        st = wl.snapshot()
+        assert st["running"] and st["mycall"] == "OH2ABC" and st["counts"]["in"] == 1 and not mon.watcher.alerts
+        with pytest.raises(WL.PatError):
+            await wl.compose("OH3XYZ", "", "", "x")
+        await wl.compose("OH3XYZ, a@b.fi", "", "Testi", "Rivi1\nRivi2")
+        assert seen["posted"][0]["body"] == "Rivi1\r\nRivi2" and wl.snapshot()["counts"]["out"] == 1
+        r = await wl.fetch()
+        assert seen["connect"] == ["telnet"] and "1" in r and wl.snapshot()["counts"]["sent"] == 1
+        assert mon.watcher.alerts[0]["service"] == "winlink" and "oh6def@example.com" in mon.watcher.alerts[0]["title"]
+        assert sent == ["Winlink: oh6def@example.com - Uusi viesti"] and wl.snapshot()["unread"] == 1
+        await wl.refresh()                                     # sama viesti ei hälytä uudelleen
+        assert len(mon.watcher.alerts) == 1
+
+        runner = web.AppRunner(make_app(mon))
+        await runner.setup()
+        await web.TCPSite(runner, "127.0.0.1", port).start()
+        loop = asyncio.get_running_loop()
+
+        def get(path):
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=5) as resp:
+                return resp.status, dict(resp.headers), resp.read()
+        _, _, b = await loop.run_in_executor(None, get, "/api/winlink/msg/in/NEW222")
+        m = json.loads(b)["message"]
+        assert m["body"] == "Hei\n\n73" and boxes["in"]["NEW222"]["Unread"] is False and wl.snapshot()["unread"] == 0
+        _, h, b = await loop.run_in_executor(None, get, "/api/winlink/att/in/NEW222/lomake.html")
+        assert b == b"<script>x</script>" and h["Content-Type"] == "application/octet-stream"
+        assert h["Content-Disposition"].startswith("attachment") and h["X-Content-Type-Options"] == "nosniff"
+        with pytest.raises(urllib.error.HTTPError):
+            await loop.run_in_executor(None, get, "/api/winlink/msg/in/..%2Fx")
+        await wl.archive("NEW222")
+        assert "NEW222" in boxes["archive"] and wl.snapshot()["counts"]["archive"] == 1
+        await wl.delete("archive", "NEW222")
+        assert not boxes["archive"]
+        await runner.cleanup()
+        await prun.cleanup()
+        # Pat ei vastaa → tila ja virhe
+        await wl.refresh()
+        assert not wl.snapshot()["running"] and wl.snapshot()["error"]
+        with pytest.raises(WL.PatError):
+            await wl.start()                                   # Patia ei löydy tältä koneelta
+    asyncio.run(run())
+    # lähiverkosta ei voi vaihtaa Patin osoitetta, polkua eikä automaattista käynnistystä, eikä käynnistää Patia
+    cfg = {"winlink": {**WL.DEFAULT_WINLINK}}
+    assert L.has_address_change({"winlink": {"url": "http://192.168.1.2:80"}}, cfg)
+    assert L.has_address_change({"winlink": {"autostart": True}}, cfg)
+    assert not L.has_address_change({"winlink": {"auto": True, "sms": True}}, cfg)
+    assert ("/api/winlink/start", "POST") in L.REMOTE_DENY
+
+
+def test_winlink_demo_and_master_switch(tmp_path):
+    """Demotilan Winlink sekä APRS-IS-lähetyksen pääkytkimen paikka (APRS → Asetukset)."""
+    from bmmonitor.app import Monitor
+    mon = Monitor(tmp_path / "config.json", demo=True)
+    wl = mon.winlink
+    st = wl.snapshot()
+    assert st["found"] and st["running"] and st["unread"] == 1 and "body" not in st["in"][0]
+
+    async def go():
+        await wl.compose("OH3XYZ", "", "Hei", "teksti")
+        assert wl.snapshot()["counts"]["out"] == 1
+        await wl.fetch()
+        assert wl.snapshot()["counts"]["out"] == 0 and mon.watcher.alerts[0]["service"] == "winlink"
+    asyncio.run(go())
+    html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    sec = html[html.index('data-fold="aprs-cfg"'):]
+    assert sec.index('id="mEnabled"') < sec.index("</h2>")              # kytkin APRS-IS-osion otsikossa
+    feeds = html[html.index('data-fold="msg-main"'):]
+    assert 'id="mEnabled"' not in feeds[:feeds.index("</section>")]
+    assert '<button data-tab="winlink">' in html

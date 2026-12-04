@@ -25,7 +25,7 @@ internal names still use that name so that updates and saved settings keep worki
 
 ## Features
 
-The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Check-in │ APRS · Feeds │ Logs │ Services · Satellites · Propagation │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
+The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Propagation │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
 
 ### BrandMeister DMR
 
@@ -86,6 +86,32 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
 - **Radio commands** – send `CMD`, `TG244`, `WHO OH2ABC`, `NOW`, `WX`, `RST`, `ECHO` or a feed command from your DMR
   radio and get the answer back as a text message (in Finnish also `OHJE`, `KUKA`, `NYT`).
 - **News feeds → DMR SMS** – new RSS/Atom/JSON Feed items sent to your radio as short text messages.
+- **APRS-IS sending on/off** – one switch for all APRS-IS sending (feeds, alerts to the radio, command replies and your own
+  messages) in *APRS → Settings → APRS-IS connection and recipients*.
+
+### Winlink
+
+Winlink email through the free **Pat** client ([getpat.io](https://getpat.io/)), which handles the Winlink account and the
+connections (internet/telnet, packet, ARDOP, VARA). The Winlink tab uses Pat's web API (`pat http`, default
+`http://localhost:8080`): inbox, outbox, sent and archive, reading (attachments are downloaded as files), new message and
+reply, archive and delete, **Fetch mail now** (sends outgoing and fetches incoming messages through Pat's connect alias,
+default `telnet`) and optional automatic fetching (30 min – 12 h). A new message can raise a desktop notification and a
+text message to your radio (`Winlink: <sender> - <subject>`). The tab shows whether Pat is installed (with a link to
+getpat.io if not) and running, with a **Start Pat** button; Pat can also be started together with the app. On Linux the
+systemd user service `pat-http` is used if it exists:
+
+```ini
+# ~/.config/systemd/user/pat-http.service   (systemctl --user enable --now pat-http)
+[Service]
+ExecStart=/usr/bin/pat-winlink http --addr localhost:8080
+Restart=on-failure
+[Install]
+WantedBy=default.target
+```
+
+Pat's API has no password, so keep Pat listening on `localhost`; devices on your LAN use Winlink through this app with its
+access rights. The tab is hidden on computers where Pat isn't found (show it in *App → Appearance*). Pat's API is internal
+and undocumented; the integration follows Pat 1.0.
 
 ![APRS map with ships](docs/screenshot-aprs.png)
 
@@ -233,7 +259,8 @@ BrandMeister), `-v` (verbose).
 4. **Devices:** *Devices* → add your hotspot/repeater by ID or search by callsign.
 5. **Alerts on your radio (optional):** *APRS* tab → *Settings* → set an APRS-IS login (your callsign with an
    unused SSID, e.g. `OH2ABC-13`) and the recipient = your radio's APRS SSID configured in
-   BrandMeister SelfCare (e.g. `OH2ABC-7`), then *Send test message*.
+   BrandMeister SelfCare (e.g. `OH2ABC-7`), turn on *APRS-IS sending* with the switch in the section header, then
+   *Send test message*.
 6. **Services:** *Services* → set your location (coordinates or Maidenhead locator) and switch on the services you want. Weather warnings can come from the Finnish Meteorological Institute or MeteoAlarm (38 European countries), and the aurora alert from FMI magnetometers or the NOAA OVATION forecast (worldwide). Satellite passes lists upcoming passes of the ISS and active amateur radio satellites (CelesTrak orbits, SatNOGS DB frequencies, SGP4) with visible ISS passes and alerts before rise. The *Satellites* tab shows the satellites chosen for alerts on a world map (position, ground track, coverage circle, day/night, next in-range window in the name tag) and a sky plot of the next pass. Base map: Natural Earth (public domain).
 7. **APRS radios (optional):** *APRS* tab → *Settings* → *Radios and TNCs* → add Graywolf/Dire Wolf (KISS TCP or AGWPE),
    a KISS TNC on a serial port or a Kenwood/Kantronics TNC.

@@ -8,6 +8,7 @@ Ohjelma ottaa yhteyttä ulkoisiin palveluihin vain niiden toimintojen ollessa k�
 - GitHub: päivitystarkistus kerran päivässä (voi kytkeä pois Asetuksista)
 - avoimet datapalvelut (esim. Ilmatieteen laitos, MeteoAlarm, NOAA, Digitraffic, CelesTrak, Safecast), vain Palvelut-välilehdellä päälle kytketyt
 - Open-Meteo, kun lähetät radiosta WX-komennon (sijainti pyöristettynä)
+- Winlink: vain koneen oma Pat-ohjelma (Pat itse ottaa yhteyden Winlinkiin, kun haet postin)
 - OpenStreetMap-karttatiilet APRS-kuuluvuuskarttaa katsottaessa
 - PSK Reporter, Reverse Beacon Network ja Open-Meteo, jos kytket Radiosään päälle
 - Fintraffic Digitraffic tai aisstream.io laivoille, jos kytket Laivat (AIS) -karttatason päälle

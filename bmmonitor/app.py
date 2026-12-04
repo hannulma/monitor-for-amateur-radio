@@ -37,6 +37,7 @@ from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
 from .rptmap import RepeaterMap
 from .qso import DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
+from .winlink import DEFAULT_WINLINK, PatError, Winlink, find_pat, normalize_winlink
 from .propagation import DEFAULT_PROP, WINDOWS as PROP_WINDOWS, PropFeed, normalize_prop
 from .tropo import TropoFeed
 from . import lan as lanmod
@@ -101,8 +102,8 @@ DEFAULT_CONFIG = {
 }
 CALLS_LIMITS = (10, 25, 50, 100)      # 0.17: 150 poistettu (tallennettu 150 → 100)
 # välilehdet, jotka käyttäjä voi piilottaa (Ohjelma = "asetukset" on aina näkyvissä)
-HIDEABLE_TABS = ("seuranta", "tilastot", "kaverit", "laitteet", "checkin", "aprs", "viestit", "lokit", "palvelut", "satelliitit",
-                 "radiosaa")
+HIDEABLE_TABS = ("seuranta", "tilastot", "kaverit", "laitteet", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
+                 "satelliitit", "radiosaa")
 
 
 def nearest_calls_limit(n) -> int:
@@ -219,6 +220,10 @@ class Monitor:
         self.cfg["nets"] = {**DEFAULT_NETS, **(self.cfg.get("nets") or {})}
         self.cfg["log"] = {**DEFAULT_LOG, **(self.cfg.get("log") or {})}
         self.cfg["ais"] = {**DEFAULT_AIS, **(self.cfg.get("ais") or {})}
+        if "winlink" not in self.cfg and not find_pat() and "winlink" not in (self.cfg.get("hidden_tabs") or []):
+            # 0.21: uusi Winlink-välilehti piilossa niillä, joilla Patia ei ole (näkyviin Ohjelma → Ulkoasu)
+            self.cfg["hidden_tabs"] = [*(self.cfg.get("hidden_tabs") or []), "winlink"]
+        self.cfg["winlink"] = {**DEFAULT_WINLINK, **(self.cfg.get("winlink") or {})}
         self.cfg["propagation"] = {**DEFAULT_PROP, **(self.cfg.get("propagation") or {})}
         if "update_beta" not in self.cfg:
             # beta-asennuksen käyttäjä pysyy testiversioissa myös vakaan version jälkeen; uusi vakaa asennus ei
@@ -281,6 +286,7 @@ class Monitor:
         self.qso = QsoLog(self, cfg_path.parent / "qso_log.sqlite")
         self.rptmap = RepeaterMap(self, cfg_path.parent / "rptmap_devices.json", demo=demo)
         self.ais = AisFeed(self, demo=demo)
+        self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
         self.tropo = TropoFeed(self, demo=demo)
         self.tile_sem = asyncio.Semaphore(4)
@@ -451,6 +457,10 @@ class Monitor:
         if "nets" in new:
             self.cfg["nets"] = normalize_nets(new["nets"] or {}, self.cfg["nets"])
             self.nets.reconfigure()
+        if "winlink" in new:
+            self.cfg["winlink"] = normalize_winlink(new["winlink"] or {}, self.cfg["winlink"])
+            self.winlink.reconfigure()
+            self.dirty = True
         if "ais" in new:
             a = dict(new["ais"] or {})
             key = a.pop("key", None)
@@ -786,6 +796,7 @@ class Monitor:
             "ui": {"window": self.ui is not None, "available": desktop.available()},
             "aprsrx": self.aprsrx.snapshot(),
             "ais": self.ais.snapshot(),
+            "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
             "log": self.qso.snapshot(),
             "rpt": self.rptmap.snapshot(),
@@ -1196,7 +1207,7 @@ def make_app(mon: Monitor) -> web.Application:
         text = (body.get("text") or "").strip() or tr("Monitor for Amateur Radio: testiviesti {t}", t=time.strftime("%H:%M"))
         m = mon.cfg["messaging"]
         if not m.get("enabled"):
-            return web.json_response({"ok": False, "error": tr("Lähetys ei ole päällä")}, status=400)
+            return web.json_response({"ok": False, "error": tr("APRS-IS-lähetys on pois päältä (APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat)")}, status=400)
         if not m.get("recipients"):
             return web.json_response({"ok": False, "error": tr("Vastaanottajia ei ole määritetty")}, status=400)
         mon.hub.announce("", text, source="testi")
@@ -1453,6 +1464,79 @@ def make_app(mon: Monitor) -> web.Application:
         mon.aprsrx._commit()
         return web.json_response(await in_thread(mon.aprsrx.extra, q.get("layer", ""), q.get("period", "24h"), home()))
 
+    # ---------------- Winlink (Pat) ----------------
+    def wl_err(e: Exception, status: int = 502):
+        return web.json_response({"ok": False, "error": str(e)}, status=status)
+
+    async def wl_message(request):
+        try:
+            m = await mon.winlink.message(request.match_info["box"], request.match_info["mid"])
+        except PatError as e:
+            return wl_err(e)
+        return web.json_response({"ok": True, "message": m})
+
+    async def wl_attachment(request):
+        try:
+            data, _ctype = await mon.winlink.attachment(request.match_info["box"], request.match_info["mid"],
+                                                       request.match_info["name"])
+        except PatError as e:
+            return wl_err(e)
+        from urllib.parse import quote as _q
+        name = request.match_info["name"]
+        # aina ladattavana tiedostona: Winlink-lomakkeiden HTML/JS ei saa suoritua ohjelman sivun alkuperässä
+        return web.Response(body=data, content_type="application/octet-stream", headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{_q(name)}", "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox"})
+
+    async def wl_compose(request):
+        b = await request.json()
+        try:
+            await mon.winlink.compose(str(b.get("to") or ""), str(b.get("cc") or ""), str(b.get("subject") or ""),
+                                      str(b.get("body") or ""))
+        except PatError as e:
+            return wl_err(e, 400)
+        return web.json_response({"ok": True})
+
+    async def wl_fetch(_):
+        if mon.winlink.busy:
+            return wl_err(PatError(tr("Haku on jo käynnissä")), 409)
+
+        async def go():
+            try:
+                await mon.winlink.fetch()
+            except PatError as e:
+                log.info("Winlink-haku: %s", e)
+        asyncio.get_running_loop().create_task(go())
+        return web.json_response({"ok": True})
+
+    async def wl_delete(request):
+        b = await request.json()
+        try:
+            await mon.winlink.delete(str(b.get("box") or ""), str(b.get("mid") or ""))
+        except PatError as e:
+            return wl_err(e)
+        return web.json_response({"ok": True})
+
+    async def wl_archive(request):
+        b = await request.json()
+        try:
+            await mon.winlink.archive(str(b.get("mid") or ""))
+        except PatError as e:
+            return wl_err(e)
+        return web.json_response({"ok": True})
+
+    async def wl_start(_):
+        try:
+            msg = await mon.winlink.start()
+        except PatError as e:
+            return wl_err(e, 400)
+        return web.json_response({"ok": True, "message": msg})
+
+    async def wl_detect(_):
+        await in_thread(mon.winlink.detect, True)
+        await mon.winlink.refresh()
+        return web.json_response({"ok": True, "state": mon.winlink.snapshot()})
+
     async def ais_ships(_):
         return web.json_response({"ok": True, "ships": mon.ais.ship_list(), "state": mon.ais.snapshot()})
 
@@ -1688,6 +1772,14 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/aprsrx/serialports", aprsrx_serialports)
     app.router.add_get("/api/aprsrx/extra", aprsrx_extra)
     app.router.add_get("/api/ais", ais_ships)
+    app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)
+    app.router.add_get("/api/winlink/att/{box}/{mid}/{name}", wl_attachment)
+    app.router.add_post("/api/winlink/compose", wl_compose)
+    app.router.add_post("/api/winlink/fetch", wl_fetch)
+    app.router.add_post("/api/winlink/delete", wl_delete)
+    app.router.add_post("/api/winlink/archive", wl_archive)
+    app.router.add_post("/api/winlink/start", wl_start)
+    app.router.add_post("/api/winlink/detect", wl_detect)
     app.router.add_get("/api/prop", prop_data)
     app.router.add_get("/api/tropo", tropo_data)
     app.router.add_get("/api/log", log_list)
@@ -1992,6 +2084,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.nets.run()))
     tasks.append(asyncio.create_task(mon.qso.run()))
     tasks.append(asyncio.create_task(mon.ais.run()))
+    tasks.append(asyncio.create_task(mon.winlink.run()))
     tasks.append(asyncio.create_task(mon.prop.run()))
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
     tasks.append(asyncio.create_task(mon.tropo.run()))

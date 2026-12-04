@@ -141,6 +141,24 @@ every language. `RST`: `Heard` keeps `RSSI`, `BER` and `LossCount/TotalCount` fr
 (cleared when `SessionID` changes; zero values mean "not reported"); S-units on the VHF/UHF scale (S9 = −93 dBm,
 6 dB per unit); BER ≤ 1 is treated as a fraction.
 
+**Winlink** (`bmmonitor/winlink.py`): no Winlink protocol of our own – Pat (getpat.io) does B2F, CMS login and
+transports. We use Pat's internal web API (`pat http`, verified against Pat 1.0.1 source `api/api.go`, `api/mailbox.go`):
+`GET /api/status`, `GET /api/config` (mycall), `GET /api/mailbox/{in,out,sent,archive}` (MID, Date, From{Addr}, To, Cc,
+Subject, Files{Name,Size}, Unread), `GET /api/mailbox/{box}/{mid}` (+Body), `POST …/{mid}/read` with `{"Read": true}`,
+`DELETE …/{mid}`, `POST /api/mailbox/archive` with header `X-Pat-SourcePath: /api/mailbox/in/{mid}` (move),
+`POST /api/mailbox/out` form fields to, cc, subject (required), body, date (RFC3339, required), and
+`GET /api/connect?url=<alias>` which returns `{"NumReceived": n}` only after the session (timeout 600 s; HTTP 500
+"Session failure" on error). Poll every 20 s while enabled; new inbox MIDs (not in `winlink_state.json`; first run primes)
+raise an alert (`kind: palvelu`, `service: winlink`) and optionally an APRS/DMR text. Attachments are proxied with
+`Content-Disposition: attachment`, `application/octet-stream`, `nosniff` and CSP `sandbox` (Winlink forms are HTML/JS).
+Pat detection: PATH (`pat-winlink` on Debian/Ubuntu, `pat`), usual install paths, custom path; `pat version` must print
+"Pat v…". Start: `systemctl --user start pat-http.service` if the unit exists, otherwise `<pat> http --addr host:port`
+detached (Windows CREATE_NO_WINDOW), output to `pat.log`. LAN: start/detect are REMOTE_DENY, url/pat_path/connect/autostart
+are ADDRESS_FIELDS. The tab is added to `hidden_tabs` once (config without `winlink`) when Pat isn't found.
+
+**APRS-IS master switch** (`messaging.enabled`) is in the header of *APRS → Settings → APRS-IS connection and recipients*;
+the Feeds tab shows the state with a link (`a[data-mencfg]`).
+
 **Splash screen**: inline HTML/CSS/ES5 at the top of `index.html`, so it shows before (and without) the main script, in
 the app window, browser and LAN devices alike. The server replaces `__BMM_VERSION__` and `__BMM_LANG__` when serving the
 page. It is hidden on the first state; after 12 s without the main script or 20 s without state it shows an error and a

@@ -60,7 +60,7 @@ BrandMeister lähettää), `-v` (enemmän lokia).
 
 ## Välilehdet
 
-Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Kaverit · Laitteet · Check-in │ APRS · Syötteet │ Lokit │ Palvelut · Satelliitit · Radiosää │ Ohjelma**.
+Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Kaverit · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Radiosää │ Ohjelma**.
 
 ### BrandMeister
 - **Puheryhmät:** lähetys juuri nyt (vihreä LÄHETYS), viimeisin yhteys, puhuja, kesto, toistin/hotspot,
@@ -239,6 +239,34 @@ radioon APRS-välilehdellä asetetuille vastaanottajille. Syötteiden tila ja vi
 Kullakin syötteellä on **etuliite** (näkyy viestin alussa), **osoite** ja valinnainen **komento**: kun lähetät radiosta
 Brandmeisterin numeroon 244999 yksityisviestin `<oma APRS-IS-tunnus> <komento>`, ohjelma vastaa syötteen uusimmalla
 otsikolla (vaatii *APRS → Asetukset → Komennot radiosta → Vastaa komentoihin*; `OHJE` listaa komennot).
+Viestit lähtevät vain, kun APRS-IS-lähetys on päällä (kytkin *APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat*).
+
+### Winlink
+Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpat.io/)). Pat hoitaa Winlink-tilin ja yhteydet
+(internet/telnet, packet, ARDOP, VARA); Winlink-välilehti käyttää Patin web-rajapintaa (`pat http`, oletus
+`http://localhost:8080`):
+- **Saapuneet, Lähtevät, Lähetetyt ja Arkisto**, viestin luku (liitteet ladataan tiedostoina), **uusi viesti** ja **vastaus**,
+  arkistointi ja poisto.
+- **Hae posti nyt** lähettää lähtevät ja hakee saapuneet Patin yhteysaliaksella (oletus `telnet`); halutessa automaattinen
+  haku 30 min – 12 h välein.
+- **Hälytys uudesta viestistä**: työpöytäilmoitus ja *Tekstiviesti radioon* (`Winlink: <lähettäjä> - <otsikko>`).
+- **Patin tila**: onko Pat asennettu (jos ei, linkki getpat.io-sivulle; Ubuntu/Debian `sudo apt install pat`, komento
+  `pat-winlink`) ja käynnissä, **Käynnistä Pat** -painike sekä valinta *Käynnistä Pat automaattisesti BM Monitorin mukana*.
+  Linuxissa käytetään systemd-käyttäjäpalvelua `pat-http`, jos sellainen on:
+
+```ini
+# ~/.config/systemd/user/pat-http.service   (systemctl --user enable --now pat-http)
+[Service]
+ExecStart=/usr/bin/pat-winlink http --addr localhost:8080
+Restart=on-failure
+[Install]
+WantedBy=default.target
+```
+
+Patin rajapinnassa ei ole salasanaa, joten Pat kuuntelee vain omaa konetta; lähiverkon laitteet käyttävät Winlinkiä
+BM Monitorin kautta sen käyttöoikeuksilla (Patin käynnistys ja osoitteen muutos vain omalta koneelta). Välilehti on
+piilossa koneilla, joilta Patia ei löydy (näkyviin *Ohjelma → Ulkoasu*). Patin rajapinta on sisäinen eikä virallisesti
+dokumentoitu; toteutus Pat 1.0:n mukaan.
 
 ### Asetukset ja Ohjelma
 Toimintojen asetukset ovat kunkin välilehden alimmassa, pienennettävässä **Asetukset**-osiossa:
@@ -296,7 +324,7 @@ DMR-tekstiviestinä radiolle, jonka DMR-ID:hen kutsu ja SSID on liitetty SelfCar
    Jos esim. Graywolf käyttää samaa tunnusta, APRS-IS katkaisee toisen yhteyden.
 3. **Passcode:** jätä tyhjäksi, niin se lasketaan kutsusta.
 4. **Vastaanottajat:** radion tunnus (esim. `OH2ABC-7`), voi olla useita.
-5. **Tallenna** ja **Lähetä testiviesti**.
+5. Kytke **APRS-IS-lähetys** päälle osion otsikon kytkimestä, **Tallenna** ja **Lähetä testiviesti**.
 
 Viestiloki näyttää tilan: *kuitattu*, *ei kuittausta* (kolme yritystä) tai *hylätty*. Asetus
 **Älä odota kuittausta** lähettää viestin kerran ilman viestinumeroa (ei koskaan kahdesti, mutta

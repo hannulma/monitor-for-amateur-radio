@@ -169,6 +169,27 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   #logProp { max-width: 200px; } #logQsl { max-width: 180px; }
   [data-fold="log-list"] > h2 button.filter, [data-fold="log-list"] > h2 a.filter { white-space: nowrap; }
   .frow .fld.checks .smshint { margin: -2px 0 4px 22px; }
+  .wlhide { display: none !important; }
+  .wlsub { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+  .wlstate { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; align-items: baseline; }
+  .wlstate .k { color: var(--muted); }
+  .wlbtns { margin-top: 12px; align-items: center; gap: 8px; }
+  .wlboxes { margin-left: 12px; display: inline-flex; gap: 4px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .wlboxes button { padding: 2px 10px; font-size: 12px; }
+  .wlboxes button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .wlgrid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.3fr); gap: 12px; }
+  @media (max-width: 900px) { .wlgrid { grid-template-columns: 1fr; } }
+  .wllist { max-height: 460px; }
+  .wllist tr { cursor: pointer; }
+  .wllist tr.sel td { background: var(--btn); }
+  .wllist tr.unread td { font-weight: 650; }
+  .wlread { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 200px; overflow: auto; max-height: 460px; }
+  .wlread .wlhead { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; font-size: 13px; margin-bottom: 8px; }
+  .wlread .wlhead .k { color: var(--muted); }
+  .wlread h3 { margin: 0 0 6px; font-size: 15px; }
+  .wlread pre { white-space: pre-wrap; word-break: break-word; font: inherit; margin: 8px 0; }
+  .wlread .wlact { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .switch.flash { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
   .importbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 10px; }
   .qslb { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 4px; border-radius: 4px; margin-right: 2px;
           border: 1px solid var(--ok, #3fb950); color: var(--ok, #3fb950); }
@@ -584,6 +605,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <span class="tabsep" aria-hidden="true"></span>
   <button data-tab="aprs">APRS<span class="badge" id="aprsMsgBadge" style="display:none"></span></button>
   <button data-tab="viestit">Syötteet</button>
+  <button data-tab="winlink">Winlink<span class="badge" id="wlBadge" style="display:none"></span></button>
   <span class="tabsep" aria-hidden="true"></span>
   <button data-tab="lokit">Lokit</button>
   <span class="tabsep" aria-hidden="true"></span>
@@ -963,8 +985,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
     </section>
     <section class="msgp form" data-tab="aprs" data-fold="aprs-cfg">
-      <h2>APRS-IS-yhteys ja vastaanottajat</h2>
+      <h2>APRS-IS-yhteys ja vastaanottajat
+        <label class="switch" title="APRS-IS-lähetys päällä"><input type="checkbox" id="mEnabled"><span class="sl"></span><span class="swtxt" id="mEnabledTxt">Pois</span></label></h2>
       <div class="inner form msgform">
+        <div class="hint" id="mEnabledHint">Kytkin ohjaa kaikkea APRS-IS-lähetystä: syötteet, hälytykset radioon, komentojen vastaukset ja itse kirjoitetut viestit.</div>
         <div class="note">Uusien uutisten otsikot lähetetään radioosi APRS-viesteinä. Brandmeister välittää ne DMR-tekstiviesteinä
           sille radiolle, jonka DMR-ID:hen kutsu ja SSID on liitetty <b>BM SelfCaren APRS-asetuksissa</b>. Vastaanottajaksi
           kirjoitetaan sama kutsu ja SSID (esim. <code>OH2ABC-7</code>). Viesti tulee perille, jos radio on kuultu verkossa äskettäin
@@ -1051,9 +1075,9 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <h2>Asetukset</h2>
     <div class="setsubs">
     <section id="msgPanel" class="msgp" data-tab="viestit" data-fold="msg-main">
-      <h2>Syötteet → DMR-tekstiviestit
-        <label class="switch" title="Lähetys päällä"><input type="checkbox" id="mEnabled"><span class="sl"></span><span class="swtxt" id="mEnabledTxt">Pois</span></label></h2>
+      <h2>Syötteet → DMR-tekstiviestit</h2>
       <div class="inner form msgform">
+        <div class="hint" id="feedsIsState"></div>
         <div class="note">Uusien uutisten otsikot lähetetään radioosi APRS-viesteinä. APRS-IS-tunnus, vastaanottajat ja viestien muotoilu (ääkköset, viestien määrä) ovat <a href="#" id="toAprs">APRS-välilehden asetuksissa</a>.</div>
         <div class="frow">
           <div class="fld"><label for="mInterval">Tarkistusväli (min)</label><input type="number" id="mInterval" min="1" style="width:90px">
@@ -1228,6 +1252,91 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
 
   <!-- ============ LOKIT ============ -->
+  <section class="wide" data-tab="winlink" data-fold="wl-status">
+    <h2>Winlink <span class="muted wlsub">Pat-ohjelman kautta</span>
+      <label class="switch" title="Winlink päällä"><input type="checkbox" id="wlEnabled"><span class="sl"></span><span class="swtxt" id="wlEnabledTxt">Pois</span></label></h2>
+    <div class="inner">
+      <div class="wlstate" id="wlState"></div>
+      <div class="frow wlbtns">
+        <button class="primary" id="btnWlFetch">Hae posti nyt</button>
+        <button id="btnWlNew">+ Uusi viesti</button>
+        <button id="btnWlStart" class="localonly" style="display:none">Käynnistä Pat</button>
+        <button id="btnWlDetect" class="localonly">Tarkista uudelleen</button>
+        <a href="#" id="wlOpenPat" class="localonly" target="_blank" rel="noopener">Avaa Pat ↗</a>
+        <span class="err" id="wlErr"></span>
+      </div>
+      <div class="hint" style="margin-top:10px">Winlink-sähköposti kulkee Pat-ohjelman kautta (getpat.io): Pat hoitaa Winlink-tilin ja yhteydet
+        (internet, packet, ARDOP, VARA). Täällä luet ja kirjoitat viestit ja haet postin. Hae posti nyt -painike lähettää
+        lähtevät viestit ja hakee saapuneet. Patin omissa asetuksissa (Avaa Pat) asetetaan kutsu, salasana ja yhteydet.</div>
+    </div>
+  </section>
+  <section class="wide" data-tab="winlink" data-fold="wl-mail">
+    <h2>Viestit
+      <span class="wlboxes" id="wlBoxes"><button data-box="in" class="active">Saapuneet</button><button data-box="out">Lähtevät</button><button data-box="sent">Lähetetyt</button><button data-box="archive">Arkisto</button></span></h2>
+    <div class="wlgrid">
+      <div class="scroll wllist">
+        <table><thead><tr><th>Aika</th><th id="wlWhoHead">Lähettäjä</th><th>Otsikko</th><th></th></tr></thead><tbody id="wlList"></tbody></table>
+        <div class="empty" id="wlEmpty">Ei viestejä.</div>
+      </div>
+      <div class="wlread" id="wlRead"><div class="empty">Valitse viesti listasta.</div></div>
+    </div>
+  </section>
+  <section class="wide form wlhide" data-tab="winlink" data-fold="wl-compose" id="wlCompose">
+    <h2 id="wlComposeTitle">Uusi viesti</h2>
+    <div class="inner msgform">
+      <div class="frow">
+        <div class="fld" style="flex:1;min-width:260px"><label for="wlTo">Vastaanottajat</label><input type="text" id="wlTo" placeholder="OH2ABC, nimi@example.com" style="width:100%">
+          <div class="hint">Kutsu (Winlink-tili) tai sähköpostiosoite; erota pilkulla.</div></div>
+        <div class="fld" style="flex:1;min-width:200px"><label for="wlCc">Kopio</label><input type="text" id="wlCc" style="width:100%"></div>
+      </div>
+      <div class="frow"><div class="fld" style="flex:1"><label for="wlSubject">Otsikko</label><input type="text" id="wlSubject" maxlength="128" style="width:100%"></div></div>
+      <div class="frow"><div class="fld" style="flex:1"><label for="wlBody">Viesti</label><textarea id="wlBody" rows="10" style="width:100%"></textarea>
+        <div class="hint">Winlink välittää vain tekstiä: pidä viestit lyhyinä, etenkin radioyhteydellä. Internetistä vastaavan lähettäjän
+          pitää olla Winlink-tilisi sallittujen lähettäjien listalla, tai vastauksen otsikon alussa pitää olla <code>//WL2K</code>.</div></div></div>
+      <div class="frow svcsave">
+        <button class="primary" id="btnWlSendNow">Tallenna ja lähetä nyt</button>
+        <button id="btnWlQueue">Tallenna lähteviin</button>
+        <button id="btnWlCancel">Peruuta</button>
+        <span class="err" id="wlComposeErr"></span>
+      </div>
+    </div>
+  </section>
+  <section class="wide setbox" data-tab="winlink" data-fold="wl-settings" data-fold-default="closed">
+    <h2>Asetukset</h2>
+    <div class="setsubs">
+    <section class="cfg form" data-tab="winlink" data-fold="wl-cfg">
+      <h2>Pat ja postin haku</h2>
+      <div class="inner form msgform">
+        <div class="frow">
+          <div class="fld"><label for="wlUrl">Patin osoite</label><input type="text" id="wlUrl" class="addr" placeholder="http://localhost:8080" style="width:220px">
+            <div class="hint">Patin web-palvelin (<code>pat http</code>)</div></div>
+          <div class="fld"><label for="wlPath">Pat-ohjelma</label><input type="text" id="wlPath" class="addr" placeholder="haetaan automaattisesti" style="width:260px">
+            <div class="hint">Tyhjä = haetaan tavallisista paikoista</div></div>
+          <div class="fld"><label for="wlConnect">Yhteys haulle</label><input type="text" id="wlConnect" class="addr" placeholder="telnet" style="width:160px">
+            <div class="hint">Patin yhteysalias, esim. telnet</div></div>
+        </div>
+        <div class="frow">
+          <div class="fld checks">
+            <label><input type="checkbox" id="wlAuto"> Hae posti automaattisesti</label>
+            <div class="hint">Patin kautta valitulla yhteydellä; lähtevät viestit lähtevät samalla.</div></div>
+          <div class="fld"><label for="wlInterval">Väli</label><select id="wlInterval">
+            <option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="240">4 h</option><option value="720">12 h</option></select></div>
+          <div class="fld checks localonly">
+            <label><input type="checkbox" id="wlAutostart"> Käynnistä Pat automaattisesti BM Monitorin mukana</label>
+            <div class="hint">Linuxissa käytetään systemd-käyttäjäpalvelua <code>pat-http</code>, jos sellainen on.</div></div>
+        </div>
+        <h3>Hälytys uudesta viestistä</h3>
+        <div class="frow">
+          <div class="fld checks">
+            <label><input type="checkbox" id="wlNotify"> Työpöytäilmoitus</label>
+            <label><input type="checkbox" id="wlSms"> Tekstiviesti radioon</label>
+            <div class="hint">Radioon lähtee lähettäjä ja otsikko, esim. <code>Winlink: OH2ABC - Kokous</code>.</div></div>
+        </div>
+        <div class="frow svcsave"><button class="primary" id="btnWlSave">Tallenna</button><span class="err" id="wlSaveErr"></span></div>
+      </div>
+    </section>
+    </div>
+  </section>
   <section class="wide" data-tab="lokit" data-fold="log-list">
     <h2>Loki <span class="count" id="logCount"></span>
       <input type="search" class="filter" id="logSearch" placeholder="Hae kutsu, nimi tai kommentti" style="width:220px">
@@ -2458,7 +2567,7 @@ function aprsMsgBadge() {
   });
 }
 // ---------- "Tekstiviesti radioon": vastaanottajan ohje ja linkki asetuksiin ----------
-const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, [data-tab='palvelut'] input[data-k='sms']";
+const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, #wlSms, [data-tab='palvelut'] input[data-k='sms']";
 function smsHints() {
   if (!S || !S.config) return;
   const m = S.config.messaging || {}, rc = (m.recipients || []).filter(Boolean);
@@ -2489,7 +2598,7 @@ document.addEventListener("click", e => {
   setTimeout(() => { const r = $("mRecip"); if (r) r.focus({preventScroll: true}); }, 400);
 });
 function render() {
-  bmLiveTab(); aprsMsgBadge();
+  bmLiveTab(); aprsMsgBadge(); wlBadge();
   if (!S) return;
   const st = S.status;
   $("dot").className = "dot" + (st.connected ? " ok" : "");
@@ -2531,7 +2640,7 @@ function render() {
   renderWatch();
   renderDevices();
   if (TAB === "palvelut") renderServices();
-  if (["palvelut", "laitteet", "kaverit", "radiosaa", "aprs"].includes(TAB)) smsHints();
+  if (["palvelut", "laitteet", "kaverit", "radiosaa", "aprs", "winlink"].includes(TAB)) smsHints();
 
   // Puhelusuodatin
   const sel = $("callFilter"), cur = sel.value;
@@ -2572,10 +2681,15 @@ function renderMsg() {
   let badge = "";
   if (a.enabled) badge = a.connected && a.verified !== false ? `<span class="ok">● APRS-IS</span>` : `<span class="bad">● APRS-IS</span>`;
   $("aprsBadge").innerHTML = badge;
-  $("aprsStatus").innerHTML = !a.enabled ? `<span class="muted">Lähetys ei ole päällä.</span>` :
+  $("aprsStatus").innerHTML = !a.enabled ? `<span class="muted">${esc(T("APRS-IS-lähetys on pois päältä."))}</span> <a href="#" data-mencfg>${esc(T("Kytke päälle"))}</a>` :
     a.connected ? `<span class="${a.verified === false ? "bad" : "ok"}">${T("APRS-IS yhdistetty")}${a.server ? " (" + esc(a.server) + ")" : ""}${a.verified === true ? T(", tunnus vahvistettu") : ""}</span>${a.error ? ` <span class="bad">${esc(a.error)}</span>` : ""}` :
     `<span class="bad">${T("APRS-IS ei yhteyttä")}${a.error ? ": " + esc(a.error) : ""}</span>`;
   if (a.passcode_auto != null) $("mPassHint").textContent = T("tyhjä = {n} (laskettu)", {n: a.passcode_auto});
+  const ready = !a.enabled && cfg.login && (cfg.recipients || []).length;
+  $("mEnabledHint").innerHTML = esc(T("Kytkin ohjaa kaikkea APRS-IS-lähetystä: syötteet, hälytykset radioon, komentojen vastaukset ja itse kirjoitetut viestit."))
+    + (ready ? ` <span class="bad">${esc(T("Tunnus ja vastaanottajat on asetettu, mutta lähetys on pois päältä."))}</span>` : "");
+  $("feedsIsState").innerHTML = a.enabled ? `<span class="ok">● ${esc(T("APRS-IS-lähetys päällä"))}</span> · <a href="#" data-mencfg>${esc(T("APRS-IS-asetukset"))}</a>`
+    : `<span class="bad">⚠ ${esc(T("APRS-IS-lähetys on pois päältä, joten syötteiden viestejä ei lähetetä."))}</span> <a href="#" data-mencfg>${esc(T("Kytke päälle APRS-asetuksista"))}</a>`;
   $("feedStatus").innerHTML = (cfg.feeds || []).map(f => {
     const st = M.feeds[f.url] || {};
     const state = !f.enabled ? `<span class="muted">pois päältä</span>` : st.error ? `<span class="bad">${esc(st.error)}</span>` :
@@ -2873,6 +2987,7 @@ function renderQso() {
         <button data-qskip="${esc(q.id)}">${esc(T("Ohita"))}</button></td></tr>`).join("");
   if ($("qsoBody").dataset.html !== h) { $("qsoBody").innerHTML = h; $("qsoBody").dataset.html = h; }
   if (TAB === "lokit") { renderQrzState(); if (L.rev !== logRev) loadLog(); }
+  if (TAB === "winlink") renderWinlink();
 }
 $("qsoBody").addEventListener("click", async e => {
   const a = e.target.closest("button[data-qadd]"), k = e.target.closest("button[data-qskip]");
@@ -3608,6 +3723,7 @@ function showTab(tab) {
   if (tab === "aprs") { fillRx(); fillRf(); fillAis(); covShow(); }
   if (tab === "seuranta") { netsShow(); fillBmCfg(); }
   if (tab === "lokit") { fillLogCfg(); loadLog(); }
+  if (tab === "winlink") { fillWinlink(); renderWinlink(); }
   if (tab === "kaverit") { fillWatch(); seenAlerts = maxAlertSeq(); updateAlertBadge(); }
   if (tab === "laitteet") fillDevices();
   if (tab === "tilastot") loadStats();
@@ -3713,9 +3829,172 @@ $("mEnabled").onchange = async () => {   // kytkin tallentaa heti, kuten Palvelu
   $("mEnabledTxt").textContent = T(on ? "Päällä" : "Pois");
   const r = await fetch("/api/config", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({messaging: collectMsg()})});
   const j = await r.json();
-  if (!j.ok) { $("mEnabled").checked = !on; $("mEnabledTxt").textContent = T(!on ? "Päällä" : "Pois"); unfold("msg-main"); $("msgErr").textContent = j.error; }
-  else if (j.config) S.config = j.config;
+  if (!j.ok) { $("mEnabled").checked = !on; $("mEnabledTxt").textContent = T(!on ? "Päällä" : "Pois"); unfold("aprs-cfg"); $("aprsErr").textContent = j.error; }
+  else { $("aprsErr").textContent = ""; if (j.config) S.config = j.config; render(); }
 };
+// ---------- Winlink (Pat) ----------
+let wlBox = "in", wlSel = null, wlSelBox = null, wlSig = "";
+function wlBadge() {
+  const W = S && S.winlink, n = W && S.config.winlink && S.config.winlink.enabled ? W.unread : 0;
+  const b = $("wlBadge"); if (!b) return;
+  b.style.display = n ? "" : "none"; b.textContent = n || "";
+}
+function fillWinlink() {
+  const c = S.config.winlink || {};
+  $("wlEnabled").checked = !!c.enabled; $("wlEnabledTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
+  $("wlUrl").value = c.url || ""; $("wlPath").value = c.pat_path || ""; $("wlConnect").value = c.connect || "telnet";
+  $("wlAuto").checked = !!c.auto; $("wlInterval").value = String(c.interval || 60); $("wlAutostart").checked = !!c.autostart;
+  $("wlNotify").checked = c.notify !== false; $("wlSms").checked = !!c.sms;
+}
+function wlWhen(iso) { const t = Date.parse(iso); return isNaN(t) ? "" : fmtShort(t / 1000); }
+function renderWinlink() {
+  const W = S.winlink, c = S.config.winlink || {};
+  if (!W) return;
+  const rows = [];
+  const patLink = `<a href="https://getpat.io/" target="_blank" rel="noopener">getpat.io</a>`;
+  if (W.found) rows.push([T("Pat"), `<span class="ok">● ${esc(T("asennettu"))}</span> ${esc(W.version || "")} <span class="muted">${esc(W.path || "")}</span>`]);
+  else if (W.local) rows.push([T("Pat"), `<span class="bad">● ${esc(T("ei löydy tältä koneelta"))}</span> – ${esc(T("lataa ja asenna"))} ${patLink}`
+      + `<div class="hint">${esc(T("Linux (Debian/Ubuntu):"))} <code>sudo apt install pat</code> · ${esc(T("Windows ja macOS: asennusohjelma getpat.io-sivulta."))}</div>`]);
+  if (!c.enabled) rows.push([T("Tila"), `<span class="muted">${esc(T("Winlink ei ole päällä – kytke päälle otsikon kytkimestä."))}</span>`]);
+  else if (W.running) rows.push([T("Tila"), `<span class="ok">● ${esc(T("Pat käynnissä"))}</span> <span class="muted">${esc(c.url)}</span>`
+      + (W.connected || W.busy ? ` · <span class="warn">${esc(T("yhteys käynnissä…"))}</span>` : "")]);
+  else rows.push([T("Tila"), `<span class="bad">● ${esc(T("Pat ei ole käynnissä"))}</span> <span class="muted">${esc(c.url)}</span>`]);
+  if (c.enabled && W.running) rows.push([T("Kutsu"), W.mycall ? esc(W.mycall)
+      : `<span class="bad">${esc(T("ei määritetty – aseta kutsu Patin asetuksissa"))}</span>`]);
+  if (c.enabled) {
+    rows.push([T("Viimeisin haku"), W.last_fetch ? `${esc(fmtTime(W.last_fetch))} · ${esc(W.last_result || "")}` : `<span class="muted">${esc(T("ei vielä"))}</span>`]);
+    if (W.next_fetch) rows.push([T("Seuraava haku"), esc(fmtTime(W.next_fetch))]);
+    if (W.counts && W.counts.out) rows.push([T("Lähtevät"), `<span class="warn">${esc(T("{n} viestiä odottaa lähtöä", {n: W.counts.out}))}</span>`]);
+  }
+  if (W.demo) rows.push(["", `<span class="muted">${esc(T("Demotila: keksityt viestit"))}</span>`]);
+  const h = rows.map(([k, v]) => `<span class="k">${esc(k)}</span><span>${v}</span>`).join("");
+  if ($("wlState").dataset.h !== h) { $("wlState").innerHTML = h; $("wlState").dataset.h = h; }
+  const live = c.enabled && W.running;
+  $("btnWlFetch").disabled = !live || W.busy; $("btnWlFetch").textContent = T(W.busy ? "Haetaan…" : "Hae posti nyt");
+  $("btnWlNew").disabled = !live;
+  $("btnWlStart").style.display = c.enabled && !W.running && W.found && W.local ? "" : "none";
+  $("wlOpenPat").href = c.url || "http://localhost:8080"; $("wlOpenPat").style.display = W.running && W.local ? "" : "none";
+  // lista
+  document.querySelectorAll("#wlBoxes button").forEach(b => {
+    const n = (W.counts || {})[b.dataset.box] || 0, u = b.dataset.box === "in" && W.unread ? ` (${W.unread})` : "";
+    b.classList.toggle("active", b.dataset.box === wlBox);
+    b.textContent = T({in: "Saapuneet", out: "Lähtevät", sent: "Lähetetyt", archive: "Arkisto"}[b.dataset.box]) + (u || (n && b.dataset.box !== "in" ? ` (${n})` : ""));
+  });
+  const list = (live ? W[wlBox] : []) || [];
+  $("wlWhoHead").textContent = T(wlBox === "in" || wlBox === "archive" ? "Lähettäjä" : "Vastaanottaja");
+  const sig = wlBox + "|" + list.map(m => m.mid + (m.unread ? "u" : "")).join(",") + "|" + wlSel;
+  if (sig !== wlSig) {
+    wlSig = sig;
+    $("wlList").innerHTML = list.map(m => `<tr data-mid="${esc(m.mid)}" class="${m.unread ? "unread" : ""}${m.mid === wlSel ? " sel" : ""}">
+      <td style="white-space:nowrap">${esc(wlWhen(m.date))}</td>
+      <td>${esc(wlBox === "in" || wlBox === "archive" ? m.from : (m.to || []).join(", "))}</td>
+      <td>${esc(m.subject)}</td><td>${m.files && m.files.length ? "📎" : ""}</td></tr>`).join("");
+  }
+  $("wlEmpty").style.display = list.length ? "none" : "";
+  $("wlEmpty").textContent = T(live ? "Ei viestejä." : c.enabled ? "Pat ei ole käynnissä." : "Winlink ei ole päällä.");
+  if (wlSel && !list.some(m => m.mid === wlSel) && wlSelBox === wlBox) { wlSel = null; $("wlRead").innerHTML = `<div class="empty">${esc(T("Valitse viesti listasta."))}</div>`; }
+}
+$("wlBoxes").addEventListener("click", e => {
+  const b = e.target.closest("button[data-box]"); if (!b) return;
+  wlBox = b.dataset.box; wlSel = null; wlSig = "";
+  $("wlRead").innerHTML = `<div class="empty">${esc(T("Valitse viesti listasta."))}</div>`;
+  renderWinlink();
+});
+$("wlList").addEventListener("click", async e => {
+  const tr = e.target.closest("tr[data-mid]"); if (!tr) return;
+  wlSel = tr.dataset.mid; wlSelBox = wlBox; wlSig = ""; renderWinlink();
+  $("wlRead").innerHTML = `<div class="empty">${esc(T("Ladataan…"))}</div>`;
+  const j = await api(`/api/winlink/msg/${encodeURIComponent(wlBox)}/${encodeURIComponent(wlSel)}`);
+  if (!j.ok) { $("wlRead").innerHTML = `<div class="err">${esc(j.error)}</div>`; return; }
+  const m = j.message, box = wlBox;
+  const att = (m.files || []).map(f => `<a href="/api/winlink/att/${encodeURIComponent(box)}/${encodeURIComponent(m.mid)}/${encodeURIComponent(f.name)}" download="${esc(f.name)}">📎 ${esc(f.name)}</a> <span class="muted">${esc(fmtBytes(f.size))}</span>`).join("<br>");
+  $("wlRead").innerHTML = `<h3>${esc(m.subject || T("(ei otsikkoa)"))}</h3>
+    <div class="wlhead"><span class="k">${esc(T("Lähettäjä"))}</span><span>${esc(m.from)}</span>
+      <span class="k">${esc(T("Vastaanottajat"))}</span><span>${esc((m.to || []).join(", "))}</span>
+      ${(m.cc || []).length ? `<span class="k">${esc(T("Kopio"))}</span><span>${esc(m.cc.join(", "))}</span>` : ""}
+      <span class="k">${esc(T("Aika"))}</span><span>${esc(wlWhen(m.date))}</span></div>
+    ${att ? `<div>${att}</div>` : ""}
+    <pre>${esc(m.body)}</pre>
+    <div class="wlact">${box === "in" || box === "archive" ? `<button data-wlact="reply">${esc(T("Vastaa"))}</button>` : ""}
+      ${box === "in" ? `<button data-wlact="archive">${esc(T("Arkistoi"))}</button>` : ""}
+      <button data-wlact="delete">${esc(T("Poista"))}</button><span class="err" id="wlReadErr"></span></div>`;
+  $("wlRead").dataset.mid = m.mid; $("wlRead").dataset.box = box;
+  $("wlRead")._msg = m;
+});
+function fmtBytes(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " kB" : n + " B"; }
+$("wlRead").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-wlact]"); if (!b) return;
+  const el = $("wlRead"), mid = el.dataset.mid, box = el.dataset.box, m = el._msg;
+  if (b.dataset.wlact === "reply") {
+    const subj = /^re:/i.test(m.subject || "") ? m.subject : "Re: " + (m.subject || "");
+    const quoted = (m.body || "").split("\n").map(l => "> " + l).join("\n");
+    wlComposeOpen(m.from, subj, `\n\n${m.from} ${wlWhen(m.date)}:\n${quoted}`, T("Vastaa"));
+    return;
+  }
+  if (b.dataset.wlact === "delete" && !confirm(T("Poistetaanko viesti? Poistoa ei voi perua."))) return;
+  const j = await api(b.dataset.wlact === "delete" ? "/api/winlink/delete" : "/api/winlink/archive", {box, mid});
+  if (!j.ok) { $("wlReadErr").textContent = j.error; return; }
+  wlSel = null; wlSig = ""; el.innerHTML = `<div class="empty">${esc(T(b.dataset.wlact === "delete" ? "Viesti poistettu." : "Viesti arkistoitu."))}</div>`;
+});
+function wlComposeOpen(to, subject, body, title) {
+  $("wlTo").value = to || ""; $("wlCc").value = ""; $("wlSubject").value = subject || ""; $("wlBody").value = body || "";
+  $("wlComposeTitle").textContent = title || T("Uusi viesti"); $("wlComposeErr").textContent = "";
+  $("wlCompose").classList.remove("wlhide"); unfold("wl-compose");
+  setTimeout(() => { (to ? $("wlBody") : $("wlTo")).focus(); if (to) $("wlBody").setSelectionRange(0, 0); }, 200);
+}
+$("btnWlNew").onclick = () => wlComposeOpen("", "", "", T("Uusi viesti"));
+$("btnWlCancel").onclick = () => $("wlCompose").classList.add("wlhide");
+async function wlSend(now) {
+  $("wlComposeErr").textContent = "";
+  const j = await api("/api/winlink/compose", {to: $("wlTo").value, cc: $("wlCc").value, subject: $("wlSubject").value, body: $("wlBody").value});
+  if (!j.ok) { $("wlComposeErr").textContent = j.error; return; }
+  $("wlCompose").classList.add("wlhide");
+  wlBox = "out"; wlSel = null; wlSig = ""; $("wlRead").innerHTML = `<div class="empty">${esc(T(now ? "Viesti tallennettu, lähetetään…" : "Viesti tallennettu lähteviin."))}</div>`;
+  renderWinlink();
+  if (now) await wlFetch();
+}
+$("btnWlSendNow").onclick = () => wlSend(true);
+$("btnWlQueue").onclick = () => wlSend(false);
+async function wlFetch() {
+  $("wlErr").textContent = "";
+  const j = await api("/api/winlink/fetch", {});
+  if (!j.ok) $("wlErr").textContent = j.error;
+}
+$("btnWlFetch").onclick = wlFetch;
+$("btnWlStart").onclick = async () => {
+  $("wlErr").textContent = ""; $("btnWlStart").disabled = true;
+  const j = await api("/api/winlink/start", {});
+  $("btnWlStart").disabled = false;
+  $("wlErr").innerHTML = j.ok ? `<span class="ok">${esc(j.message)}</span>` : esc(j.error);
+};
+$("btnWlDetect").onclick = async () => {
+  $("wlErr").textContent = "";
+  const j = await api("/api/winlink/detect", {});
+  if (!j.ok) $("wlErr").textContent = j.error; else { S.winlink = j.state; renderWinlink(); }
+};
+$("wlEnabled").onchange = async () => {
+  const on = $("wlEnabled").checked;
+  $("wlEnabledTxt").textContent = T(on ? "Päällä" : "Pois");
+  const j = await saveCfg({winlink: {enabled: on}});
+  if (!j.ok) { $("wlEnabled").checked = !on; $("wlEnabledTxt").textContent = T(!on ? "Päällä" : "Pois"); $("wlErr").textContent = j.error; return; }
+  S.config = j.config; renderWinlink(); wlBadge();
+};
+$("btnWlSave").onclick = async () => {
+  $("wlSaveErr").textContent = "";
+  const body = {auto: $("wlAuto").checked, interval: +$("wlInterval").value, notify: $("wlNotify").checked, sms: $("wlSms").checked};
+  if (!LAN_REMOTE) Object.assign(body, {url: $("wlUrl").value, pat_path: $("wlPath").value, connect: $("wlConnect").value, autostart: $("wlAutostart").checked});
+  const j = await saveCfg({winlink: body});
+  if (!j.ok) { $("wlSaveErr").textContent = j.error; return; }
+  S.config = j.config; fillWinlink(); $("wlSaveErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+  api("/api/winlink/detect", {}).then(r => { if (r.ok) { S.winlink = r.state; renderWinlink(); } });
+};
+// linkit APRS-IS-lähetyksen kytkimeen (Syötteet, tilarivi, tekstiviestiohjeet)
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("a[data-mencfg]");
+  if (!a) return;
+  e.preventDefault(); showTab("aprs"); unfold("aprs-cfg");
+  setTimeout(() => { const c = $("mEnabled"); if (c) { c.focus({preventScroll: true}); c.closest(".switch").classList.add("flash"); setTimeout(() => c.closest(".switch").classList.remove("flash"), 1600); } }, 400);
+});
 $("btnAprsSave").onclick = async () => {
   $("aprsErr").textContent = "";
   await $("btnMsgSave").onclick();

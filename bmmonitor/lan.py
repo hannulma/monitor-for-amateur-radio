@@ -29,14 +29,16 @@ MIN_PW = 8
 REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/api/ui/show", "POST"),
                ("/api/feedback/bundle", "GET"), ("/api/feedback/send", "POST"), ("/api/lan", "POST"),
                ("/api/lan/logout_all", "POST"), ("/api/feeds/preview", "GET"),
-               ("/api/lan/firewall", "GET"), ("/api/lan/firewall", "POST")}
+               ("/api/lan/firewall", "GET"), ("/api/lan/firewall", "POST"),
+               ("/api/winlink/start", "POST"), ("/api/winlink/detect", "POST")}
 REMOTE_PUBLIC = {"/login", "/api/lan/login"}
 CONFIG_DENY = ("lan", "ui")          # asetusavaimet, joita ei voi muuttaa etänä
 SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"))
 # Osoitteet, joihin ohjelma itse ottaa yhteyttä. Etälaite ei saa vaihtaa niitä, jottei lähiverkon
 # laitteella voi ohjata ohjelmaa hakemaan tietoa mielivaltaisista osoitteista (esim. reitittimen hallinta).
 ADDRESS_FIELDS = (("map_tiles",), ("feedback_url",), ("messaging", "server"), ("messaging", "port"),
-                  ("aprsrx", "host"), ("aprsrx", "port"))
+                  ("aprsrx", "host"), ("aprsrx", "port"), ("winlink", "url"), ("winlink", "pat_path"), ("winlink", "autostart"),
+                  ("winlink", "connect"))
 
 
 def _url(i: dict) -> str:
