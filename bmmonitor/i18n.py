@@ -293,6 +293,7 @@ EN: dict[str, str] = {
     "Virheellinen polku: {x}": "Invalid path: {x}",
     "Virheellinen lokaattori: {x}": "Invalid locator: {x}",
     "Virheellinen aika": "Invalid time",
+    "Radion ohjaus ei salli taajuuden vaihtoa (esim. pelkkä lähettimen avaus -silta)": "The radio control does not allow changing the frequency (e.g. a bridge that only keys the transmitter)",
     "Radiolla ei ole radion ohjausta": "This radio has no radio control",
     "Virheellinen taajuus: {x}": "Invalid frequency: {x}",
     "Radio lähettää – yritä hetken päästä": "The radio is transmitting – try again in a moment",

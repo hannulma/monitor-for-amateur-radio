@@ -5,6 +5,7 @@ Se una voce manca, viene usato l'inglese.
 """
 
 IT: dict[str, str] = {
+    "The radio control does not allow changing the frequency (e.g. a bridge that only keys the transmitter)": "Il controllo radio non permette di cambiare la frequenza (ad es. un ponte che attiva solo il trasmettitore)",
     "This radio has no radio control": "Questa radio non ha controllo",
     "Invalid frequency: {x}": "Frequenza non valida: {x}",
     "The radio is transmitting – try again in a moment": "La radio sta trasmettendo – riprova tra poco",

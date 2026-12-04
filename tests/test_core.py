@@ -2550,7 +2550,9 @@ def test_aprs_radio_control(tmp_path):
                 if not ln:
                     break
                 t = ln.decode().strip()
-                if t.startswith("F "):
+                if t.startswith("F ") and freq.get("refuse"):
+                    wr.write(b"RPRT -11\n")
+                elif t.startswith("F "):
                     freq["hz"] = int(t[2:])
                     wr.write(b"RPRT 0\n")
                 elif t == "f":
@@ -2573,6 +2575,11 @@ def test_aprs_radio_control(tmp_path):
         assert freq["hz"] == 144390000
         with pytest.raises(ValueError):
             await rx.set_freq("ei", 144.8)
+        rx.links.clear()
+        freq["refuse"] = True
+        with pytest.raises(ValueError):                    # ohjaus hylkää → valikko vain näyttää taajuuden
+            await rx.set_freq("a1", 144.8)
+        assert rx.rig_state["a1"]["no_set"]
         srv.close()
         rx.close()
     asyncio.run(scenario())

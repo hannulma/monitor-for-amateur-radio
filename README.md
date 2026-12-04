@@ -16,7 +16,7 @@ internal names still use that name so that updates and saved settings keep worki
 🇫🇮 **[Suomenkielinen ohje → README.fi.md](README.fi.md)**
 
 > [!NOTE]
-> **Stable release 0.21.0.** New features arrive first in test versions (beta), which you can enable in
+> **Stable release 0.22.0.** New features arrive first in test versions (beta), which you can enable in
 > *App → Version and updates*. Bug reports and feedback are very welcome in
 > [Issues](https://github.com/hannulma/monitor-for-amateur-radio/issues).
 > The user interface is available in **English**, **Finnish**, **German**, **Spanish**, **French** and **Italian** (App → Language and units). Feature settings are in the *Settings* section at the bottom of each tab.
@@ -79,7 +79,8 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   the frequency and mode. A controlled radio's frequency is shown in the top bar; click it to pick an APRS frequency
   (144.800, 144.390, 145.825, 432.500, 10.1476) or type your own. The radio is the truth: turning the dial by hand shows
   within seconds and is never undone. The frequency is not changed within 5 seconds of the app's own transmission (the
-  app cannot see other programs' transmissions, such as a Direwolf beacon).
+  app cannot see other programs' transmissions, such as a Direwolf beacon). If the radio control does not allow changes
+  (e.g. a bridge that only keys the transmitter and reports a fixed frequency), the frequency is just shown with the reason.
 - **APRS services** – the message form's *Services* menu fills in the recipient and the start of the command and says what
   to add: APRS Thursday (ANSRVR `CQ HOTG`), an ANSRVR group message, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), email
   through EMAIL-2 (at most 67 characters including the address) and a pointer to BM Monitor's own bot from the radio.

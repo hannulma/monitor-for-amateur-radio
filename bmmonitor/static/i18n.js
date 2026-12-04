@@ -1207,6 +1207,8 @@
     "ISS / satelliitti-APRS": "ISS / satellite APRS",
     "APRS 70 cm": "APRS 70 cm",
     "HF-APRS 30 m": "HF APRS 30 m",
+    "Radion ohjaus ei salli taajuuden vaihtoa, joten taajuutta vain näytetään. Jos taajuus ei muutu, kun käännät radiota, ohjaus ilmoittaa kiinteän taajuuden: valitse radion asetuksista Ei ohjausta.": "The radio control does not allow changing the frequency, so it is only shown. If it does not change when you turn the dial, the control reports a fixed frequency: choose No control in the radio's settings.",
+    "Radion taajuus: {f} MHz {m} (ohjaus ei salli vaihtoa)": "Radio frequency: {f} MHz {m} (control does not allow changes)",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

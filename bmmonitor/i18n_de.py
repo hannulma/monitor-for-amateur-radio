@@ -5,6 +5,7 @@ Fehlt ein Eintrag, wird Englisch verwendet.
 """
 
 DE: dict[str, str] = {
+    "The radio control does not allow changing the frequency (e.g. a bridge that only keys the transmitter)": "Die Funkgerätesteuerung erlaubt keinen Frequenzwechsel (z. B. eine Brücke, die nur den Sender tastet)",
     "This radio has no radio control": "Dieses Funkgerät hat keine Steuerung",
     "Invalid frequency: {x}": "Ungültige Frequenz: {x}",
     "The radio is transmitting – try again in a moment": "Das Funkgerät sendet – versuche es gleich noch einmal",

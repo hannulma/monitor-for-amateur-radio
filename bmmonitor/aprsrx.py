@@ -782,11 +782,14 @@ class AprsRx:
                         continue
                     q = await rigctl.query(self.rig_addr(r["id"]), timeout=2.5)
                     old = self.rig_state.get(r["id"]) or {}
+                    spec = json.dumps({k: v for k, v in r.items() if k != "id"}, sort_keys=True)
+                    if old.get("spec") != spec:          # asetukset muuttuivat: vaihtokielto unohdetaan
+                        old = {"spec": spec}
                     st = {**old, "ok": bool(q.get("ok")), "at": time.time() if q.get("ok") else old.get("at")}
                     if q.get("ok"):
                         st["hz"], st["mode"] = q["hz"], q.get("mode", "")
                     st["error"] = "" if q.get("ok") else (self.rigprocs.errors.get(r["id"]) or q.get("error") or "")
-                    if {k: st.get(k) for k in ("ok", "hz", "mode", "error")} != {k: old.get(k) for k in ("ok", "hz", "mode", "error")}:
+                    if {k: st.get(k) for k in ("ok", "hz", "mode", "error", "spec")} != {k: (self.rig_state.get(r["id"]) or {}).get(k) for k in ("ok", "hz", "mode", "error", "spec")}:
                         changed = True
                     self.rig_state[r["id"]] = st
                 for rid in [k for k in self.rig_state if k not in {r["id"] for r in rigs}]:
@@ -821,7 +824,11 @@ class AprsRx:
                                    "at": time.time(), "error": ""}
             self.mon.touch()
         if not ok:
-            raise ValueError(tr("Radio ei hyväksynyt taajuutta"))
+            # ohjaus hylkäsi vaihdon (esim. pelkkä lähettimen avaus -silta, joka ilmoittaa kiinteän taajuuden):
+            # yläpalkin valikko näyttää jatkossa vain taajuuden ja syyn, kunnes radion ohjauksen asetuksia muutetaan
+            self.rig_state[rid] = {**(self.rig_state.get(rid) or {}), "no_set": True}
+            self.mon.touch()
+            raise ValueError(tr("Radion ohjaus ei salli taajuuden vaihtoa (esim. pelkkä lähettimen avaus -silta)"))
         log.info("Radion %s taajuus: %.4f MHz", rid, (q.get("hz") or 0) / 1e6)
         return self.rig_state.get(rid) or {}
 

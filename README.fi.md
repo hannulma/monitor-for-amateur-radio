@@ -12,7 +12,7 @@ sisäiset nimet käyttävät edelleen sitä, jotta päivitykset ja tallennetut a
 🇬🇧 [English README](README.md)
 
 > [!NOTE]
-> **Vakaa versio 0.21.0.** Uusimmat ominaisuudet tulevat ensin testiversioihin (beta), jotka voi ottaa käyttöön
+> **Vakaa versio 0.22.0.** Uusimmat ominaisuudet tulevat ensin testiversioihin (beta), jotka voi ottaa käyttöön
 > kohdasta *Ohjelma → Versio ja päivitykset*. Virheilmoitukset ja palaute:
 > [Issues](https://github.com/hannulma/monitor-for-amateur-radio/issues).
 
@@ -135,7 +135,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   klikkaamalla voi valita APRS-taajuuden (144,800, 144,390, 145,825, 432,500, 10,1476) tai kirjoittaa oman. Radio on
   totuus: käsin käännetty taajuus näkyy parin sekunnin kuluttua, eikä ohjelma palauta vanhaa. Taajuutta ei vaihdeta, jos
   ohjelma on lähettänyt radiolla viimeisen 5 sekunnin aikana (muiden ohjelmien, esim. Direwolfin majakan, lähetyksiä
-  ohjelma ei näe).
+  ohjelma ei näe). Jos radion ohjaus ei salli vaihtoa (esim. pelkkä lähettimen avaus -silta, joka ilmoittaa kiinteän
+  taajuuden), taajuus vain näytetään ja valikko kertoo syyn.
 - **APRS-palvelut:** viestilomakkeen *Palvelut*-valikko täyttää vastaanottajan ja komennon alun ja kertoo, mitä lisätään:
   APRS Thursday (ANSRVR `CQ HOTG`), ANSRVR-ryhmäviesti, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), sähköposti EMAIL-2:n
   kautta (enintään 67 merkkiä osoite mukaan lukien) ja ohje BM Monitorin omaan bottiin radiosta.

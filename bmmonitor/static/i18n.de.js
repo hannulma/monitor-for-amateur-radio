@@ -6,6 +6,8 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.de = {
+    "The radio control does not allow changing the frequency, so it is only shown. If it does not change when you turn the dial, the control reports a fixed frequency: choose No control in the radio's settings.": "Die Funkgerätesteuerung erlaubt keinen Frequenzwechsel, die Frequenz wird nur angezeigt. Ändert sie sich nicht, wenn du am Funkgerät drehst, meldet die Steuerung eine feste Frequenz: wähle in den Einstellungen des Funkgeräts Keine Steuerung.",
+    "Radio frequency: {f} MHz {m} (control does not allow changes)": "Frequenz: {f} MHz {m} (Steuerung erlaubt keinen Wechsel)",
     "Other frequency (MHz) and Enter": "Andere Frequenz (MHz) und Enter",
     "Radio settings": "Funkgeräte-Einstellungen",
     "Radio control does not answer – the radio is off or the cable is out": "Die Funkgerätesteuerung antwortet nicht – Funkgerät aus oder Kabel getrennt",

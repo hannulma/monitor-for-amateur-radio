@@ -6149,7 +6149,7 @@ function renderRigMarks() {
   const h = rs.map(r => {
     const g = r.rig || {}, f = g.hz ? (g.hz / 1e6).toFixed(3) : "–";
     const name = rs.length > 1 || r.name ? r.name : "";
-    return `<button class="rigmark${g.ok ? "" : " stale"}" data-rig="${esc(r.id)}" title="${esc(g.ok ? T("Radion taajuus: {f} MHz {m} – vaihda klikkaamalla", {f: (g.hz / 1e6).toFixed(4), m: g.mode || ""}) : T("Radion ohjaus ei vastaa – radio pois päältä tai kaapeli irti"))}">${esc(name)} <span class="f">${esc(f)}</span></button>`;
+    return `<button class="rigmark${g.ok ? "" : " stale"}" data-rig="${esc(r.id)}" title="${esc(g.ok && g.no_set ? T("Radion taajuus: {f} MHz {m} (ohjaus ei salli vaihtoa)", {f: (g.hz / 1e6).toFixed(4), m: g.mode || ""}) : g.ok ? T("Radion taajuus: {f} MHz {m} – vaihda klikkaamalla", {f: (g.hz / 1e6).toFixed(4), m: g.mode || ""}) : T("Radion ohjaus ei vastaa – radio pois päältä tai kaapeli irti"))}">${esc(name)} <span class="f">${esc(f)}</span></button>`;
   }).join("");
   const el = $("rigMarks");
   if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; if (rigMenuFor) openRigMenu(rigMenuFor); }
@@ -6163,9 +6163,12 @@ function openRigMenu(rid) {
   if (cur != null && !RIG_FREQS.some(([f]) => near(f))) items.push(`<button data-f="${cur}" class="on">${cur.toFixed(4)} <span class="muted">${esc(T("nykyinen"))}</span></button>`);
   const m = document.createElement("div");
   m.className = "rigmenu"; m.id = "rigMenu";
-  m.innerHTML = `<div class="rmh">${esc(r.name)}</div>${items.join("")}<div class="rmh">${esc(T("Muu taajuus (MHz) ja Enter"))}</div>
-    <input type="text" id="rigOther" inputmode="decimal" placeholder="144.800"><div class="rmh" id="rigMenuMsg"></div>
-    ${LAN_REMOTE ? "" : `<button data-cfg="1">${esc(T("Radion asetukset"))}</button>`}`;
+  const cfgBtn = LAN_REMOTE ? "" : `<button data-cfg="1">${esc(T("Radion asetukset"))}</button>`;
+  if (r.rig && r.rig.no_set)
+    m.innerHTML = `<div class="rmh">${esc(r.name)}</div><div class="rmh" style="color:var(--text)">${cur != null ? esc(cur.toFixed(4)) + " MHz " + esc(r.rig.mode || "") : "–"}</div>
+      <div class="rmh" style="max-width:260px;white-space:normal">${esc(T("Radion ohjaus ei salli taajuuden vaihtoa, joten taajuutta vain näytetään. Jos taajuus ei muutu, kun käännät radiota, ohjaus ilmoittaa kiinteän taajuuden: valitse radion asetuksista Ei ohjausta."))}</div>${cfgBtn}`;
+  else m.innerHTML = `<div class="rmh">${esc(r.name)}</div>${items.join("")}<div class="rmh">${esc(T("Muu taajuus (MHz) ja Enter"))}</div>
+    <input type="text" id="rigOther" inputmode="decimal" placeholder="144.800"><div class="rmh" id="rigMenuMsg"></div>${cfgBtn}`;
   $("rigMarks").appendChild(m);
   const first = m.querySelector("button"); if (first) first.focus();
 }
@@ -6174,7 +6177,7 @@ async function rigSet(mhz) {
   const rid = rigMenuFor; if (!rid) return;
   $("rigMenuMsg").textContent = T("Vaihdetaan taajuutta…");
   const j = await api("/api/aprsrx/rig/freq", {id: rid, mhz});
-  if (!j.ok) { $("rigMenuMsg").innerHTML = `<span class="bad">${esc(j.error)}</span>`; return; }
+  if (!j.ok) { if ($("rigMenuMsg")) $("rigMenuMsg").innerHTML = `<span class="bad">${esc(j.error)}</span>`; return; }
   closeRigMenu();
 }
 $("rigMarks").addEventListener("click", e => {
