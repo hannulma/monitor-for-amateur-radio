@@ -158,6 +158,12 @@ Pat detection: PATH (`pat-winlink` on Debian/Ubuntu, `pat`), usual install paths
 "Pat v…". Start: `systemctl --user start pat-http.service` if the unit exists, otherwise `<pat> http --addr host:port`
 detached (Windows CREATE_NO_WINDOW), output to `pat.log`. LAN: start/detect are REMOTE_DENY, url/pat_path/connect/autostart
 are ADDRESS_FIELDS. The tab is added to `hidden_tabs` once (config without `winlink`) when Pat isn't found.
+Email address shown = base callsign + `@winlink.org`. **Gateway monitoring** (`gw_calls`, `gw_interval`, `gw_hours`):
+`GET /api/rmslist?prefix=<base>&force-download=true` (first base only; Pat downloads `api.winlink.org/gateway/status.json`
+with its own key, HistoryHours 48, PUBLIC) — that endpoint has no report time, so when Pat is local we read Pat's cache
+`<xdg data>/pat/rmslist*.json` (raw API answer, `LastStatus` RFC 1123) if written within 15 min. States ok / late /
+missing; alerts on transitions (`service: winlink-gw`, level bad/good), previous states persisted in
+`winlink_state.json` (`gw_prev`) so restarts don't repeat alerts. Manual check limited to one per 2 min.
 
 **APRS-IS master switch** (`messaging.enabled`) is in the header of *APRS → Settings → APRS-IS connection and recipients*;
 the Feeds tab shows the state with a link (`a[data-mencfg]`).

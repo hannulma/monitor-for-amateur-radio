@@ -1545,6 +1545,16 @@ def make_app(mon: Monitor) -> web.Application:
         await mon.winlink.refresh()
         return web.json_response({"ok": True, "state": mon.winlink.snapshot()})
 
+    async def wl_gwcheck(_):
+        if not mon.cfg["winlink"].get("gw_calls"):
+            return web.json_response({"ok": False, "error": tr("Lisää ensin valvottava gateway")}, status=400)
+        try:
+            await mon.winlink.gw_check(manual=True)
+        except PatError as e:
+            return wl_err(e, 400)
+        return web.json_response({"ok": not mon.winlink.gw_error, "error": mon.winlink.gw_error,
+                                  "state": mon.winlink.snapshot()})
+
     async def ais_ships(_):
         return web.json_response({"ok": True, "ships": mon.ais.ship_list(), "state": mon.ais.snapshot()})
 
@@ -1788,6 +1798,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/winlink/archive", wl_archive)
     app.router.add_post("/api/winlink/start", wl_start)
     app.router.add_post("/api/winlink/detect", wl_detect)
+    app.router.add_post("/api/winlink/gwcheck", wl_gwcheck)
     app.router.add_get("/api/prop", prop_data)
     app.router.add_get("/api/tropo", tropo_data)
     app.router.add_get("/api/log", log_list)

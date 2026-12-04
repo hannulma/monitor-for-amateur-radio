@@ -2320,3 +2320,92 @@ def test_winlink_demo_and_master_switch(tmp_path):
     feeds = html[html.index('data-fold="msg-main"'):]
     assert 'id="mEnabled"' not in feeds[:feeds.index("</section>")]
     assert '<button data-tab="winlink">' in html
+
+
+def test_winlink_gateway_monitor(tmp_path, monkeypatch):
+    """Gateway-valvonta: lista Patin /api/rmslist-kutsulla (force-download), raporttiaika Patin välimuistista,
+    hälytys kerran (myös radioon), palautuminen, puuttuminen listalta; asetusten tarkistus; sähköpostiosoite."""
+    import collections
+    import email.utils
+    import types
+    from aiohttp import web
+    from bmmonitor import winlink as WL
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setattr(WL.sys, "platform", "linux")
+    patdir = tmp_path / "data" / "pat"
+    patdir.mkdir(parents=True)
+    last = {"OH2ABC-10": time.time() - 1800}
+    queries = []
+
+    async def rmslist(r):
+        queries.append(dict(r.query))
+        gws = [{"Callsign": c, "BaseCallsign": c.split("-")[0], "HoursSinceStatus": int((time.time() - t) // 3600),
+                "LastStatus": email.utils.formatdate(t, usegmt=True), "GatewayChannels": []} for c, t in last.items()]
+        (patdir / "rmslist.json").write_text(json.dumps({"Gateways": gws}), "utf-8")
+        p = r.query.get("prefix", "")
+        return web.json_response([{"callsign": c, "gridsquare": "KP20LE", "modes": "Packet 1200",
+                                   "freq": {"hz": 144825000, "khz": 144825, "desc": ""}, "url": "ax25:///" + c}
+                                  for c in last if c.startswith(p)])
+
+    async def config(_):
+        return web.json_response({"mycall": "oh2abc-5"})
+
+    async def scenario():
+        app = web.Application()
+        app.router.add_get("/api/rmslist", rmslist)
+        app.router.add_get("/api/config", config)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        sms = []
+
+        class Mon:
+            cfg = {"winlink": WL.normalize_winlink({"enabled": True, "url": f"http://localhost:{port}",
+                                                    "gw_calls": "oh2abc-10, OH2XYZ", "gw_sms": True}, {})}
+            watcher = types.SimpleNamespace(seq=0, alerts=collections.deque())
+            hub = types.SimpleNamespace(announce=lambda p, t, source="": sms.append(t))
+
+            def touch(self):
+                pass
+
+        mon = Mon()
+        assert mon.cfg["winlink"]["gw_calls"] == ["OH2ABC-10", "OH2XYZ"]
+        w = WL.Winlink(mon, tmp_path / "wl.json")
+        await w.gw_check()
+        assert queries[0] == {"prefix": "OH2ABC", "force-download": "true"} and queries[1] == {"prefix": "OH2XYZ"}
+        st = {i["call"]: i for i in w.snapshot()["gw"]["items"]}
+        assert st["OH2ABC-10"]["state"] == "ok" and st["OH2ABC-10"]["known"]
+        assert st["OH2ABC-10"]["channels"][0]["hz"] == 144825000
+        assert st["OH2XYZ"]["state"] == "missing"
+        assert len(mon.watcher.alerts) == 1 and "OH2XYZ" in mon.watcher.alerts[0]["title"] and len(sms) == 1
+        await w.gw_check()                        # sama tila → ei uutta hälytystä
+        assert len(mon.watcher.alerts) == 1
+        last["OH2ABC-10"] = time.time() - 5 * 3600     # yli 4 h ilman raporttia
+        last["OH2XYZ-10"] = time.time() - 600          # peruskutsu → kaikki sen gatewayt
+        await w.gw_check()
+        st = {i["call"]: i for i in w.snapshot()["gw"]["items"]}
+        assert st["OH2ABC-10"]["state"] == "late" and st["OH2XYZ-10"]["state"] == "ok"
+        titles = [a["title"] for a in mon.watcher.alerts]
+        assert any("OH2ABC-10" in t and a["level"] == "bad" for t, a in zip(titles, mon.watcher.alerts))
+        # tila säilyy uudelleenkäynnistyksen yli: ei uutta hälytystä samasta
+        n = len(mon.watcher.alerts)
+        w2 = WL.Winlink(mon, tmp_path / "wl.json")
+        await w2.gw_check()
+        assert len(mon.watcher.alerts) == n
+        last["OH2ABC-10"] = time.time() - 60
+        await w2.gw_check()
+        assert mon.watcher.alerts[0]["level"] == "good" and "OH2ABC-10" in mon.watcher.alerts[0]["title"]
+        with pytest.raises(WL.PatError):                # käsin tarkistus heti perään estetään
+            await w2.gw_check(manual=True)
+        w2.mycall = "OH2ABC-5"
+        assert w2.snapshot()["address"] == "OH2ABC@winlink.org"
+        await runner.cleanup()
+
+    asyncio.run(scenario())
+    for bad in ({"gw_calls": "OH2ABC-10;foo bar"}, {"gw_hours": 1}, {"gw_interval": 5},
+                {"gw_calls": "OH1A, OH2A, OH3A, OH4A, OH5A, OH6A"}):
+        with pytest.raises(ValueError):
+            WL.normalize_winlink(bad, {})

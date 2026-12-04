@@ -5,6 +5,17 @@ Fehlt ein Eintrag, wird Englisch verwendet.
 """
 
 DE: dict[str, str] = {
+    "At most {n} gateways": "Höchstens {n} Gateways",
+    "A check is already running": "Eine Prüfung läuft bereits",
+    "Just checked – try again in a moment": "Gerade geprüft – versuche es gleich noch einmal",
+    "Winlink gateway {c} is not listed": "Winlink-Gateway {c} ist nicht gelistet",
+    "The gateway has not reported to Winlink for 48 hours, or it has not been authorized on the network.": "Das Gateway hat sich seit 48 Stunden nicht bei Winlink gemeldet oder ist nicht für das Netz zugelassen.",
+    "Winlink gateway {c} is not reporting": "Winlink-Gateway {c} meldet sich nicht",
+    "Last report to Winlink {h} hours ago.": "Letzter Bericht an Winlink vor {h} Stunden.",
+    "Winlink gateway {c} not reporting ({h} h)": "Winlink-Gateway {c} meldet sich nicht ({h} h)",
+    "Winlink gateway {c} back in service": "Winlink-Gateway {c} wieder in Betrieb",
+    "The gateway is reporting to Winlink again.": "Das Gateway meldet sich wieder bei Winlink.",
+    "Add a gateway to monitor first": "Füge zuerst ein zu überwachendes Gateway hinzu",
     "Unknown connection: {x}": "Unbekannte Verbindung: {x}",
     "(no subject)": "(kein Betreff)",
     "1 new message": "1 neue Nachricht",

@@ -173,6 +173,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .wlsub { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 6px; }
   .wlstate { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; align-items: baseline; }
   .wlstate .k { color: var(--muted); }
+  .wlcopy { font-size: 12px; padding: 1px 8px; margin-left: 6px; }
+  #wlGwList td { vertical-align: top; }
   .wlbtns { margin-top: 12px; align-items: center; gap: 8px; }
   .wlboxes { margin-left: 12px; display: inline-flex; gap: 4px; text-transform: none; letter-spacing: 0; font-weight: 400; }
   .wlboxes button { padding: 2px 10px; font-size: 12px; }
@@ -1282,6 +1284,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="wlread" id="wlRead"><div class="empty">Valitse viesti listasta.</div></div>
     </div>
   </section>
+  <section class="wide" data-tab="winlink" data-fold="wl-gw">
+    <h2>Gateway-valvonta <span class="muted wlsub">oma Winlink-gateway (RMS)</span></h2>
+    <div class="inner">
+      <div class="scroll" id="wlGwWrap"><table><thead><tr><th>Gateway</th><th>Tila</th><th>Viimeisin raportti</th><th>Kanavat</th></tr></thead><tbody id="wlGwList"></tbody></table></div>
+      <div class="empty" id="wlGwEmpty">Ei valvottavia gatewayta. Lisää gatewayn kutsu kohdassa <a href="#" id="wlGwToCfg">Asetukset → Gateway-valvonta</a>.</div>
+      <div class="frow wlbtns"><button id="btnWlGwCheck">Tarkista nyt</button><span class="muted" id="wlGwInfo"></span><span class="err" id="wlGwErr"></span></div>
+      <div class="hint" style="margin-top:8px">Winlinkin ohjeet edellyttävät, että gateway on toiminnassa ympäri vuorokauden ja raportoi tilansa Winlinkiin.
+        BM Monitor hakee Winlinkin gateway-listan Patin kautta ja hälyttää, jos gateway ei ole raportoinut asetettuun aikaan
+        tai putoaa listalta (yli 48 h ilman raporttia). Gatewayt raportoivat tavallisesti 1–2 tunnin välein.</div>
+    </div>
+  </section>
   <section class="wide form wlhide" data-tab="winlink" data-fold="wl-compose" id="wlCompose">
     <h2 id="wlComposeTitle">Uusi viesti</h2>
     <div class="inner msgform">
@@ -1336,6 +1349,27 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="hint">Radioon lähtee lähettäjä ja otsikko, esim. <code>Winlink: OH2ABC - Kokous</code>.</div></div>
         </div>
         <div class="frow svcsave"><button class="primary" id="btnWlSave">Tallenna</button><span class="err" id="wlSaveErr"></span></div>
+      </div>
+    </section>
+    <section class="cfg form" data-tab="winlink" data-fold="wl-gwcfg">
+      <h2>Gateway-valvonta</h2>
+      <div class="inner form msgform">
+        <div class="frow">
+          <div class="fld"><label for="wlGwCalls">Valvottavat gatewayt</label><input type="text" id="wlGwCalls" placeholder="OH2ABC-10" style="width:240px">
+            <div class="hint">Gatewayn kutsu SSID:n kanssa (OH2ABC-10) tai peruskutsu (kaikki sen gatewayt); erota pilkulla, enintään 5.</div></div>
+          <div class="fld"><label for="wlGwHours">Hälytys, jos ei raporttia</label><select id="wlGwHours">
+            <option value="3">3 h</option><option value="4">4 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24">24 h</option></select></div>
+          <div class="fld"><label for="wlGwInterval">Tarkistusväli</label><select id="wlGwInterval">
+            <option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="240">4 h</option></select></div>
+        </div>
+        <div class="frow">
+          <div class="fld checks">
+            <label><input type="checkbox" id="wlGwNotify"> Työpöytäilmoitus</label>
+            <label><input type="checkbox" id="wlGwSms"> Tekstiviesti radioon</label>
+            <div class="hint">Hälytys, kun gateway lakkaa raportoimasta tai putoaa listalta, ja ilmoitus, kun se on taas toiminnassa.
+              Lista haetaan Patin kautta, joten Patin pitää olla käynnissä.</div></div>
+        </div>
+        <div class="frow svcsave"><button class="primary" id="btnWlGwSave">Tallenna</button><span class="err" id="wlGwSaveErr"></span></div>
       </div>
     </section>
     </div>
@@ -2570,7 +2604,7 @@ function aprsMsgBadge() {
   });
 }
 // ---------- "Tekstiviesti radioon": vastaanottajan ohje ja linkki asetuksiin ----------
-const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, #wlSms, [data-tab='palvelut'] input[data-k='sms']";
+const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, #wlSms, #wlGwSms, [data-tab='palvelut'] input[data-k='sms']";
 function smsHints() {
   if (!S || !S.config) return;
   const m = S.config.messaging || {}, rc = (m.recipients || []).filter(Boolean);
@@ -3848,6 +3882,8 @@ function fillWinlink() {
   $("wlUrl").value = c.url || ""; $("wlPath").value = c.pat_path || ""; $("wlConnect").value = c.connect || "telnet";
   $("wlAuto").checked = !!c.auto; $("wlInterval").value = String(c.interval || 60); $("wlAutostart").checked = !!c.autostart;
   $("wlNotify").checked = c.notify !== false; $("wlSms").checked = !!c.sms;
+  $("wlGwCalls").value = (c.gw_calls || []).join(", "); $("wlGwHours").value = String(c.gw_hours || 4);
+  $("wlGwInterval").value = String(c.gw_interval || 60); $("wlGwNotify").checked = c.gw_notify !== false; $("wlGwSms").checked = !!c.gw_sms;
 }
 function wlWhen(iso) { const t = Date.parse(iso); return isNaN(t) ? "" : fmtShort(t / 1000); }
 function renderWinlink() {
@@ -3864,6 +3900,9 @@ function renderWinlink() {
   else rows.push([T("Tila"), `<span class="bad">● ${esc(T("Pat ei ole käynnissä"))}</span> <span class="muted">${esc(c.url)}</span>`]);
   if (c.enabled && W.running) rows.push([T("Kutsu"), W.mycall ? esc(W.mycall)
       : `<span class="bad">${esc(T("ei määritetty – aseta kutsu Patin asetuksissa"))}</span>`]);
+  if (c.enabled && W.running && W.address) rows.push([T("Sähköpostiosoite"), `<span id="wlAddr">${esc(W.address)}</span>`
+      + `<button class="wlcopy" id="btnWlCopy">${esc(T("Kopioi"))}</button>`
+      + `<div class="hint">${esc(T("Internetistä tuleva posti menee perille, jos lähettäjä on Winlink-tilisi sallittujen lähettäjien listalla (osoitteet, joihin olet itse lähettänyt, lisätään automaattisesti) tai otsikko alkaa //WL2K. Listaa muokataan winlink.orgissa."))}</div>`]);
   if (c.enabled) {
     rows.push([T("Viimeisin haku"), W.last_fetch ? `${esc(fmtTime(W.last_fetch))} · ${esc(W.last_result || "")}` : `<span class="muted">${esc(T("ei vielä"))}</span>`]);
     if (W.next_fetch) rows.push([T("Seuraava haku"), esc(fmtTime(W.next_fetch))]);
@@ -3906,8 +3945,52 @@ function renderWinlink() {
   }
   $("wlEmpty").style.display = list.length ? "none" : "";
   $("wlEmpty").textContent = T(live ? "Ei viestejä." : c.enabled ? "Pat ei ole käynnissä." : "Winlink ei ole päällä.");
+  renderWlGw();
   if (wlSel && !list.some(m => m.mid === wlSel) && wlSelBox === wlBox) { wlSel = null; $("wlRead").innerHTML = `<div class="empty">${esc(T("Valitse viesti listasta."))}</div>`; }
 }
+function renderWlGw() {
+  const W = S.winlink, c = S.config.winlink || {}, G = (W && W.gw) || {};
+  const items = G.items || [], calls = c.gw_calls || [];
+  const stTxt = it => it.state === "ok" ? `<span class="ok">● ${esc(T("toiminnassa"))}</span>`
+    : it.state === "late" ? `<span class="bad">● ${esc(T("ei raportoi"))}</span>`
+    : `<span class="bad">● ${esc(T("ei listalla"))}</span>`;
+  const ago = t => { const m = Math.max(0, Math.round((Date.now() / 1000 - t) / 60)); return m < 90 ? T("{n} min sitten", {n: m}) : T("{n} h sitten", {n: Math.round(m / 60)}); };
+  const ch = x => `${(x.hz / 1e6).toFixed(3)} MHz <span class="muted">${esc(x.modes)}${x.grid ? " · " + esc(x.grid) : ""}</span>`;
+  const h = items.map(it => `<tr><td><b>${esc(it.call)}</b></td><td>${stTxt(it)}</td>
+    <td>${it.last ? `${esc(fmtShort(it.last))} <span class="muted">(${esc(ago(it.last))})</span>` : it.state === "missing" ? `<span class="muted">${esc(T("yli 48 h sitten tai ei hyväksytty"))}</span>` : `<span class="muted">${esc(T("listalla (aika ei tiedossa)"))}</span>`}</td>
+    <td>${(it.channels || []).map(ch).join("<br>")}</td></tr>`).join("");
+  if ($("wlGwList").dataset.h !== h) { $("wlGwList").innerHTML = h; $("wlGwList").dataset.h = h; }
+  $("wlGwWrap").style.display = items.length ? "" : "none";
+  $("wlGwEmpty").style.display = calls.length ? "none" : "";
+  const live = c.enabled && W && (W.running || W.demo);
+  $("btnWlGwCheck").style.display = calls.length ? "" : "none";
+  $("btnWlGwCheck").disabled = !live || G.busy; $("btnWlGwCheck").textContent = T(G.busy ? "Tarkistetaan…" : "Tarkista nyt");
+  const info = !calls.length ? "" : !c.enabled ? T("Winlink ei ole päällä.") : W && !W.running && !W.demo ? T("Pat ei ole käynnissä.")
+    : G.checked ? T("Tarkistettu {t}", {t: fmtTime(G.checked)}) + (G.next ? " · " + T("seuraava {t}", {t: fmtTime(G.next)}) : "") : T("ei vielä tarkistettu");
+  $("wlGwInfo").textContent = info;
+  if (G.error) $("wlGwErr").textContent = G.error; else if (!$("wlGwErr").dataset.manual) $("wlGwErr").textContent = "";
+}
+$("btnWlGwCheck").onclick = async () => {
+  $("wlGwErr").textContent = ""; $("wlGwErr").dataset.manual = "1";
+  const j = await api("/api/winlink/gwcheck", {});
+  if (j.state) S.winlink = j.state;
+  $("wlGwErr").textContent = j.ok ? "" : j.error; delete $("wlGwErr").dataset.manual;
+  renderWinlink();
+};
+$("wlGwToCfg").onclick = e => { e.preventDefault(); unfold("wl-gwcfg"); setTimeout(() => $("wlGwCalls").focus(), 300); };
+$("btnWlGwSave").onclick = async () => {
+  $("wlGwSaveErr").textContent = "";
+  const j = await saveCfg({winlink: {gw_calls: $("wlGwCalls").value, gw_hours: +$("wlGwHours").value, gw_interval: +$("wlGwInterval").value,
+    gw_notify: $("wlGwNotify").checked, gw_sms: $("wlGwSms").checked}});
+  if (!j.ok) { $("wlGwSaveErr").textContent = j.error; return; }
+  S.config = j.config; fillWinlink(); renderWinlink(); $("wlGwSaveErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+$("wlState").addEventListener("click", async e => {
+  if (e.target.id !== "btnWlCopy") return;
+  const ok = await copyText($("wlAddr").textContent);
+  e.target.textContent = T(ok ? "Kopioitu" : "Kopiointi ei onnistunut");
+  setTimeout(() => { const b = $("btnWlCopy"); if (b) b.textContent = T("Kopioi"); }, 1500);
+});
 $("wlBoxes").addEventListener("click", e => {
   const b = e.target.closest("button[data-box]"); if (!b) return;
   wlBox = b.dataset.box; wlSel = null; wlSig = "";

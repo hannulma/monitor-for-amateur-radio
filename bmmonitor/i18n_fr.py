@@ -5,6 +5,17 @@ Si une entrée manque, l'anglais est utilisé.
 """
 
 FR: dict[str, str] = {
+    "At most {n} gateways": "{n} passerelles au maximum",
+    "A check is already running": "Une vérification est déjà en cours",
+    "Just checked – try again in a moment": "Vérifié à l'instant – réessayez dans un moment",
+    "Winlink gateway {c} is not listed": "La passerelle Winlink {c} n'est pas dans la liste",
+    "The gateway has not reported to Winlink for 48 hours, or it has not been authorized on the network.": "La passerelle n'a pas rendu compte à Winlink depuis 48 heures ou n'est pas autorisée sur le réseau.",
+    "Winlink gateway {c} is not reporting": "La passerelle Winlink {c} ne rend plus compte",
+    "Last report to Winlink {h} hours ago.": "Dernier rapport à Winlink il y a {h} heures.",
+    "Winlink gateway {c} not reporting ({h} h)": "Passerelle Winlink {c} sans rapport ({h} h)",
+    "Winlink gateway {c} back in service": "Passerelle Winlink {c} de nouveau en service",
+    "The gateway is reporting to Winlink again.": "La passerelle rend de nouveau compte à Winlink.",
+    "Add a gateway to monitor first": "Ajoutez d'abord une passerelle à surveiller",
     "Unknown connection: {x}": "Connexion inconnue : {x}",
     "(no subject)": "(sans objet)",
     "1 new message": "1 nouveau message",

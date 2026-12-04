@@ -14,6 +14,8 @@ yhteydet (telnet, packet, ARDOP, VARA). Tämä moduuli käyttää Patin web-palv
   POST /api/mailbox/out                     uusi viesti (to, cc, subject, body, date RFC3339)
   GET  /api/connect?url=<alias|url>          yhteys: lähettää lähtevät ja hakee saapuneet (palaa kun valmis)
   GET  /api/mailbox/{box}/{mid}/{tiedosto}   liite
+  GET  /api/rmslist?prefix=X&force-download=true  gateway-lista (Pat hakee Winlinkin listan omalla avaimellaan ja
+                                            tallentaa sen datakansioonsa rmslist.json; siitä luetaan raporttiajat)
 
 Rajapinta on Patin sisäinen eikä virallisesti dokumentoitu; toteutus Pat 1.0:n mukaan. Patin rajapinnassa ei ole
 tunnistautumista, joten Pat kuuntelee vain omaa konetta ja lähiverkon laitteet käyttävät sitä BM Monitorin kautta
@@ -27,6 +29,7 @@ import logging
 import os
 import re
 import shutil
+from email.utils import parsedate_to_datetime
 import subprocess
 import sys
 import time
@@ -50,8 +53,18 @@ DEFAULT_WINLINK = {
     "autostart": False,               # käynnistä Pat BM Monitorin mukana
     "notify": True,                   # työpöytäilmoitus uudesta viestistä
     "sms": False,                     # hälytys myös radioon (APRS → DMR)
+    "gw_calls": [],                   # valvottavat omat gatewayt (OH2ABC-10 tai peruskutsu OH2ABC)
+    "gw_interval": 60,                # min: Winlinkin gateway-listan haku
+    "gw_hours": 4,                    # h: hälytys, jos gateway ei ole raportoinut näin pitkään
+    "gw_notify": True,
+    "gw_sms": False,
 }
 INTERVALS = (30, 60, 120, 240, 720)
+GW_INTERVALS = (30, 60, 120, 240)
+GW_HOURS = (3, 4, 6, 12, 24)        # gatewayt raportoivat tavallisesti 1–2 h välein
+GW_MAX = 5
+GW_CALL_RE = re.compile(r"^[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,4}(-[0-9]{1,2})?$")
+GW_DOWN = ("late", "missing")
 BOXES = ("in", "out", "sent", "archive")
 MID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 POLL = 20                     # s: Patin tila ja postilaatikko
@@ -104,7 +117,7 @@ def is_local_url(url: str) -> bool:
 
 def normalize_winlink(new: dict, old: dict) -> dict:
     out = {**DEFAULT_WINLINK, **(old or {})}
-    for k in ("enabled", "auto", "autostart", "notify", "sms"):
+    for k in ("enabled", "auto", "autostart", "notify", "sms", "gw_notify", "gw_sms"):
         if k in new:
             out[k] = bool(new[k])
     if "url" in new:
@@ -128,7 +141,91 @@ def normalize_winlink(new: dict, old: dict) -> dict:
         if v not in INTERVALS:
             raise ValueError(tr("Virheellinen valinta"))
         out["interval"] = v
+    for k, allowed in (("gw_interval", GW_INTERVALS), ("gw_hours", GW_HOURS)):
+        if k in new:
+            try:
+                v = int(new[k])
+            except (TypeError, ValueError):
+                raise ValueError(tr("Virheellinen arvo: {x}", x=new[k])) from None
+            if v not in allowed:
+                raise ValueError(tr("Virheellinen valinta"))
+            out[k] = v
+    if "gw_calls" in new:
+        out["gw_calls"] = normalize_gw_calls(new["gw_calls"])
     return out
+
+
+def pat_data_dir() -> Path:
+    """Patin datakansio (adrg/xdg DataHome + /pat): siellä gateway-listan välimuisti rmslist*.json."""
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local")
+    elif sys.platform == "darwin":
+        base = os.path.expanduser("~/Library/Application Support")
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return Path(base) / "pat"
+
+
+def base_call(call: str) -> str:
+    return str(call or "").upper().split("-", 1)[0]
+
+
+def winlink_address(call: str) -> str:
+    b = base_call(call)
+    return f"{b}@winlink.org" if b else ""
+
+
+def read_gateway_cache(max_age: float = 900) -> dict:
+    """Patin tallentama Winlinkin gateway-lista (raaka API-vastaus) → {kutsu: {"last": epoch, "hours": int}}.
+    {} jos tiedostoa ei ole tai se on vanha (Pat toisella koneella tms.)."""
+    d = pat_data_dir()
+    try:
+        files = sorted(d.glob("rmslist*.json"), key=lambda f: f.stat().st_mtime, reverse=True)
+    except OSError:
+        return {}
+    if not files or time.time() - files[0].stat().st_mtime > max_age:
+        return {}
+    try:
+        data = json.loads(files[0].read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for g in data.get("Gateways") or []:
+        if not isinstance(g, dict):
+            continue
+        last = None
+        try:
+            last = parsedate_to_datetime(str(g.get("LastStatus") or "")).timestamp()
+        except (TypeError, ValueError, IndexError):
+            m = re.search(r"/Date\((\d+)", str(g.get("Timestamp") or ""))
+            last = int(m.group(1)) / 1000 if m else None
+        out[str(g.get("Callsign") or "").upper()] = {"last": last, "hours": g.get("HoursSinceStatus")}
+    return out
+
+
+def normalize_gw_calls(v) -> list[str]:
+    items = v if isinstance(v, list) else re.split(r"[\s,;]+", str(v or ""))
+    out = []
+    for c in items:
+        c = str(c or "").strip().upper()
+        if not c:
+            continue
+        if not GW_CALL_RE.match(c):
+            raise ValueError(tr("Virheellinen kutsu: {x}", x=c[:20]))
+        if c not in out:
+            out.append(c)
+    if len(out) > GW_MAX:
+        raise ValueError(tr("Enintään {n} gatewayta", n=GW_MAX))
+    return out
+
+
+def _freq(f) -> int:
+    if isinstance(f, dict):
+        f = f.get("hz")
+    try:
+        return int(float(f or 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 def transport(url: str) -> str:
@@ -178,10 +275,17 @@ class Winlink:
         self.aliases: dict[str, str] = {}      # Patin yhteysaliakset: nimi → siirtotapa (ei osoitteita: voivat sisältää salasanan)
         self.seen: set[str] = set()
         self.primed = False
+        self.gw: dict[str, dict] = {}         # gateway-valvonta: kutsu → tila
+        self.gw_prev: dict[str, str] = {}     # edellinen tila (säilyy uudelleenkäynnistyksen yli)
+        self.gw_checked = 0.0
+        self.gw_error = ""
+        self.gw_busy = False
+        self._gw_cfg: list[str] = []
         self.started_proc: subprocess.Popen | None = None
         self.start_msg = ""
         self._wake = asyncio.Event()
         self._load()
+        self._gw_cfg = list(self.cfg.get("gw_calls") or [])
         if demo:
             self._demo_init()
 
@@ -197,13 +301,15 @@ class Winlink:
             self.last_fetch = float(d.get("last_fetch") or 0)
             self.last_result = str(d.get("last_result") or "")
             self.primed = bool(d.get("primed"))
+            self.gw_prev = {str(k): str(v) for k, v in (d.get("gw_prev") or {}).items()}
         except (OSError, ValueError, TypeError):
             pass
 
     def _save(self):
         try:
             self.state_path.write_text(json.dumps({"seen": sorted(self.seen)[-2000:], "last_fetch": self.last_fetch,
-                                                   "last_result": self.last_result, "primed": self.primed}), "utf-8")
+                                                   "last_result": self.last_result, "primed": self.primed,
+                                                   "gw_prev": self.gw_prev}), "utf-8")
         except OSError as e:
             log.warning("Winlink-tilan tallennus: %s", e)
 
@@ -226,19 +332,27 @@ class Winlink:
     def reconfigure(self):
         self.found_checked = 0
         self.cfg_at = 0
+        calls = list(self.cfg.get("gw_calls") or [])
+        if calls != self._gw_cfg:           # valvottavat muuttuivat → tarkistus heti
+            self._gw_cfg = calls
+            self.gw = {}
+            self.gw_checked = 0
         self._wake.set()
 
     def snapshot(self) -> dict:
         unread = sum(1 for m in self.boxes["in"] if m["unread"])
         nxt = self.last_fetch + int(self.cfg.get("interval") or 60) * 60 if self.cfg.get("auto") and self.last_fetch else None
         return {"found": bool(self.pat_path), "path": self.pat_path, "version": self.version, "running": self.running,
-                "mycall": self.mycall, "connected": self.connected, "busy": self.busy, "error": self.error,
+                "mycall": self.mycall, "address": winlink_address(self.mycall), "connected": self.connected, "busy": self.busy, "error": self.error,
                 "last_fetch": self.last_fetch or None, "last_result": self.last_result, "next_fetch": nxt,
                 "start_msg": self.start_msg, "unread": unread, "local": is_local_url(self.cfg["url"]),
                 "aliases": [{"name": k, "via": v} for k, v in sorted(self.aliases.items())],
                 "connect_via": self.via(self.cfg.get("connect") or "telnet"),
                 "auto_radio": bool(self.cfg.get("auto")) and self.via(self.cfg.get("connect") or "telnet") not in ("telnet", ""),
                 "counts": {b: len(self.boxes[b]) for b in BOXES},
+                "gw": {"items": [self.gw[k] for k in self.gw], "checked": self.gw_checked or None, "error": self.gw_error,
+                       "busy": self.gw_busy,
+                       "next": (self.gw_checked + int(self.cfg.get("gw_interval") or 60) * 60) if self.gw_checked else None},
                 **{b: [{k: v for k, v in m.items() if k != "body"} for m in self.boxes[b][:LIST_MAX]] for b in BOXES},
                 "demo": self.demo}
 
@@ -443,6 +557,116 @@ class Winlink:
         if box not in BOXES or not MID_RE.match(mid or ""):
             raise PatError(tr("Virheellinen viesti"))
 
+    # ---------------- gateway-valvonta ----------------
+    async def gw_check(self, manual: bool = False):
+        """Winlinkin gateway-lista Patin kautta: onko oma gateway listalla ja milloin se on viimeksi raportoinut."""
+        calls = list(self.cfg.get("gw_calls") or [])
+        if not calls:
+            self.gw, self.gw_error = {}, ""
+            return
+        if self.gw_busy:
+            raise PatError(tr("Tarkistus on jo käynnissä"))
+        if manual and time.time() - self.gw_checked < 120 and not self.demo:
+            raise PatError(tr("Tarkistettu juuri – yritä hetken päästä"))
+        self.gw_busy = True
+        self.mon.touch()
+        try:
+            found: dict[str, dict] = {}
+            if self.demo:
+                found = self._demo_gw(calls)
+                cache = {k: {"last": v.pop("_last"), "hours": None} for k, v in found.items()}
+            else:
+                first = True
+                for b in dict.fromkeys(base_call(c) for c in calls):
+                    q = "/api/rmslist?prefix=" + quote(b) + ("&force-download=true" if first else "")
+                    lst = await self._req("GET", q, timeout=90)
+                    first = False
+                    for r in lst or []:
+                        if not isinstance(r, dict):
+                            continue
+                        cs = str(r.get("callsign") or "").upper()
+                        g = found.setdefault(cs, {"call": cs, "channels": []})
+                        g["channels"].append({"hz": _freq(r.get("freq")), "modes": str(r.get("modes") or ""),
+                                              "grid": str(r.get("gridsquare") or "")})
+                cache = await asyncio.to_thread(read_gateway_cache) if is_local_url(self.cfg["url"]) else {}
+            self.gw_error = ""
+        except PatError as e:
+            self.gw_error = str(e)
+            log.info("Gateway-valvonta: %s", e)
+            return
+        finally:
+            self.gw_checked = time.time()
+            self.gw_busy = False
+            self.mon.touch()
+        limit = int(self.cfg.get("gw_hours") or 4) * 3600
+        now = time.time()
+        items: dict[str, dict] = {}
+        for c in calls:
+            match = [k for k in found if k == c or ("-" not in c and base_call(k) == c)]
+            if not match:
+                items[c] = {"call": c, "state": "missing", "last": None, "channels": []}
+                continue
+            for k in match:
+                last = (cache.get(k) or {}).get("last")
+                state = "late" if last and now - last > limit else "ok"
+                chans = sorted(found[k]["channels"], key=lambda x: x["hz"])
+                items[k] = {"call": k, "state": state, "last": last, "known": bool(last), "channels": chans}
+        changed = False
+        for k, it in items.items():
+            prev = self.gw_prev.get(k)
+            if it["state"] in GW_DOWN and prev not in GW_DOWN:
+                self._gw_alert(it, down=True)
+            elif it["state"] == "ok" and prev in GW_DOWN:
+                self._gw_alert(it, down=False)
+            if prev != it["state"]:
+                self.gw_prev[k] = it["state"]
+                changed = True
+        for k in [k for k in self.gw_prev if k not in items]:     # poistettu valvonnasta
+            del self.gw_prev[k]
+            changed = True
+        self.gw = items
+        if changed:
+            self._save()
+        self.mon.touch()
+
+    def _gw_alert(self, it: dict, down: bool):
+        c = it["call"]
+        if down and it["state"] == "missing":
+            title = tr("Winlink-gateway {c} ei ole listalla", c=c)
+            body = tr("Gateway ei ole raportoinut Winlinkiin 48 tuntiin tai sitä ei ole hyväksytty verkkoon.")
+            sms = tr("Winlink-gateway {c} ei ole listalla", c=c)
+        elif down:
+            h = int((time.time() - (it["last"] or time.time())) // 3600)
+            title = tr("Winlink-gateway {c} ei raportoi", c=c)
+            body = tr("Viimeisin raportti Winlinkiin {h} tuntia sitten.", h=h)
+            sms = tr("Winlink-gateway {c} ei raportoi ({h} h)", c=c, h=h)
+        else:
+            title = tr("Winlink-gateway {c} toiminnassa taas", c=c)
+            body = tr("Gateway raportoi taas Winlinkiin.")
+            sms = title
+        log.info("%s – %s", title, body)
+        w = self.mon.watcher
+        if self.cfg.get("gw_notify", True):
+            w.seq += 1
+            w.alerts.appendleft({"seq": w.seq, "time": time.time(), "kind": "palvelu", "service": "winlink-gw",
+                                 "service_title": "Winlink", "title": title, "body": body,
+                                 "level": "bad" if down else "good", "call": "", "tg": None, "via": ""})
+        if self.cfg.get("gw_sms"):
+            self.mon.hub.announce("", sms, source="winlink")
+        self.mon.touch()
+
+    def _demo_gw(self, calls: list[str]) -> dict:
+        now = time.time()
+        out = {}
+        for i, c in enumerate(calls):
+            cs = c if "-" in c else f"{c}-10"
+            if i == 1:
+                continue        # toinen puuttuu listalta
+            out[cs] = {"call": cs, "_last": now - 2400, "channels": [
+                {"hz": 144825000, "modes": "Packet 1200", "grid": "KP20LE"},
+                {"hz": 433625000, "modes": "Packet 1200", "grid": "KP20LE"}]}
+        return out
+
     # ---------------- Patin käynnistys ----------------
     async def start(self) -> str:
         """Linux: systemd-käyttäjäpalvelu pat-http, jos olemassa; muuten Pat taustaprosessina."""
@@ -505,6 +729,14 @@ class Winlink:
                         except PatError as e:
                             self.error = str(e)
                             log.warning("Patin automaattinen käynnistys: %s", e)
+                    gw_due = self.gw_checked + int(self.cfg.get("gw_interval") or 60) * 60
+                    if self.cfg.get("gw_calls") and (self.running or self.demo) and not self.gw_busy and time.time() >= gw_due:
+                        try:
+                            await self.gw_check()
+                        except PatError as e:
+                            log.info("Gateway-valvonta: %s", e)
+                    elif not self.cfg.get("gw_calls") and self.gw:
+                        self.gw = {}
                     due = self.last_fetch + int(self.cfg.get("interval") or 60) * 60
                     if self.cfg.get("auto") and self.running and not self.busy and time.time() >= due:
                         try:

@@ -252,6 +252,14 @@ Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpa
   radiotie, taajuus ja radion ohjaus asetetaan Patissa. Halutessa automaattinen haku 30 min – 12 h välein; jos yhteys
   kulkee radiolla, ohjelma varoittaa, että automaattinen haku lähettää ilman valvontaa.
 - **Hälytys uudesta viestistä**: työpöytäilmoitus ja *Tekstiviesti radioon* (`Winlink: <lähettäjä> - <otsikko>`).
+- **Sähköpostiosoite** näkyy kutsun alla (`KUTSU@winlink.org`, kopiointipainike). Internetistä tuleva posti menee perille,
+  jos lähettäjä on Winlink-tilin sallittujen lähettäjien listalla tai otsikko alkaa `//WL2K`.
+- **Gateway-valvonta** omalle Winlink-gatewaylle (RMS): Winlinkin ohjeet edellyttävät gatewaylta jatkuvaa toimintaa ja
+  päivittäistä seurantaa. BM Monitor hakee Winlinkin gateway-listan Patin kautta (oletus tunnin välein) ja näyttää, onko
+  gateway listalla, milloin se on viimeksi raportoinut ja sen kanavat. Hälytys (työpöytä ja halutessa radioon), kun
+  gateway ei ole raportoinut asetettuun aikaan (3–24 h, oletus 4 h) tai putoaa listalta, ja ilmoitus, kun se toimii taas.
+  Kutsu SSID:n kanssa (`OH2ABC-10`) tai peruskutsu (kaikki sen gatewayt). Gateway itse ajetaan sille tehdyllä ohjelmalla
+  (RMS Packet, Linux RMS Gateway, BPQ32/LinBPQ).
 - **Patin tila**: onko Pat asennettu (jos ei, linkki getpat.io-sivulle; Ubuntu/Debian `sudo apt install pat`, komento
   `pat-winlink`) ja käynnissä, **Käynnistä Pat** -painike sekä valinta *Käynnistä Pat automaattisesti BM Monitorin mukana*.
   Linuxissa käytetään systemd-käyttäjäpalvelua `pat-http`, jos sellainen on:
