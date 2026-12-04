@@ -247,8 +247,10 @@ Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpa
 `http://localhost:8080`):
 - **Saapuneet, Lähtevät, Lähetetyt ja Arkisto**, viestin luku (liitteet ladataan tiedostoina), **uusi viesti** ja **vastaus**,
   arkistointi ja poisto.
-- **Hae posti nyt** lähettää lähtevät ja hakee saapuneet Patin yhteysaliaksella (oletus `telnet`); halutessa automaattinen
-  haku 30 min – 12 h välein.
+- **Hae posti nyt** lähettää lähtevät ja hakee saapuneet Patin yhteysaliaksella (oletus `telnet`). Painikkeen vierestä
+  voi valita minkä tahansa Patin aliaksen, esim. Patiin asetetun packet-yhdyskäytävän tai HF-aseman (ARDOP/VARA):
+  radiotie, taajuus ja radion ohjaus asetetaan Patissa. Halutessa automaattinen haku 30 min – 12 h välein; jos yhteys
+  kulkee radiolla, ohjelma varoittaa, että automaattinen haku lähettää ilman valvontaa.
 - **Hälytys uudesta viestistä**: työpöytäilmoitus ja *Tekstiviesti radioon* (`Winlink: <lähettäjä> - <otsikko>`).
 - **Patin tila**: onko Pat asennettu (jos ei, linkki getpat.io-sivulle; Ubuntu/Debian `sudo apt install pat`, komento
   `pat-winlink`) ja käynnissä, **Käynnistä Pat** -painike sekä valinta *Käynnistä Pat automaattisesti BM Monitorin mukana*.

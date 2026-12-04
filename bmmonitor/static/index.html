@@ -1259,6 +1259,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="wlstate" id="wlState"></div>
       <div class="frow wlbtns">
         <button class="primary" id="btnWlFetch">Hae posti nyt</button>
+        <select id="wlVia" class="filter" style="margin-left:0;padding:5px 8px" title="Yhteys (Patin alias)"></select>
         <button id="btnWlNew">+ Uusi viesti</button>
         <button id="btnWlStart" class="localonly" style="display:none">Käynnistä Pat</button>
         <button id="btnWlDetect" class="localonly">Tarkista uudelleen</button>
@@ -1313,12 +1314,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <div class="fld"><label for="wlPath">Pat-ohjelma</label><input type="text" id="wlPath" class="addr" placeholder="haetaan automaattisesti" style="width:260px">
             <div class="hint">Tyhjä = haetaan tavallisista paikoista</div></div>
           <div class="fld"><label for="wlConnect">Yhteys haulle</label><input type="text" id="wlConnect" class="addr" placeholder="telnet" style="width:160px">
-            <div class="hint">Patin yhteysalias, esim. telnet</div></div>
+            <div class="hint">Patin yhteysalias, esim. telnet; Patin aliakset näkyvät Hae posti nyt -painikkeen vieressä.</div></div>
         </div>
         <div class="frow">
           <div class="fld checks">
             <label><input type="checkbox" id="wlAuto"> Hae posti automaattisesti</label>
-            <div class="hint">Patin kautta valitulla yhteydellä; lähtevät viestit lähtevät samalla.</div></div>
+            <div class="hint">Patin kautta valitulla yhteydellä; lähtevät viestit lähtevät samalla.</div>
+            <div class="hint bad" id="wlAutoWarn" style="display:none">⚠ Yhteys kulkee radiolla: automaattinen haku lähettää ilman valvontaa.
+              Varmista, että automaattinen lähetys on sallittu lupaehtojesi mukaan.</div></div>
           <div class="fld"><label for="wlInterval">Väli</label><select id="wlInterval">
             <option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="240">4 h</option><option value="720">12 h</option></select></div>
           <div class="fld checks localonly">
@@ -3866,12 +3869,23 @@ function renderWinlink() {
     if (W.next_fetch) rows.push([T("Seuraava haku"), esc(fmtTime(W.next_fetch))]);
     if (W.counts && W.counts.out) rows.push([T("Lähtevät"), `<span class="warn">${esc(T("{n} viestiä odottaa lähtöä", {n: W.counts.out}))}</span>`]);
   }
+  if (c.enabled && W.auto_radio) rows.push([T("Automaattinen haku"), `<span class="warn">⚠ ${esc(T("radiolla ({v}) – lähettää ilman valvontaa", {v: W.connect_via}))}</span>`]);
   if (W.demo) rows.push(["", `<span class="muted">${esc(T("Demotila: keksityt viestit"))}</span>`]);
   const h = rows.map(([k, v]) => `<span class="k">${esc(k)}</span><span>${v}</span>`).join("");
   if ($("wlState").dataset.h !== h) { $("wlState").innerHTML = h; $("wlState").dataset.h = h; }
   const live = c.enabled && W.running;
   $("btnWlFetch").disabled = !live || W.busy; $("btnWlFetch").textContent = T(W.busy ? "Haetaan…" : "Hae posti nyt");
   $("btnWlNew").disabled = !live;
+  // yhteyden valinta: Patin aliakset; oletuksena asetusten yhteys
+  const al = (W.aliases || []).slice();
+  if (c.connect && !al.some(a => a.name === c.connect)) al.unshift({name: c.connect, via: W.connect_via || ""});
+  const viaLabel = a => a.via === "telnet" || (!a.via && a.name === "telnet") ? `${a.name} (${T("internet")})`
+    : a.via ? `${a.name} (${T("radio")}: ${a.via})` : a.name;
+  const oh = al.map(a => `<option value="${esc(a.name)}">${esc(viaLabel(a))}</option>`).join("");
+  const vs = $("wlVia");
+  if (vs.dataset.h !== oh) { const keep = vs.value; vs.innerHTML = oh; vs.dataset.h = oh; vs.value = al.some(a => a.name === keep) ? keep : (c.connect || "telnet"); }
+  vs.style.display = live && al.length > 1 ? "" : "none"; vs.disabled = W.busy;
+  wlAutoWarn();
   $("btnWlStart").style.display = c.enabled && !W.running && W.found && W.local ? "" : "none";
   $("wlOpenPat").href = c.url || "http://localhost:8080"; $("wlOpenPat").style.display = W.running && W.local ? "" : "none";
   // lista
@@ -3955,9 +3969,18 @@ async function wlSend(now) {
 }
 $("btnWlSendNow").onclick = () => wlSend(true);
 $("btnWlQueue").onclick = () => wlSend(false);
+function wlAutoWarn() {
+  const W = S.winlink || {}, name = ($("wlConnect").value || "telnet").trim();
+  const a = (W.aliases || []).find(x => x.name === name);
+  const via = a ? a.via : (name.includes("://") ? name.split(":")[0] : name === "telnet" ? "telnet" : "");
+  $("wlAutoWarn").style.display = $("wlAuto").checked && via && via !== "telnet" ? "" : "none";
+}
+$("wlAuto").addEventListener("change", wlAutoWarn);
+$("wlConnect").addEventListener("input", wlAutoWarn);
 async function wlFetch() {
   $("wlErr").textContent = "";
-  const j = await api("/api/winlink/fetch", {});
+  const vs = $("wlVia"), via = vs.style.display === "none" ? "" : vs.value;
+  const j = await api("/api/winlink/fetch", via ? {connect: via} : {});
   if (!j.ok) $("wlErr").textContent = j.error;
 }
 $("btnWlFetch").onclick = wlFetch;

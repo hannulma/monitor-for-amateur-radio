@@ -1497,13 +1497,20 @@ def make_app(mon: Monitor) -> web.Application:
             return wl_err(e, 400)
         return web.json_response({"ok": True})
 
-    async def wl_fetch(_):
+    async def wl_fetch(request):
         if mon.winlink.busy:
             return wl_err(PatError(tr("Haku on jo käynnissä")), 409)
+        try:
+            b = await request.json()
+        except ValueError:
+            b = {}
+        via = str((b or {}).get("connect") or "").strip()
+        if via and via != mon.cfg["winlink"].get("connect") and via not in mon.winlink.aliases and not mon.winlink.demo:
+            return wl_err(PatError(tr("Tuntematon yhteys: {x}", x=via[:40])), 400)
 
         async def go():
             try:
-                await mon.winlink.fetch()
+                await mon.winlink.fetch(via or None)
             except PatError as e:
                 log.info("Winlink-haku: %s", e)
         asyncio.get_running_loop().create_task(go())
@@ -1534,6 +1541,7 @@ def make_app(mon: Monitor) -> web.Application:
 
     async def wl_detect(_):
         await in_thread(mon.winlink.detect, True)
+        mon.winlink.cfg_at = 0
         await mon.winlink.refresh()
         return web.json_response({"ok": True, "state": mon.winlink.snapshot()})
 

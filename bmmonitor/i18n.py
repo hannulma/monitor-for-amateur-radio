@@ -293,6 +293,7 @@ EN: dict[str, str] = {
     "Virheellinen polku: {x}": "Invalid path: {x}",
     "Virheellinen lokaattori: {x}": "Invalid locator: {x}",
     "Virheellinen aika": "Invalid time",
+    "Tuntematon yhteys: {x}": "Unknown connection: {x}",
     "(ei otsikkoa)": "(no subject)",
     "1 uusi viesti": "1 new message",
     "APRS-IS-lähetys on pois päältä (APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat)": "APRS-IS sending is off (APRS → Settings → APRS-IS connection and recipients)",

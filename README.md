@@ -95,7 +95,9 @@ Winlink email through the free **Pat** client ([getpat.io](https://getpat.io/)),
 connections (internet/telnet, packet, ARDOP, VARA). The Winlink tab uses Pat's web API (`pat http`, default
 `http://localhost:8080`): inbox, outbox, sent and archive, reading (attachments are downloaded as files), new message and
 reply, archive and delete, **Fetch mail now** (sends outgoing and fetches incoming messages through Pat's connect alias,
-default `telnet`) and optional automatic fetching (30 min – 12 h). A new message can raise a desktop notification and a
+default `telnet`; next to the button you can pick any of Pat's connect aliases, e.g. a packet gateway or an HF ARDOP/VARA
+station set up in Pat) and optional automatic fetching (30 min – 12 h; a warning is shown if the chosen connection goes
+over radio, as it then transmits unattended). A new message can raise a desktop notification and a
 text message to your radio (`Winlink: <sender> - <subject>`). The tab shows whether Pat is installed (with a link to
 getpat.io if not) and running, with a **Start Pat** button; Pat can also be started together with the app. On Linux the
 systemd user service `pat-http` is used if it exists:

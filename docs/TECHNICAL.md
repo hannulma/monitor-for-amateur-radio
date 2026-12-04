@@ -147,8 +147,11 @@ transports. We use Pat's internal web API (`pat http`, verified against Pat 1.0.
 Subject, Files{Name,Size}, Unread), `GET /api/mailbox/{box}/{mid}` (+Body), `POST …/{mid}/read` with `{"Read": true}`,
 `DELETE …/{mid}`, `POST /api/mailbox/archive` with header `X-Pat-SourcePath: /api/mailbox/in/{mid}` (move),
 `POST /api/mailbox/out` form fields to, cc, subject (required), body, date (RFC3339, required), and
-`GET /api/connect?url=<alias>` which returns `{"NumReceived": n}` only after the session (timeout 600 s; HTTP 500
-"Session failure" on error). Poll every 20 s while enabled; new inbox MIDs (not in `winlink_state.json`; first run primes)
+`GET /api/connect?url=<alias>` which returns `{"NumReceived": n}` only after the session (timeout 1800 s for HF; HTTP 500
+"Session failure" on error). `GET /api/config/connect_aliases` (name → URL) gives the alias list for the *Fetch mail now*
+selector; only names and the transport (URL scheme, e.g. `ax25-agwpe`, `ardop`) reach the page because URLs may contain
+passwords. A fetch accepts only Pat's aliases or the configured connection; `auto_radio` = automatic fetching over a
+non-telnet transport (warning in the UI). Poll every 20 s while enabled; new inbox MIDs (not in `winlink_state.json`; first run primes)
 raise an alert (`kind: palvelu`, `service: winlink`) and optionally an APRS/DMR text. Attachments are proxied with
 `Content-Disposition: attachment`, `application/octet-stream`, `nosniff` and CSP `sandbox` (Winlink forms are HTML/JS).
 Pat detection: PATH (`pat-winlink` on Debian/Ubuntu, `pat`), usual install paths, custom path; `pat version` must print

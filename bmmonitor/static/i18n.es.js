@@ -6,6 +6,13 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.es = {
+    "Automatic fetching": "Recogida automática",
+    "Pat connect alias, e.g. telnet; Pat's aliases are listed next to the Fetch mail now button.": "Alias de conexión de Pat, p. ej. telnet; los alias de Pat aparecen junto al botón «Recoger correo ahora».",
+    "Connection (Pat alias)": "Conexión (alias de Pat)",
+    "internet": "internet",
+    "radio": "radio",
+    "over radio ({v}) – transmits unattended": "por radio ({v}): transmite sin supervisión",
+    "⚠ The connection goes over radio: automatic fetching transmits unattended. Make sure automatic transmission is allowed under your licence conditions.": "⚠ La conexión va por radio: la recogida automática transmite sin supervisión. Asegúrate de que la transmisión automática esté permitida por las condiciones de tu licencia.",
     "(no subject)": "(sin asunto)",
     "+ New message": "+ Nuevo mensaje",
     " if it exists.": " si existe.",

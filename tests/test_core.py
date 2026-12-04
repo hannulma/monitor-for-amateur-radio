@@ -2217,6 +2217,11 @@ def test_winlink_pat_integration(tmp_path, monkeypatch):
     pat.router.add_get("/api/mailbox/{box}/{mid}/{name}", att)
     pat.router.add_get("/api/connect", connect)
 
+    async def aliases(_):
+        return web.json_response({"telnet": "telnet://{mycall}:CMSTelnet@cms.winlink.org:8772/wl2k",
+                                  "rms": "ax25-agwpe:///OH1ABC-10", "hf": "ardop:///OH5XX?freq=3601.5"})
+    pat.router.add_get("/api/config/connect_aliases", aliases)
+
     assert WL.normalize_winlink({"interval": "120", "url": "http://localhost:8080/"}, {})["url"] == "http://localhost:8080"
     for bad in ({"interval": 7}, {"url": "ftp://x"}, {"connect": "a\nb"}):
         with pytest.raises(ValueError):
@@ -2241,10 +2246,21 @@ def test_winlink_pat_integration(tmp_path, monkeypatch):
             await wl.compose("OH3XYZ", "", "", "x")
         await wl.compose("OH3XYZ, a@b.fi", "", "Testi", "Rivi1\nRivi2")
         assert seen["posted"][0]["body"] == "Rivi1\r\nRivi2" and wl.snapshot()["counts"]["out"] == 1
+        st = wl.snapshot()
+        assert [(a["name"], a["via"]) for a in st["aliases"]] == [("hf", "ardop"), ("rms", "ax25-agwpe"), ("telnet", "telnet")]
+        assert "CMSTelnet" not in json.dumps(st) and st["connect_via"] == "telnet" and not st["auto_radio"]
         r = await wl.fetch()
         assert seen["connect"] == ["telnet"] and "1" in r and wl.snapshot()["counts"]["sent"] == 1
+        with pytest.raises(WL.PatError):
+            await wl.fetch("evil://x")                         # vain Patin tuntemat aliakset
+        await wl.fetch("rms")
+        assert seen["connect"][-1] == "rms"
+        mon.update_config({"winlink": {"auto": True, "connect": "hf"}})
+        assert wl.snapshot()["auto_radio"] and wl.snapshot()["connect_via"] == "ardop"
+        mon.update_config({"winlink": {"auto": False, "connect": "telnet"}})
         assert mon.watcher.alerts[0]["service"] == "winlink" and "oh6def@example.com" in mon.watcher.alerts[0]["title"]
         assert sent == ["Winlink: oh6def@example.com - Uusi viesti"] and wl.snapshot()["unread"] == 1
+        assert WL.transport("ax25-agwpe:///X") == "ax25-agwpe" and WL.transport("telnet") == ""
         await wl.refresh()                                     # sama viesti ei hälytä uudelleen
         assert len(mon.watcher.alerts) == 1
 

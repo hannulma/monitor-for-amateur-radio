@@ -1023,7 +1023,6 @@
     "Patin kautta valitulla yhteydellä; lähtevät viestit lähtevät samalla.": "Through Pat over the chosen connection; outgoing messages are sent at the same time.",
     "Patin osoite": "Pat address",
     "Patin web-palvelin (": "Pat's web server (",
-    "Patin yhteysalias, esim. telnet": "Pat connect alias, e.g. telnet",
     "Poistetaanko viesti? Poistoa ei voi perua.": "Delete the message? This can't be undone.",
     "Radioon lähtee lähettäjä ja otsikko, esim.": "The sender and subject go to the radio, e.g.",
     "Saapuneet": "Inbox",
@@ -1060,6 +1059,13 @@
     "telnet": "telnet",
     "yhteys käynnissä…": "connection in progress…",
     "{n} viestiä odottaa lähtöä": "{n} messages waiting to be sent",
+    "Automaattinen haku": "Automatic fetching",
+    "Patin yhteysalias, esim. telnet; Patin aliakset näkyvät Hae posti nyt -painikkeen vieressä.": "Pat connect alias, e.g. telnet; Pat's aliases are listed next to the Fetch mail now button.",
+    "Yhteys (Patin alias)": "Connection (Pat alias)",
+    "internet": "internet",
+    "radio": "radio",
+    "radiolla ({v}) – lähettää ilman valvontaa": "over radio ({v}) – transmits unattended",
+    "⚠ Yhteys kulkee radiolla: automaattinen haku lähettää ilman valvontaa. Varmista, että automaattinen lähetys on sallittu lupaehtojesi mukaan.": "⚠ The connection goes over radio: automatic fetching transmits unattended. Make sure automatic transmission is allowed under your licence conditions.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

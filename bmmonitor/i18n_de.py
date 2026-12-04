@@ -5,6 +5,7 @@ Fehlt ein Eintrag, wird Englisch verwendet.
 """
 
 DE: dict[str, str] = {
+    "Unknown connection: {x}": "Unbekannte Verbindung: {x}",
     "(no subject)": "(kein Betreff)",
     "1 new message": "1 neue Nachricht",
     "APRS-IS sending is off (APRS → Settings → APRS-IS connection and recipients)": "Das APRS-IS-Senden ist aus (APRS → Einstellungen → APRS-IS-Verbindung und Empfänger)",

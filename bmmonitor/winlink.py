@@ -56,7 +56,7 @@ BOXES = ("in", "out", "sent", "archive")
 MID_RE = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
 POLL = 20                     # s: Patin tila ja postilaatikko
 LIST_MAX = 100
-CONNECT_TIMEOUT = 600         # s: Patin yhteys palaa vasta istunnon jälkeen (radiolla hidas)
+CONNECT_TIMEOUT = 1800        # s: Patin yhteys palaa vasta istunnon jälkeen (HF: ARDOP/VARA voi kestää pitkään)
 PAT_NAMES = ("pat-winlink", "pat")       # Debian/Ubuntu: pat-winlink; muut: pat
 
 
@@ -131,6 +131,12 @@ def normalize_winlink(new: dict, old: dict) -> dict:
     return out
 
 
+def transport(url: str) -> str:
+    """Patin yhteysosoitteen siirtotapa: 'telnet://…' → telnet, 'ax25-agwpe:///…' → ax25-agwpe."""
+    u = str(url or "").strip()
+    return u.split(":", 1)[0].lower() if "://" in u or u.startswith(("ax25", "ardop", "varahf", "varafm", "pactor")) else ""
+
+
 def addr(a) -> str:
     """Patin osoite {"Proto": "SMTP", "Addr": "x@y"} → teksti."""
     if isinstance(a, dict):
@@ -168,6 +174,8 @@ class Winlink:
         self.last_fetch = 0.0
         self.last_result = ""
         self.boxes: dict[str, list] = {b: [] for b in BOXES}
+        self.cfg_at = 0.0
+        self.aliases: dict[str, str] = {}      # Patin yhteysaliakset: nimi → siirtotapa (ei osoitteita: voivat sisältää salasanan)
         self.seen: set[str] = set()
         self.primed = False
         self.started_proc: subprocess.Popen | None = None
@@ -217,6 +225,7 @@ class Winlink:
 
     def reconfigure(self):
         self.found_checked = 0
+        self.cfg_at = 0
         self._wake.set()
 
     def snapshot(self) -> dict:
@@ -226,6 +235,9 @@ class Winlink:
                 "mycall": self.mycall, "connected": self.connected, "busy": self.busy, "error": self.error,
                 "last_fetch": self.last_fetch or None, "last_result": self.last_result, "next_fetch": nxt,
                 "start_msg": self.start_msg, "unread": unread, "local": is_local_url(self.cfg["url"]),
+                "aliases": [{"name": k, "via": v} for k, v in sorted(self.aliases.items())],
+                "connect_via": self.via(self.cfg.get("connect") or "telnet"),
+                "auto_radio": bool(self.cfg.get("auto")) and self.via(self.cfg.get("connect") or "telnet") not in ("telnet", ""),
                 "counts": {b: len(self.boxes[b]) for b in BOXES},
                 **{b: [{k: v for k, v in m.items() if k != "body"} for m in self.boxes[b][:LIST_MAX]] for b in BOXES},
                 "demo": self.demo}
@@ -259,9 +271,15 @@ class Winlink:
         try:
             st = await self._req("GET", "/api/status", timeout=5)
             self.connected = bool((st or {}).get("connected") or (st or {}).get("dialing"))
-            if not self.mycall:
+            if not self.mycall or time.time() - self.cfg_at > 300:      # Patin asetukset voivat muuttua
+                self.cfg_at = time.time()
                 c = await self._req("GET", "/api/config", timeout=5)
                 self.mycall = str((c or {}).get("mycall") or "").upper()
+                try:
+                    al = await self._req("GET", "/api/config/connect_aliases", timeout=5)
+                    self.aliases = {str(k): transport(v) for k, v in (al or {}).items()} if isinstance(al, dict) else {}
+                except PatError:
+                    self.aliases = {}
             for b in BOXES:
                 lst = await self._req("GET", f"/api/mailbox/{b}", timeout=10)
                 self.boxes[b] = [msg_head(m) for m in (lst or []) if isinstance(m, dict)]
@@ -271,7 +289,7 @@ class Winlink:
         except PatError as e:
             if self.running:
                 log.info("Pat ei vastaa: %s", e)
-            self.running, self.connected, self.mycall = False, False, ""
+            self.running, self.connected, self.mycall, self.aliases = False, False, "", {}
             self.error = str(e)
             self.mon.touch()
             return
@@ -378,8 +396,16 @@ class Winlink:
         await self.refresh()
         return ""
 
-    async def fetch(self) -> str:
-        """Yhteys Patin kautta (oletus telnet): lähtevät lähtevät ja saapuneet haetaan."""
+    def via(self, connect: str) -> str:
+        """Yhteystavan siirtotapa: alias → Patin aliaksen osoitteen alku, muuten osoitteen alku."""
+        return self.aliases.get(connect) or transport(connect) or ("telnet" if connect == "telnet" else "")
+
+    async def fetch(self, connect: str | None = None) -> str:
+        """Yhteys Patin kautta (oletus asetusten yhteys, esim. telnet): lähtevät lähtevät ja saapuneet haetaan.
+        connect: Patin alias (vain Patin tuntemat aliakset tai asetuksissa oleva yhteys)."""
+        target = (connect or "").strip() or self.cfg.get("connect") or "telnet"
+        if connect and target != self.cfg.get("connect") and target not in self.aliases and not self.demo:
+            raise PatError(tr("Tuntematon yhteys: {x}", x=target[:40]))
         if self.busy:
             raise PatError(tr("Haku on jo käynnissä"))
         self.busy, self.error = True, ""
@@ -392,8 +418,8 @@ class Winlink:
                 self.boxes["out"] = []
                 self._demo_new()
             else:
-                r = await self._req("GET", "/api/connect?url=" + quote(self.cfg.get("connect") or "telnet", safe=""),
-                                    timeout=CONNECT_TIMEOUT)
+                log.info("Winlink-haku: %s", target)
+                r = await self._req("GET", "/api/connect?url=" + quote(target, safe=""), timeout=CONNECT_TIMEOUT)
                 n = int((r or {}).get("NumReceived") or 0) if isinstance(r, dict) else 0
             self.last_result = tr("{n} uutta viestiä", n=n) if n != 1 else tr("1 uusi viesti")
             return self.last_result
@@ -497,6 +523,7 @@ class Winlink:
     # ---------------- demo ----------------
     def _demo_init(self):
         self.pat_path, self.version, self.running, self.mycall = "/usr/bin/pat-winlink", "v1.0.1 (demo)", True, "OH2ABC"
+        self.aliases = {"telnet": "telnet", "rms-2m": "ax25-agwpe", "hf-ardop": "ardop"}
         now = time.time()
 
         def mk(i, frm, subj, body, age, unread=False, files=()):

@@ -6,6 +6,13 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.de = {
+    "Automatic fetching": "Automatischer Abruf",
+    "Pat connect alias, e.g. telnet; Pat's aliases are listed next to the Fetch mail now button.": "Pat-Verbindungsalias, z. B. telnet; Pats Aliase stehen neben der Schaltfläche „Post jetzt abrufen“.",
+    "Connection (Pat alias)": "Verbindung (Pat-Alias)",
+    "internet": "Internet",
+    "radio": "Funk",
+    "over radio ({v}) – transmits unattended": "über Funk ({v}) – sendet unbeaufsichtigt",
+    "⚠ The connection goes over radio: automatic fetching transmits unattended. Make sure automatic transmission is allowed under your licence conditions.": "⚠ Die Verbindung läuft über Funk: Der automatische Abruf sendet unbeaufsichtigt. Stelle sicher, dass automatisches Senden nach deinen Lizenzbedingungen erlaubt ist.",
     "(no subject)": "(kein Betreff)",
     "+ New message": "+ Neue Nachricht",
     " if it exists.": ", falls vorhanden.",
