@@ -126,7 +126,13 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan
   automaattisesti), **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
-  käytä Graywolfia tai Dire Wolfia. Lähetykseen käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
+  käytä Graywolfia, Dire Wolfia tai NeoAPRS:ää. Lähetykseen käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
+  Tyypit on ryhmitelty sen mukaan, mitä sinulla on (radio tai TNC sarjaportissa · oma ohjelma verkossa · ilman radiota),
+  ja jokaisen alla on lyhyt ohje. **Etsi radioni** käy sarjaportit läpi pelkästään kuuntelemalla (ei lähetä mitään, RTS ja
+  DTR alhaalla) ja kertoo, mistä portista ja millä nopeudella tulee KISS-paketteja tai tekstiä; löydetyn voi lisätä radioksi.
+- **APRS-palvelut:** viestilomakkeen *Palvelut*-valikko täyttää vastaanottajan ja komennon alun ja kertoo, mitä lisätään:
+  APRS Thursday (ANSRVR `CQ HOTG`), ANSRVR-ryhmäviesti, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), sähköposti EMAIL-2:n
+  kautta (enintään 67 merkkiä osoite mukaan lukien) ja ohje BM Monitorin omaan bottiin radiosta.
 - **APRS-kartta:** radioiden kuulemista paketeista.
   Kartan tasot (24 h / 7 vrk / 30 vrk): **RF-kuuluvuus** – lämpökartta siitä, mistä asemasi kuulee paketteja
   suoraan ja mistä digipiitterien kautta; **APRS-asemat** – radiolla kuultujen asemien viimeisin sijainti (iGaten radioon välittämät asemat näkyvät onttoina

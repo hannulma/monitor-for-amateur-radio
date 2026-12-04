@@ -32,7 +32,7 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
                ("/api/lan/firewall", "GET"), ("/api/lan/firewall", "POST"),
                ("/api/winlink/start", "POST"), ("/api/winlink/detect", "POST"),
                ("/api/winlink/radio/apply", "POST"), ("/api/winlink/radio/rigtest", "POST"),
-               ("/api/winlink/radio/modemtest", "POST")}
+               ("/api/winlink/radio/modemtest", "POST"), ("/api/aprsrx/findradio", "POST")}
 REMOTE_PUBLIC = {"/login", "/api/lan/login"}
 CONFIG_DENY = ("lan", "ui")          # asetusavaimet, joita ei voi muuttaa etänä
 SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"))

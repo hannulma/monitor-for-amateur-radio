@@ -201,6 +201,91 @@ def serial_ports() -> list[dict]:
     return out
 
 
+PROBE_SPEEDS = (9600, 57600, 19200, 38400, 115200, 4800, 1200)
+PROBE_LISTEN = 4.0          # s kuuntelua nopeutta kohti
+
+
+def classify(data: bytes) -> str:
+    """Mitä sarjaportista tuli: "kiss" (kelvollisia AX.25-kehyksiä), "text" (tekstirivejä: TNC komento- tai
+    monitoritilassa, Yaesu FTM), "noise" (tavuja, ei kumpaakaan: väärä nopeus) tai "" (hiljaa)."""
+    if not data:
+        return ""
+    from .aprsrx import parse_ax25
+    if any(parse_ax25(fr) for fr in KissDecoder().feed(data)):
+        return "kiss"
+    printable = sum(1 for b in data if 32 <= b < 127 or b in (9, 10, 13))
+    if printable / len(data) > 0.9 and (b"\r" in data or b"\n" in data or b">" in data):
+        return "text"
+    return "noise"
+
+
+def probe_port(device: str, listen: float = PROBE_LISTEN, speeds=PROBE_SPEEDS) -> dict:
+    """Kuuntelee sarjaporttia lähettämättä mitään. RTS ja DTR pidetään alhaalla ennen avaamista, koska
+    äänikorttiliitäntä voi avata lähettimen RTS-linjalla. Palauttaa {device, result, baud, error}."""
+    try:
+        import serial
+    except ImportError:
+        return {"device": device, "result": "error", "error": tr("Sarjaporttituki puuttuu (pyserial)")}
+    for baud in speeds:
+        ser = serial.Serial()
+        ser.port, ser.baudrate, ser.timeout = device, baud, 0.25
+        ser.rts = False
+        ser.dtr = False
+        try:
+            ser.open()
+        except (serial.SerialException, OSError, ValueError) as e:
+            return {"device": device, "result": "error", "error": explain_serial(e, device)}
+        try:
+            data, t0 = bytearray(), time.time()
+            while time.time() - t0 < listen and len(data) < 4096:
+                data += ser.read(512)
+                kind = classify(bytes(data))
+                if kind in ("kiss", "text") and len(data) > 16:
+                    break
+        except (serial.SerialException, OSError) as e:
+            return {"device": device, "result": "error", "error": explain_serial(e, device)}
+        finally:
+            try:
+                ser.close()
+            except Exception:  # noqa: BLE001
+                pass
+        kind = classify(bytes(data))
+        if kind in ("kiss", "text"):
+            return {"device": device, "result": kind, "baud": baud}
+        if kind == "":
+            return {"device": device, "result": "silent"}        # hiljaisuus ei riipu nopeudesta
+
+    return {"device": device, "result": "noise"}
+
+
+def explain_serial(e: Exception, device: str) -> str:
+    t = str(e)
+    if "Permission denied" in t or "Errno 13" in t or "Access is denied" in t or "PermissionError" in t:
+        why = tr("ei käyttöoikeutta – Linuxissa lisää käyttäjä dialout-ryhmään, tai portti on toisen ohjelman käytössä")
+    elif "busy" in t.lower() or "Errno 16" in t:
+        why = tr("toisen ohjelman käytössä")
+    elif "No such file" in t or "Errno 2" in t or "FileNotFoundError" in t or "could not open port" in t and "cannot find" in t.lower():
+        why = tr("laitetta ei löydy – onko kaapeli kiinni?")
+    else:
+        why = t or e.__class__.__name__
+    return tr("Sarjaporttia {p} ei voi avata ({e})", p=device, e=why)
+
+
+def find_radios(skip: set[str]) -> list[dict]:
+    """Käy läpi sarjaportit (paitsi muiden radioiden käyttämät) ja kertoo, mistä tulee KISS-kehyksiä tai tekstiä."""
+    from concurrent.futures import ThreadPoolExecutor
+    ports = serial_ports()
+
+    def one(p):
+        if p["device"] in skip:
+            return {"device": p["device"], "desc": p["desc"], "result": "inuse"}
+        return {**probe_port(p["device"]), "desc": p["desc"]}
+    if not ports:
+        return []
+    with ThreadPoolExecutor(max_workers=min(16, len(ports))) as ex:     # portit rinnakkain: haku kestää yhden portin verran
+        return list(ex.map(one, ports))
+
+
 # --------------------------------------------------------------------------
 # Yhteydet
 # --------------------------------------------------------------------------
@@ -363,7 +448,7 @@ class KissSerialLink(RadioLink):
         if name == "SerialException" or isinstance(e, OSError):
             if self.status.get("connected"):
                 return tr("Sarjaportti {p} katkesi ({e})", p=self.cfg.get("serial") or "–", e=str(e) or name)
-            return tr("Sarjaporttia {p} ei voi avata ({e})", p=self.cfg.get("serial") or "–", e=str(e) or name)
+            return explain_serial(e, self.cfg.get("serial") or "–")
         return super().explain(e)
 
     async def session(self):

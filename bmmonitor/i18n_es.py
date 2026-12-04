@@ -5,6 +5,9 @@ Si falta una entrada, se usa el inglés.
 """
 
 ES: dict[str, str] = {
+    "no permission – on Linux add your user to the dialout group, or another program has the port": "sin permiso: en Linux añade tu usuario al grupo dialout, u otro programa tiene el puerto",
+    "in use by another program": "en uso por otro programa",
+    "device not found – is the cable connected?": "no se encuentra el dispositivo: ¿está conectado el cable?",
     "CAT port missing: {n}": "Falta el puerto CAT: {n}",
     "At most {n} connections": "Como máximo {n} conexiones",
     "Written to Pat ({n} connections)": "Escrito en Pat ({n} conexiones)",

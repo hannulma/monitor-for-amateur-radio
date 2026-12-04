@@ -2480,3 +2480,41 @@ def test_winlink_radio_and_posreport(tmp_path):
         return res, bad
     res, bad = asyncio.run(rig_server())
     assert res == {"ok": True, "hz": 144825000, "mode": "FM", "error": ""} and bad["error"] == "connect"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="pty")
+def test_find_radio_probe_listens_only():
+    """Etsi radioni: KISS-kehykset tunnistetaan, tekstirivit erotellaan, hiljainen portti; mitään ei kirjoiteta porttiin."""
+    import threading
+    from bmmonitor import radios as R
+    from bmmonitor.aprsrx import encode_ax25
+
+    fr = R.kiss_frame(encode_ax25("OH2ABC-9", "APRS", ["WIDE1-1"], b"!6010.00N/02455.00E-test"))
+    assert R.classify(fr * 2) == "kiss" and R.classify(b"cmd:\r\nOH2ABC>APRS: hello\r\n") == "text"
+    assert R.classify(b"") == "" and R.classify(bytes(range(128, 200))) == "noise"
+    import tty
+    master, slave = os.openpty()
+    tty.setraw(slave)                                  # ei kaikua: kaikki masterilta luettu olisi ohjelman kirjoittamaa
+    name = os.ttyname(slave)
+    os.set_blocking(master, False)
+
+    def feed():
+        for _ in range(12):
+            try:
+                os.write(master, fr)
+            except OSError:
+                return
+            time.sleep(0.1)
+    t = threading.Thread(target=feed)
+    t.start()
+    res = R.probe_port(name, listen=1.5, speeds=(9600,))
+    t.join()
+    assert res["result"] == "kiss" and res["baud"] == 9600
+    try:
+        assert os.read(master, 100) == b""            # ohjelma ei kirjoittanut mitään
+    except BlockingIOError:
+        pass
+    assert R.probe_port(name, listen=0.5, speeds=(9600, 57600))["result"] == "silent"
+    os.close(master)
+    os.close(slave)
+    assert R.probe_port("/dev/ei-tallaista-porttia", listen=0.2)["result"] == "error"

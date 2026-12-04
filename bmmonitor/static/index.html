@@ -839,6 +839,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     </div>
     <div class="form" id="aprsReply" style="border-top:1px solid var(--line); padding:10px 14px">
       <div class="row" style="align-items:flex-end">
+        <div><label for="rSvc">Palvelut</label><select id="rSvc" style="width:170px"></select></div>
         <div><label for="rFrom">Lähettäjä</label><select id="rFrom" style="width:130px"></select></div>
         <div><label for="rTo">Vastaanottaja</label><input type="text" id="rTo" placeholder="OH2ABC-7" style="width:120px"></div>
         <div style="flex:1;min-width:200px"><label for="rText">Viesti <span class="muted" id="rCount"></span></label>
@@ -913,8 +914,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <datalist id="serialList"></datalist>
         <div class="frow" style="align-items:center;margin-top:6px">
           <button id="btnRadioAdd" class="localonly">+ Lisää radio</button>
-          <span class="hint" style="margin:0">Äänikortin kautta liitetylle radiolle käytä Graywolfia tai Direwolfia ja valitse tyypiksi KISS TCP tai AGWPE.</span>
+          <button id="btnRadioFind" class="localonly" title="Käy sarjaportit läpi kuuntelemalla – ei lähetä mitään">Etsi radioni</button>
+          <span class="hint" style="margin:0">Äänikortin kautta liitetylle radiolle käytä Graywolfia, Direwolfia tai NeoAPRS:ää ja valitse ryhmästä Oma ohjelma verkossa.</span>
         </div>
+        <div id="radioFind"></div>
         <h3>Hiljentyneet digit ja iGatet</h3>
         <div class="frow">
           <div class="fld checks">
@@ -1269,7 +1272,6 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow wlbtns">
         <button class="primary" id="btnWlFetch">Hae posti nyt</button>
         <select id="wlVia" class="filter" style="margin-left:0;padding:5px 8px" title="Yhteys (Patin alias)"></select>
-        <button id="btnWlNew">+ Uusi viesti</button>
         <button id="btnWlPos" title="Sijaintiraportti Winlinkiin (lähtee seuraavalla haulla)">Lähetä sijainti</button>
         <button id="btnWlStart" class="localonly" style="display:none">Käynnistä Pat</button>
         <button id="btnWlDetect" class="localonly">Tarkista uudelleen</button>
@@ -1283,7 +1285,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
   <section class="wide" data-tab="winlink" data-fold="wl-mail">
     <h2>Viestit
-      <span class="wlboxes" id="wlBoxes"><button data-box="in" class="active">Saapuneet</button><button data-box="out">Lähtevät</button><button data-box="sent">Lähetetyt</button><button data-box="archive">Arkisto</button></span></h2>
+      <span class="wlboxes" id="wlBoxes"><button data-box="in" class="active">Saapuneet</button><button data-box="out">Lähtevät</button><button data-box="sent">Lähetetyt</button><button data-box="archive">Arkisto</button></span>
+      <button class="filter" id="btnWlNew" style="margin-left:auto">+ Uusi viesti</button></h2>
     <div class="wlgrid">
       <div class="scroll wllist">
         <table><thead><tr><th>Aika</th><th id="wlWhoHead">Lähettäjä</th><th>Otsikko</th><th></th></tr></thead><tbody id="wlList"></tbody></table>
@@ -4792,6 +4795,7 @@ function renderAprs() {
   const opts = [...own].sort((x, y) => x === login ? -1 : y === login ? 1 : x.localeCompare(y)).map(c => `<option value="${esc(c)}">${esc(c)}${c === login ? " " + esc(T("(ohjelma)")) : ""}</option>`).join("");
   if ($("rFrom").dataset.opts !== opts) { const cur = $("rFrom").value; $("rFrom").innerHTML = opts; $("rFrom").dataset.opts = opts; if (cur && own.has(cur)) $("rFrom").value = cur; }
   $("aprsReply").style.display = login ? "" : "none";
+  fillSvc();
   if (TAB === "aprs") { rfState(); radioStates(); }
   const rf = M.rf || {};
   if ($("rRouteFld").dataset.on !== String(!!rf.enabled)) {
@@ -4818,6 +4822,41 @@ $("aprsBody").addEventListener("click", e => {
   if ([...$("rFrom").options].some(o => o.value === frm)) $("rFrom").value = frm;
   $("rText").focus(); updateCount(); renderAprs();
 });
+// APRS-palvelut: valinta täyttää vastaanottajan ja viestin alun (malli NeoAPRS:stä)
+const APRS_SVC = [
+  {id: "thu", grp: "APRS Thursday", name: "APRS Thursday", to: "ANSRVR", text: "CQ HOTG ",
+    help: "Kirjoita tervehdys perään. Lasketaan torstaisin (UTC), ja viestin pitää päästä internetiin (APRS-IS tai iGate)."},
+  {id: "ans", grp: "ANSRVR", name: "ANSRVR: ryhmäviesti", to: "ANSRVR", text: "CQ ",
+    help: "Kirjoita ryhmän nimi ja teksti, esim. CQ HOTG Terve. Kaikki ryhmään liittyneet saavat viestin, ja liityt ryhmään."},
+  {id: "ota-cq", grp: "APRS OTA", name: "Ketkä ovat äänessä", to: "OTA", text: "CQ",
+    help: "Lähetä sellaisenaan: vastaus luettelee asemat, joilla on aktivointi käynnissä (aprsota.org)."},
+  {id: "ota-chase", grp: "APRS OTA", name: "Jahtaa aktivointia", to: "OTA", text: "CHASE ",
+    help: "Kirjoita aktivoijan kutsu ja lyhyt teksti. Lähetä sen jälkeen sijaintisi 5 minuutin kuluessa."},
+  {id: "ota-host", grp: "APRS OTA", name: "Aktivoi", to: "OTA", text: "HOST ",
+    help: "Kirjoita lyhyt kuvaus aktivoinnista. Lähetä sen jälkeen sijaintisi radiolla 5 minuutin kuluessa."},
+  {id: "email", grp: "EMAIL-2", name: "Sähköposti", to: "EMAIL-2", text: "",
+    help: "Kirjoita sähköpostiosoite, välilyönti ja teksti, esim. nimi@example.com Terveisiä. Kaikki yhteensä enintään 67 merkkiä. Vastaukset tulevat vain osoitteista, jotka olet tallentanut EMAIL-2:n lyhenteiksi."},
+  {id: "bot", grp: "BM Monitor", name: "Oma botti: komennot radiosta", info: true,
+    help: "BM Monitorin botti vastaa radiollesi: lähetä radiosta APRS-viesti tunnukselle {l}, esim. OHJE (tai CMD), niin saat komentoluettelon. Komennot asetetaan kohdassa APRS → Asetukset → Komennot radiosta."}];
+function fillSvc() {
+  const sel = $("rSvc"), cur = sel.value;
+  const groups = [...new Set(APRS_SVC.map(x => x.grp))];
+  const h = `<option value="">${esc(T("Valitse palvelu…"))}</option>` + groups.map(g => {
+    const items = APRS_SVC.filter(x => x.grp === g);
+    if (items.length === 1) return `<option value="${items[0].id}">${esc(T(items[0].name))}</option>`;
+    return `<optgroup label="${esc(T(g))}">${items.map(x => `<option value="${x.id}">${esc(T(x.name))}</option>`).join("")}</optgroup>`;
+  }).join("");
+  if (sel.dataset.h !== h) { sel.innerHTML = h; sel.dataset.h = h; sel.value = cur; }
+}
+$("rSvc").addEventListener("change", () => {
+  const x = APRS_SVC.find(s => s.id === $("rSvc").value); if (!x) { $("rMsg").textContent = ""; return; }
+  const login = (S.config.messaging.login || "").toUpperCase();
+  $("rMsg").innerHTML = `<span class="muted">ⓘ ${esc(T(x.help, {l: login || "-"}))}</span>`;
+  if (x.info) return;
+  $("rTo").value = x.to;
+  if (!$("rText").value.trim() || APRS_SVC.some(s => s.text && $("rText").value === s.text)) $("rText").value = x.text;
+  $("rText").focus(); const n = $("rText").value.length; $("rText").setSelectionRange(n, n); updateCount();
+});
 function updateCount() {
   const n = $("rText").value.length, parts = Math.max(1, Math.ceil(n / 64));
   $("rCount").textContent = n ? T("{n} merkkiä", {n}) + (n > 67 ? T(" · {p} viestiä", {p: parts}) : "") : "";
@@ -4825,7 +4864,10 @@ function updateCount() {
 $("rText").addEventListener("input", updateCount);
 $("rText").addEventListener("keydown", e => { if (e.key === "Enter") $("rSend").click(); });
 $("rSend").onclick = async () => {
-  $("rMsg").textContent = "Lähetetään…";
+  if (/^EMAIL-2$/i.test($("rTo").value.trim()) && $("rText").value.length > 67) {
+    $("rMsg").innerHTML = `<span class="bad">${esc(T("Sähköpostiviesti saa olla enintään 67 merkkiä osoite mukaan lukien"))}</span>`; return;
+  }
+  $("rMsg").textContent = T("Lähetetään…");
   const j = await api("/api/aprs/send", {from: $("rFrom").value, to: $("rTo").value, text: $("rText").value,
     route: S.messaging.rf && S.messaging.rf.enabled ? $("rRoute").value : "is"});
   if (j.ok) { $("rMsg").innerHTML = `<span class="ok">${esc(T("Lähetetty") + (j.route === "rf" ? T(" radiolla") : j.route === "both" ? T(" radiolla ja APRS-IS:ään") : "") + (j.parts > 1 ? T(" ({n} osaa)", {n: j.parts}) : "") + T(" – tila päivittyy listaan"))}</span>`; $("rText").value = ""; updateCount(); }
@@ -5958,6 +6000,16 @@ $("digiBody").addEventListener("click", e => { const r = e.target.closest("tr[da
 const RADIO_TYPES = [["kiss_tcp", "KISS TCP (Graywolf, Direwolf)"], ["kiss_serial", "KISS TNC sarjaportissa (USB, Bluetooth)"],
   ["kenwood", "Kenwood TM-D710 / TH-D72 (kokeellinen)"], ["kpc3", "Kantronics KPC-3+ (kokeellinen)"],
   ["agwpe", "AGWPE (Direwolf, soundmodem)"], ["sim", "Simuloitu radio (testaukseen)"]];
+// ryhmät sen mukaan, mitä käyttäjällä on (malli NeoAPRS:stä); jokaiselle lyhyt "mihin sopii" ja "kun toimii"
+const RADIO_GROUPS = [["Radio tai TNC sarjaportissa (USB, Bluetooth)", ["kiss_serial", "kenwood", "kpc3"]],
+  ["Oma ohjelma verkossa (äänikorttiradio)", ["kiss_tcp", "agwpe"]], ["Ilman radiota", ["sim"]]];
+const RADIO_HELP = {
+  kiss_serial: "Radio, jossa on KISS-TNC (Kenwood TH-D74/D75, Mobilinkd, NinoTNC, TNC-Pi) tai erillinen TNC, joka on KISS-tilassa käynnistyessään. NinoTNC: 57600. Kun toimii: tila Yhdistetty; KISS-TNC on hiljaa, kunnes kuulee paketin.",
+  kenwood: "Kenwoodin TNC komentotilassa: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
+  kpc3: "Kantronics KPC-3+: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
+  kiss_tcp: "Ohjelma, joka tekee äänikortista TNC:n ja tarjoaa KISS-portin: Direwolf (8001), Graywolf, NeoAPRS tai soundmodem (8100). Kun toimii: tila Yhdistetty heti, kun ohjelma vastaa.",
+  agwpe: "Direwolfin tai soundmodemin AGWPE-portti (8000).",
+  sim: "Keksittyjä asemia kodin ympärillä ohjelman kokeiluun; mitään ei lähetetä."};
 const RADIO_PORTS = {kiss_tcp: 8001, agwpe: 8000};
 const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
 let radioDraft = [], radioDirty = false, serialPorts = null;
@@ -5972,7 +6024,8 @@ function collectRadios() {
 }
 function renderRadios() {
   const h = radioDraft.map(r => {
-    const opts = RADIO_TYPES.map(([v, t]) => `<option value="${v}"${v === r.type ? " selected" : ""}>${esc(T(t))}</option>`).join("");
+    const tn = Object.fromEntries(RADIO_TYPES);
+    const opts = RADIO_GROUPS.map(([g, ts]) => `<optgroup label="${esc(T(g))}">${ts.map(v => `<option value="${v}"${v === r.type ? " selected" : ""}>${esc(T(tn[v]))}</option>`).join("")}</optgroup>`).join("");
     let conn = "";
     if (r.type === "kiss_tcp" || r.type === "agwpe")
       conn = `<div class="fld"><label>${esc(T("Palvelin"))}</label><input type="text" class="addr" data-k="host" value="${esc(r.host || "127.0.0.1")}" style="width:150px"></div>
@@ -5991,6 +6044,7 @@ function renderRadios() {
           <label><input type="checkbox" data-k="tx"${r.tx ? " checked" : ""}> ${esc(T("Lähetys sallittu"))}</label></div>
         <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista radio"))}">✕</button></div>
       </div>
+      <div class="hint" style="margin:4px 0 0">${esc(T(RADIO_HELP[r.type] || ""))}</div>
       <div class="radiostate" data-st="${esc(r.id || "")}"></div>
     </div>`;
   }).join("") || `<div class="empty">${esc(T("Ei radioita. Lisää radio alta."))}</div>`;
@@ -6011,6 +6065,8 @@ function radioStates() {
     if (!r) h = `<span class="muted">${esc(T("Tallentamaton"))}</span>`;
     else if (!c.enabled) h = `<span class="muted">${esc(T("Vastaanotto pois päältä"))}</span>`;
     else if (!r.active) h = `<span class="muted">${esc(T("Ei käytössä"))}</span>`;
+    else if (r.connected && !r.count && (S.config.aprsrx.radios || []).some(c => c.id === r.id && ["kiss_serial", "kenwood", "kpc3"].includes(c.type)))
+      h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("ei vielä paketteja – TNC on hiljaa, kunnes se kuulee paketin"))}</span>`;
     else if (r.connected) h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("{n} pakettia", {n: r.count}))}${r.last ? " · " + esc(T("viimeisin {a}", {a: ago(r.last)})) : ""}${r.tx ? " · " + esc(T("lähetetty {n}", {n: r.tx})) : ""}</span>`;
     else h = `<span class="bad">● ${esc(r.error || T("Ei yhteyttä"))}</span>`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
@@ -6034,6 +6090,30 @@ $("radioList").addEventListener("click", e => {
     radioDraft = collectRadios().filter(x => x.id !== b.closest(".radio").dataset.id);
     radioDirty = true; renderRadios();
   }
+});
+$("btnRadioFind").onclick = async () => {
+  const box = $("radioFind"), btn = $("btnRadioFind");
+  btn.disabled = true;
+  box.innerHTML = `<div class="hint">${esc(T("Kuunnellaan sarjaportteja (muutama sekunti porttia kohti, ei lähetetä mitään)…"))}</div>`;
+  let j;
+  try { j = await (await fetchT("/api/aprsrx/findradio", 180000, {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"})).json(); } catch (e) { j = {ok: false, error: T("Haku keskeytyi")}; }
+  btn.disabled = false;
+  if (!j.ok) { box.innerHTML = `<div class="err">${esc(j.error || "")}</div>`; return; }
+  if (!j.ports.length) { box.innerHTML = `<div class="hint">${esc(T("Sarjaportteja ei löytynyt. Kytke radio tai TNC ja yritä uudelleen."))}</div>`; return; }
+  const what = p => p.result === "kiss" ? `<span class="ok">${esc(T("KISS-paketteja, {b} bit/s", {b: p.baud}))}</span>`
+    : p.result === "text" ? `<span class="warn">${esc(T("tekstiä, {b} bit/s – TNC komentotilassa (valitse Kenwood tai Kantronics) tai radion tekstitulostus", {b: p.baud}))}</span>`
+    : p.result === "silent" ? `<span class="muted">${esc(T("hiljaa – KISS-TNC on hiljaa, kunnes se kuulee paketin; kokeile uudelleen, kun kanavalla on liikennettä"))}</span>`
+    : p.result === "noise" ? `<span class="muted">${esc(T("tavuja, mutta ei paketteja millään nopeudella"))}</span>`
+    : p.result === "inuse" ? `<span class="muted">${esc(T("jo käytössä"))}</span>` : `<span class="bad">${esc(p.error || "")}</span>`;
+  box.innerHTML = `<div class="wlpick" style="margin-bottom:8px"><table><tbody>${j.ports.map(p => `<tr><td><b>${esc(p.device)}</b> <span class="muted">${esc(p.desc || "")}</span></td><td>${what(p)}</td>
+    <td>${p.result === "kiss" || p.result === "silent" ? `<button data-find="${esc(p.device)}" data-baud="${p.baud || 9600}">${esc(T("Lisää radioksi"))}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+};
+$("radioFind").addEventListener("click", e => {
+  const b = e.target.closest("button[data-find]"); if (!b) return;
+  radioDraft = collectRadios();
+  radioDraft.push({id: Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, "x"), type: "kiss_serial", name: "", enabled: true, tx: false,
+    serial: b.dataset.find, baud: +b.dataset.baud});
+  radioDirty = true; renderRadios(); $("radioFind").innerHTML = "";
 });
 $("btnRadioAdd").onclick = () => {
   radioDraft = collectRadios();

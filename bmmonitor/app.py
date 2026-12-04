@@ -1637,6 +1637,14 @@ def make_app(mon: Monitor) -> web.Application:
         from .radios import serial_ports
         return web.json_response({"ports": await in_thread(serial_ports)})
 
+    async def aprsrx_findradio(_):
+        from .radios import find_radios
+        skip = {r.get("serial") for r in mon.cfg["aprsrx"].get("radios") or [] if r.get("serial") and r.get("enabled", True)}
+        wr = mon.cfg["winlink"].get("radio") or {}
+        skip |= {m.get("path") for m in (wr.get("modems") or {}).values() if m.get("path")}
+        skip |= {r.get("port") for r in wr.get("rigs") or [] if r.get("port")}
+        return web.json_response({"ok": True, "ports": await in_thread(find_radios, skip)})
+
     async def aprsrx_summary(request):
         period = request.query.get("period", "24h")
         mon.aprsrx._commit()
@@ -1842,6 +1850,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/aprsrx/cells", aprsrx_cells)
     app.router.add_get("/api/aprsrx/stations", aprsrx_stations)
     app.router.add_get("/api/aprsrx/serialports", aprsrx_serialports)
+    app.router.add_post("/api/aprsrx/findradio", aprsrx_findradio)
     app.router.add_get("/api/aprsrx/extra", aprsrx_extra)
     app.router.add_get("/api/ais", ais_ships)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)

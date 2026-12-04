@@ -71,7 +71,13 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode
   automatically), **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
-  Graywolf or Dire Wolf. Transmitting uses the first connected radio that is allowed to transmit.
+  Graywolf, Dire Wolf or NeoAPRS. Transmitting uses the first connected radio that is allowed to transmit. Types are
+  grouped by what you have (radio or TNC on a serial port · your own program on the network · no radio), each with a short
+  hint. **Find my radio** goes through the serial ports by listening only (sends nothing, RTS and DTR low) and tells which
+  port and speed gives KISS packets or text; a found port can be added as a radio.
+- **APRS services** – the message form's *Services* menu fills in the recipient and the start of the command and says what
+  to add: APRS Thursday (ANSRVR `CQ HOTG`), an ANSRVR group message, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), email
+  through EMAIL-2 (at most 67 characters including the address) and a pointer to BM Monitor's own bot from the radio.
 - **APRS map** – built from the packets your radios hear.
   Map layers (24 h / 7 days / 30 days): **RF coverage** – a heat map of where your station hears packets
   directly and via digipeaters; **APRS stations** – the latest position of stations heard on the radio (stations an iGate relays to RF are shown
