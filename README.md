@@ -222,6 +222,11 @@ and undocumented; the integration follows Pat 1.0.
   *Allow in firewall* button (asks for administrator approval). The connection is unencrypted HTTP – never forward the
   port to the internet.
 
+  **As a home screen app:** on iPad and iPhone, Safari *Share → Add to Home Screen*; on Android, Chrome *⋮ → Install
+  app*. The icon (named *BM Monitor*) opens the program full screen without the browser bars, respecting the screen
+  edges and touch sizes. The home screen app logs in once on its own. Notifications to the home screen app need HTTPS
+  and will come later.
+
   **If a remote device can't connect:** first open the address on the program's computer; check that the Windows
   network profile is *Private*, not *Public*; try the other listed addresses (`ipconfig` in a command prompt shows the
   computer's addresses); make sure the device isn't on a guest network or behind the router's AP isolation.

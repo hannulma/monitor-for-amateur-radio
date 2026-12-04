@@ -1209,6 +1209,11 @@
     "HF-APRS 30 m": "HF APRS 30 m",
     "Radion ohjaus ei salli taajuuden vaihtoa, joten taajuutta vain näytetään. Jos taajuus ei muutu, kun käännät radiota, ohjaus ilmoittaa kiinteän taajuuden: valitse radion asetuksista Ei ohjausta.": "The radio control does not allow changing the frequency, so it is only shown. If it does not change when you turn the dial, the control reports a fixed frequency: choose No control in the radio's settings.",
     "Radion taajuus: {f} MHz {m} (ohjaus ei salli vaihtoa)": "Radio frequency: {f} MHz {m} (control does not allow changes)",
+    "Sovellukseksi kotiruudulle (iPad, iPhone, Android)": "As an app on the home screen (iPad, iPhone, Android)",
+    "Avaa osoite laitteen selaimessa ja kirjaudu.": "Open the address in the device's browser and log in.",
+    "iPad ja iPhone: Safarissa Jaa (neliö ja nuoli) → Lisää Koti-valikkoon. Android: Chromessa ⋮ → Asenna sovellus tai Lisää aloitusnäyttöön.": "iPad and iPhone: in Safari, Share (square with arrow) → Add to Home Screen. Android: in Chrome, ⋮ → Install app or Add to Home screen.",
+    "Kuvakkeesta ohjelma aukeaa koko ruudulle ilman selaimen palkkeja. Kotiruudun sovellus kirjautuu kerran erikseen; kirjautuminen säilyy kuten selaimessa.": "The icon opens the app full screen without the browser bars. The home screen app logs in once on its own; the login then stays as in the browser.",
+    "Ilmoitukset kotiruudun sovellukseen vaativat salatun yhteyden (HTTPS) – tulossa myöhemmin.": "Notifications to the home screen app need an encrypted connection (HTTPS) – coming later.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

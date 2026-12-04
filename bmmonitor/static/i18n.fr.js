@@ -6,6 +6,11 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.fr = {
+    "As an app on the home screen (iPad, iPhone, Android)": "En application sur l'écran d'accueil (iPad, iPhone, Android)",
+    "Open the address in the device's browser and log in.": "Ouvrez l'adresse dans le navigateur de l'appareil et connectez-vous.",
+    "iPad and iPhone: in Safari, Share (square with arrow) → Add to Home Screen. Android: in Chrome, ⋮ → Install app or Add to Home screen.": "iPad et iPhone : dans Safari, Partager (carré avec flèche) → Sur l'écran d'accueil. Android : dans Chrome, ⋮ → Installer l'application ou Ajouter à l'écran d'accueil.",
+    "The icon opens the app full screen without the browser bars. The home screen app logs in once on its own; the login then stays as in the browser.": "L'icône ouvre le programme en plein écran sans les barres du navigateur. L'application de l'écran d'accueil se connecte une fois à part ; la connexion reste ensuite comme dans le navigateur.",
+    "Notifications to the home screen app need an encrypted connection (HTTPS) – coming later.": "Les notifications vers l'application de l'écran d'accueil nécessitent une connexion chiffrée (HTTPS) – à venir.",
     "The radio control does not allow changing the frequency, so it is only shown. If it does not change when you turn the dial, the control reports a fixed frequency: choose No control in the radio's settings.": "Le contrôle de la radio ne permet pas de changer la fréquence : elle est seulement affichée. Si elle ne change pas quand vous tournez le bouton, le contrôle annonce une fréquence fixe : choisissez Pas de contrôle dans les réglages de la radio.",
     "Radio frequency: {f} MHz {m} (control does not allow changes)": "Fréquence de la radio : {f} MHz {m} (le contrôle ne permet pas de la changer)",
     "Other frequency (MHz) and Enter": "Autre fréquence (MHz) puis Entrée",

@@ -2,8 +2,20 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Monitor for Amateur Radio</title>
+<!-- kotiruudun sovellus (iPad/iPhone: Safari → Jaa → Lisää Koti-valikkoon; Android/Chrome: Asenna sovellus) -->
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BM Monitor">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#171e26" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<script>/* kotiruudun sovellus (koko ruutu ilman selaimen palkkeja) → luokka tyyleille */
+try { if (window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) document.documentElement.className += " standalone"; } catch (e) { /* vanha selain */ }
+</script>
 <script>/* Vianetsintä (ES5, ennen muita skriptejä): selaimen virheet ja käynnistyksen eteneminen ohjelman lokiin.
    Näin myös jäsennysvirhe myöhemmässä skriptissä (esim. tabletin selaimessa) näkyy lokissa. */
 (function () {
@@ -112,7 +124,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   header { display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
   header h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .3px; }
   .rigmarks { display: inline-flex; gap: 6px; position: relative; }
-  .rigmark { font: inherit; font-size: 13px; padding: 2px 9px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; font-variant-numeric: tabular-nums; }
+  .rigmark { white-space: nowrap; font: inherit; font-size: 13px; padding: 2px 9px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; font-variant-numeric: tabular-nums; }
   .rigmark .f { display: inline-block; min-width: 7ch; text-align: right; }
   .rigmark.stale { color: var(--muted); }
   .rigmenu { position: absolute; top: 120%; right: 0; z-index: 20; min-width: 230px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 0; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
@@ -121,6 +133,19 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .rigmenu button.on::before { content: "✓ "; }
   .rigmenu .rmh { padding: 4px 14px; font-size: 12px; color: var(--muted); }
   .rigmenu input { margin: 4px 14px; width: calc(100% - 28px); }
+  /* kotiruudun sovellus koko ruudulla: näytön reunat (lovi, kotipalkki) ja kosketusnäytön koot */
+  header { padding-top: max(10px, env(safe-area-inset-top)); padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
+  nav.tabs { padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  html.standalone body { overscroll-behavior-y: none; }
+  @media (pointer: coarse) {
+    nav.tabs button { padding: 12px 14px; }
+    button, select, input[type=text], input[type=number], input[type=search], input[type=password] { min-height: 36px; }
+    input[type=checkbox] { width: 18px; height: 18px; }
+    .rigmenu button { padding: 10px 16px; }
+    header .rigmark { min-height: 30px; }
+    section > h2 { min-height: 32px; }
+  }
   @media (max-width: 700px) {      /* puhelin (selainkäyttö lähiverkossa) */
     header { flex-wrap: wrap; gap: 4px 12px; padding: 8px 12px; }
     header h1 { font-size: 15px; width: 100%; }
@@ -136,6 +161,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   button:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); color: var(--onaccent); border-color: var(--accent); font-weight: 600; }
   main { padding: 16px 18px; display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  main > section { min-width: 0; }      /* leveä taulukko vierittyy osion sisällä eikä leikkaudu (iPad) */
+  main { padding-bottom: calc(16px + env(safe-area-inset-bottom)); padding-left: max(18px, env(safe-area-inset-left)); padding-right: max(18px, env(safe-area-inset-right)); }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; min-width: 0; }
   section.wide { grid-column: 1 / -1; }
   .setsubs { padding: 12px; display: grid; gap: 12px; }
@@ -815,6 +842,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div id="lanState"></div>
       <div id="lanFw" class="lanfw" style="display:none"></div>
       <div class="lanqr" id="lanQr"></div>
+      <details class="lantrouble"><summary>Sovellukseksi kotiruudulle (iPad, iPhone, Android)</summary>
+        <ol>
+          <li>Avaa osoite laitteen selaimessa ja kirjaudu.</li>
+          <li>iPad ja iPhone: Safarissa Jaa (neliö ja nuoli) → Lisää Koti-valikkoon. Android: Chromessa ⋮ → Asenna sovellus tai Lisää aloitusnäyttöön.</li>
+          <li>Kuvakkeesta ohjelma aukeaa koko ruudulle ilman selaimen palkkeja. Kotiruudun sovellus kirjautuu kerran erikseen; kirjautuminen säilyy kuten selaimessa.</li>
+          <li>Ilmoitukset kotiruudun sovellukseen vaativat salatun yhteyden (HTTPS) – tulossa myöhemmin.</li>
+        </ol>
+      </details>
       <details class="lantrouble"><summary>Etälaite ei saa yhteyttä?</summary>
         <ol>
           <li>Avaa ensin osoite tällä koneella selaimeen. Jos sivu ei aukea täälläkään, portti on jo toisen ohjelman käytössä – vaihda portti.</li>

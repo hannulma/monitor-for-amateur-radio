@@ -6,6 +6,11 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.it = {
+    "As an app on the home screen (iPad, iPhone, Android)": "Come app nella schermata Home (iPad, iPhone, Android)",
+    "Open the address in the device's browser and log in.": "Apri l'indirizzo nel browser del dispositivo ed effettua l'accesso.",
+    "iPad and iPhone: in Safari, Share (square with arrow) → Add to Home Screen. Android: in Chrome, ⋮ → Install app or Add to Home screen.": "iPad e iPhone: in Safari, Condividi (quadrato con freccia) → Aggiungi alla schermata Home. Android: in Chrome, ⋮ → Installa app o Aggiungi a schermata Home.",
+    "The icon opens the app full screen without the browser bars. The home screen app logs in once on its own; the login then stays as in the browser.": "L'icona apre il programma a schermo intero senza le barre del browser. L'app della schermata Home accede una volta separatamente; poi l'accesso resta come nel browser.",
+    "Notifications to the home screen app need an encrypted connection (HTTPS) – coming later.": "Le notifiche all'app della schermata Home richiedono una connessione cifrata (HTTPS) – in arrivo.",
     "The radio control does not allow changing the frequency, so it is only shown. If it does not change when you turn the dial, the control reports a fixed frequency: choose No control in the radio's settings.": "Il controllo radio non permette di cambiare la frequenza, quindi viene solo mostrata. Se non cambia quando giri la manopola, il controllo riporta una frequenza fissa: scegli Nessun controllo nelle impostazioni della radio.",
     "Radio frequency: {f} MHz {m} (control does not allow changes)": "Frequenza della radio: {f} MHz {m} (il controllo non permette di cambiarla)",
     "Other frequency (MHz) and Enter": "Altra frequenza (MHz) e Invio",

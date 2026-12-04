@@ -2594,3 +2594,20 @@ def test_pat_link_only_local():
         assert pat_link(bad)["pat_host"] == ""
     html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text("utf-8")
     assert '$("wlOpenPat").href = c.url' not in html
+
+
+def test_home_screen_app_files():
+    """Kotiruudun sovellus: manifest, kuvakkeet ja sivun meta-tagit (myös kirjautumissivu)."""
+    from bmmonitor import lan as L
+    st = Path(__file__).parent.parent / "bmmonitor" / "static"
+    m = json.loads((st / "manifest.webmanifest").read_text("utf-8"))
+    assert m["display"] == "standalone" and m["start_url"] == "/" and m["short_name"]
+    for ic in m["icons"]:
+        assert (st / ic["src"].removeprefix("/static/")).is_file()
+    assert any(i.get("purpose") == "maskable" for i in m["icons"])
+    html = (st / "index.html").read_text("utf-8")
+    login = L.login_page("fi", "Monitor for Amateur Radio")
+    for page in (html, login):
+        assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page and "apple-mobile-web-app-capable" in page
+        assert "viewport-fit=cover" in page
+    assert "/static/favicon.png" not in login

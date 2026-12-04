@@ -326,6 +326,11 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
   palomuurin tilan ja painikkeen *Salli palomuurissa* (pyytää järjestelmänvalvojan luvan). Yhteys on salaamaton
   HTTP – älä avaa porttia reitittimestä internetiin.
 
+  **Sovellukseksi kotiruudulle:** iPadilla ja iPhonella Safarissa *Jaa → Lisää Koti-valikkoon*, Androidilla Chromessa
+  *⋮ → Asenna sovellus*. Kuvakkeesta (nimi *BM Monitor*) ohjelma aukeaa koko ruudulle ilman selaimen palkkeja, näytön
+  reunat ja kosketusnäytön koot huomioiden. Kotiruudun sovellus kirjautuu kerran erikseen. Ilmoitukset kotiruudun
+  sovellukseen vaativat HTTPS:n, ja ne tulevat myöhemmin.
+
   **Jos etälaite ei saa yhteyttä:** avaa osoite ensin ohjelman koneella selaimeen; tarkista, että Windowsin
   verkkoprofiili on *Yksityinen* eikä *Julkinen*; kokeile muita listattuja osoitteita (komentokehotteessa `ipconfig`
   näyttää koneen osoitteet); varmista, ettei laite ole vierasverkossa tai reitittimen AP-eristyksen takana.
