@@ -103,7 +103,18 @@ with a copy button. **Gateway monitoring** for your own Winlink gateway (RMS): B
 through Pat (hourly by default) and shows whether the gateway is listed, when it last reported and its channels; it alerts
 (desktop, optionally radio) when the gateway has not reported within the set time (3–24 h, default 4 h) or drops off the
 list, and tells you when it is back. The gateway itself runs on gateway software (RMS Packet, Linux RMS Gateway,
-BPQ32/LinBPQ). The tab shows whether Pat is installed (with a link to
+BPQ32/LinBPQ). **Radio connections** (*Winlink → Settings → Radio connections*): packet (Direwolf or soundmodem on its
+AGWPE port, a Kenwood TNC), ARDOP (ardopcf), VARA HF, VARA FM and PACTOR, each with a name, a target (gateway or station,
+packet also via a digipeater, `OH2DIG/OH2ABC`) and an optional frequency; *Choose gateway…* lists the nearest gateways
+of that type from Winlink's list. BM Monitor writes the settings to Pat (Pat's own config and reload API) and creates a
+Pat connect alias for each connection, leaving your own Pat aliases alone. The modem program runs separately, and *Test*
+tells whether it answers. **Radio control** (Hamlib): your own rigctld (e.g. alongside NeoAPRS or flrig), or BM Monitor
+starts rigctld for the chosen model and CAT port; *Test* reads the frequency and mode ("Radio answers: 14.1070 MHz
+PKTUSB"). With a frequency set, Pat changes the radio's frequency for the session and restores it. The radio transmits
+only when you start a fetch yourself. Note: NeoAPRS's built-in Direwolf has no AGW port for other programs – packet
+Winlink needs a Direwolf of your own (NeoAPRS's radio type *Your own Direwolf*). **Position report** to Winlink (*Send
+position*, or automatically once a day): your home location as the centre of a 6-character locator square (default),
+a 4-character one or exact, with a comment; it goes out with the next fetch and Winlink shows it publicly on its map. The tab shows whether Pat is installed (with a link to
 getpat.io if not) and running, with a **Start Pat** button; Pat can also be started together with the app. On Linux the
 systemd user service `pat-http` is used if it exists:
 

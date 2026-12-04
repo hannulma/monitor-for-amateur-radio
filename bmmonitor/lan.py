@@ -30,7 +30,9 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
                ("/api/feedback/bundle", "GET"), ("/api/feedback/send", "POST"), ("/api/lan", "POST"),
                ("/api/lan/logout_all", "POST"), ("/api/feeds/preview", "GET"),
                ("/api/lan/firewall", "GET"), ("/api/lan/firewall", "POST"),
-               ("/api/winlink/start", "POST"), ("/api/winlink/detect", "POST")}
+               ("/api/winlink/start", "POST"), ("/api/winlink/detect", "POST"),
+               ("/api/winlink/radio/apply", "POST"), ("/api/winlink/radio/rigtest", "POST"),
+               ("/api/winlink/radio/modemtest", "POST")}
 REMOTE_PUBLIC = {"/login", "/api/lan/login"}
 CONFIG_DENY = ("lan", "ui")          # asetusavaimet, joita ei voi muuttaa etänä
 SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"))
@@ -38,7 +40,7 @@ SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"))
 # laitteella voi ohjata ohjelmaa hakemaan tietoa mielivaltaisista osoitteista (esim. reitittimen hallinta).
 ADDRESS_FIELDS = (("map_tiles",), ("feedback_url",), ("messaging", "server"), ("messaging", "port"),
                   ("aprsrx", "host"), ("aprsrx", "port"), ("winlink", "url"), ("winlink", "pat_path"), ("winlink", "autostart"),
-                  ("winlink", "connect"))
+                  ("winlink", "connect"), ("winlink", "radio"))
 
 
 def _url(i: dict) -> str:

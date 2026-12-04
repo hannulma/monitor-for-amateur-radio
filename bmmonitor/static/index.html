@@ -222,6 +222,13 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   #radioList .radio { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; margin: 8px 0; background: var(--bg); }
   #radioList .radio .frow { margin: 0; align-items: flex-start; }
   #radioList .radiostate { font-size: 12px; margin-top: 6px; }
+  .wlrad .radio { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px 10px; margin: 8px 0; background: var(--bg); }
+  .wlrad .radio .frow { margin: 0; align-items: flex-start; }
+  .wlrad .rstate { font-size: 12px; margin-top: 6px; }
+  .wlpick { margin-top: 8px; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .wlpick table td, .wlpick table th { padding: 4px 8px; }
+  .wlpick tr[data-call] { cursor: pointer; }
+  .wlpick tr[data-call]:hover td { background: var(--hover, rgba(127,127,127,.12)); }
   .modebar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .modebar #qModeBtns { display: inline-flex; flex-wrap: wrap; gap: 4px; }
   .modebtn { padding: 4px 9px; font-size: 12px; }
@@ -1263,6 +1270,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <button class="primary" id="btnWlFetch">Hae posti nyt</button>
         <select id="wlVia" class="filter" style="margin-left:0;padding:5px 8px" title="Yhteys (Patin alias)"></select>
         <button id="btnWlNew">+ Uusi viesti</button>
+        <button id="btnWlPos" title="Sijaintiraportti Winlinkiin (lähtee seuraavalla haulla)">Lähetä sijainti</button>
         <button id="btnWlStart" class="localonly" style="display:none">Käynnistä Pat</button>
         <button id="btnWlDetect" class="localonly">Tarkista uudelleen</button>
         <a href="#" id="wlOpenPat" class="localonly" target="_blank" rel="noopener">Avaa Pat ↗</a>
@@ -1349,6 +1357,42 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="hint">Radioon lähtee lähettäjä ja otsikko, esim. <code>Winlink: OH2ABC - Kokous</code>.</div></div>
         </div>
         <div class="frow svcsave"><button class="primary" id="btnWlSave">Tallenna</button><span class="err" id="wlSaveErr"></span></div>
+      </div>
+    </section>
+    <section class="cfg form" data-tab="winlink" data-fold="wl-radiocfg">
+      <h2>Radioyhteydet</h2>
+      <div class="inner form msgform wlrad">
+        <div class="hint">Winlink radiolla Patin kautta: packet (Direwolf, soundmodem tai Kenwoodin TNC), ARDOP, VARA HF, VARA FM tai PACTOR.
+          BM Monitor kirjoittaa nämä asetukset Patiin ja luo jokaiselle yhteydelle Patin yhteysaliaksen, joka näkyy Hae posti nyt -painikkeen vieressä.
+          Modeemiohjelma (Direwolf, ardopcf, VARA) ajetaan erikseen. Jos yhteydellä on taajuus, Pat vaihtaa radion taajuuden yhteyden ajaksi ja palauttaa sen.
+          Radiolla lähetetään vain, kun käynnistät haun itse.</div>
+        <h3>Yhteydet</h3>
+        <div id="wlLinkList"></div>
+        <div class="frow"><button id="btnWlLinkAdd">+ Lisää yhteys</button></div>
+        <h3>Modeemit</h3>
+        <div id="wlModemList"></div>
+        <h3>Radion ohjaus (Hamlib)</h3>
+        <div class="hint">Tarvitaan vain, jos Patin pitää vaihtaa radion taajuus. Käytä omaa rigctld:tä (esim. jos NeoAPRS, flrig tai muu ohjelma jo ohjaa radiota)
+          tai anna BM Monitorin käynnistää rigctld valitulle radiomallille.</div>
+        <div id="wlRigList"></div>
+        <div class="frow"><button id="btnWlRigAdd">+ Lisää radio</button><span class="muted" id="wlRigctldInfo"></span></div>
+        <div class="frow svcsave"><button class="primary" id="btnWlRadioSave">Tallenna ja kirjoita Patiin</button><span class="err" id="wlRadioErr"></span></div>
+      </div>
+    </section>
+    <section class="cfg form" data-tab="winlink" data-fold="wl-poscfg">
+      <h2>Sijaintiraportti</h2>
+      <div class="inner form msgform">
+        <div class="frow">
+          <div class="fld"><label for="wlPosPrec">Tarkkuus</label><select id="wlPosPrec">
+            <option value="loc6">Lokaattoriruutu, 6 merkkiä (n. 5 km)</option><option value="loc4">Lokaattoriruutu, 4 merkkiä (n. 100 km)</option><option value="exact">Tarkka kotisijainti</option></select></div>
+          <div class="fld" style="flex:1;min-width:220px"><label for="wlPosComment">Kommentti</label><input type="text" id="wlPosComment" maxlength="80" style="width:100%"></div>
+        </div>
+        <div class="frow">
+          <div class="fld checks"><label><input type="checkbox" id="wlPosAuto"> Lähetä automaattisesti kerran vuorokaudessa</label>
+            <div class="hint">Raportti lähtee seuraavalla postin haulla. Sijainti on kotisijainti (Palvelut → Asetukset → Sijainti).
+              Winlink näyttää sijaintiraportit julkisesti kartallaan, joten valitse tarkkuus sen mukaan.</div></div>
+        </div>
+        <div class="frow svcsave"><button class="primary" id="btnWlPosSave">Tallenna</button><span class="err" id="wlPosSaveErr"></span></div>
       </div>
     </section>
     <section class="cfg form" data-tab="winlink" data-fold="wl-gwcfg">
@@ -3884,6 +3928,8 @@ function fillWinlink() {
   $("wlNotify").checked = c.notify !== false; $("wlSms").checked = !!c.sms;
   $("wlGwCalls").value = (c.gw_calls || []).join(", "); $("wlGwHours").value = String(c.gw_hours || 4);
   $("wlGwInterval").value = String(c.gw_interval || 60); $("wlGwNotify").checked = c.gw_notify !== false; $("wlGwSms").checked = !!c.gw_sms;
+  $("wlPosPrec").value = c.pos_precision || "loc6"; $("wlPosComment").value = c.pos_comment || ""; $("wlPosAuto").checked = !!c.pos_auto;
+  if (!wlRadDirty) { wlRad = JSON.parse(JSON.stringify(c.radio || {rigs: [], modems: {}, links: []})); renderWlRadio(); }
 }
 function wlWhen(iso) { const t = Date.parse(iso); return isNaN(t) ? "" : fmtShort(t / 1000); }
 function renderWinlink() {
@@ -3908,18 +3954,27 @@ function renderWinlink() {
     if (W.next_fetch) rows.push([T("Seuraava haku"), esc(fmtTime(W.next_fetch))]);
     if (W.counts && W.counts.out) rows.push([T("Lähtevät"), `<span class="warn">${esc(T("{n} viestiä odottaa lähtöä", {n: W.counts.out}))}</span>`]);
   }
+  if (c.enabled && W.pos && (W.pos.last || c.pos_auto)) rows.push([T("Sijaintiraportti"), W.pos.last
+      ? esc(T("viimeksi {t}", {t: fmtShort(W.pos.last)})) + (c.pos_auto ? ` <span class="muted">· ${esc(T("automaattisesti kerran vuorokaudessa"))}</span>` : "")
+      : `<span class="muted">${esc(T("automaattisesti kerran vuorokaudessa"))}</span>`]);
+  if (c.enabled && W.radio && !W.radio.applied && ((c.radio || {}).links || []).length)
+    rows.push([T("Radioyhteydet"), `<span class="warn">${esc(T("muutoksia ei ole vielä kirjoitettu Patiin"))}</span>`]);
   if (c.enabled && W.auto_radio) rows.push([T("Automaattinen haku"), `<span class="warn">⚠ ${esc(T("radiolla ({v}) – lähettää ilman valvontaa", {v: W.connect_via}))}</span>`]);
   if (W.demo) rows.push(["", `<span class="muted">${esc(T("Demotila: keksityt viestit"))}</span>`]);
   const h = rows.map(([k, v]) => `<span class="k">${esc(k)}</span><span>${v}</span>`).join("");
   if ($("wlState").dataset.h !== h) { $("wlState").innerHTML = h; $("wlState").dataset.h = h; }
   const live = c.enabled && W.running;
   $("btnWlFetch").disabled = !live || W.busy; $("btnWlFetch").textContent = T(W.busy ? "Haetaan…" : "Hae posti nyt");
-  $("btnWlNew").disabled = !live;
+  $("btnWlNew").disabled = !live; $("btnWlPos").disabled = !live || !(W.pos && W.pos.home);
+  $("btnWlPos").title = T(W.pos && W.pos.home ? "Sijaintiraportti Winlinkiin (lähtee seuraavalla haulla)" : "Kotisijainti puuttuu (Palvelut → Asetukset → Sijainti)");
+  wlRigStates();
   // yhteyden valinta: Patin aliakset; oletuksena asetusten yhteys
   const al = (W.aliases || []).slice();
   if (c.connect && !al.some(a => a.name === c.connect)) al.unshift({name: c.connect, via: W.connect_via || ""});
+  const VIA = {"ax25+agwpe": "packet", "ax25-agwpe": "packet", "ax25+serial-tnc": "packet", "ax25": "packet", "ardop": "ARDOP",
+    "varahf": "VARA HF", "varafm": "VARA FM", "pactor": "PACTOR"};
   const viaLabel = a => a.via === "telnet" || (!a.via && a.name === "telnet") ? `${a.name} (${T("internet")})`
-    : a.via ? `${a.name} (${T("radio")}: ${a.via})` : a.name;
+    : a.via ? `${a.name} (${T("radio")}: ${VIA[a.via] || a.via})` : a.name;
   const oh = al.map(a => `<option value="${esc(a.name)}">${esc(viaLabel(a))}</option>`).join("");
   const vs = $("wlVia");
   if (vs.dataset.h !== oh) { const keep = vs.value; vs.innerHTML = oh; vs.dataset.h = oh; vs.value = al.some(a => a.name === keep) ? keep : (c.connect || "telnet"); }
@@ -3984,6 +4039,193 @@ $("btnWlGwSave").onclick = async () => {
     gw_notify: $("wlGwNotify").checked, gw_sms: $("wlGwSms").checked}});
   if (!j.ok) { $("wlGwSaveErr").textContent = j.error; return; }
   S.config = j.config; fillWinlink(); renderWinlink(); $("wlGwSaveErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+// ---- Winlinkin radioyhteydet (luonnos säilyy, kunnes tallennetaan) ----
+const WL_TYPES = [["agwpe", "Packet: Direwolf tai soundmodem (AGWPE)"], ["kenwood", "Packet: Kenwoodin TNC (TH-D7x, TM-D7x0)"],
+  ["ardop", "ARDOP (ardopcf)"], ["varahf", "VARA HF"], ["varafm", "VARA FM"], ["pactor", "PACTOR (SCS-modeemi)"]];
+const WL_BW = {ardop: [200, 500, 1000, 2000], varahf: [500, 2300, 2750]};
+const WL_MODEM_DEF = {agwpe: {addr: "localhost:8000", port: 0}, kenwood: {path: "", baud: 9600, hbaud: 1200}, ardop: {addr: "localhost:8515", bw: 500},
+  varahf: {addr: "localhost:8300", bw: 2300}, varafm: {addr: "localhost:8300"}, pactor: {path: "", baud: 57600}};
+let wlRad = {rigs: [], modems: {}, links: []}, wlRadDirty = false, wlModels = null, wlPickOpen = null;
+const wlTypeName = t => T((WL_TYPES.find(x => x[0] === t) || [t, t])[1]);
+function collectWlRadio() {
+  const v = (el, k) => { const x = el.querySelector(`[data-k="${k}"]`); return x ? x.value : undefined; };
+  wlRad.links = [...document.querySelectorAll("#wlLinkList .radio")].map(el => ({name: v(el, "name").trim().toLowerCase(), type: v(el, "type"),
+    target: v(el, "target").trim().toUpperCase(), khz: v(el, "khz").trim()}));
+  document.querySelectorAll("#wlModemList .radio").forEach(el => {
+    const t = el.dataset.t, m = {...WL_MODEM_DEF[t], ...(wlRad.modems[t] || {})};
+    ["addr", "path"].forEach(k => { if (v(el, k) !== undefined) m[k] = v(el, k).trim(); });
+    ["port", "baud", "hbaud", "bw"].forEach(k => { if (v(el, k) !== undefined) m[k] = +v(el, k); });
+    m.rig = v(el, "rig") || ""; wlRad.modems[t] = m;
+  });
+  wlRad.rigs = [...document.querySelectorAll("#wlRigList .radio")].map(el => {
+    const prev = (wlRad.rigs || []).find(x => x.id === el.dataset.id) || {};
+    const r = {...prev, id: el.dataset.id, name: (v(el, "name") || "").trim(), kind: v(el, "kind")};
+    if (v(el, "addr") !== undefined) r.addr = v(el, "addr").trim();
+    if (v(el, "model") !== undefined) { r.model = +v(el, "model") || 0; r.port = (v(el, "port") || "").trim(); r.speed = +v(el, "speed") || 0; }
+    if (r.kind === "rigctld") { delete r.model; delete r.port; delete r.speed; r.addr = r.addr || "localhost:4532"; } else delete r.addr;
+    return r;
+  });
+}
+function renderWlRadio() {
+  const L = wlRad.links || [], R = wlRad.rigs || [];
+  $("wlLinkList").innerHTML = L.map((x, i) => `<div class="radio" data-i="${i}"><div class="frow">
+      <div class="fld"><label>${esc(T("Nimi"))}</label><input type="text" data-k="name" value="${esc(x.name || "")}" maxlength="24" placeholder="rms-2m" style="width:120px"></div>
+      <div class="fld"><label>${esc(T("Tyyppi"))}</label><select data-k="type">${WL_TYPES.map(([t, n]) => `<option value="${t}"${t === x.type ? " selected" : ""}>${esc(T(n))}</option>`).join("")}</select></div>
+      <div class="fld"><label>${esc(T("Kohde (gateway tai asema)"))}</label><input type="text" data-k="target" value="${esc(x.target || "")}" placeholder="OH2ABC-10" style="width:150px"></div>
+      <div class="fld" style="align-self:end"><button data-act="pick">${esc(T("Valitse gateway…"))}</button></div>
+      <div class="fld"><label>${esc(T("Taajuus (kHz)"))}</label><input type="text" data-k="khz" value="${esc(x.khz == null ? "" : String(x.khz))}" placeholder="${esc(T("ei vaihdeta"))}" style="width:110px"></div>
+      <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista"))}">✕</button></div></div>
+      <div class="wlpickbox"></div></div>`).join("") || `<div class="empty">${esc(T("Ei radioyhteyksiä. Postin voi hakea internetin kautta (telnet) ilman niitä."))}</div>`;
+  const used = [...new Set(L.map(x => x.type))];
+  const rigOpts = sel => `<option value="">${esc(T("ei ohjausta"))}</option>` + R.map(r => `<option value="${esc(r.id)}"${r.id === sel ? " selected" : ""}>${esc(r.name || r.id)}</option>`).join("");
+  $("wlModemList").innerHTML = used.map(t => {
+    const m = {...WL_MODEM_DEF[t], ...((wlRad.modems || {})[t] || {})};
+    let f = "";
+    if ("addr" in WL_MODEM_DEF[t]) f += `<div class="fld"><label>${esc(T("Osoite"))}</label><input type="text" class="addr" data-k="addr" value="${esc(m.addr)}" style="width:170px"></div>`;
+    if (t === "agwpe") f += `<div class="fld"><label>${esc(T("Radioportti"))}</label><select data-k="port">${[0, 1, 2, 3].map(n => `<option${n === +m.port ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
+    if ("path" in WL_MODEM_DEF[t]) f += `<div class="fld"><label>${esc(T("Sarjaportti"))}</label><input type="text" data-k="path" list="serialList" value="${esc(m.path)}" placeholder="COM5 / /dev/ttyUSB0" style="width:190px"></div>
+      <div class="fld"><label>${esc(T("Nopeus"))}</label><select data-k="baud">${BAUDS.map(b => `<option${b === +m.baud ? " selected" : ""}>${b}</option>`).join("")}</select></div>`;
+    if (t === "kenwood") f += `<div class="fld"><label>${esc(T("Packet-nopeus"))}</label><select data-k="hbaud">${[1200, 9600].map(b => `<option${b === +m.hbaud ? " selected" : ""}>${b}</option>`).join("")}</select></div>`;
+    if (WL_BW[t]) f += `<div class="fld"><label>${esc(T("Kaistanleveys (Hz)"))}</label><select data-k="bw">${WL_BW[t].map(b => `<option${b === +m.bw ? " selected" : ""}>${b}</option>`).join("")}</select></div>`;
+    f += `<div class="fld"><label>${esc(T("Radion ohjaus"))}</label><select data-k="rig">${rigOpts(m.rig)}</select></div>`;
+    return `<div class="radio" data-t="${t}"><div class="muted" style="margin-bottom:4px">${esc(wlTypeName(t))}</div><div class="frow">${f}
+      <div class="fld" style="align-self:end"><button data-act="mtest">${esc(T("Testaa"))}</button></div></div><div class="rstate" data-res></div></div>`;
+  }).join("") || `<div class="muted">${esc(T("Modeemin asetukset näkyvät, kun lisäät yhteyden."))}</div>`;
+  $("wlRigList").innerHTML = R.map(r => {
+    let f;
+    if (r.kind === "start") {
+      const ms = wlModels || [];
+      const groups = {}; ms.forEach(m => { (groups[m.mfg] = groups[m.mfg] || []).push(m); });
+      const opts = wlModels === null ? `<option value="${esc(r.model || "")}">${esc(r.model ? "#" + r.model : T("Ladataan…"))}</option>`
+        : `<option value="">${esc(T("Valitse radiomalli"))}</option>` + Object.keys(groups).map(g => `<optgroup label="${esc(g)}">${groups[g].map(m =>
+          `<option value="${m.id}"${m.id === +r.model ? " selected" : ""}>${esc(g + " " + m.model)}${m.status && !/stable/i.test(m.status) ? " (" + esc(T("ei vielä kokeiltu")) + ")" : ""}</option>`).join("")}</optgroup>`).join("");
+      f = `<div class="fld"><label>${esc(T("Radiomalli"))}</label><select data-k="model" style="max-width:260px">${opts}</select></div>
+        <div class="fld"><label>${esc(T("CAT-portti"))}</label><input type="text" data-k="port" list="serialList" value="${esc(r.port || "")}" placeholder="COM4 / /dev/ttyUSB0" style="width:180px"></div>
+        <div class="fld"><label>${esc(T("Nopeus"))}</label><select data-k="speed">${[0, ...BAUDS].map(b => `<option value="${b}"${b === +(r.speed || 0) ? " selected" : ""}>${b ? b : esc(T("(mallin oma)"))}</option>`).join("")}</select></div>`;
+    } else f = `<div class="fld"><label>${esc(T("rigctld:n osoite"))}</label><input type="text" class="addr" data-k="addr" value="${esc(r.addr || "localhost:4532")}" style="width:170px"></div>`;
+    return `<div class="radio" data-id="${esc(r.id)}"><div class="frow">
+      <div class="fld"><label>${esc(T("Nimi"))}</label><input type="text" data-k="name" value="${esc(r.name || "")}" maxlength="20" placeholder="FTM-100" style="width:120px"></div>
+      <div class="fld"><label>${esc(T("Ohjaus"))}</label><select data-k="kind"><option value="rigctld"${r.kind !== "start" ? " selected" : ""}>${esc(T("Oma rigctld (osoite)"))}</option>
+        <option value="start"${r.kind === "start" ? " selected" : ""}>${esc(T("BM Monitor käynnistää rigctld:n"))}</option></select></div>
+      ${f}
+      <div class="fld" style="align-self:end"><button data-act="rtest">${esc(T("Testaa"))}</button></div>
+      <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista"))}">✕</button></div></div>
+      <div class="rstate"><span data-res></span> <span data-st></span></div></div>`;
+  }).join("");
+  $("btnWlRigAdd").disabled = R.length >= 3; $("btnWlLinkAdd").disabled = L.length >= 12;
+  if (R.some(r => r.kind === "start") && wlModels === null) wlLoadModels();
+  if (used.some(t => WL_MODEM_DEF[t].path !== undefined) || R.some(r => r.kind === "start")) { if (serialPorts === null) loadSerialPorts(); }
+  wlRigStates();
+}
+async function wlLoadModels() {
+  wlModels = [];
+  const j = await api("/api/winlink/radio/models");
+  wlModels = (j && j.models) || [];
+  $("wlRigctldInfo").textContent = j && j.found ? "" : T("rigctld-ohjelmaa (Hamlib) ei löydy: asenna Hamlib tai käytä omaa rigctld:tä.");
+  collectWlRadio(); renderWlRadio();
+}
+function wlRigStates() {
+  const st = (S.winlink && S.winlink.radio && S.winlink.radio.rigs) || {};
+  document.querySelectorAll("#wlRigList .radio").forEach(el => {
+    const r = st[el.dataset.id], k = el.querySelector('[data-k="kind"]'), sp = el.querySelector("[data-st]");
+    if (!sp) return;
+    let h = "";
+    if (k && k.value === "start" && r) h = r.error === "no-rigctld" ? `<span class="bad">${esc(T("rigctld-ohjelmaa (Hamlib) ei löydy"))}</span>`
+      : r.error ? `<span class="bad">${esc(r.error)}</span>` : r.running ? `<span class="ok">● ${esc(T("rigctld käynnissä ({a})", {a: r.addr}))}</span>` : `<span class="muted">${esc(T("rigctld ei käynnissä"))}</span>`;
+    if (sp.dataset.h !== h) { sp.innerHTML = h; sp.dataset.h = h; }
+  });
+}
+["wlLinkList", "wlModemList", "wlRigList"].forEach(id => {
+  $(id).addEventListener("input", () => { wlRadDirty = true; });
+  $(id).addEventListener("change", e => {
+    wlRadDirty = true;
+    if (["type", "kind", "rig"].includes(e.target.dataset.k)) { collectWlRadio(); renderWlRadio(); }
+  });
+});
+$("btnWlLinkAdd").onclick = () => {
+  collectWlRadio(); wlRadDirty = true;
+  const n = wlRad.links.length + 1;
+  wlRad.links.push({name: n === 1 ? "rms-2m" : `radio${n}`, type: "agwpe", target: "", khz: ""}); renderWlRadio();
+};
+$("btnWlRigAdd").onclick = () => {
+  collectWlRadio(); wlRadDirty = true;
+  const id = ["r1", "r2", "r3"].find(x => !wlRad.rigs.some(r => r.id === x));
+  wlRad.rigs.push({id, name: "", kind: "rigctld", addr: "localhost:4532"}); renderWlRadio();
+};
+$("wlLinkList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  e.preventDefault();
+  const el = b.closest(".radio"), i = +el.dataset.i;
+  if (b.dataset.act === "del") { collectWlRadio(); wlRad.links.splice(i, 1); wlRadDirty = true; renderWlRadio(); return; }
+  if (b.dataset.act === "pick") {
+    const box = el.querySelector(".wlpickbox"), t = el.querySelector('[data-k="type"]').value;
+    if (box.innerHTML) { box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="muted">${esc(T("Haetaan Winlinkin gateway-listaa Patin kautta…"))}</div>`;
+    const j = await api(`/api/winlink/rmslist?type=${encodeURIComponent(t)}`);
+    if (!j.ok) { box.innerHTML = `<div class="err">${esc(j.error)}</div>`; return; }
+    box.innerHTML = j.list.length ? `<div class="wlpick"><table><thead><tr><th>${esc(T("Gateway"))}</th><th>${esc(T("Etäisyys"))}</th><th>${esc(T("Taajuus (kHz)"))}</th><th>${esc(T("Moodi"))}</th><th>${esc(T("Lokaattori"))}</th></tr></thead><tbody>
+      ${j.list.map(g => `<tr data-call="${esc(g.call)}" data-khz="${g.khz == null ? "" : g.khz}"><td><b>${esc(g.call)}</b></td><td>${g.km ? esc(D(g.km)) + " " + esc(DIRS8()[Math.round(g.az / 45) % 8]) : ""}</td>
+        <td>${g.khz == null ? "" : esc(String(g.khz))}</td><td>${esc(g.modes)}</td><td>${esc(g.grid)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="hint">${esc(T("Etäisyys Patin asetusten lokaattorista. Lista on Patin välimuistista; Patin oma komento rmslist --force-download päivittää sen."))}</div>`
+      : `<div class="muted">${esc(T("Listalla ei ole tämän tyyppisiä gatewayta."))}</div>`;
+    return;
+  }
+});
+$("wlLinkList").addEventListener("click", e => {
+  const tr = e.target.closest(".wlpick tr[data-call]"); if (!tr) return;
+  const el = tr.closest(".radio");
+  el.querySelector('[data-k="target"]').value = tr.dataset.call;
+  const hasRig = (() => { collectWlRadio(); const t = el.querySelector('[data-k="type"]').value; return !!((wlRad.modems[t] || {}).rig); })();
+  el.querySelector('[data-k="khz"]').value = hasRig ? tr.dataset.khz : "";
+  el.querySelector(".wlpickbox").innerHTML = hasRig ? "" : `<div class="hint">${esc(T("Taajuus {f} kHz – aseta radio itse tälle taajuudelle tai lisää radion ohjaus, niin Pat vaihtaa sen.", {f: tr.dataset.khz}))}</div>`;
+  wlRadDirty = true;
+});
+$("wlModemList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act=mtest]"); if (!b) return;
+  e.preventDefault();
+  const el = b.closest(".radio"), res = el.querySelector("[data-res]");
+  if (wlRadDirty) { res.innerHTML = `<span class="warn">${esc(T("Tallenna ensin muutokset"))}</span>`; return; }
+  res.textContent = T("Testataan…");
+  const j = await api("/api/winlink/radio/modemtest", {type: el.dataset.t});
+  res.innerHTML = j.ok ? `<span class="ok">${esc(j.message)}</span>` : `<span class="bad">${esc(j.error)}</span>`;
+});
+$("wlRigList").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  e.preventDefault();
+  const el = b.closest(".radio");
+  if (b.dataset.act === "del") { collectWlRadio(); wlRad.rigs = wlRad.rigs.filter(r => r.id !== el.dataset.id); wlRadDirty = true; renderWlRadio(); return; }
+  const res = el.querySelector("[data-res]");
+  if (wlRadDirty) { res.innerHTML = `<span class="warn">${esc(T("Tallenna ensin muutokset"))}</span>`; return; }
+  res.textContent = T("Kysytään radiolta…");
+  const j = await api("/api/winlink/radio/rigtest", {id: el.dataset.id});
+  res.innerHTML = j.ok ? `<span class="ok">${esc(j.message)}</span>` : `<span class="bad">${esc(j.error)}</span>`;
+});
+$("btnWlRadioSave").onclick = async () => {
+  $("wlRadioErr").textContent = ""; collectWlRadio();
+  const j = await saveCfg({winlink: {radio: wlRad}});
+  if (!j.ok) { $("wlRadioErr").textContent = j.error; return; }
+  S.config = j.config; wlRadDirty = false; fillWinlink();
+  const c = S.config.winlink;
+  if (!c.enabled || !(S.winlink && (S.winlink.running || S.winlink.demo))) {
+    $("wlRadioErr").innerHTML = `<span class="warn">${esc(T("Tallennettu. Pat ei ole käynnissä – asetukset kirjoitetaan Patiin, kun painat tätä uudelleen Patin ollessa käynnissä."))}</span>`; return;
+  }
+  $("wlRadioErr").textContent = T("Kirjoitetaan Patiin…");
+  const a = await api("/api/winlink/radio/apply", {});
+  if (a.state) S.winlink = a.state;
+  $("wlRadioErr").innerHTML = a.ok ? `<span class="ok">${esc(a.message)}</span>` : esc(a.error);
+  renderWinlink();
+};
+$("btnWlPosSave").onclick = async () => {
+  $("wlPosSaveErr").textContent = "";
+  const j = await saveCfg({winlink: {pos_precision: $("wlPosPrec").value, pos_comment: $("wlPosComment").value, pos_auto: $("wlPosAuto").checked}});
+  if (!j.ok) { $("wlPosSaveErr").textContent = j.error; return; }
+  S.config = j.config; fillWinlink(); renderWinlink(); $("wlPosSaveErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+$("btnWlPos").onclick = async () => {
+  $("wlErr").textContent = "";
+  const j = await api("/api/winlink/posreport", {});
+  $("wlErr").innerHTML = j.ok ? `<span class="ok">${esc(j.message)}</span>` : esc(j.error);
 };
 $("wlState").addEventListener("click", async e => {
   if (e.target.id !== "btnWlCopy") return;

@@ -28,7 +28,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | Ilmatieteen laitos (opendata.fmi.fi, alerts.fmi.fi), MeteoAlarm, NOAA SWPC, STUK (IL:n avoin data), Fintraffic Digitraffic, Open-Meteo, CelesTrak, SatNOGS DB | kun kyseinen palvelu on päällä Palvelut-välilehdellä | haut sijaintisi lähialueelta (koordinaatit tai alue) | Palvelut-välilehden kytkimet |
 | Safecast (api.safecast.org) | vain kun Säteilyvalvonnan lähteeksi on valittu Safecast, 10 min välein | kotisijaintisi 0,1°:een (noin 10 km) pyöristettynä ja hakusäde | Säteilyvalvonta pois tai lähteeksi STUK |
 | Open-Meteo (WX-radiokomento) | vain kun lähetät radiosta komennon `WX`, enintään 10 min välein | kotisijaintisi 0,1°:een pyöristettynä; radioon palaavassa vastauksessa (julkinen APRS-IS) vain 4-merkkinen lokaattori | älä käytä komentoa tai kytke komennot pois |
-| Pat (Winlink-ohjelma, oletus localhost:8080) | vain kun Winlink on päällä, 20 s välein | ei mitään ulos koneelta: BM Monitor lukee ja kirjoittaa viestejä Patin kautta; Pat itse ottaa yhteyden Winlinkin palvelimiin tai radioasemiin, kun haet postin (Patin omat asetukset); gateway-valvonnassa Pat hakee Winlinkin julkisen gateway-listan (api.winlink.org) asetetuin välein | Winlink pois / gateway-valvonnasta kutsut pois |
+| Pat (Winlink-ohjelma, oletus localhost:8080) | vain kun Winlink on päällä, 20 s välein | ei mitään ulos koneelta: BM Monitor lukee ja kirjoittaa viestejä Patin kautta; Pat itse ottaa yhteyden Winlinkin palvelimiin tai radioasemiin, kun haet postin (Patin omat asetukset); gateway-valvonnassa Pat hakee Winlinkin julkisen gateway-listan (api.winlink.org) asetetuin välein; sijaintiraportti (vain jos lähetät sen tai valitset automaattisen) lähtee Winlinkiin ja näkyy julkisesti, oletuksena lokaattoriruudun tarkkuudella | Winlink pois / gateway-valvonnasta kutsut pois |
 | OpenStreetMap-karttatiilet (tile.openstreetmap.org tai itse valittu) | kun katsot APRS-kuuluvuuskarttaa | katsotut karttatiilet; ohjelman nimi ja versio User-Agentissa | älä avaa karttaa; tiilipalvelimen voi vaihtaa |
 | PSK Reporter (mqtt.pskreporter.info) | vain kun Radiosää on päällä | tilaukset omaan kutsuusi ja 4-merkkiseen lokaattoriruutuusi; asiakastunnuksessa ohjelman nimi, versio ja kutsu | Radiosää pois |
 | Reverse Beacon Network (telnet.reversebeacon.net) | vain kun Radiosää ja RBN ovat päällä | kirjautuminen omalla kutsullasi; ohjelma lukee koko CW/RTTY-syötteen ja suodattaa sen itse | Radiosää → Asetukset → RBN pois |
@@ -74,6 +74,8 @@ and what is requested, as with any internet connection; their own privacy polici
 - **Winlink (Pat)** – only when Winlink is on: BM Monitor talks to Pat's local web API (default localhost:8080) and
   sends nothing out itself. Pat connects to the Winlink servers or radio gateways when you fetch mail (Pat's own settings).
   With gateway monitoring on, Pat downloads Winlink's public gateway list (api.winlink.org) at the set interval.
+  A position report (only when you send one or turn on the daily report) goes to Winlink and is shown publicly, by
+  default rounded to a locator square. Radio control talks only to rigctld on this computer.
 - **WX radio command** – Open-Meteo, only when you send `WX` from your radio (at most every 10 min): your home location
   rounded to 0.1°; the reply over the public APRS-IS shows only your 4-character locator.
 - **OpenStreetMap tiles** – only when you view the APRS coverage map; the tile server can be changed.

@@ -2409,3 +2409,74 @@ def test_winlink_gateway_monitor(tmp_path, monkeypatch):
                 {"gw_calls": "OH1A, OH2A, OH3A, OH4A, OH5A, OH6A"}):
         with pytest.raises(ValueError):
             WL.normalize_winlink(bad, {})
+
+
+def test_winlink_radio_and_posreport(tmp_path):
+    """Winlinkin radioyhteydet: asetusten tarkistus, Patin asetusten kirjoitus (aliakset, hamlib, modeemit,
+    käyttäjän omat aliakset säilyvät), rigctld:n mallilista ja kysely, sijaintiraportin tarkkuus."""
+    from bmmonitor import rigctl
+    from bmmonitor import winlink as WL
+
+    r = WL.normalize_radio({"rigs": [{"name": "FTM", "kind": "rigctld", "addr": "localhost:4599"}],
+                            "modems": {"agwpe": {"rig": "r1", "addr": "127.0.0.1:8000"}},
+                            "links": [{"name": "RMS-2m", "type": "agwpe", "target": "oh2abc-10", "khz": "144825"},
+                                      {"name": "p2p", "type": "agwpe", "target": "OH2DIG/OH3XYZ", "khz": ""}]}, {})
+    assert r["rigs"][0]["id"] == "r1" and r["links"][0]["name"] == "rms-2m" and r["links"][0]["target"] == "OH2ABC-10"
+    assert WL.link_url(r["links"][0], r["modems"]) == "ax25+agwpe:///OH2ABC-10?freq=144825"
+    assert WL.link_url(r["links"][1], r["modems"]) == "ax25+agwpe:///OH2DIG/OH3XYZ"
+    bad = [{"links": [{"name": "telnet", "type": "agwpe", "target": "OH2ABC"}]},
+           {"links": [{"name": "a", "type": "x", "target": "OH2ABC"}]},
+           {"links": [{"name": "a", "type": "ardop", "target": "OH2ABC", "khz": "3592"}]},      # taajuus ilman ohjausta
+           {"links": [{"name": "a", "type": "pactor", "target": "OH2ABC"}]},                   # sarjaportti puuttuu
+           {"rigs": [{"kind": "rigctld", "addr": "localhost"}]},
+           {"rigs": [{"kind": "start", "model": 1035, "port": ""}]},
+           {"modems": {"ardop": {"bw": 333}}}]
+    for b in bad:
+        with pytest.raises(ValueError):
+            WL.normalize_radio(b, {})
+    conf = {"mycall": "OH2ABC", "secure_login_password": "[REDACTED]",
+            "connect_aliases": {"telnet": "telnet://x", "oma": "ardop:///OH8STN", "vanha": "ax25:///X"},
+            "hamlib_rigs": {"omarig": {"address": "localhost:4532"}, "bmm-r9": {}}, "ax25": {"engine": "agwpe", "rig": ""},
+            "agwpe": {"addr": "localhost:8000", "radio_port": 0}, "ardop": {"addr": "localhost:8515", "rig": "omarig"}}
+    new, names = WL.pat_config_apply(conf, r, ["vanha"])
+    assert names == ["rms-2m", "p2p"] and "vanha" not in new["connect_aliases"] and new["connect_aliases"]["oma"]
+    assert new["hamlib_rigs"] == {"omarig": {"address": "localhost:4532"},
+                                  "bmm-r1": {"network": "tcp", "address": "localhost:4599", "VFO": ""}}
+    assert new["ax25"]["rig"] == "bmm-r1" and new["agwpe"]["addr"] == "127.0.0.1:8000"
+    assert new["ardop"]["rig"] == "omarig" and new["secure_login_password"] == "[REDACTED]"     # ei käytössä → ennallaan
+    assert conf["connect_aliases"].get("vanha")                                                  # alkuperäinen ei muutu
+    with pytest.raises(ValueError):                                                               # käyttäjän oma alias
+        WL.pat_config_apply({**conf, "connect_aliases": {"rms-2m": "ax25:///Y"}}, r, [])
+    started = WL.normalize_radio({"rigs": [{"name": "A", "kind": "rigctld", "addr": "localhost:4532"},
+                                           {"name": "IC", "kind": "start", "model": 3073, "port": "/dev/ttyUSB0", "speed": 19200}]}, {})
+    assert WL.rig_addr(started["rigs"][1], started["rigs"]) == f"localhost:{rigctl.RIG_PORT_BASE + 1}"
+    models = rigctl.parse_models(" Rig #  Mfg                    Model                   Version         Status      Macro\n"
+                                 "     1  Hamlib                 Dummy                   20221128.0      Stable      RIG_MODEL_DUMMY\n"
+                                 "     2  Hamlib                 NET rigctl              20230328.0      Stable      RIG_MODEL_NETRIGCTL\n"
+                                 "  1035  Yaesu                  FT-991                  20230328.15     Stable      RIG_MODEL_FT991\n"
+                                 "initrigs4_icom: _init called\n")
+    assert [m["id"] for m in models] == [1, 1035] and models[1]["model"] == "FT-991"
+    # sijaintiraportin tarkkuus: lokaattoriruudun keskipiste
+    assert WL.pos_coords(60.1699, 24.9384, "loc6") == (60.1875, 24.95833)
+    assert WL.pos_coords(60.1699, 24.9384, "loc4") == (60.5, 25.0)
+    assert WL.pos_coords(60.16994, 24.93841, "exact") == (60.1699, 24.9384)
+    with pytest.raises(ValueError):
+        WL.normalize_winlink({"pos_comment": "x" * 81}, {})
+
+    async def rig_server():
+        async def handle(rd, wr):
+            while True:
+                ln = await rd.readline()
+                if not ln:
+                    break
+                wr.write({b"f\n": b"144825000\n", b"m\n": b"FM\n15000\n"}.get(ln, b"RPRT -1\n"))
+                await wr.drain()
+            wr.close()
+        srv = await asyncio.start_server(handle, "127.0.0.1", 0)
+        port = srv.sockets[0].getsockname()[1]
+        res = await rigctl.query(f"127.0.0.1:{port}")
+        srv.close()
+        bad = await rigctl.query("127.0.0.1:1")
+        return res, bad
+    res, bad = asyncio.run(rig_server())
+    assert res == {"ok": True, "hz": 144825000, "mode": "FM", "error": ""} and bad["error"] == "connect"

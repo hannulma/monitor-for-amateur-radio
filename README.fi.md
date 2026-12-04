@@ -260,6 +260,20 @@ Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpa
   gateway ei ole raportoinut asetettuun aikaan (3–24 h, oletus 4 h) tai putoaa listalta, ja ilmoitus, kun se toimii taas.
   Kutsu SSID:n kanssa (`OH2ABC-10`) tai peruskutsu (kaikki sen gatewayt). Gateway itse ajetaan sille tehdyllä ohjelmalla
   (RMS Packet, Linux RMS Gateway, BPQ32/LinBPQ).
+- **Radioyhteydet** (*Winlink → Asetukset → Radioyhteydet*): packet (Direwolf tai soundmodem AGWPE-portilla, Kenwoodin
+  TNC), ARDOP (ardopcf), VARA HF, VARA FM ja PACTOR. Jokaiselle yhteydelle nimi, tyyppi, kohde (gateway tai toinen asema;
+  packetissa myös digipiitterin kautta, `OH2DIG/OH2ABC`) ja halutessa taajuus. *Valitse gateway…* näyttää Winlinkin
+  listalta lähimmät tämän tyyppiset gatewayt etäisyyksineen. BM Monitor kirjoittaa asetukset Patiin (Patin oma asetus-
+  ja uudelleenlatausrajapinta) ja luo jokaiselle yhteydelle Patin aliaksen; käyttäjän omiin Patin aliaksiin ei kosketa.
+  Modeemiohjelma (Direwolf, ardopcf, VARA) ajetaan erikseen, ja *Testaa* kertoo, vastaako se.
+  **Radion ohjaus** (Hamlib): oma rigctld (esim. NeoAPRS:n tai flrigin rinnalla) tai BM Monitor käynnistää rigctld:n valitulle
+  radiomallille ja CAT-portille. *Testaa* kysyy radiolta taajuuden ja moodin (”Radio vastaa: 14.1070 MHz PKTUSB”). Kun
+  yhteydellä on taajuus, Pat vaihtaa radion taajuuden yhteyden ajaksi ja palauttaa sen. Radiolla lähetetään vain, kun
+  käynnistät haun itse (automaattisesta hausta varoitus). Huom: NeoAPRS:n sisäinen Direwolf ei avaa AGW-porttia muille
+  ohjelmille – packet-Winlinkiä varten tarvitaan oma Direwolf (NeoAPRS:iin silloin radiotyyppi *Your own Direwolf*).
+- **Sijaintiraportti** Winlinkiin (*Lähetä sijainti* tai automaattisesti kerran vuorokaudessa): kotisijainti
+  6-merkkisen lokaattoriruudun keskipisteenä (oletus), 4-merkkisenä tai tarkkana, sekä kommentti. Raportti lähtee
+  seuraavalla postin haulla, ja Winlink näyttää sen julkisesti kartallaan.
 - **Patin tila**: onko Pat asennettu (jos ei, linkki getpat.io-sivulle; Ubuntu/Debian `sudo apt install pat`, komento
   `pat-winlink`) ja käynnissä, **Käynnistä Pat** -painike sekä valinta *Käynnistä Pat automaattisesti BM Monitorin mukana*.
   Linuxissa käytetään systemd-käyttäjäpalvelua `pat-http`, jos sellainen on:

@@ -164,6 +164,19 @@ with its own key, HistoryHours 48, PUBLIC) — that endpoint has no report time,
 `<xdg data>/pat/rmslist*.json` (raw API answer, `LastStatus` RFC 1123) if written within 15 min. States ok / late /
 missing; alerts on transitions (`service: winlink-gw`, level bad/good), previous states persisted in
 `winlink_state.json` (`gw_prev`) so restarts don't repeat alerts. Manual check limited to one per 2 min.
+**Radio connections** (`winlink.radio`: `rigs`, `modems`, `links`; `normalize_radio`): written to Pat with `GET /api/config`
+→ `pat_config_apply` → `PUT /api/config` (Pat keeps the password when `[REDACTED]` comes back) → `POST /api/reload`.
+Aliases BM Monitor created are tracked in `winlink_state.json` (`pat_managed`) and replaced on the next write; the
+user's own aliases are never touched and a name clash is refused. Rigs are `hamlib_rigs["bmm-<id>"]` (tcp only: Pat's
+serial Hamlib needs a libhamlib build); each transport section (`ax25` for agwpe/serial-tnc, `ardop`, `varahf`, `varafm`,
+`pactor`) gets its `rig`. Alias URLs: `ax25+agwpe:///TARGET?freq=144825`, `ax25+serial-tnc:///…`, `ardop:///…`,
+`varahf:///…`, `varafm:///…`, `pactor:///…` (freq in kHz; Pat QSYs and reverts). `bmmonitor/rigctl.py`: `rigctld -l`
+model list, `RigProcesses` starts `rigctld -m M -r PORT -s SPEED -T 127.0.0.1 -t 4541+n` for rigs of kind `start`
+(restarted if they die, stopped when Winlink is off or the app exits), and `query()` sends `f`/`m` for the Test button.
+Gateway picker: Pat's `/api/rmslist?mode=packet|ardop|varahf|varafm|pactor` (cached list, distance from Pat's locator).
+Radio settings, rig/modem tests and writing to Pat are local-only (ADDRESS_FIELDS / REMOTE_DENY).
+**Position report**: Pat's `POST /api/posreport {lat, lon, comment}` → outbox message to QTH (goes with the next fetch);
+precision `exact` / `loc6` / `loc4` = centre of the locator square; `pos_auto` once per 24 h (`pos_last` in state).
 
 **APRS-IS master switch** (`messaging.enabled`) is in the header of *APRS → Settings → APRS-IS connection and recipients*;
 the Feeds tab shows the state with a link (`a[data-mencfg]`).

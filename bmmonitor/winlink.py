@@ -39,6 +39,7 @@ from urllib.parse import quote, urlparse
 
 import aiohttp
 
+from . import rigctl
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.winlink")
@@ -58,7 +59,34 @@ DEFAULT_WINLINK = {
     "gw_hours": 4,                    # h: hälytys, jos gateway ei ole raportoinut näin pitkään
     "gw_notify": True,
     "gw_sms": False,
+    "pos_precision": "loc6",          # sijaintiraportti: exact / loc6 / loc4 (lokaattoriruudun keskipiste)
+    "pos_comment": "",
+    "pos_auto": False,                # kerran vuorokaudessa lähteviin (lähtee seuraavalla haulla)
+    "radio": {},                      # Winlinkin radioyhteydet (kirjoitetaan Pattiin), ks. DEFAULT_RADIO
 }
+# Patin radiotyypit: BM Monitorin nimi → (Patin osoitteen alku, Patin asetusosio, gateway-listan moodi)
+RADIO_TYPES = {
+    "agwpe": ("ax25+agwpe", "agwpe", "packet"),
+    "kenwood": ("ax25+serial-tnc", "serial-tnc", "packet"),
+    "ardop": ("ardop", "ardop", "ardop"),
+    "varahf": ("varahf", "varahf", "varahf"),
+    "varafm": ("varafm", "varafm", "varafm"),
+    "pactor": ("pactor", "pactor", "pactor"),
+}
+DEFAULT_MODEMS = {
+    "agwpe": {"addr": "localhost:8000", "port": 0, "rig": ""},
+    "kenwood": {"path": "", "baud": 9600, "hbaud": 1200, "rig": ""},
+    "ardop": {"addr": "localhost:8515", "bw": 500, "rig": ""},
+    "varahf": {"addr": "localhost:8300", "bw": 2300, "rig": ""},
+    "varafm": {"addr": "localhost:8300", "rig": ""},
+    "pactor": {"path": "", "baud": 57600, "rig": ""},
+}
+DEFAULT_RADIO = {"rigs": [], "modems": DEFAULT_MODEMS, "links": []}
+POS_PRECISION = ("exact", "loc6", "loc4")
+RIG_MAX, LINK_MAX = 3, 12
+ALIAS_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,23}$")
+TARGET_RE = re.compile(r"^[A-Z0-9]{3,7}(-[0-9]{1,2})?(/[A-Z0-9]{3,7}(-[0-9]{1,2})?){0,3}$")
+BW = {"ardop": (200, 500, 1000, 2000), "varahf": (500, 2300, 2750)}
 INTERVALS = (30, 60, 120, 240, 720)
 GW_INTERVALS = (30, 60, 120, 240)
 GW_HOURS = (3, 4, 6, 12, 24)        # gatewayt raportoivat tavallisesti 1–2 h välein
@@ -152,6 +180,21 @@ def normalize_winlink(new: dict, old: dict) -> dict:
             out[k] = v
     if "gw_calls" in new:
         out["gw_calls"] = normalize_gw_calls(new["gw_calls"])
+    if "pos_auto" in new:
+        out["pos_auto"] = bool(new["pos_auto"])
+    if "pos_precision" in new:
+        if new["pos_precision"] not in POS_PRECISION:
+            raise ValueError(tr("Virheellinen valinta"))
+        out["pos_precision"] = new["pos_precision"]
+    if "pos_comment" in new:
+        c = re.sub(r"[\r\n]+", " ", str(new["pos_comment"] or "")).strip()
+        if len(c) > 80:
+            raise ValueError(tr("Kommentti on liian pitkä (enintään {n} merkkiä)", n=80))
+        out["pos_comment"] = c
+    if "radio" in new:
+        out["radio"] = normalize_radio(new["radio"] or {}, out.get("radio") or {})
+    elif not out.get("radio"):
+        out["radio"] = normalize_radio({}, {})
     return out
 
 
@@ -228,6 +271,214 @@ def _freq(f) -> int:
         return 0
 
 
+def _bad(x) -> ValueError:
+    return ValueError(tr("Virheellinen arvo: {x}", x=str(x)[:40]))
+
+
+def _int(v, lo: int, hi: int) -> int:
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        raise _bad(v) from None
+    if not lo <= n <= hi:
+        raise _bad(v)
+    return n
+
+
+def _addr(v) -> str:
+    a = str(v or "").strip()
+    if not rigctl.valid_addr(a):
+        raise ValueError(tr("Virheellinen osoite: {x}", x=a[:40] or "-"))
+    return a
+
+
+def _path(v) -> str:
+    p = str(v or "").strip()
+    if len(p) > 200 or any(ch in p for ch in "\r\n\0"):
+        raise _bad(p)
+    return p
+
+
+def normalize_radio(new: dict, old: dict) -> dict:
+    """Winlinkin radioyhteyksien asetukset (radiot, modeemit, yhteydet) – tarkistus ennen tallennusta."""
+    old = old or {}
+    out = {"rigs": [dict(r) for r in old.get("rigs") or []],
+           "modems": {k: {**v, **((old.get("modems") or {}).get(k) or {})} for k, v in DEFAULT_MODEMS.items()},
+           "links": [dict(x) for x in old.get("links") or []]}
+    if "rigs" in new:
+        rigs = []
+        for i, r in enumerate((new.get("rigs") or [])[:RIG_MAX + 1]):
+            if not isinstance(r, dict):
+                raise _bad(r)
+            kind = r.get("kind") or "rigctld"
+            rid = str(r.get("id") or f"r{i + 1}")
+            if not re.fullmatch(r"r[0-9]{1,2}", rid) or any(x["id"] == rid for x in rigs):
+                rid = next(f"r{n}" for n in range(1, 99) if not any(x["id"] == f"r{n}" for x in rigs))
+            name = str(r.get("name") or "").strip()[:20] or tr("Radio {n}", n=i + 1)
+            item = {"id": rid, "name": name, "kind": kind}
+            if kind == "rigctld":
+                item["addr"] = _addr(r.get("addr"))
+            elif kind == "start":
+                item["model"] = _int(r.get("model"), 1, 999999)
+                item["port"] = _path(r.get("port"))
+                if not item["port"]:
+                    raise ValueError(tr("CAT-portti puuttuu: {n}", n=name))
+                item["speed"] = _int(r.get("speed") or 0, 0, 115200)
+                if item["speed"] not in rigctl.SPEEDS:
+                    raise _bad(item["speed"])
+            else:
+                raise _bad(kind)
+            rigs.append(item)
+        if len(rigs) > RIG_MAX:
+            raise ValueError(tr("Enintään {n} radiota", n=RIG_MAX))
+        out["rigs"] = rigs
+    rig_ids = {r["id"] for r in out["rigs"]}
+    if "modems" in new:
+        for t, m in (new.get("modems") or {}).items():
+            if t not in DEFAULT_MODEMS or not isinstance(m, dict):
+                raise _bad(t)
+            cur = out["modems"][t]
+            if "addr" in m and "addr" in cur:
+                cur["addr"] = _addr(m["addr"])
+            if "path" in m and "path" in cur:
+                cur["path"] = _path(m["path"])
+            if "port" in m and t == "agwpe":
+                cur["port"] = _int(m["port"], 0, 3)
+            if "baud" in m and "baud" in cur:
+                cur["baud"] = _int(m["baud"], 1200, 115200)
+            if "hbaud" in m and t == "kenwood":
+                cur["hbaud"] = _int(m["hbaud"], 1200, 9600)
+                if cur["hbaud"] not in (1200, 9600):
+                    raise _bad(cur["hbaud"])
+            if "bw" in m and t in BW:
+                cur["bw"] = _int(m["bw"], 0, 3000)
+                if cur["bw"] not in BW[t]:
+                    raise _bad(cur["bw"])
+            if "rig" in m:
+                cur["rig"] = str(m["rig"] or "")
+    for m in out["modems"].values():
+        if m.get("rig") and m["rig"] not in rig_ids:
+            m["rig"] = ""
+    if "links" in new:
+        links, names = [], set()
+        for x in (new.get("links") or [])[:LINK_MAX + 1]:
+            if not isinstance(x, dict):
+                raise _bad(x)
+            name = str(x.get("name") or "").strip().lower()
+            if not ALIAS_RE.match(name) or name == "telnet":
+                raise ValueError(tr("Virheellinen yhteyden nimi: {x}", x=name[:24] or "-"))
+            if name in names:
+                raise ValueError(tr("Yhteyden nimi on jo käytössä: {x}", x=name))
+            names.add(name)
+            t = x.get("type")
+            if t not in RADIO_TYPES:
+                raise _bad(t)
+            target = str(x.get("target") or "").strip().upper().replace(" ", "")
+            if not TARGET_RE.match(target):
+                raise ValueError(tr("Virheellinen kutsu: {x}", x=target[:20] or "-"))
+            khz = x.get("khz")
+            if khz in (None, ""):
+                khz = None
+            else:
+                try:
+                    khz = round(float(str(khz).replace(",", ".")), 1)
+                except ValueError:
+                    raise _bad(khz) from None
+                if not 1800 <= khz <= 450000:
+                    raise _bad(khz)
+            links.append({"name": name, "type": t, "target": target, "khz": khz})
+        if len(links) > LINK_MAX:
+            raise ValueError(tr("Enintään {n} yhteyttä", n=LINK_MAX))
+        out["links"] = links
+    # tarkistukset, jotka koskevat kokonaisuutta
+    used = {x["type"] for x in out["links"]}
+    for x in out["links"]:
+        if x["khz"] and not out["modems"][x["type"]].get("rig"):
+            raise ValueError(tr("Yhteys {n}: taajuus vaatii radion ohjauksen ({t})", n=x["name"], t=x["type"]))
+    for t in used & {"kenwood", "pactor"}:
+        if not out["modems"][t]["path"]:
+            raise ValueError(tr("Sarjaportti puuttuu: {t}", t=t))
+    if {"agwpe", "kenwood"} <= used and out["modems"]["agwpe"]["rig"] != out["modems"]["kenwood"]["rig"]:
+        raise ValueError(tr("Packet-yhteyksillä (AGWPE ja Kenwood) on Patissa sama radion ohjaus"))
+    return out
+
+
+def link_url(link: dict, modems: dict) -> str:
+    """Patin yhteysosoite: ax25+agwpe:///OH2ABC-10?freq=144825"""
+    scheme = RADIO_TYPES[link["type"]][0]
+    u = f"{scheme}:///{link['target']}"
+    params = []
+    if link.get("khz"):
+        k = link["khz"]
+        params.append("freq=" + (str(int(k)) if float(k).is_integer() else f"{k:.1f}"))
+    return u + ("?" + "&".join(params) if params else "")
+
+
+def rig_addr(rig: dict, rigs: list[dict]) -> str:
+    if rig.get("kind") == "start":
+        idx = next((i for i, r in enumerate(rigs) if r["id"] == rig["id"]), 0)
+        return f"localhost:{rigctl.RIG_PORT_BASE + idx}"
+    return rig.get("addr") or ""
+
+
+def pat_config_apply(conf: dict, radio: dict, managed: list[str]) -> tuple[dict, list[str]]:
+    """Kirjoittaa BM Monitorin radioyhteydet Patin asetuksiin (GET /api/config -vastaus) → (uusi, hallitut aliakset).
+    Käyttäjän omiin aliaksiin ja hamlib-radioihin ei kosketa; BM Monitorin radiot ovat nimellä bmm-<id>."""
+    c = json.loads(json.dumps(conf))
+    aliases = c.setdefault("connect_aliases", {}) or {}
+    c["connect_aliases"] = aliases
+    for n in managed:
+        aliases.pop(n, None)
+    new_names = []
+    for x in radio.get("links") or []:
+        if x["name"] in aliases:
+            raise ValueError(tr("Patissa on jo oma yhteys nimeltä {n} – vaihda nimi", n=x["name"]))
+        aliases[x["name"]] = link_url(x, radio["modems"])
+        new_names.append(x["name"])
+    rigs = c.setdefault("hamlib_rigs", {}) or {}
+    c["hamlib_rigs"] = rigs
+    for k in [k for k in rigs if k.startswith("bmm-")]:
+        del rigs[k]
+    by_id = {r["id"]: r for r in radio.get("rigs") or []}
+    used = {x["type"] for x in radio.get("links") or []}
+
+    def rigref(t):
+        rid = radio["modems"][t].get("rig") or ""
+        if rid and rid in by_id:
+            rigs["bmm-" + rid] = {"network": "tcp", "address": rig_addr(by_id[rid], radio["rigs"]), "VFO": ""}
+            return "bmm-" + rid
+        return ""
+    m = radio["modems"]
+    for t in used:
+        r = rigref(t)
+        if t == "agwpe":
+            c["agwpe"] = {**(c.get("agwpe") or {}), "addr": m[t]["addr"], "radio_port": m[t]["port"]}
+            c.setdefault("ax25", {})["rig"] = r
+        elif t == "kenwood":
+            c["serial-tnc"] = {**(c.get("serial-tnc") or {}), "path": m[t]["path"], "serial_baud": m[t]["baud"],
+                               "hbaud": m[t]["hbaud"], "type": "kenwood"}
+            c.setdefault("ax25", {})["rig"] = r
+        elif t == "ardop":
+            c["ardop"] = {**(c.get("ardop") or {}), "addr": m[t]["addr"],
+                          "arq_bandwidth": {"Forced": False, "Max": m[t]["bw"]}, "rig": r}
+        elif t == "varahf":
+            c["varahf"] = {**(c.get("varahf") or {}), "addr": m[t]["addr"], "bandwidth": m[t]["bw"], "rig": r}
+        elif t == "varafm":
+            c["varafm"] = {**(c.get("varafm") or {}), "addr": m[t]["addr"], "rig": r}
+        elif t == "pactor":
+            c["pactor"] = {**(c.get("pactor") or {}), "path": m[t]["path"], "baudrate": m[t]["baud"], "rig": r}
+    return c, new_names
+
+
+def pos_coords(lat: float, lon: float, precision: str) -> tuple[float, float]:
+    """Sijaintiraportin tarkkuus: tarkka tai lokaattoriruudun keskipiste (6 merkkiä ~ 5 × 4,6 km, 4 merkkiä ~ 110 km)."""
+    from .services import latlon_to_locator, locator_to_latlon
+    if precision == "exact":
+        return round(lat, 4), round(lon, 4)
+    loc = latlon_to_locator(lat, lon)[: 4 if precision == "loc4" else 6]
+    return locator_to_latlon(loc)
+
+
 def transport(url: str) -> str:
     """Patin yhteysosoitteen siirtotapa: 'telnet://…' → telnet, 'ax25-agwpe:///…' → ax25-agwpe."""
     u = str(url or "").strip()
@@ -281,6 +532,12 @@ class Winlink:
         self.gw_error = ""
         self.gw_busy = False
         self._gw_cfg: list[str] = []
+        self.pat_managed: list[str] = []     # BM Monitorin Pattiin kirjoittamat yhteysaliakset
+        self.radio_applied = ""              # viimeksi Pattiin kirjoitetut radioasetukset (JSON)
+        self.radio_msg = ""
+        self.pos_last = 0.0
+        self.pos_msg = ""
+        self.rigprocs = rigctl.RigProcesses(state_path.parent)
         self.started_proc: subprocess.Popen | None = None
         self.start_msg = ""
         self._wake = asyncio.Event()
@@ -302,6 +559,9 @@ class Winlink:
             self.last_result = str(d.get("last_result") or "")
             self.primed = bool(d.get("primed"))
             self.gw_prev = {str(k): str(v) for k, v in (d.get("gw_prev") or {}).items()}
+            self.pat_managed = [str(x) for x in d.get("pat_managed") or []]
+            self.radio_applied = str(d.get("radio_applied") or "")
+            self.pos_last = float(d.get("pos_last") or 0)
         except (OSError, ValueError, TypeError):
             pass
 
@@ -309,7 +569,9 @@ class Winlink:
         try:
             self.state_path.write_text(json.dumps({"seen": sorted(self.seen)[-2000:], "last_fetch": self.last_fetch,
                                                    "last_result": self.last_result, "primed": self.primed,
-                                                   "gw_prev": self.gw_prev}), "utf-8")
+                                                   "gw_prev": self.gw_prev, "pat_managed": self.pat_managed,
+                                                   "radio_applied": self.radio_applied, "pos_last": self.pos_last}),
+                                       "utf-8")
         except OSError as e:
             log.warning("Winlink-tilan tallennus: %s", e)
 
@@ -350,6 +612,11 @@ class Winlink:
                 "connect_via": self.via(self.cfg.get("connect") or "telnet"),
                 "auto_radio": bool(self.cfg.get("auto")) and self.via(self.cfg.get("connect") or "telnet") not in ("telnet", ""),
                 "counts": {b: len(self.boxes[b]) for b in BOXES},
+                "pos": {"last": self.pos_last or None, "msg": self.pos_msg, "home": bool(self._home())},
+                "radio": {"applied": self.radio_applied == self._radio_json(), "msg": self.radio_msg,
+                          "rigctld": bool(self._rigctld_path()),
+                          "rigs": {r["id"]: {"running": self.rigprocs.running(r["id"]), "error": self.rigprocs.errors.get(r["id"], ""),
+                                             "addr": rig_addr(r, self._radio()["rigs"])} for r in self._radio()["rigs"]}},
                 "gw": {"items": [self.gw[k] for k in self.gw], "checked": self.gw_checked or None, "error": self.gw_error,
                        "busy": self.gw_busy,
                        "next": (self.gw_checked + int(self.cfg.get("gw_interval") or 60) * 60) if self.gw_checked else None},
@@ -557,6 +824,147 @@ class Winlink:
         if box not in BOXES or not MID_RE.match(mid or ""):
             raise PatError(tr("Virheellinen viesti"))
 
+    # ---------------- sijaintiraportti ----------------
+    def _home(self):
+        loc = ((self.mon.cfg.get("services") or {}).get("location")) or {}
+        return (loc["lat"], loc["lon"]) if loc.get("lat") is not None and loc.get("lon") is not None else None
+
+    async def posreport(self) -> str:
+        """Sijaintiraportti Winlinkiin (Patin /api/posreport → lähteviin; lähtee seuraavalla haulla)."""
+        home = self._home()
+        if not home:
+            raise PatError(tr("Kotisijainti puuttuu (Palvelut → Asetukset → Sijainti)"))
+        lat, lon = pos_coords(home[0], home[1], self.cfg.get("pos_precision") or "loc6")
+        body = {"lat": lat, "lon": lon, "comment": self.cfg.get("pos_comment") or ""}
+        if self.demo:
+            self.boxes["out"].insert(0, {"mid": f"POS{int(time.time()) % 100000000:08d}", "date": datetime.now(timezone.utc).isoformat(),
+                                         "from": self.mycall, "to": ["QTH"], "cc": [], "subject": "POSITION REPORT",
+                                         "unread": False, "files": [], "p2p": False, "body": ""})
+        else:
+            await self._req("POST", "/api/posreport", json_body=body)
+        self.pos_last = time.time()
+        self.pos_msg = tr("Sijaintiraportti lähtevissä – lähtee seuraavalla haulla")
+        log.info("Winlink-sijaintiraportti: %.4f %.4f (%s)", lat, lon, self.cfg.get("pos_precision"))
+        self._save()
+        if not self.demo:
+            await self.refresh()
+        self.mon.touch()
+        return self.pos_msg
+
+    # ---------------- radioyhteydet (Patin asetukset) ----------------
+    def _radio(self) -> dict:
+        return self.cfg.get("radio") or normalize_radio({}, {})
+
+    def _radio_json(self) -> str:
+        r = self._radio()
+        return json.dumps({"rigs": r["rigs"], "modems": r["modems"], "links": r["links"]}, sort_keys=True)
+
+    def _rigctld_path(self) -> str:
+        if not hasattr(self, "_rigctld") or time.time() - self._rigctld[1] > 600:
+            self._rigctld = (rigctl.find_rigctld(), time.time())
+        return self._rigctld[0]
+
+    def ensure_rigs(self):
+        self.rigprocs.ensure(self._radio()["rigs"])
+
+    async def apply_radio(self) -> str:
+        """Kirjoittaa radioyhteydet Pattiin: GET /api/config → muutokset → PUT /api/config → POST /api/reload."""
+        radio = self._radio()
+        if self.demo:
+            self.aliases = {**{k: v for k, v in self.aliases.items() if k not in self.pat_managed},
+                            **{x["name"]: RADIO_TYPES[x["type"]][0] for x in radio["links"]}}
+            self.pat_managed = [x["name"] for x in radio["links"]]
+            self.radio_applied = self._radio_json()
+            self.radio_msg = tr("Kirjoitettu Pattiin")
+            self.mon.touch()
+            return self.radio_msg
+        before = set(self.rigprocs.procs)
+        await asyncio.to_thread(self.ensure_rigs)
+        if set(self.rigprocs.procs) - before:
+            await asyncio.sleep(1.5)        # rigctld ehtii avata porttinsa ennen kuin Pat yhdistää
+        conf = await self._req("GET", "/api/config", timeout=10)
+        if not isinstance(conf, dict) or "connect_aliases" not in conf:
+            raise PatError(tr("Patin asetuksia ei voitu lukea"))
+        try:
+            new, names = pat_config_apply(conf, radio, self.pat_managed)
+        except ValueError as e:
+            raise PatError(str(e)) from None
+        await self._req("PUT", "/api/config", json_body=new, timeout=10)
+        self.pat_managed = names
+        self.radio_applied = self._radio_json()
+        try:
+            await self._req("POST", "/api/reload", timeout=15)
+            await asyncio.sleep(1.5)        # Pat käynnistää web-palvelimensa uudelleen
+            self.radio_msg = tr("Kirjoitettu Pattiin ({n} yhteyttä)", n=len(names))
+        except PatError as e:
+            log.info("Patin uudelleenlataus: %s", e)
+            self.radio_msg = tr("Kirjoitettu Pattiin – käynnistä Pat uudelleen, jotta muutokset tulevat voimaan")
+        log.info("Winlink-radioyhteydet Pattiin: %s", ", ".join(names) or "-")
+        self._save()
+        self.cfg_at = 0
+        await self.refresh()
+        return self.radio_msg
+
+    async def rig_test(self, rid: str) -> dict:
+        radio = self._radio()
+        rig = next((r for r in radio["rigs"] if r["id"] == rid), None)
+        if not rig:
+            raise PatError(tr("Radiota ei löydy"))
+        if self.demo:
+            return {"ok": True, "hz": 144825000, "mode": "FM"}
+        if rig["kind"] == "start":
+            await asyncio.to_thread(self.ensure_rigs)
+            if self.rigprocs.errors.get(rid) == "no-rigctld":
+                raise PatError(tr("rigctld-ohjelmaa ei löydy (Hamlib)"))
+            await asyncio.sleep(1.5)
+        return await rigctl.query(rig_addr(rig, radio["rigs"]))
+
+    async def modem_test(self, t: str) -> str:
+        if t not in DEFAULT_MODEMS:
+            raise PatError(tr("Virheellinen valinta"))
+        m = self._radio()["modems"][t]
+        if self.demo:
+            return tr("Modeemi vastaa")
+        if "addr" in m:
+            host, port = m["addr"].rsplit(":", 1)
+            try:
+                _r, w = await asyncio.wait_for(asyncio.open_connection(host.strip("[]"), int(port)), 4)
+                w.close()
+                return tr("Modeemi vastaa ({a})", a=m["addr"])
+            except (OSError, asyncio.TimeoutError):
+                raise PatError(tr("Modeemi ei vastaa osoitteessa {a} – onko ohjelma käynnissä?", a=m["addr"])) from None
+        if not m.get("path"):
+            raise PatError(tr("Sarjaportti puuttuu: {t}", t=t))
+        if not os.path.exists(m["path"]):
+            raise PatError(tr("Sarjaporttia {p} ei löydy", p=m["path"]))
+        return tr("Sarjaportti löytyy ({p}) – Pat avaa sen yhteyden ajaksi", p=m["path"])
+
+    async def rmslist(self, t: str, force: bool = False) -> list[dict]:
+        """Lähimmät gatewayt Patin listalta radiotyypin mukaan (etäisyys Patin lokaattorista)."""
+        if t not in RADIO_TYPES:
+            raise PatError(tr("Virheellinen valinta"))
+        mode = RADIO_TYPES[t][2]
+        if self.demo:
+            lst = [{"callsign": "OH2ABC-10", "distance": 12.3, "azimuth": 40, "modes": "Packet 1200",
+                    "dial": {"hz": 144825000}, "gridsquare": "KP20LE"},
+                   {"callsign": "SK0BO-10", "distance": 349.0, "azimuth": 270, "modes": "Packet 1200",
+                    "dial": {"hz": 144900000}, "gridsquare": "JO99"}]
+        else:
+            q = f"/api/rmslist?mode={quote(mode)}" + ("&force-download=true" if force else "")
+            lst = await self._req("GET", q, timeout=90 if force else 30)
+        out = []
+        for r in lst or []:
+            if not isinstance(r, dict):
+                continue
+            hz = _freq(r.get("dial") or r.get("freq"))
+            if t == "varafm" and "FM" not in str(r.get("modes") or ""):
+                continue
+            out.append({"call": str(r.get("callsign") or ""), "khz": round(hz / 1000, 1) if hz else None,
+                        "modes": str(r.get("modes") or ""), "grid": str(r.get("gridsquare") or ""),
+                        "km": round(float(r.get("distance") or 0)), "az": round(float(r.get("azimuth") or 0))})
+        out.sort(key=lambda x: x["km"] or 1e9)
+        return out[:60]
+
     # ---------------- gateway-valvonta ----------------
     async def gw_check(self, manual: bool = False):
         """Winlinkin gateway-lista Patin kautta: onko oma gateway listalla ja milloin se on viimeksi raportoinut."""
@@ -721,6 +1129,8 @@ class Winlink:
         while True:
             try:
                 if self.cfg.get("enabled"):
+                    if not self.demo:
+                        await asyncio.to_thread(self.ensure_rigs)     # käynnistää / käynnistää uudelleen omat rigctld:t
                     await self.refresh()
                     if not self.running and self.cfg.get("autostart") and not autostarted and self.pat_path:
                         autostarted = True
@@ -737,12 +1147,22 @@ class Winlink:
                             log.info("Gateway-valvonta: %s", e)
                     elif not self.cfg.get("gw_calls") and self.gw:
                         self.gw = {}
+                    if (self.cfg.get("pos_auto") and self.running and self._home()
+                            and time.time() - self.pos_last >= 86400):
+                        try:
+                            await self.posreport()
+                        except PatError as e:
+                            self.pos_msg = str(e)
+                            log.info("Sijaintiraportti: %s", e)
                     due = self.last_fetch + int(self.cfg.get("interval") or 60) * 60
                     if self.cfg.get("auto") and self.running and not self.busy and time.time() >= due:
                         try:
                             await self.fetch()
                         except PatError as e:
                             log.info("Winlink-haku: %s", e)
+                else:
+                    if self.rigprocs.procs:
+                        await asyncio.to_thread(self.rigprocs.stop_all)
                 await asyncio.to_thread(self.detect)
             except Exception:  # noqa: BLE001
                 log.exception("Winlink")

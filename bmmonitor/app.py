@@ -37,7 +37,8 @@ from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
 from .rptmap import RepeaterMap
 from .qso import DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
-from .winlink import DEFAULT_WINLINK, PatError, Winlink, find_pat, normalize_winlink
+from . import rigctl
+from .winlink import DEFAULT_WINLINK, PatError, Winlink, find_pat, normalize_winlink, normalize_radio
 from .propagation import DEFAULT_PROP, WINDOWS as PROP_WINDOWS, PropFeed, normalize_prop
 from .tropo import TropoFeed
 from . import lan as lanmod
@@ -224,6 +225,10 @@ class Monitor:
             # 0.21: uusi Winlink-välilehti piilossa niillä, joilla Patia ei ole (näkyviin Ohjelma → Ulkoasu)
             self.cfg["hidden_tabs"] = [*(self.cfg.get("hidden_tabs") or []), "winlink"]
         self.cfg["winlink"] = {**DEFAULT_WINLINK, **(self.cfg.get("winlink") or {})}
+        try:
+            self.cfg["winlink"]["radio"] = normalize_radio({}, self.cfg["winlink"].get("radio") or {})
+        except ValueError:
+            self.cfg["winlink"]["radio"] = normalize_radio({}, {})
         self.cfg["propagation"] = {**DEFAULT_PROP, **(self.cfg.get("propagation") or {})}
         if "update_beta" not in self.cfg:
             # beta-asennuksen käyttäjä pysyy testiversioissa myös vakaan version jälkeen; uusi vakaa asennus ei
@@ -1555,6 +1560,55 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": not mon.winlink.gw_error, "error": mon.winlink.gw_error,
                                   "state": mon.winlink.snapshot()})
 
+    async def wl_posreport(_):
+        try:
+            msg = await mon.winlink.posreport()
+        except PatError as e:
+            return wl_err(e, 400)
+        return web.json_response({"ok": True, "message": msg})
+
+    async def wl_radio_apply(_):
+        try:
+            msg = await mon.winlink.apply_radio()
+        except PatError as e:
+            mon.winlink.radio_msg = str(e)
+            return wl_err(e, 400)
+        return web.json_response({"ok": True, "message": msg, "state": mon.winlink.snapshot()})
+
+    async def wl_rig_test(request):
+        b = await request.json()
+        try:
+            r = await mon.winlink.rig_test(str(b.get("id") or ""))
+        except PatError as e:
+            return wl_err(e, 400)
+        if r.get("ok"):
+            return web.json_response({"ok": True, "hz": r["hz"], "mode": r.get("mode", ""),
+                                      "message": tr("Radio vastaa: {f} MHz {m}", f=f"{r['hz'] / 1e6:.4f}", m=r.get("mode", ""))})
+        err = {"connect": tr("rigctld ei vastaa – onko se käynnissä ja osoite oikein?"),
+               "address": tr("Virheellinen osoite: {x}", x="")}.get(r.get("error"), tr("Radio ei vastaa – onko radio päällä ja CAT-portti ja nopeus oikein?"))
+        return web.json_response({"ok": False, "error": err})
+
+    async def wl_modem_test(request):
+        b = await request.json()
+        try:
+            msg = await mon.winlink.modem_test(str(b.get("type") or ""))
+        except PatError as e:
+            return wl_err(e, 400)
+        return web.json_response({"ok": True, "message": msg})
+
+    async def wl_rmslist(request):
+        try:
+            lst = await mon.winlink.rmslist(request.query.get("type", ""), request.query.get("force") == "1")
+        except PatError as e:
+            return wl_err(e, 400)
+        return web.json_response({"ok": True, "list": lst})
+
+    async def wl_rig_models(_):
+        path = await in_thread(rigctl.find_rigctld)
+        models = await in_thread(rigctl.list_models, path) if path else []
+        return web.json_response({"ok": True, "found": bool(path), "path": path, "models": models,
+                                  "speeds": list(rigctl.SPEEDS)})
+
     async def ais_ships(_):
         return web.json_response({"ok": True, "ships": mon.ais.ship_list(), "state": mon.ais.snapshot()})
 
@@ -1799,6 +1853,12 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/winlink/start", wl_start)
     app.router.add_post("/api/winlink/detect", wl_detect)
     app.router.add_post("/api/winlink/gwcheck", wl_gwcheck)
+    app.router.add_post("/api/winlink/posreport", wl_posreport)
+    app.router.add_post("/api/winlink/radio/apply", wl_radio_apply)
+    app.router.add_post("/api/winlink/radio/rigtest", wl_rig_test)
+    app.router.add_post("/api/winlink/radio/modemtest", wl_modem_test)
+    app.router.add_get("/api/winlink/rmslist", wl_rmslist)
+    app.router.add_get("/api/winlink/radio/models", wl_rig_models)
     app.router.add_get("/api/prop", prop_data)
     app.router.add_get("/api/tropo", tropo_data)
     app.router.add_get("/api/log", log_list)
@@ -2126,6 +2186,7 @@ async def _run(args, mon, cfg_path, ui):
         await runner.cleanup()
         mon.aprsrx.close()
         mon.qso.close()
+        mon.winlink.rigprocs.stop_all()
 
 
 def main():
