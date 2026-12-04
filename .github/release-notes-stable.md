@@ -1,4 +1,7 @@
-**Vakaa versio 0.22.0.** Uutta: Winlinkin radioyhteydet ja sijaintiraportti, APRS-palveluvalikko, radion ohjaus ja taajuus yläpalkissa sekä Etsi radioni.
+**Vakaa versio 0.22.1.** Tietoturvakorjaus: Winlink-välilehden *Avaa Pat* -linkki kootaan nyt tarkistetuista osista (vain oman koneen http- tai https-osoite ja portti numerona), eikä asetusten tekstiä käytetä sellaisenaan (GitHubin CodeQL-tarkastuksen havainto). Muuten sama kuin 0.22.0:
+*Stable release 0.22.1 – security fix: the Winlink tab's Open Pat link is now built from checked parts (only this computer's http/https address and a numeric port) instead of the settings text as is (found by GitHub's CodeQL scan). Otherwise the same as 0.22.0:*
+
+**0.22.0:** Winlinkin radioyhteydet ja sijaintiraportti, APRS-palveluvalikko, radion ohjaus ja taajuus yläpalkissa sekä Etsi radioni.
 *Stable release 0.22.0 – Winlink radio connections and position report, an APRS services menu, radio control with the frequency in the top bar, and Find my radio.*
 
 ### Uutta 0.21.0:n jälkeen / New since 0.21.0

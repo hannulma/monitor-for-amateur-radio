@@ -143,6 +143,20 @@ def is_local_url(url: str) -> bool:
     return h in ("localhost", "127.0.0.1", "::1")
 
 
+def pat_link(url: str) -> dict:
+    """Avaa Pat -linkin osat sivulle: vain oman koneen osoite, portti numerona ja skeema http/https.
+    Sivu kokoaa linkin näistä kiinteistä vaihtoehdoista (ei käytä asetusten tekstiä sellaisenaan)."""
+    p = urlparse(url or "")
+    host = (p.hostname or "").lower()
+    try:
+        port = int(p.port or (443 if p.scheme == "https" else 80))
+    except ValueError:
+        port = 0
+    if host not in ("localhost", "127.0.0.1", "::1") or p.scheme not in ("http", "https") or not 0 < port < 65536:
+        return {"pat_host": "", "pat_port": 0, "pat_https": False}
+    return {"pat_host": host, "pat_port": port, "pat_https": p.scheme == "https"}
+
+
 def normalize_winlink(new: dict, old: dict) -> dict:
     out = {**DEFAULT_WINLINK, **(old or {})}
     for k in ("enabled", "auto", "autostart", "notify", "sms", "gw_notify", "gw_sms"):
@@ -608,6 +622,7 @@ class Winlink:
                 "mycall": self.mycall, "address": winlink_address(self.mycall), "connected": self.connected, "busy": self.busy, "error": self.error,
                 "last_fetch": self.last_fetch or None, "last_result": self.last_result, "next_fetch": nxt,
                 "start_msg": self.start_msg, "unread": unread, "local": is_local_url(self.cfg["url"]),
+                **pat_link(self.cfg["url"]),
                 "aliases": [{"name": k, "via": v} for k, v in sorted(self.aliases.items())],
                 "connect_via": self.via(self.cfg.get("connect") or "telnet"),
                 "auto_radio": bool(self.cfg.get("auto")) and self.via(self.cfg.get("connect") or "telnet") not in ("telnet", ""),

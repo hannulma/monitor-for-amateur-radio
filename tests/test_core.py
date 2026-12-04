@@ -2583,3 +2583,14 @@ def test_aprs_radio_control(tmp_path):
         srv.close()
         rx.close()
     asyncio.run(scenario())
+
+
+def test_pat_link_only_local():
+    """Avaa Pat -linkki: vain oman koneen http(s)-osoite, portti numerona (CodeQL js/xss, url-redirection)."""
+    from bmmonitor.winlink import pat_link
+    assert pat_link("http://localhost:8080") == {"pat_host": "localhost", "pat_port": 8080, "pat_https": False}
+    assert pat_link("https://[::1]:9443")["pat_https"] and pat_link("https://[::1]:9443")["pat_host"] == "::1"
+    for bad in ("javascript:alert(1)", "http://evil.example:8080", "http://localhost:99999", "ftp://localhost:21", ""):
+        assert pat_link(bad)["pat_host"] == ""
+    html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    assert '$("wlOpenPat").href = c.url' not in html

@@ -3996,7 +3996,12 @@ function renderWinlink() {
   vs.style.display = live && al.length > 1 ? "" : "none"; vs.disabled = W.busy;
   wlAutoWarn();
   $("btnWlStart").style.display = c.enabled && !W.running && W.found && W.local ? "" : "none";
-  $("wlOpenPat").href = c.url || "http://localhost:8080"; $("wlOpenPat").style.display = W.running && W.local ? "" : "none";
+  // Avaa Pat: linkki kootaan kiinteistä osista (palvelin hyväksyy vain oman koneen osoitteen), portti numerona
+  const patHost = {"localhost": "localhost", "127.0.0.1": "127.0.0.1", "::1": "[::1]"}[W.pat_host] || "";
+  const patPort = Math.trunc(Number(W.pat_port)) || 0;
+  const patOk = !!patHost && patPort > 0 && patPort < 65536;
+  $("wlOpenPat").href = patOk ? (W.pat_https ? "https://" : "http://") + patHost + ":" + patPort + "/" : "#";
+  $("wlOpenPat").style.display = W.running && W.local && patOk ? "" : "none";
   // lista
   document.querySelectorAll("#wlBoxes button").forEach(b => {
     const n = (W.counts || {})[b.dataset.box] || 0, u = b.dataset.box === "in" && W.unread ? ` (${W.unread})` : "";
