@@ -2518,3 +2518,61 @@ def test_find_radio_probe_listens_only():
     os.close(master)
     os.close(slave)
     assert R.probe_port("/dev/ei-tallaista-porttia", listen=0.2)["result"] == "error"
+
+
+def test_aprs_radio_control(tmp_path):
+    """APRS-radion ohjaus: asetusten tarkistus, taajuuden vaihto rigctld:llä, ei lähetyksen aikana; lähiverkko."""
+    import collections
+    import types
+    from bmmonitor import lan as L
+    from bmmonitor import rigctl
+    from bmmonitor.aprsrx import AprsRx
+    from bmmonitor.radios import normalize_radios
+
+    rs = normalize_radios([{"type": "kiss_tcp", "name": "FTM", "rig": {"kind": "rigctld", "addr": "localhost:4599"}},
+                           {"type": "sim"}])
+    assert rs[0]["rig"] == {"kind": "rigctld", "addr": "localhost:4599"} and "rig" not in rs[1]
+    assert normalize_radios([{"type": "kiss_tcp"}])[0]["rig"] == {"kind": "none"}
+    for bad in ({"kind": "rigctld", "addr": "x"}, {"kind": "start", "model": 1035, "port": ""}, {"kind": "foo"}):
+        with pytest.raises(ValueError):
+            normalize_radios([{"type": "kiss_tcp", "rig": bad}])
+    assert rigctl.rig_spec({"kind": "start", "model": "1035", "port": "/dev/ttyUSB0", "speed": 38400})["model"] == 1035
+    cfg = {"aprsrx": {"radios": [{"id": "a1", "type": "kiss_tcp", "host": "127.0.0.1", "port": 8001}]}}
+    assert L.has_address_change({"aprsrx": {"radios": [{"id": "a1", "type": "kiss_tcp", "host": "127.0.0.1", "port": 8001,
+                                                         "rig": {"kind": "rigctld", "addr": "10.0.0.5:4532"}}]}}, cfg)
+
+    async def scenario():
+        freq = {"hz": 144800000}
+
+        async def handle(rd, wr):
+            while True:
+                ln = await rd.readline()
+                if not ln:
+                    break
+                t = ln.decode().strip()
+                if t.startswith("F "):
+                    freq["hz"] = int(t[2:])
+                    wr.write(b"RPRT 0\n")
+                elif t == "f":
+                    wr.write(f"{freq['hz']}\n".encode())
+                elif t == "m":
+                    wr.write(b"FM\n15000\n")
+                await wr.drain()
+            wr.close()
+        srv = await asyncio.start_server(handle, "127.0.0.1", 0)
+        port = srv.sockets[0].getsockname()[1]
+        mon = types.SimpleNamespace(cfg={"aprsrx": {"enabled": True, "radios": [
+            {"id": "a1", "type": "kiss_tcp", "enabled": True, "rig": {"kind": "rigctld", "addr": f"127.0.0.1:{port}"}}]},
+            "services": {"location": {}}}, touch=lambda: None)
+        rx = AprsRx(mon, tmp_path / "rx.sqlite")
+        st = await rx.set_freq("a1", 144.39)
+        assert st["hz"] == 144390000 and freq["hz"] == 144390000
+        rx.links["a1"] = types.SimpleNamespace(status={"tx_at": time.time()})
+        with pytest.raises(ValueError):                    # juuri lähetetty → ei vaihdeta
+            await rx.set_freq("a1", 144.8)
+        assert freq["hz"] == 144390000
+        with pytest.raises(ValueError):
+            await rx.set_freq("ei", 144.8)
+        srv.close()
+        rx.close()
+    asyncio.run(scenario())

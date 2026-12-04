@@ -111,6 +111,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
   header { display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
   header h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+  .rigmarks { display: inline-flex; gap: 6px; position: relative; }
+  .rigmark { font: inherit; font-size: 13px; padding: 2px 9px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; font-variant-numeric: tabular-nums; }
+  .rigmark .f { display: inline-block; min-width: 7ch; text-align: right; }
+  .rigmark.stale { color: var(--muted); }
+  .rigmenu { position: absolute; top: 120%; right: 0; z-index: 20; min-width: 230px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 0; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .rigmenu button { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 6px 14px; font-size: 13px; }
+  .rigmenu button:hover, .rigmenu button:focus { background: var(--hover, rgba(127,127,127,.15)); }
+  .rigmenu button.on::before { content: "✓ "; }
+  .rigmenu .rmh { padding: 4px 14px; font-size: 12px; color: var(--muted); }
+  .rigmenu input { margin: 4px 14px; width: calc(100% - 28px); }
   @media (max-width: 700px) {      /* puhelin (selainkäyttö lähiverkossa) */
     header { flex-wrap: wrap; gap: 4px 12px; padding: 8px 12px; }
     header h1 { font-size: 15px; width: 100%; }
@@ -600,6 +610,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <h1>Monitor for Amateur Radio <span class="pill" id="betaPill" style="vertical-align:middle;display:none">beta</span></h1>
   <div class="status"><span id="dot" class="dot"></span><span id="statusText">Yhdistetään…</span></div>
   <div class="spacer"></div>
+  <span id="rigMarks" class="rigmarks"></span>
   <span class="muted" id="watching"></span>
   <span id="updPill" class="pill updpill" style="display:none; cursor:pointer"></span>
   <span id="aprsBadge" class="muted"></span>
@@ -2690,6 +2701,7 @@ function render() {
       ? T("Yhdistetty · {n} tapahtumaa", {n: st.events.toLocaleString(LOC())}) + (st.last_event ? T(" · viimeisin {ago}", {ago: ago(st.last_event)}) : "")
       : T("Ei yhteyttä") + (st.error ? ` (${st.error})` : ""));
   $("watching").textContent = T("Seurataan: {list}", {list: S.config.talkgroups.join(", ") || "–"});
+  renderRigMarks();
   renderUpdate();
   if (TAB === "checkin") renderCheckin();
   renderQso();
@@ -4126,7 +4138,8 @@ async function wlLoadModels() {
   const j = await api("/api/winlink/radio/models");
   wlModels = (j && j.models) || [];
   $("wlRigctldInfo").textContent = j && j.found ? "" : T("rigctld-ohjelmaa (Hamlib) ei löydy: asenna Hamlib tai käytä omaa rigctld:tä.");
-  collectWlRadio(); renderWlRadio();
+  if (wlRadDirty) collectWlRadio();
+  renderWlRadio();
 }
 function wlRigStates() {
   const st = (S.winlink && S.winlink.radio && S.winlink.radio.rigs) || {};
@@ -6019,6 +6032,13 @@ function collectRadios() {
     const r = {id: el.dataset.id, type: g("type").value, name: g("name").value, enabled: g("enabled").checked, tx: g("tx").checked};
     if (g("host")) { r.host = g("host").value; r.port = g("port").value; }
     if (g("serial")) { r.serial = g("serial").value; r.baud = g("baud").value; }
+    if (g("rigkind")) {
+      const k = g("rigkind").value, prev = (radioDraft.find(x => x.id === r.id) || {}).rig || {};
+      r.rig = k === "rigctld" ? {kind: k, addr: g("rigaddr") ? g("rigaddr").value.trim() : (prev.addr || "localhost:4532")}
+        : k === "start" ? {kind: k, model: g("rigmodel") ? +g("rigmodel").value || 0 : prev.model || 0,
+            port: g("rigport") ? g("rigport").value.trim() : prev.port || "", speed: g("rigspeed") ? +g("rigspeed").value : prev.speed || 0}
+        : {kind: "none"};
+    }
     return r;
   });
 }
@@ -6044,6 +6064,7 @@ function renderRadios() {
           <label><input type="checkbox" data-k="tx"${r.tx ? " checked" : ""}> ${esc(T("Lähetys sallittu"))}</label></div>
         <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista radio"))}">✕</button></div>
       </div>
+      ${r.type !== "sim" ? rigFields(r) : ""}
       <div class="hint" style="margin:4px 0 0">${esc(T(RADIO_HELP[r.type] || ""))}</div>
       <div class="radiostate" data-st="${esc(r.id || "")}"></div>
     </div>`;
@@ -6075,6 +6096,7 @@ function radioStates() {
 $("radioList").addEventListener("input", () => { radioDirty = true; });
 $("radioList").addEventListener("change", e => {
   radioDirty = true;
+  if (e.target.dataset.k === "rigkind") { radioDraft = collectRadios(); renderRadios(); if (radioDraft.some(r => r.rig && r.rig.kind === "start") && serialPorts === null) loadSerialPorts(); return; }
   if (e.target.dataset.k === "type") {
     radioDraft = collectRadios();
     const r = radioDraft.find(x => x.id === e.target.closest(".radio").dataset.id);
@@ -6086,11 +6108,91 @@ $("radioList").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
   e.preventDefault();
   if (b.dataset.act === "ports") { loadSerialPorts(); return; }
+  if (b.dataset.act === "rigtest") {
+    const el = b.closest(".radio"), res = el.querySelector("[data-rigres]");
+    if (radioDirty) { res.innerHTML = `<span class="warn">${esc(T("Tallenna ensin muutokset"))}</span>`; return; }
+    res.textContent = T("Kysytään radiolta…");
+    api("/api/aprsrx/rig/test", {id: el.dataset.id}).then(j => { res.innerHTML = j.ok ? `<span class="ok">${esc(j.message)}</span>` : `<span class="bad">${esc(j.error)}</span>`; });
+    return;
+  }
   if (b.dataset.act === "del") {
     radioDraft = collectRadios().filter(x => x.id !== b.closest(".radio").dataset.id);
     radioDirty = true; renderRadios();
   }
 });
+function rigFields(r) {
+  const g = r.rig || {kind: "none"};
+  let f = "";
+  if (g.kind === "rigctld") f = `<div class="fld"><label>${esc(T("rigctld:n osoite"))}</label><input type="text" class="addr" data-k="rigaddr" value="${esc(g.addr || "localhost:4532")}" style="width:160px"></div>`;
+  else if (g.kind === "start") {
+    const ms = wlModels || [], groups = {}; ms.forEach(m => { (groups[m.mfg] = groups[m.mfg] || []).push(m); });
+    const opts = wlModels === null ? `<option value="${esc(g.model || "")}">${esc(g.model ? "#" + g.model : T("Ladataan…"))}</option>`
+      : `<option value="">${esc(T("Valitse radiomalli"))}</option>` + Object.keys(groups).map(k => `<optgroup label="${esc(k)}">${groups[k].map(m =>
+        `<option value="${m.id}"${m.id === +g.model ? " selected" : ""}>${esc(k + " " + m.model)}${m.status && !/stable/i.test(m.status) ? " (" + esc(T("ei vielä kokeiltu")) + ")" : ""}</option>`).join("")}</optgroup>`).join("");
+    f = `<div class="fld"><label>${esc(T("Radiomalli"))}</label><select data-k="rigmodel" style="max-width:240px">${opts}</select></div>
+      <div class="fld"><label>${esc(T("CAT-portti"))}</label><input type="text" data-k="rigport" list="serialList" value="${esc(g.port || "")}" placeholder="COM4 / /dev/ttyUSB0" style="width:170px"></div>
+      <div class="fld"><label>${esc(T("Nopeus"))}</label><select data-k="rigspeed">${[0, ...BAUDS].map(b => `<option value="${b}"${b === +(g.speed || 0) ? " selected" : ""}>${b ? b : esc(T("(mallin oma)"))}</option>`).join("")}</select></div>`;
+    if (wlModels === null) setTimeout(() => wlLoadModels().then(() => { radioDraft = collectRadios(); renderRadios(); }), 0);
+  }
+  return `<div class="frow" style="margin-top:6px">
+    <div class="fld"><label>${esc(T("Radion ohjaus"))}</label><select data-k="rigkind">
+      <option value="none"${g.kind === "none" ? " selected" : ""}>${esc(T("ei ohjausta"))}</option>
+      <option value="rigctld"${g.kind === "rigctld" ? " selected" : ""}>${esc(T("Oma rigctld (osoite)"))}</option>
+      <option value="start"${g.kind === "start" ? " selected" : ""}>${esc(T("BM Monitor käynnistää rigctld:n"))}</option></select></div>
+    ${f}${g.kind !== "none" ? `<div class="fld" style="align-self:end"><button data-act="rigtest">${esc(T("Testaa"))}</button></div><div class="fld" style="align-self:end"><span data-rigres class="hint"></span></div>` : ""}</div>`;
+}
+// Yläpalkin taajuusmerkit: radiot, joilla on radion ohjaus. Radio on totuus: merkki näyttää radion ilmoittaman taajuuden.
+const RIG_FREQS = [[144.800, "APRS (Eurooppa)"], [144.390, "APRS (Pohjois-Amerikka)"], [145.825, "ISS / satelliitti-APRS"], [432.500, "APRS 70 cm"], [10.1476, "HF-APRS 30 m"]];
+let rigMenuFor = null;
+function renderRigMarks() {
+  const rs = ((S.aprsrx && S.aprsrx.radios) || []).filter(r => r.rig);
+  const h = rs.map(r => {
+    const g = r.rig || {}, f = g.hz ? (g.hz / 1e6).toFixed(3) : "–";
+    const name = rs.length > 1 || r.name ? r.name : "";
+    return `<button class="rigmark${g.ok ? "" : " stale"}" data-rig="${esc(r.id)}" title="${esc(g.ok ? T("Radion taajuus: {f} MHz {m} – vaihda klikkaamalla", {f: (g.hz / 1e6).toFixed(4), m: g.mode || ""}) : T("Radion ohjaus ei vastaa – radio pois päältä tai kaapeli irti"))}">${esc(name)} <span class="f">${esc(f)}</span></button>`;
+  }).join("");
+  const el = $("rigMarks");
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; if (rigMenuFor) openRigMenu(rigMenuFor); }
+}
+function openRigMenu(rid) {
+  closeRigMenu();
+  const r = ((S.aprsrx && S.aprsrx.radios) || []).find(x => x.id === rid); if (!r) return;
+  rigMenuFor = rid;
+  const cur = r.rig && r.rig.hz ? r.rig.hz / 1e6 : null, near = f => cur != null && Math.abs(cur - f) < 0.00005;
+  const items = RIG_FREQS.map(([f, n]) => `<button data-f="${f}" class="${near(f) ? "on" : ""}">${f.toFixed(4)} <span class="muted">${esc(T(n))}</span></button>`);
+  if (cur != null && !RIG_FREQS.some(([f]) => near(f))) items.push(`<button data-f="${cur}" class="on">${cur.toFixed(4)} <span class="muted">${esc(T("nykyinen"))}</span></button>`);
+  const m = document.createElement("div");
+  m.className = "rigmenu"; m.id = "rigMenu";
+  m.innerHTML = `<div class="rmh">${esc(r.name)}</div>${items.join("")}<div class="rmh">${esc(T("Muu taajuus (MHz) ja Enter"))}</div>
+    <input type="text" id="rigOther" inputmode="decimal" placeholder="144.800"><div class="rmh" id="rigMenuMsg"></div>
+    ${LAN_REMOTE ? "" : `<button data-cfg="1">${esc(T("Radion asetukset"))}</button>`}`;
+  $("rigMarks").appendChild(m);
+  const first = m.querySelector("button"); if (first) first.focus();
+}
+function closeRigMenu() { const m = $("rigMenu"); if (m) m.remove(); rigMenuFor = null; }
+async function rigSet(mhz) {
+  const rid = rigMenuFor; if (!rid) return;
+  $("rigMenuMsg").textContent = T("Vaihdetaan taajuutta…");
+  const j = await api("/api/aprsrx/rig/freq", {id: rid, mhz});
+  if (!j.ok) { $("rigMenuMsg").innerHTML = `<span class="bad">${esc(j.error)}</span>`; return; }
+  closeRigMenu();
+}
+$("rigMarks").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.rig) { if (rigMenuFor === b.dataset.rig) closeRigMenu(); else openRigMenu(b.dataset.rig); return; }
+  if (b.dataset.f) { rigSet(+b.dataset.f); return; }
+  if (b.dataset.cfg) { closeRigMenu(); showTab("aprs"); unfold("aprs-rx"); }
+});
+$("rigMarks").addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeRigMenu(); return; }
+  if (e.target.id === "rigOther" && e.key === "Enter") { const v = parseFloat(e.target.value.replace(",", ".")); if (v > 0) rigSet(v); }
+  if (["ArrowDown", "ArrowUp"].includes(e.key) && $("rigMenu")) {
+    const bs = [...$("rigMenu").querySelectorAll("button, input")], i = bs.indexOf(document.activeElement);
+    const n = bs[(i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length]; if (n) { n.focus(); e.preventDefault(); }
+  }
+});
+document.addEventListener("click", e => { if (rigMenuFor && !e.target.closest("#rigMarks")) closeRigMenu(); });
 $("btnRadioFind").onclick = async () => {
   const box = $("radioFind"), btn = $("btnRadioFind");
   btn.disabled = true;

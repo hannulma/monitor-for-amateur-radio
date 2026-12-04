@@ -1196,6 +1196,17 @@
     "Kirjoita lyhyt kuvaus aktivoinnista. Lähetä sen jälkeen sijaintisi radiolla 5 minuutin kuluessa.": "Add a short description of your activation. Then send your position over the radio within 5 minutes.",
     "Kirjoita sähköpostiosoite, välilyönti ja teksti, esim. nimi@example.com Terveisiä. Kaikki yhteensä enintään 67 merkkiä. Vastaukset tulevat vain osoitteista, jotka olet tallentanut EMAIL-2:n lyhenteiksi.": "Type the email address, a space and the text, e.g. name@example.com Greetings. At most 67 characters in all. Replies come only from addresses you have saved as EMAIL-2 shortcuts.",
     "BM Monitorin botti vastaa radiollesi: lähetä radiosta APRS-viesti tunnukselle {l}, esim. OHJE (tai CMD), niin saat komentoluettelon. Komennot asetetaan kohdassa APRS → Asetukset → Komennot radiosta.": "BM Monitor's bot answers your radio: send an APRS message from the radio to {l}, e.g. CMD, to get the list of commands. Commands are set in APRS → Settings → Commands from radio.",
+    "Muu taajuus (MHz) ja Enter": "Other frequency (MHz) and Enter",
+    "Radion asetukset": "Radio settings",
+    "Radion ohjaus ei vastaa – radio pois päältä tai kaapeli irti": "Radio control does not answer – the radio is off or the cable is out",
+    "Radion taajuus: {f} MHz {m} – vaihda klikkaamalla": "Radio frequency: {f} MHz {m} – click to change",
+    "Vaihdetaan taajuutta…": "Changing frequency…",
+    "nykyinen": "current",
+    "APRS (Eurooppa)": "APRS (Europe)",
+    "APRS (Pohjois-Amerikka)": "APRS (North America)",
+    "ISS / satelliitti-APRS": "ISS / satellite APRS",
+    "APRS 70 cm": "APRS 70 cm",
+    "HF-APRS 30 m": "HF APRS 30 m",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

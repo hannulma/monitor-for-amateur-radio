@@ -178,6 +178,14 @@ Radio settings, rig/modem tests and writing to Pat are local-only (ADDRESS_FIELD
 **Position report**: Pat's `POST /api/posreport {lat, lon, comment}` → outbox message to QTH (goes with the next fetch);
 precision `exact` / `loc6` / `loc4` = centre of the locator square; `pos_auto` once per 24 h (`pos_last` in state).
 
+**APRS radio control** (`aprsrx.radios[].rig`, `rigctl.rig_spec`): `none` / `rigctld` (address) / `start` (model, CAT port,
+speed → own `RigProcesses` with ports 4551+n). `AprsRx._rig_loop` polls every 2 s (`f`, `m`) and keeps `rig_state`
+(last frequency stays, greyed, when the rig is silent); snapshot `radios[].rig`. `POST /api/aprsrx/rig/freq {id, mhz}` →
+`set_freq`: refused within 5 s of the link's own `tx_at`, then `F <hz>` and a re-read (the radio's answer is shown).
+Rig settings are an address list for the LAN rules (`lan._rig`); `rig/test` and `findradio` are REMOTE_DENY.
+**Find my radio** (`radios.find_radios`): all serial ports in parallel, each opened with RTS/DTR low, listened at
+9600/57600/19200/38400/115200/4800/1200 for 4 s, nothing written; `classify` → kiss / text / noise / silent.
+
 **APRS-IS master switch** (`messaging.enabled`) is in the header of *APRS → Settings → APRS-IS connection and recipients*;
 the Feeds tab shows the state with a link (`a[data-mencfg]`).
 

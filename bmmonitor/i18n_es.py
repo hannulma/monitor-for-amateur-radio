@@ -5,6 +5,11 @@ Si falta una entrada, se usa el inglés.
 """
 
 ES: dict[str, str] = {
+    "This radio has no radio control": "Esta radio no tiene control",
+    "Invalid frequency: {x}": "Frecuencia no válida: {x}",
+    "The radio is transmitting – try again in a moment": "La radio está transmitiendo: inténtalo de nuevo enseguida",
+    "The radio did not accept the frequency": "La radio no aceptó la frecuencia",
+    "Radio control: check the address, or the model and CAT port ({n})": "Control de la radio: revisa la dirección, o el modelo y el puerto CAT ({n})",
     "no permission – on Linux add your user to the dialout group, or another program has the port": "sin permiso: en Linux añade tu usuario al grupo dialout, u otro programa tiene el puerto",
     "in use by another program": "en uso por otro programa",
     "device not found – is the cable connected?": "no se encuentra el dispositivo: ¿está conectado el cable?",

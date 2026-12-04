@@ -6,6 +6,17 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.it = {
+    "Other frequency (MHz) and Enter": "Altra frequenza (MHz) e Invio",
+    "Radio settings": "Impostazioni radio",
+    "Radio control does not answer – the radio is off or the cable is out": "Il controllo radio non risponde – radio spenta o cavo scollegato",
+    "Radio frequency: {f} MHz {m} – click to change": "Frequenza della radio: {f} MHz {m} – clicca per cambiarla",
+    "Changing frequency…": "Cambio frequenza…",
+    "current": "attuale",
+    "APRS (Europe)": "APRS (Europa)",
+    "APRS (North America)": "APRS (Nord America)",
+    "ISS / satellite APRS": "ISS / APRS satellitare",
+    "APRS 70 cm": "APRS 70 cm",
+    "HF APRS 30 m": "APRS HF 30 m",
     "Find my radio": "Trova la mia radio",
     "The search was interrupted": "La ricerca si è interrotta",
     "KISS packets, {b} bit/s": "Pacchetti KISS, {b} bit/s",

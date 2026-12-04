@@ -75,7 +75,8 @@ and what is requested, as with any internet connection; their own privacy polici
   sends nothing out itself. Pat connects to the Winlink servers or radio gateways when you fetch mail (Pat's own settings).
   With gateway monitoring on, Pat downloads Winlink's public gateway list (api.winlink.org) at the set interval.
   A position report (only when you send one or turn on the daily report) goes to Winlink and is shown publicly, by
-  default rounded to a locator square. Radio control talks only to rigctld on this computer.
+  default rounded to a locator square. Radio control (Winlink and APRS radios) talks only to rigctld on this computer or
+  the address you give.
 - **WX radio command** – Open-Meteo, only when you send `WX` from your radio (at most every 10 min): your home location
   rounded to 0.1°; the reply over the public APRS-IS shows only your 4-character locator.
 - **OpenStreetMap tiles** – only when you view the APRS coverage map; the tile server can be changed.

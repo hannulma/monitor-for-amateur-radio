@@ -455,6 +455,10 @@ class AprsRx:
         self.tasks: dict[str, asyncio.Task] = {}
         self.recent: dict[bytes, float] = {}       # sama kehys toiselta radiolta → ei tallenneta kahdesti
         self.silent: set[str] = set()              # hälytetty hiljaisuudesta, odottaa paluuta
+        from .rigctl import APRS_RIG_PORT_BASE, RigProcesses
+        self.rigprocs = RigProcesses(db_path.parent, APRS_RIG_PORT_BASE)
+        self.rig_state: dict[str, dict] = {}       # radio-id → {"hz", "mode", "ok", "at"} (radion ohjaus)
+        self.rig_busy: set[str] = set()
         self._load_last_heard()
 
     @property
@@ -552,7 +556,8 @@ class AprsRx:
         self.handle_frame(frame, now)
 
     async def run(self):
-        dec_tasks = [asyncio.create_task(self._watchdog()), asyncio.create_task(self._housekeeping())]
+        dec_tasks = [asyncio.create_task(self._watchdog()), asyncio.create_task(self._housekeeping()),
+                     asyncio.create_task(self._rig_loop())]
         try:
             while True:
                 self._sync_links()
@@ -747,6 +752,79 @@ class AprsRx:
         self.mon.touch()
 
     # ---------------- raportit ----------------
+    # ---------------- radion ohjaus (Hamlib rigctld) ----------------
+    def _rigs(self) -> list[dict]:
+        """Ohjattavat radiot: käytössä olevat radiot, joilla on radion ohjaus (vastaanotto päällä)."""
+        if not self.cfg.get("enabled"):
+            return []
+        return [{"id": r["id"], **r["rig"]} for r in self.cfg.get("radios") or []
+                if r.get("enabled") and (r.get("rig") or {}).get("kind", "none") != "none"]
+
+    def rig_addr(self, rid: str) -> str:
+        rigs = self._rigs()
+        rig = next((r for r in rigs if r["id"] == rid), None)
+        if not rig:
+            return ""
+        return rig["addr"] if rig["kind"] == "rigctld" else f"localhost:{self.rigprocs.port_of(rigs, rid)}"
+
+    async def _rig_loop(self):
+        from . import rigctl
+        n = 0
+        while True:
+            try:
+                rigs = self._rigs()
+                if n % 5 == 0 or not rigs:
+                    await asyncio.to_thread(self.rigprocs.ensure, rigs)
+                n += 1
+                changed = False
+                for r in rigs:
+                    if r["id"] in self.rig_busy:
+                        continue
+                    q = await rigctl.query(self.rig_addr(r["id"]), timeout=2.5)
+                    old = self.rig_state.get(r["id"]) or {}
+                    st = {**old, "ok": bool(q.get("ok")), "at": time.time() if q.get("ok") else old.get("at")}
+                    if q.get("ok"):
+                        st["hz"], st["mode"] = q["hz"], q.get("mode", "")
+                    st["error"] = "" if q.get("ok") else (self.rigprocs.errors.get(r["id"]) or q.get("error") or "")
+                    if {k: st.get(k) for k in ("ok", "hz", "mode", "error")} != {k: old.get(k) for k in ("ok", "hz", "mode", "error")}:
+                        changed = True
+                    self.rig_state[r["id"]] = st
+                for rid in [k for k in self.rig_state if k not in {r["id"] for r in rigs}]:
+                    del self.rig_state[rid]
+                    changed = True
+                if changed:
+                    self.mon.touch()
+            except Exception:  # noqa: BLE001
+                log.exception("Radion ohjaus")
+            await asyncio.sleep(2)
+
+    async def set_freq(self, rid: str, mhz: float) -> dict:
+        """Vaihtaa radion taajuuden (yläpalkin valikko). Ei koskaan lähetyksen aikana: viimeisimmästä omasta
+        lähetyksestä pitää olla vähintään 5 s. Radio on totuus: palauttaa radion ilmoittaman taajuuden."""
+        from . import rigctl
+        addr = self.rig_addr(rid)
+        if not addr:
+            raise ValueError(tr("Radiolla ei ole radion ohjausta"))
+        if not 0.1 <= mhz <= 1300:
+            raise ValueError(tr("Virheellinen taajuus: {x}", x=mhz))
+        ln = self.links.get(rid)
+        if ln is not None and time.time() - (ln.status.get("tx_at") or 0) < 5:
+            raise ValueError(tr("Radio lähettää – yritä hetken päästä"))
+        self.rig_busy.add(rid)
+        try:
+            ok = await rigctl.set_freq(addr, round(mhz * 1e6))
+            q = await rigctl.query(addr)
+        finally:
+            self.rig_busy.discard(rid)
+        if q.get("ok"):
+            self.rig_state[rid] = {**(self.rig_state.get(rid) or {}), "ok": True, "hz": q["hz"], "mode": q.get("mode", ""),
+                                   "at": time.time(), "error": ""}
+            self.mon.touch()
+        if not ok:
+            raise ValueError(tr("Radio ei hyväksynyt taajuutta"))
+        log.info("Radion %s taajuus: %.4f MHz", rid, (q.get("hz") or 0) / 1e6)
+        return self.rig_state.get(rid) or {}
+
     def snapshot(self) -> dict:
         s = self.status
         radios = []
@@ -756,7 +834,7 @@ class AprsRx:
             radios.append({"id": r["id"], "name": r.get("name") or describe(r), "type": r["type"],
                            "connected": bool(st.get("connected")), "error": st.get("error"),
                            "count": st.get("count", 0), "last": st.get("last"), "tx": st.get("tx", 0),
-                           "active": ln is not None})
+                           "active": ln is not None, "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
                 "can_tx": self.can_transmit()}
@@ -955,6 +1033,7 @@ class AprsRx:
             db.close()
 
     def close(self):
+        self.rigprocs.stop_all()
         self._commit()
         try:
             self.db.close()

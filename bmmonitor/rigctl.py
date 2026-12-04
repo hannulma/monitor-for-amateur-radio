@@ -5,7 +5,8 @@ Pat ohjaa radiota vain rigctld:n TCP-yhteydellä (hamlib_rigs: network "tcp"). T
 - käynnistää rigctld:n valitulle mallille ja CAT-portille (jos käyttäjä ei aja omaansa),
 - kysyy radion taajuuden ja moodin (Testaa-painike): rigctld:n tekstiprotokolla `f` / `m`.
 
-Ei koskaan aseta taajuutta itse: Pat tekee QSY:n yhteyden ajaksi ja palauttaa taajuuden.
+Winlinkissä taajuutta ei aseteta täältä: Pat tekee QSY:n yhteyden ajaksi ja palauttaa sen. APRS-radioiden taajuuden
+käyttäjä voi vaihtaa yläpalkista (set_freq), mutta ei koskaan radion lähettäessä (tarkistus kutsujalla).
 """
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ from pathlib import Path
 
 log = logging.getLogger("bmmonitor.rigctl")
 
-RIG_PORT_BASE = 4541          # BM Monitorin käynnistämät rigctld:t (4532 jätetään käyttäjän omalle)
+RIG_PORT_BASE = 4541          # BM Monitorin käynnistämät rigctld:t (4532 jätetään käyttäjän omalle): Winlink
+APRS_RIG_PORT_BASE = 4551     # APRS-radioiden rigctld:t
 SPEEDS = (0, 1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)
 _models: list[dict] | None = None
 _models_at = 0.0
@@ -111,11 +113,52 @@ async def query(addr: str, timeout: float = 4.0) -> dict:
         w.close()
 
 
+def rig_spec(rig: dict) -> dict:
+    """Radion ohjauksen asetukset tarkistettuina: {"kind": "none"} / {"kind": "rigctld", "addr"} /
+    {"kind": "start", "model", "port", "speed"}."""
+    rig = rig if isinstance(rig, dict) else {}
+    kind = rig.get("kind") or "none"
+    if kind == "none":
+        return {"kind": "none"}
+    if kind == "rigctld":
+        a = str(rig.get("addr") or "").strip()
+        if not valid_addr(a):
+            raise ValueError(a)
+        return {"kind": "rigctld", "addr": a}
+    if kind == "start":
+        model, port, speed = int(rig.get("model") or 0), str(rig.get("port") or "").strip(), int(rig.get("speed") or 0)
+        if model <= 0 or not port or len(port) > 200 or any(c in port for c in "\r\n\0") or speed not in SPEEDS:
+            raise ValueError(port)
+        return {"kind": "start", "model": model, "port": port, "speed": speed}
+    raise ValueError(kind)
+
+
+async def set_freq(addr: str, hz: int, timeout: float = 4.0) -> bool:
+    """Asettaa taajuuden (rigctld `F`) ja tarkistaa vastauksen RPRT 0."""
+    m = ADDR_RE.match(addr or "")
+    if not m:
+        return False
+    try:
+        r, w = await asyncio.wait_for(asyncio.open_connection(m.group(1).strip("[]"), int(m.group(2))), timeout)
+    except (OSError, asyncio.TimeoutError):
+        return False
+    try:
+        w.write(f"F {int(hz)}\n".encode())
+        await w.drain()
+        ln = await asyncio.wait_for(r.readline(), timeout + 4)
+        return ln.decode("ascii", "replace").strip() == "RPRT 0"
+    except (OSError, asyncio.TimeoutError):
+        return False
+    finally:
+        w.close()
+
+
 class RigProcesses:
     """BM Monitorin käynnistämät rigctld:t (kind "start"): yksi kutakin radiota kohti, portti RIG_PORT_BASE + n."""
 
-    def __init__(self, log_dir: Path):
+    def __init__(self, log_dir: Path, base: int = RIG_PORT_BASE):
         self.log_dir = log_dir
+        self.base = base
         self.procs: dict[str, tuple[subprocess.Popen, tuple]] = {}
         self.errors: dict[str, str] = {}
 
@@ -123,7 +166,7 @@ class RigProcesses:
         want = {}
         for i, r in enumerate(rigs):
             if r.get("kind") == "start" and r.get("model") and r.get("port"):
-                want[r["id"]] = (int(r["model"]), str(r["port"]), int(r.get("speed") or 0), RIG_PORT_BASE + i)
+                want[r["id"]] = (int(r["model"]), str(r["port"]), int(r.get("speed") or 0), self.base + i)
         for rid in list(self.procs):
             p, spec = self.procs[rid]
             if want.get(rid) != spec or p.poll() is not None:
@@ -134,7 +177,7 @@ class RigProcesses:
 
     def port_of(self, rigs: list[dict], rid: str) -> int:
         idx = next((i for i, r in enumerate(rigs) if r["id"] == rid), 0)
-        return RIG_PORT_BASE + idx
+        return self.base + idx
 
     def _start(self, rid: str, spec: tuple):
         model, port, speed, tcp = spec

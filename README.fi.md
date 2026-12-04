@@ -130,6 +130,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Tyypit on ryhmitelty sen mukaan, mitä sinulla on (radio tai TNC sarjaportissa · oma ohjelma verkossa · ilman radiota),
   ja jokaisen alla on lyhyt ohje. **Etsi radioni** käy sarjaportit läpi pelkästään kuuntelemalla (ei lähetä mitään, RTS ja
   DTR alhaalla) ja kertoo, mistä portista ja millä nopeudella tulee KISS-paketteja tai tekstiä; löydetyn voi lisätä radioksi.
+  **Radion ohjaus** (Hamlib) radiokohtaisesti: oma rigctld (esim. NeoAPRS:n tai flrigin rinnalla) tai BM Monitor käynnistää
+  rigctld:n mallille ja CAT-portille; *Testaa* kysyy taajuuden ja moodin. Ohjatun radion taajuus näkyy yläpalkissa, ja
+  klikkaamalla voi valita APRS-taajuuden (144,800, 144,390, 145,825, 432,500, 10,1476) tai kirjoittaa oman. Radio on
+  totuus: käsin käännetty taajuus näkyy parin sekunnin kuluttua, eikä ohjelma palauta vanhaa. Taajuutta ei vaihdeta, jos
+  ohjelma on lähettänyt radiolla viimeisen 5 sekunnin aikana (muiden ohjelmien, esim. Direwolfin majakan, lähetyksiä
+  ohjelma ei näe).
 - **APRS-palvelut:** viestilomakkeen *Palvelut*-valikko täyttää vastaanottajan ja komennon alun ja kertoo, mitä lisätään:
   APRS Thursday (ANSRVR `CQ HOTG`), ANSRVR-ryhmäviesti, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), sähköposti EMAIL-2:n
   kautta (enintään 67 merkkiä osoite mukaan lukien) ja ohje BM Monitorin omaan bottiin radiosta.

@@ -1645,6 +1645,26 @@ def make_app(mon: Monitor) -> web.Application:
         skip |= {r.get("port") for r in wr.get("rigs") or [] if r.get("port")}
         return web.json_response({"ok": True, "ports": await in_thread(find_radios, skip)})
 
+    async def aprsrx_rig_freq(request):
+        b = await request.json()
+        try:
+            st = await mon.aprsrx.set_freq(str(b.get("id") or ""), float(str(b.get("mhz") or "0").replace(",", ".")))
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+        return web.json_response({"ok": True, "rig": st})
+
+    async def aprsrx_rig_test(request):
+        b = await request.json()
+        addr = mon.aprsrx.rig_addr(str(b.get("id") or ""))
+        if not addr:
+            return web.json_response({"ok": False, "error": tr("Tallenna ensin muutokset")})
+        r = await rigctl.query(addr)
+        if r.get("ok"):
+            return web.json_response({"ok": True, "message": tr("Radio vastaa: {f} MHz {m}", f=f"{r['hz'] / 1e6:.4f}", m=r.get("mode", ""))})
+        if r.get("error") == "connect":
+            return web.json_response({"ok": False, "error": tr("rigctld ei vastaa – onko se käynnissä ja osoite oikein?")})
+        return web.json_response({"ok": False, "error": tr("Radio ei vastaa – onko radio päällä ja CAT-portti ja nopeus oikein?")})
+
     async def aprsrx_summary(request):
         period = request.query.get("period", "24h")
         mon.aprsrx._commit()
@@ -1851,6 +1871,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/aprsrx/stations", aprsrx_stations)
     app.router.add_get("/api/aprsrx/serialports", aprsrx_serialports)
     app.router.add_post("/api/aprsrx/findradio", aprsrx_findradio)
+    app.router.add_post("/api/aprsrx/rig/freq", aprsrx_rig_freq)
+    app.router.add_post("/api/aprsrx/rig/test", aprsrx_rig_test)
     app.router.add_get("/api/aprsrx/extra", aprsrx_extra)
     app.router.add_get("/api/ais", ais_ships)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)

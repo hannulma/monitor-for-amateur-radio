@@ -32,7 +32,7 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
                ("/api/lan/firewall", "GET"), ("/api/lan/firewall", "POST"),
                ("/api/winlink/start", "POST"), ("/api/winlink/detect", "POST"),
                ("/api/winlink/radio/apply", "POST"), ("/api/winlink/radio/rigtest", "POST"),
-               ("/api/winlink/radio/modemtest", "POST"), ("/api/aprsrx/findradio", "POST")}
+               ("/api/winlink/radio/modemtest", "POST"), ("/api/aprsrx/findradio", "POST"), ("/api/aprsrx/rig/test", "POST")}
 REMOTE_PUBLIC = {"/login", "/api/lan/login"}
 CONFIG_DENY = ("lan", "ui")          # asetusavaimet, joita ei voi muuttaa etänä
 SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"))
@@ -54,8 +54,18 @@ def _tcp(i: dict) -> str:
     return f'{str(i.get("host") or "").strip() or "127.0.0.1"}:{str(i.get("port") or "").strip()}'
 
 
+def _rig(i: dict) -> str:
+    """APRS-radion ohjaus (rigctld-osoite tai käynnistettävä rigctld) – muutos vain omalta koneelta."""
+    r = i.get("rig") if isinstance(i.get("rig"), dict) else {}
+    if (r.get("kind") or "none") == "none":
+        return ""
+    import json
+    return json.dumps({k: r.get(k) for k in ("kind", "addr", "model", "port", "speed") if r.get(k) not in (None, "")}, sort_keys=True)
+
+
 # listat: polku ja funktio, joka antaa alkion osoitteen ("" = ei osoitetta)
-ADDRESS_LISTS = ((("messaging", "feeds"), _url), (("nets", "sources"), _url), (("aprsrx", "radios"), _tcp))
+ADDRESS_LISTS = ((("messaging", "feeds"), _url), (("nets", "sources"), _url), (("aprsrx", "radios"), _tcp),
+                 (("aprsrx", "radios"), _rig))
 
 
 def normalize_lan(new: dict, old: dict) -> dict:

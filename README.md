@@ -74,7 +74,12 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   Graywolf, Dire Wolf or NeoAPRS. Transmitting uses the first connected radio that is allowed to transmit. Types are
   grouped by what you have (radio or TNC on a serial port · your own program on the network · no radio), each with a short
   hint. **Find my radio** goes through the serial ports by listening only (sends nothing, RTS and DTR low) and tells which
-  port and speed gives KISS packets or text; a found port can be added as a radio.
+  port and speed gives KISS packets or text; a found port can be added as a radio. **Radio control** (Hamlib) per radio:
+  your own rigctld (e.g. alongside NeoAPRS or flrig) or BM Monitor starts rigctld for a model and CAT port; *Test* reads
+  the frequency and mode. A controlled radio's frequency is shown in the top bar; click it to pick an APRS frequency
+  (144.800, 144.390, 145.825, 432.500, 10.1476) or type your own. The radio is the truth: turning the dial by hand shows
+  within seconds and is never undone. The frequency is not changed within 5 seconds of the app's own transmission (the
+  app cannot see other programs' transmissions, such as a Direwolf beacon).
 - **APRS services** – the message form's *Services* menu fills in the recipient and the start of the command and says what
   to add: APRS Thursday (ANSRVR `CQ HOTG`), an ANSRVR group message, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), email
   through EMAIL-2 (at most 67 characters including the address) and a pointer to BM Monitor's own bot from the radio.

@@ -177,6 +177,12 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
             if b not in BAUDS:
                 raise ValueError(tr("Virheellinen nopeus: {x}", x=b))
             r["serial"], r["baud"] = s, b
+        if kind != "sim":
+            from .rigctl import rig_spec
+            try:
+                r["rig"] = rig_spec(it.get("rig") or prev.get(rid, {}).get("rig") or {})
+            except ValueError:
+                raise ValueError(tr("Radion ohjaus: tarkista osoite tai malli ja CAT-portti ({n})", n=r["name"] or kind)) from None
         out.append(r)
     return out
 
@@ -410,6 +416,7 @@ class _StreamLink(RadioLink):
             super().transmit(ax25)
         self.writer.write(self.wrap(ax25))
         self.status["tx"] += 1
+        self.status["tx_at"] = time.time()
 
     def close(self):
         if self.writer:
@@ -488,6 +495,7 @@ class KissSerialLink(RadioLink):
             super().transmit(ax25)
         self.ser.write(kiss_frame(ax25))
         self.status["tx"] += 1
+        self.status["tx_at"] = time.time()
 
     def close(self):
         if self.ser:
@@ -559,6 +567,7 @@ class SimLink(RadioLink):
         self.sent.append(ax25)
         del self.sent[:-50]
         self.status["tx"] += 1
+        self.status["tx_at"] = time.time()
 
 
 LINKS = {"kiss_tcp": KissTcpLink, "agwpe": AgwpeLink, "kiss_serial": KissSerialLink, "kenwood": KissSerialLink,
