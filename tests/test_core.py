@@ -2906,8 +2906,9 @@ def test_tailscale_away_from_home(tmp_path, monkeypatch):
     cert = x509.load_pem_x509_certificate((d / tlsca.SRV_FILE).read_bytes())
     san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
     names = set(san.get_values_for_type(x509.DNSName))
-    assert "poyta-kone.tail1234.ts.net" in names and "bad name!" not in names
-    assert "100.101.102.103" in {str(i) for i in san.get_values_for_type(x509.IPAddress)}
+    # joukko-vertailu (ei osamerkkijonohakua): Tailscale-nimi mukana, virheellinen nimi ei
+    assert names == {"localhost", "poyta", "poyta.local", "poyta-kone.tail1234.ts.net"}
+    assert {str(i) for i in san.get_values_for_type(x509.IPAddress)} == {"127.0.0.1", "192.168.1.20", "100.101.102.103"}
     # sama nimi → ei uutta varmennetta; nimi poistuu → uusi
     assert not tlsca.ensure_server_cert(d, ["192.168.1.20", "100.101.102.103"], "poyta", ["poyta-kone.tail1234.ts.net"])
     assert tlsca.ensure_server_cert(d, ["192.168.1.20", "100.101.102.103"], "poyta", [""])

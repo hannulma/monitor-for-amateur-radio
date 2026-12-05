@@ -1,4 +1,7 @@
-**Vakaa versio 0.24.0.** Ohjelma iPadille ja puhelimeen: kotiruudun sovellus, salattu yhteys (HTTPS), puheryhmän kuuntelu, ilmoitukset sovelluksen ollessa suljettuna ja käyttö kodin ulkopuolelta Tailscalella.
+**Vakaa versio 0.24.1.** Korjaus GitHubin CodeQL-tarkastuksen havaintoon (automaattitestin tarkistus kirjoitettu tarkemmaksi; ohjelman toimintaan ei muutoksia). Muuten sama kuin 0.24.0:
+*Stable release 0.24.1 – fixes a finding from GitHub's CodeQL scan (an automated test's check written more precisely; no change to how the program works). Otherwise the same as 0.24.0:*
+
+**0.24.0:** Ohjelma iPadille ja puhelimeen: kotiruudun sovellus, salattu yhteys (HTTPS), puheryhmän kuuntelu, ilmoitukset sovelluksen ollessa suljettuna ja käyttö kodin ulkopuolelta Tailscalella.
 *Stable release 0.24.0 – the program on iPad and phone: a home screen app, an encrypted connection (HTTPS), talkgroup listening, notifications while the app is closed, and use away from home with Tailscale.*
 
 ### Uutta 0.22.1:n jälkeen / New since 0.22.1
