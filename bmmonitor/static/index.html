@@ -121,6 +121,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   html { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+  header .clock { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); font-size: 13px; }
+  @media (max-width: 760px) { header .clock #clockLoc, header .clock .clocksep { display: none; } }
   header { display: flex; align-items: center; gap: 16px; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
   header h1 { font-size: 17px; margin: 0; font-weight: 600; letter-spacing: .3px; }
   .rigmarks { display: inline-flex; gap: 6px; position: relative; }
@@ -673,6 +675,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <div class="spacer"></div>
   <span id="rigMarks" class="rigmarks"></span>
   <span class="muted" id="watching"></span>
+  <span class="clock" id="clock" style="display:none"><span id="clockLoc"></span><span class="clocksep"> · </span><span id="clockUtc"></span> UTC</span>
   <span id="updPill" class="pill updpill" style="display:none; cursor:pointer"></span>
   <span id="aprsBadge" class="muted"></span>
   <a href="#" id="lanLogout" class="muted" style="display:none">Kirjaudu ulos</a>
@@ -907,6 +910,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="fld"><label for="themeSel">Teema</label>
         <select id="themeSel"><option value="auto">Automaattinen (käyttöjärjestelmän mukaan)</option><option value="light">Vaalea</option><option value="dark">Tumma</option></select>
         <div class="hint">Automaattinen vaihtuu, kun käyttöjärjestelmän teema vaihtuu.</div></div>
+    </div>
+    <div class="frow" style="margin:6px 0 4px">
+      <div class="fld checks"><label><input type="checkbox" id="clockOn"> Kello yläpalkissa (paikallinen aika ja UTC)</label>
+        <label><input type="checkbox" id="clockSec"> Näytä sekunnit</label></div>
     </div>
     <div class="frow" id="uiRow" style="display:none;margin:10px 0 4px">
       <div class="fld"><label for="uiSel">Käyttöliittymä</label>
@@ -2789,6 +2796,34 @@ document.getElementById("dock").addEventListener("click", () => { if (player.gro
 let S = null;          // viimeisin tila palvelimelta
 let offset = 0;        // palvelimen ja selaimen kellon ero
 const $ = id => document.getElementById(id);
+// ---------- Kello yläpalkissa (paikallinen + UTC); asetus tässä selaimessa ----------
+const clk = {on: true, sec: false};
+try { clk.on = localStorage.getItem("bmm.clock") !== "0"; clk.sec = localStorage.getItem("bmm.clockSec") === "1"; } catch (e) { /* oletus */ }
+let clkTimer = null;
+function clockTick() {
+  const d = new Date(), lc = typeof LOC === "function" ? LOC() : undefined;
+  const o = {hour: "2-digit", minute: "2-digit", second: clk.sec ? "2-digit" : undefined, hour12: false};
+  const loc = d.toLocaleTimeString(lc, o), utc = d.toLocaleTimeString(lc, {...o, timeZone: "UTC"});   // sama muoto molemmissa
+  const a = document.getElementById("clockLoc"), b = document.getElementById("clockUtc"), c = document.getElementById("clock");
+  if (!c) return;
+  if (a.textContent !== loc) a.textContent = loc;
+  if (b.textContent !== utc) b.textContent = utc;
+  c.title = d.toLocaleDateString(typeof LOC === "function" ? LOC() : undefined, {weekday: "long", day: "numeric", month: "numeric", year: "numeric"})
+    + " · " + (Intl.DateTimeFormat().resolvedOptions().timeZone || "") + " · UTC " + d.toISOString().slice(0, 10);
+}
+function clockApply() {
+  const c = document.getElementById("clock"); if (!c) return;
+  c.style.display = clk.on ? "" : "none";
+  clearTimeout(clkTimer); clearInterval(clkTimer);
+  if (!clk.on) return;
+  clockTick();
+  const step = clk.sec ? 1000 : 60000;
+  clkTimer = setTimeout(() => { clockTick(); clkTimer = setInterval(clockTick, step); }, step - Date.now() % step + 20);   // tahdistus vaihteeseen
+}
+clockApply();
+$("clockOn").checked = clk.on; $("clockSec").checked = clk.sec;
+$("clockOn").onchange = () => { clk.on = $("clockOn").checked; try { localStorage.setItem("bmm.clock", clk.on ? "1" : "0"); } catch (e) { /* */ } clockApply(); };
+$("clockSec").onchange = () => { clk.sec = $("clockSec").checked; try { localStorage.setItem("bmm.clockSec", clk.sec ? "1" : "0"); } catch (e) { /* */ } clockApply(); };
 // Valikon valinta muistetaan tässä selaimessa. Jos valintaa ei vielä ole (valikko täytetään myöhemmin), se jää odottamaan.
 function rememberSel(id, key) {
   const el = $(id); if (!el) return;
@@ -3982,7 +4017,7 @@ function DIRS8() { return DIRS[LANG] || DIRS.en; }   // ilmansuunnat pohjoisesta
 function initLang() {
   let l = S.config.language;
   if (!l) { l = sysLang(); saveCfg({language: l}); }
-  setLang(l);
+  setLang(l); clockTick();
 }
 const UPD_KIND = {"windows-setup": "Windows (asennettu)", "windows-portable": "Windows (ilman asennusta)", macos: "macOS", linux: "Linux", pip: "Python (pip)"};
 function renderUpdate() {
@@ -4746,7 +4781,7 @@ $("btnQuit").onclick = async () => {
 };
 $("btnClear").onclick = () => fetch("/api/clear", {method: "POST"});
 $("langSel").onchange = async e => {
-  const l = e.target.value; setLang(l);
+  const l = e.target.value; setLang(l); clockTick();
   const j = await saveCfg({language: l}); if (j.ok) S.config = j.config;
   render(); showTab(TAB);
 };
@@ -5278,8 +5313,14 @@ $("aprsBody").addEventListener("click", e => {
 });
 // APRS-palvelut: valinta täyttää vastaanottajan ja viestin alun (malli NeoAPRS:stä)
 const APRS_SVC = [
-  {id: "thu", grp: "APRS Thursday", name: "APRS Thursday", to: "ANSRVR", text: "CQ HOTG ",
-    help: "Kirjoita tervehdys perään. Lasketaan torstaisin (UTC), ja viestin pitää päästä internetiin (APRS-IS tai iGate)."},
+  {id: "thu", grp: "APRS Thursday", name: "Lähetä tervehdys (CQ HOTG)", to: "ANSRVR", text: "CQ HOTG ",
+    help: "Kirjoita tervehdys perään. Viesti menee kaikille ryhmän HOTG jäsenille, ja liityt ryhmään 12 tunniksi (saat muiden viestit). Netti on torstaisin 00.00–23.59 UTC, ja viestin pitää päästä internetiin (APRS-IS tai iGate)."},
+  {id: "thu-k", grp: "APRS Thursday", name: "Pidä jäsenyys voimassa (K HOTG)", to: "ANSRVR", text: "K HOTG",
+    help: "Lähetä sellaisenaan: jatkaa jäsenyyttä 12 tunnilla lähettämättä viestiä muille. Saat edelleen ryhmän viestit radioosi."},
+  {id: "thu-u", grp: "APRS Thursday", name: "Eroa ryhmästä (U HOTG)", to: "ANSRVR", text: "U HOTG",
+    help: "Lähetä sellaisenaan, kun lopetat: ryhmän viestit eivät enää tule radioosi (vähentää paikallista APRS-liikennettä). Vastaus on esim. Removed from HOTG."},
+  {id: "thu-ph", grp: "APRS Thursday", name: "Kirjaudu ilman yleislähetystä (HOTG)", to: "APRSPH", text: "HOTG ",
+    help: "Kirjoita lyhyt viesti perään. Osallistumisesi kirjataan #APRSThursday-yhteenvetoon (APRSPH), mutta viestiä ei lähetetä ryhmän jäsenille."},
   {id: "ans", grp: "ANSRVR", name: "ANSRVR: ryhmäviesti", to: "ANSRVR", text: "CQ ",
     help: "Kirjoita ryhmän nimi ja teksti, esim. CQ HOTG Terve. Kaikki ryhmään liittyneet saavat viestin, ja liityt ryhmään."},
   {id: "ota-cq", grp: "APRS OTA", name: "Ketkä ovat äänessä", to: "OTA", text: "CQ",
@@ -5292,8 +5333,10 @@ const APRS_SVC = [
     help: "Kirjoita ohjelma, kohde, taajuus (MHz), moodi ja kommentti, esim. ! POTA FI-0012 145.500 FM. Ohjelmat POTA, WWFF ja SOTA. Helpompi lomake: Aktivoinnit-välilehti."},
   {id: "apspot-spots", grp: "APSPOT", name: "Aktivoinnit nyt", to: "APSPOT", text: "spots pota",
     help: "Vastaus luettelee viimeisimmät aktivoinnit. Vaihda pota tilalle wwff tai sota."},
-  {id: "email", grp: "EMAIL-2", name: "Sähköposti", to: "EMAIL-2", text: "",
-    help: "Kirjoita sähköpostiosoite, välilyönti ja teksti, esim. nimi@example.com Terveisiä. Kaikki yhteensä enintään 67 merkkiä. Vastaukset tulevat vain osoitteista, jotka olet tallentanut EMAIL-2:n lyhenteiksi."},
+  {id: "email", grp: "EMAIL-2", name: "Lähetä sähköposti", to: "EMAIL-2", text: "",
+    help: "Kirjoita sähköpostiosoite, välilyönti ja teksti, esim. nimi@example.com Terveisiä. Kaikki yhteensä enintään 67 merkkiä. Lyhenne: lähetä ensin \"koti nimi@example.com\", sen jälkeen riittää \"koti Terveisiä\" (\"koti L\" luettelee lyhenteet sähköpostiin, \"koti R\" poistaa). Vastaukset radioon tulevat vain lyhenteiksi tallennetuista osoitteista."},
+  {id: "email-get", grp: "EMAIL-2", name: "Hae odottavat viestit (GET)", to: "EMAIL-2", text: "GET",
+    help: "Lähetä sellaisenaan: EMAIL-2 lähettää kuittaamatta jääneet sähköpostit uudelleen (säilyvät enintään 24 h, tulevat 10 s välein). Hyödyllinen, jos radio ei ollut kuulolla viestin tullessa."},
   {id: "bot", grp: "BM Monitor", name: "Oma botti: komennot radiosta", info: true,
     help: "BM Monitorin botti vastaa radiollesi: lähetä radiosta APRS-viesti tunnukselle {l}, esim. OHJE (tai CMD), niin saat komentoluettelon. Komennot asetetaan kohdassa APRS → Asetukset → Komennot radiosta."}];
 function fillSvc() {

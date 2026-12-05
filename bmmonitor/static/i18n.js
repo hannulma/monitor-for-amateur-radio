@@ -1367,6 +1367,20 @@
     "Haetaan laivoja…": "Fetching ships…",
     "Ei laivoja valituilla suodattimilla (Laivat ▾).": "No ships with the selected filters (Ships ▾).",
     "Ei laivoja alueella.": "No ships in the area.",
+    "Kello yläpalkissa (paikallinen aika ja UTC)": "Clock in the top bar (local time and UTC)",
+    "Näytä sekunnit": "Show seconds",
+    "Lähetä tervehdys (CQ HOTG)": "Send a greeting (CQ HOTG)",
+    "Pidä jäsenyys voimassa (K HOTG)": "Keep membership alive (K HOTG)",
+    "Eroa ryhmästä (U HOTG)": "Leave the group (U HOTG)",
+    "Kirjaudu ilman yleislähetystä (HOTG)": "Check in without broadcasting (HOTG)",
+    "Kirjoita tervehdys perään. Viesti menee kaikille ryhmän HOTG jäsenille, ja liityt ryhmään 12 tunniksi (saat muiden viestit). Netti on torstaisin 00.00–23.59 UTC, ja viestin pitää päästä internetiin (APRS-IS tai iGate).": "Type your greeting after it. The message goes to all members of the HOTG group, and you join the group for 12 hours (you receive the others' messages). The net runs on Thursdays 00:00–23:59 UTC, and the message must reach the internet (APRS-IS or an iGate).",
+    "Lähetä sellaisenaan: jatkaa jäsenyyttä 12 tunnilla lähettämättä viestiä muille. Saat edelleen ryhmän viestit radioosi.": "Send as is: extends your membership by 12 hours without sending a message to others. You keep receiving the group's messages on your radio.",
+    "Lähetä sellaisenaan, kun lopetat: ryhmän viestit eivät enää tule radioosi (vähentää paikallista APRS-liikennettä). Vastaus on esim. Removed from HOTG.": "Send as is when you finish: the group's messages no longer come to your radio (less local APRS traffic). The reply is e.g. Removed from HOTG.",
+    "Kirjoita lyhyt viesti perään. Osallistumisesi kirjataan #APRSThursday-yhteenvetoon (APRSPH), mutta viestiä ei lähetetä ryhmän jäsenille.": "Type a short message after it. Your participation is logged in the #APRSThursday summary (APRSPH), but the message is not sent to group members.",
+    "Lähetä sähköposti": "Send an email",
+    "Hae odottavat viestit (GET)": "Fetch waiting messages (GET)",
+    "Kirjoita sähköpostiosoite, välilyönti ja teksti, esim. nimi@example.com Terveisiä. Kaikki yhteensä enintään 67 merkkiä. Lyhenne: lähetä ensin \"koti nimi@example.com\", sen jälkeen riittää \"koti Terveisiä\" (\"koti L\" luettelee lyhenteet sähköpostiin, \"koti R\" poistaa). Vastaukset radioon tulevat vain lyhenteiksi tallennetuista osoitteista.": "Type the email address, a space and the text, e.g. name@example.com Greetings. At most 67 characters in total. Shortcut: first send \"home name@example.com\", after that \"home Greetings\" is enough (\"home L\" emails you the list of shortcuts, \"home R\" removes it). Replies reach your radio only from addresses saved as shortcuts.",
+    "Lähetä sellaisenaan: EMAIL-2 lähettää kuittaamatta jääneet sähköpostit uudelleen (säilyvät enintään 24 h, tulevat 10 s välein). Hyödyllinen, jos radio ei ollut kuulolla viestin tullessa.": "Send as is: EMAIL-2 resends emails that were not acknowledged (kept for up to 24 h, sent 10 s apart). Useful if your radio was not listening when the message arrived.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -154,8 +154,10 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   ohjelma ei näe). Jos radion ohjaus ei salli vaihtoa (esim. pelkkä lähettimen avaus -silta, joka ilmoittaa kiinteän
   taajuuden), taajuus vain näytetään ja valikko kertoo syyn.
 - **APRS-palvelut:** viestilomakkeen *Palvelut*-valikko täyttää vastaanottajan ja komennon alun ja kertoo, mitä lisätään:
-  APRS Thursday (ANSRVR `CQ HOTG`), ANSRVR-ryhmäviesti, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), sähköposti EMAIL-2:n
-  kautta (enintään 67 merkkiä osoite mukaan lukien) ja ohje BM Monitorin omaan bottiin radiosta.
+  APRS Thursday (ANSRVR: tervehdys `CQ HOTG`, jäsenyyden jatko `K HOTG`, eroaminen `U HOTG`; kirjautuminen ilman
+  yleislähetystä APRSPH:lle `HOTG`), ANSRVR-ryhmäviesti, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), APSPOT (oma
+  aktivointi, aktivoinnit nyt), sähköposti EMAIL-2:n kautta (enintään 67 merkkiä osoite mukaan lukien; lyhenteet; `GET` hakee
+  kuittaamatta jääneet viestit) ja ohje BM Monitorin omaan bottiin radiosta.
 - **APRS-kartta:** radioiden kuulemista paketeista.
   Kartan tasot (24 h / 7 vrk / 30 vrk): **RF-kuuluvuus** – lämpökartta siitä, mistä asemasi kuulee paketteja
   suoraan ja mistä digipiitterien kautta; **APRS-asemat** – radiolla kuultujen asemien viimeisin sijainti (iGaten radioon välittämät asemat näkyvät onttoina
@@ -349,7 +351,8 @@ Toimintojen asetukset ovat kunkin välilehden alimmassa, pienennettävässä **A
 - **Syötteet:** syötteet ja viestit radioon.
 - **Lokit:** oma asema, oletustila ja tunnistus, QRZ Logbook, eQSL, HamQTH.
 
-**Ohjelma**-välilehdellä ovat **kieli**, **Ulkoasu** (teema: vaalea, tumma tai käyttöjärjestelmän mukaan;
+**Ohjelma**-välilehdellä ovat **kieli**, **Ulkoasu** (teema: vaalea, tumma tai käyttöjärjestelmän mukaan; kello
+yläpalkissa – paikallinen aika ja UTC, halutessa sekunnit;
 käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet**), **päivitykset** sekä palaute, vikailmoitukset ja
 **Sulje ohjelma**. Käyttämättömät välilehdet voi piilottaa; niiden toiminnot jatkavat taustalla, ja Ohjelma-välilehti on aina näkyvissä.
 

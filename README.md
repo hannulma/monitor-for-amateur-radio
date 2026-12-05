@@ -88,8 +88,10 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   app cannot see other programs' transmissions, such as a Direwolf beacon). If the radio control does not allow changes
   (e.g. a bridge that only keys the transmitter and reports a fixed frequency), the frequency is just shown with the reason.
 - **APRS services** – the message form's *Services* menu fills in the recipient and the start of the command and says what
-  to add: APRS Thursday (ANSRVR `CQ HOTG`), an ANSRVR group message, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), email
-  through EMAIL-2 (at most 67 characters including the address) and a pointer to BM Monitor's own bot from the radio.
+  to add: APRS Thursday (ANSRVR: greeting `CQ HOTG`, keep membership `K HOTG`, leave `U HOTG`; check in without a broadcast
+  to APRSPH `HOTG`), an ANSRVR group message, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), APSPOT (own activation,
+  activations now), email through EMAIL-2 (at most 67 characters including the address; shortcuts; `GET` fetches messages
+  that were not acknowledged) and a pointer to BM Monitor's own bot from the radio.
 - **APRS map** – built from the packets your radios hear.
   Map layers (24 h / 7 days / 30 days): **RF coverage** – a heat map of where your station hears packets
   directly and via digipeaters; **APRS stations** – the latest position of stations heard on the radio (stations an iGate relays to RF are shown
@@ -354,7 +356,8 @@ The app runs a small local web server (`http://127.0.0.1:8765/`, nothing is expo
 and macOS the user interface opens in **its own window**. Closing the window keeps the app running in the
 background – monitoring and alerts continue, and the window comes back from the icon in the notification area
 (Windows) or menu bar (macOS). Quit from the icon's menu, **App → Quit**, or Cmd+Q on macOS. You can choose
-the browser instead on the **App** tab (*Appearance → User interface*). Tabs you don't use can be hidden there too (*Appearance → Visible tabs*); on Linux the app always uses the browser.
+the browser instead on the **App** tab (*Appearance → User interface*). *Appearance* also has the top-bar clock (local time
+and UTC, optionally with seconds). Tabs you don't use can be hidden there too (*Appearance → Visible tabs*); on Linux the app always uses the browser.
 Starting the app again while it is running just shows the window or page.
 
 ### First launch (unsigned builds)
