@@ -1204,7 +1204,8 @@ def make_app(mon: Monitor) -> web.Application:
                 return web.json_response({"ok": False, "error": tr("Kielletty")}, status=403)
         deny = (path, method) in lanmod.REMOTE_DENY or \
             (mon.cfg["lan"]["mode"] == "view" and method not in ("GET", "HEAD") and path != "/api/lan/logout"
-             and not path.startswith("/api/push/"))      # oman laitteen ilmoitukset myös Vain katselu -tilassa
+             and not path.startswith("/api/push/")       # oman laitteen ilmoitukset myös Vain katselu -tilassa
+             and path != "/api/activations/ref")         # vain luku (kutsu ja bandi viestin rungossa)
         if deny:
             return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")},
                                      status=403)
@@ -1354,8 +1355,13 @@ def make_app(mon: Monitor) -> web.Application:
 
     async def act_ref(request):
         """Lokikirjaukseen: käynnissä olevan POTA/WWFF-aktivoinnin kohde kutsun ja bandin mukaan."""
-        call = (request.query.get("call") or "").upper()[:20]
-        band = (request.query.get("band") or "")[:6]
+        try:
+            body = await request.json()
+        except (ValueError, TypeError):
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        call = str(body.get("call") or "").upper()[:20]
+        band = str(body.get("band") or "")[:6]
         return web.json_response({"ok": True, "ref": mon.act.find_ref(call, band) if call else None,
                                   "jota": in_jota(time.time()) and bool(mon.cfg["activations"].get("jota_log"))})
 
@@ -2282,7 +2288,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/ws/hose", hose_relay)
     app.router.add_get("/api/push", push_info)
-    app.router.add_get("/api/activations/ref", act_ref)
+    app.router.add_post("/api/activations/ref", act_ref)
     app.router.add_post("/api/push/subscribe", push_subscribe)
     app.router.add_post("/api/push/update", push_update)
     app.router.add_post("/api/push/remove", push_remove)

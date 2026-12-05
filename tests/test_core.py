@@ -3088,9 +3088,9 @@ def test_activations_api(tmp_path):
                 assert not j["ok"] and mon.cfg["activations"]["area"] == "1500"
                 mon.act.spots = [{"prog": "wwff", "call": "OH3QWE", "ref": "OHFF-0123", "name": "Torronsuo", "khz": 7030,
                                   "band": "40m", "mode": "CW", "time": time.time() - 60, "lat": 60.7, "lon": 23.6, "cc": "FI"}]
-                j = await (await s.get(base + "/api/activations/ref", params={"call": "oh3qwe/p", "band": "40m"})).json()
+                j = await (await s.post(base + "/api/activations/ref", json={"call": "oh3qwe/p", "band": "40m"})).json()
                 assert j["ok"] and j["ref"]["ref"] == "OHFF-0123"
-                j = await (await s.get(base + "/api/activations/ref", params={"call": "OH9ZZZ"})).json()
+                j = await (await s.post(base + "/api/activations/ref", json={"call": "OH9ZZZ"})).json()
                 assert j["ok"] and j["ref"] is None
                 assert mon.snapshot()["act"]["enabled"]
         finally:

@@ -3387,7 +3387,8 @@ function qRefs() {
 }
 async function qRefLookup() {
   const call = $("qCall").value.trim(); if (qsoEdit.id) return;
-  let j; try { j = await (await fetchT(`/api/activations/ref?call=${encodeURIComponent(call)}&band=${encodeURIComponent($("qBand").value)}`, 8000)).json(); } catch (e) { return; }
+  // kutsu ja bandi viestin rungossa, ei osoitteessa (osoite pysyy kiinteänä)
+  const j = await api("/api/activations/ref", {call, band: $("qBand").value});
   if (!j || !j.ok || qsoEdit.id) return;
   if (j.jota && !$("qEvent").value) $("qEvent").value = "JOTA";
   if (!qRefAuto) return;

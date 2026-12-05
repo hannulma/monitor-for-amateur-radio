@@ -125,7 +125,7 @@ Talkgroups 1–90 are not supported by Hoseline. Devices on the local network co
   distance) or `world`; programs; bands from the frequency; mode groups FM/SSB/CW/DATA/OTHER. Friends always pass.
 - **Alerts**: the first fetch after start or a settings change only seeds; afterwards each (program, call, reference)
   alerts at most once per 12 h, planned ones once a day ahead. Alert keys persist in `activations_state.json` (14 days).
-- **Log**: `/api/activations/ref?call=&band=` returns the latest matching spot within 2 h. QSO fields `pota_ref`,
+- **Log**: `POST /api/activations/ref {call, band}` returns the latest matching spot within 2 h. QSO fields `pota_ref`,
   `wwff_ref`, `sota_ref`, `contest_id` → ADIF `POTA_REF`, `WWFF_REF`, `SOTA_REF`, `CONTEST_ID`. JOTA-JOTI = third
   weekend of October, Friday 00:00 – Sunday 24:00 local time; contacts then get `CONTEST_ID=JOTA` unless set.
 - SOTA is not used: its API terms require prior approval for AI-assisted applications.
