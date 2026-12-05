@@ -2503,6 +2503,9 @@ def main():
         pass
     if sys.platform == "win32":
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    if sys.platform.startswith("linux") and not getattr(args, "demo", False):
+        from . import linuxdesk
+        linuxdesk.ensure()          # sovellusvalikon käynnistin ja kuvake (myös telakkaan kiinnitetty)
     if use_window(args):
         run_windowed(args)
         return

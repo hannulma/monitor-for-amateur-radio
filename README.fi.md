@@ -45,7 +45,10 @@ Ohjelmia ei ole allekirjoitettu (allekirjoitusvarmenteet maksavat), joten käytt
   Asennusohjelma ei vaadi järjestelmänvalvojan oikeuksia, ja siinä voi valita käynnistyksen Windowsin mukana.
 - **macOS:** avaa `.dmg` ja vedä ohjelma *Ohjelmat*-kansioon. Ensimmäisellä käynnistyksellä macOS estää
   avaamisen → **Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti** (tai oikea klikkaus → *Avaa*).
-- **Linux:** `tar xzf MonitorForBrandMeister-*.tar.gz && ./monitor-for-brandmeister/monitor-for-brandmeister`
+- **Linux:** `tar xzf MonitorForBrandMeister-*.tar.gz && ./monitor-for-brandmeister/monitor-for-brandmeister`.
+  Ensimmäisellä käynnistyksellä ohjelma lisää sovellusvalikkoon käynnistimen *Monitor for Amateur Radio* kuvakkeineen
+  (`~/.local/share/applications`), jonka voi kiinnittää telakkaan. Jos olet tehnyt ohjelmalle oman käynnistimen,
+  siihen päivitetään kuvake ja nimi. Pidä ohjelmatiedosto samassa paikassa (käynnistin osoittaa siihen).
 
 ### Asennus pipillä
 

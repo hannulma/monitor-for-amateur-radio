@@ -352,7 +352,10 @@ The builds are not code-signed (signing certificates cost money for a hobby proj
 - **Windows:** SmartScreen may say *“Windows protected your PC”* → click **More info → Run anyway**.
 - **macOS:** open the `.dmg`, drag the app to *Applications*. On first launch macOS refuses to open it →
   open **System Settings → Privacy & Security** and click **Open Anyway** (or right-click the app → *Open*).
-- **Linux:** `tar xzf MonitorForBrandMeister-*.tar.gz && ./monitor-for-brandmeister/monitor-for-brandmeister`
+- **Linux:** `tar xzf MonitorForBrandMeister-*.tar.gz && ./monitor-for-brandmeister/monitor-for-brandmeister`.
+  On first start the program adds a *Monitor for Amateur Radio* launcher with its icon to the application menu
+  (`~/.local/share/applications`), which you can pin to the dock. If you made your own launcher for the program, its
+  icon and name are updated. Keep the program file in the same place (the launcher points to it).
 
 ### Install with pip
 

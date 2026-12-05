@@ -3135,3 +3135,26 @@ def test_wwff_agenda_and_apspot():
     bot = F.Commands.__new__(F.Commands)
     bot.mon = SimpleNamespace(cfg={"messaging": {"commands_all": True, "login": "OH2BEA-10", "recipients": []}})
     assert not bot.allowed("APSPOT") and not bot.allowed("ANSRVR") and bot.allowed("OH2ABC-7")
+
+
+def test_linux_desktop_entry(tmp_path):
+    """Linux: käynnistin ja kuvake käyttäjän kansioon; oma käynnistin samalle ohjelmalle päivitetään paikallaan."""
+    from bmmonitor import linuxdesk as LD
+    exe = tmp_path / "opt" / "monitor-for-brandmeister"
+    exe.parent.mkdir()
+    exe.write_text("x")
+    home = tmp_path / "share"
+    ch = LD.ensure(exe, home)
+    own = home / "applications" / "monitor-for-amateur-radio.desktop"
+    icon = home / "icons" / "hicolor" / "256x256" / "apps" / "monitor-for-amateur-radio.png"
+    t = own.read_text()
+    assert icon.exists() and f"Exec={exe}" in t and f"Icon={icon}" in t and "Name=Monitor for Amateur Radio" in t
+    assert set(ch) == {own, icon} and LD.ensure(exe, home) == []          # ei turhia kirjoituksia
+    # käyttäjän itse tekemä käynnistin (ilman kuvaketta) samalle ohjelmalle → kuvake ja nimi, ei toista käynnistintä
+    mine = home / "applications" / "bmmonitor.desktop"
+    mine.write_text(f"[Desktop Entry]\nType=Application\nName=Monitor for BrandMeister\nExec={exe} --browser\n"
+                    "[Desktop Action x]\nName=Muu\n")
+    LD.ensure(exe, home)
+    m = mine.read_text()
+    assert f"Icon={icon}" in m and "Name=Monitor for Amateur Radio" in m and "Name=Muu" in m and "--browser" in m
+    assert m.index("Icon=") < m.index("[Desktop Action x]") and not own.exists()
