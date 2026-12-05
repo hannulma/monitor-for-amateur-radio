@@ -1,6 +1,6 @@
 {
   "name": "Monitor for Amateur Radio",
-  "short_name": "BM Monitor",
+  "short_name": "Monitor for HAM",
   "description": "BrandMeister, APRS, Winlink, loki ja hälytykset / BrandMeister, APRS, Winlink, log and alerts",
   "id": "/",
   "start_url": "/",

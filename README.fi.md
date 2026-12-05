@@ -327,7 +327,7 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
   HTTP – älä avaa porttia reitittimestä internetiin.
 
   **Sovellukseksi kotiruudulle:** iPadilla ja iPhonella Safarissa *Jaa → Lisää Koti-valikkoon*, Androidilla Chromessa
-  *⋮ → Asenna sovellus*. Kuvakkeesta (nimi *BM Monitor*) ohjelma aukeaa koko ruudulle ilman selaimen palkkeja, näytön
+  *⋮ → Asenna sovellus*. Kuvakkeesta (nimi *Monitor for HAM*) ohjelma aukeaa koko ruudulle ilman selaimen palkkeja, näytön
   reunat ja kosketusnäytön koot huomioiden. Kotiruudun sovellus kirjautuu kerran erikseen. Ilmoitukset kotiruudun
   sovellukseen vaativat HTTPS:n, ja ne tulevat myöhemmin.
 

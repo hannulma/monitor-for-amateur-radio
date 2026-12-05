@@ -2601,7 +2601,7 @@ def test_home_screen_app_files():
     from bmmonitor import lan as L
     st = Path(__file__).parent.parent / "bmmonitor" / "static"
     m = json.loads((st / "manifest.webmanifest").read_text("utf-8"))
-    assert m["display"] == "standalone" and m["start_url"] == "/" and m["short_name"]
+    assert m["display"] == "standalone" and m["start_url"] == "/" and m["short_name"] == "Monitor for HAM"
     for ic in m["icons"]:
         assert (st / ic["src"].removeprefix("/static/")).is_file()
     assert any(i.get("purpose") == "maskable" for i in m["icons"])
@@ -2609,7 +2609,7 @@ def test_home_screen_app_files():
     login = L.login_page("fi", "Monitor for Amateur Radio")
     for page in (html, login):
         assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page and "apple-mobile-web-app-capable" in page
-        assert "viewport-fit=cover" in page
+        assert "viewport-fit=cover" in page and 'apple-mobile-web-app-title" content="Monitor for HAM"' in page
     assert "/static/favicon.png" not in login
 
 
