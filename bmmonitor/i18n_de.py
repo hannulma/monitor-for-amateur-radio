@@ -5,6 +5,9 @@ Fehlt ein Eintrag, wird Englisch verwendet.
 """
 
 DE: dict[str, str] = {
+    "The port must be between 1024 and 65534": "Der Port muss zwischen 1024 und 65534 liegen",
+    "HTTPS needs the cryptography library": "HTTPS benötigt die Bibliothek cryptography",
+    "Use the encrypted address (https)": "Verwende die verschlüsselte Adresse (https)",
     "The radio control does not allow changing the frequency (e.g. a bridge that only keys the transmitter)": "Die Funkgerätesteuerung erlaubt keinen Frequenzwechsel (z. B. eine Brücke, die nur den Sender tastet)",
     "This radio has no radio control": "Dieses Funkgerät hat keine Steuerung",
     "Invalid frequency: {x}": "Ungültige Frequenz: {x}",

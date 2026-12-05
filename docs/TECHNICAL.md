@@ -129,7 +129,14 @@ fetch from arbitrary hosts on the LAN. Addresses: `Get-NetIPAddress` (Windows), 
 (Linux), cached for a minute and run in a thread; adapter names matching virtual/VPN patterns or CGNAT 100.64/10 are
 marked. Windows firewall: `Get-NetFirewallRule`/`Get-NetConnectionProfile` for status; *Allow* runs an elevated
 `New-NetFirewallRule` (TCP port, Private profile, program path) through `Start-Process -Verb RunAs` and disables
-inbound block rules for the program (created when the Windows prompt was cancelled). *View only* additionally rejects every non-GET request except logout. QR codes
+inbound block rules for the program (created when the Windows prompt was cancelled). *View only* additionally rejects every non-GET request except logout.
+**HTTPS** (`lan.https`, `bmmonitor/tlsca.py`): a local CA (EC P-256, 10 years, `tls/lan-ca.*`, key 0600) signs a server
+certificate (397 days, EKU serverAuth, SAN = localhost, host name, name.local, 127.0.0.1 and every interface IP);
+`ensure_server_cert` re-issues it when the SAN set changes or < 30 days remain, and `Monitor.lan_tls_watch` checks every
+10 min and restarts the TLS site. The TLS site listens on LAN port + 1; when it runs, `lan_guard` answers plain-HTTP
+remote GET/HEAD with a 302 to `https://<host>:<port+1>` (Host already passed `host_allowed`) and rejects other methods,
+except `/bmmonitor-ca.crt` (PEM, `application/x-x509-ca-cert`), which is public on both ports so devices can install the
+CA first. Cookies get `Secure` on TLS; the page picks `wss:` from `location.protocol`. QR codes
 with `segno`.
 
 **Radio commands** (`features.Commands`): `answer()` may return a coroutine (WX); `MessagingHub.handle_message` then

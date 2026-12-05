@@ -824,13 +824,18 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="note">Kun tämä on päällä, ohjelmaa voi käyttää selaimella myös muilta kotiverkon laitteilta (puhelin, tabletti,
         toinen tietokone). Etälaitteelta kirjaudutaan alla asetettavalla salasanalla. Etälaitteelta ei voi sulkea tai päivittää
         ohjelmaa eikä muuttaa avaimia, salasanoja tai näitä asetuksia.</div>
-      <div class="note warnnote">Yhteys lähiverkossa on salaamaton (HTTP). Älä avaa porttia reitittimestä internetiin.
+      <div class="note warnnote">Ilman HTTPS-valintaa yhteys lähiverkossa on salaamaton (HTTP). Älä avaa porttia reitittimestä internetiin.
         Kun asetus otetaan käyttöön ensimmäisen kerran, Windowsin tai macOS:n palomuuri voi kysyä lupaa – salli yksityiset verkot.</div>
       <div class="frow" style="margin-top:10px">
         <div class="fld checks"><label><input type="checkbox" id="lanEnabled"> Selainkäyttö lähiverkossa päällä</label></div>
         <div class="fld"><label for="lanPort">Portti</label><input type="number" id="lanPort" min="1024" max="65535" style="width:110px"></div>
         <div class="fld"><label for="lanMode">Käyttöoikeus</label>
           <select id="lanMode"><option value="full">Täysi käyttö</option><option value="view">Vain katselu</option></select></div>
+      </div>
+      <div class="frow">
+        <div class="fld checks"><label><input type="checkbox" id="lanHttps"> Salattu yhteys (HTTPS)</label>
+          <div class="hint">Ohjelma luo oman paikallisen varmentajan ja salatun portin (portti + 1); salaamaton osoite ohjaa siihen.
+            Varmentaja asennetaan kerran jokaiseen laitteeseen (ohje alla). Tarvitaan ilmoituksiin kotiruudun sovellukseen.</div></div>
       </div>
       <div class="frow">
         <div class="fld"><label for="lanPw">Salasana</label><input type="password" id="lanPw" autocomplete="new-password" style="width:220px"></div>
@@ -842,6 +847,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div id="lanState"></div>
       <div id="lanFw" class="lanfw" style="display:none"></div>
       <div class="lanqr" id="lanQr"></div>
+      <div id="lanTls" style="display:none"></div>
       <details class="lantrouble"><summary>Sovellukseksi kotiruudulle (iPad, iPhone, Android)</summary>
         <ol>
           <li>Avaa osoite laitteen selaimessa ja kirjaudu.</li>
@@ -3756,7 +3762,7 @@ async function pollLoop() {
 }
 function connect() {
   if (pollMode) return;
-  const ws = new WebSocket(`ws://${location.host}/ws`);
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   let got = false;
   const guard = setTimeout(() => {          // ei yhtään viestiä 8 s:ssa → HTTP-varatie
     if (got) return;
@@ -5757,20 +5763,48 @@ function renderLan(j) {
   if (!j) return;
   let h;
   if (j.running) h = `<span class="ok">● ${esc(T("Käytössä portissa {p}", {p: j.port}))}</span>`
+    + (j.https && j.https.running ? ` · <span class="ok">🔒 ${esc(T("HTTPS portissa {p}", {p: j.https.port}))}</span>` : "")
+    + (j.https && j.https.error ? ` · <span class="bad">${esc(j.https.error)}</span>` : "")
     + (j.sessions ? ` · ${esc(T("kirjautuneita etälaitteita: {n}", {n: j.sessions}))}` : "");
   else if (j.error) h = `<span class="bad">${esc(j.error)}</span>`;
   else h = `<span class="muted">${esc(T("Ei käytössä."))}</span>`;
   $("lanState").innerHTML = h;
-  const links = j.links || (j.addresses || []).map(u => ({url: u}));
+  const tlsOn = j.https && j.https.running;
+  const links = tlsOn ? j.https.links : (j.links || (j.addresses || []).map(u => ({url: u})));
   $("lanQr").innerHTML = links.map(a => `<figure class="${a.virtual ? "virt" : ""}"><img src="/api/lan/qr.svg?u=${encodeURIComponent(a.url)}" alt="QR">`
     + `<figcaption><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a>`
     + (a.name ? `<br><span class="muted">${esc(a.mdns ? T("koneen nimi – toimii, jos laite tukee .local-nimiä") : a.name)}</span>` : "")
     + (a.primary ? ` <span class="ok">${esc(T("suositeltu"))}</span>` : "")
     + (a.virtual ? ` <span class="muted">· ${esc(T("virtuaali- tai VPN-sovitin"))}</span>` : "")
     + `</figcaption></figure>`).join("");
+  renderLanTls(j);
   if (j.running && j.platform === "win32") loadLanFw(); else $("lanFw").style.display = "none";
   $("lanPwHint").textContent = j.has_password ? T("Salasana on asetettu. Jätä kentät tyhjiksi, jos et halua vaihtaa sitä.")
     : T("Aseta salasana (vähintään 8 merkkiä).");
+}
+function renderLanTls(j) {
+  const el = $("lanTls"), t = j.https || {};
+  if (!t.running) { el.style.display = "none"; el.innerHTML = ""; return; }
+  const ca = t.ca || {}, caUrl = (t.ca_urls || [])[0] || "";
+  el.style.display = "";
+  el.innerHTML = `<div class="note" style="margin-top:10px"><b>${esc(T("Varmentajan asennus laitteisiin"))}</b><br>
+    ${esc(T("Avaa jokaisella laitteella ensin varmentajan latausosoite (QR-koodi), asenna ja merkitse se luotetuksi – vasta sitten HTTPS-osoite aukeaa ilman varoitusta. Varmentaja on tämän ohjelman oma eikä kelpaa muihin sivustoihin."))}
+    <div class="lanqr" style="margin-top:8px">${caUrl ? `<figure><img src="/api/lan/qr.svg?u=${encodeURIComponent(caUrl)}" alt="QR"><figcaption><a href="${esc(caUrl)}">${esc(caUrl)}</a><br><span class="muted">${esc(T("varmentajan lataus"))}</span></figcaption></figure>` : ""}</div>
+    <div class="hint">${esc(T("Sormenjälki (SHA-256), jolla voit tarkistaa asennetun varmentajan:"))}<br><code style="word-break:break-all">${esc(ca.fingerprint || "–")}</code>
+      <br>${esc(T("Voimassa {d} asti. Tällä koneella:", {d: ca.until || "–"}))} <a href="/bmmonitor-ca.crt" download>${esc(T("Lataa varmentaja"))}</a></div>
+    <details class="lantrouble"><summary>${esc(T("iPad ja iPhone"))}</summary><ol>
+      <li>${esc(T("Avaa latausosoite Safarissa ja salli profiilin lataus."))}</li>
+      <li>${esc(T("Asetukset → Profiili ladattu (tai Yleiset → VPN ja laitehallinta) → Asenna."))}</li>
+      <li>${esc(T("Asetukset → Yleiset → Tietoja → Varmenteiden luotettavuusasetukset → kytke BM Monitor local CA päälle."))}</li>
+      <li>${esc(T("Avaa HTTPS-osoite ja lisää se tarvittaessa uudelleen Koti-valikkoon (vanha http-kuvake ei siirry)."))}</li></ol></details>
+    <details class="lantrouble"><summary>Android</summary><ol>
+      <li>${esc(T("Lataa varmentaja selaimella."))}</li>
+      <li>${esc(T("Asetukset → Suojaus → Salaus ja tunnistetiedot → Asenna varmenne → CA-varmenne → valitse ladattu tiedosto."))}</li></ol></details>
+    <details class="lantrouble"><summary>Windows</summary><ol>
+      <li>${esc(T("Avaa ladattu tiedosto → Asenna varmenne → Nykyinen käyttäjä → Sijoita kaikki varmenteet seuraavaan säilöön → Luotetut päävarmenteiden myöntäjät."))}</li></ol></details>
+    <details class="lantrouble"><summary>macOS</summary><ol>
+      <li>${esc(T("Avaa ladattu tiedosto Avainnippujen hallinnassa (kirjautuminen), kaksoisnapsauta BM Monitor local CA → Luottamus → Käytä tätä varmennetta: Luota aina."))}</li></ol></details>
+  </div>`;
 }
 function renderLanFw(f) {
   const el = $("lanFw");
@@ -5795,12 +5829,13 @@ async function loadLanFw() {
 async function fillLan() {
   const c = S.config.lan || {};
   $("lanEnabled").checked = !!c.enabled; $("lanPort").value = c.port || 8766; $("lanMode").value = c.mode || "full";
+  $("lanHttps").checked = !!c.https;
   $("lanPw").value = ""; $("lanPw2").value = "";
   try { renderLan(await (await fetch("/api/lan")).json()); } catch (e) { /* ei tilaa */ }
 }
 $("btnLanSave").onclick = async () => {
   $("lanErr").textContent = "";
-  const body = {enabled: $("lanEnabled").checked, port: $("lanPort").value, mode: $("lanMode").value};
+  const body = {enabled: $("lanEnabled").checked, port: $("lanPort").value, mode: $("lanMode").value, https: $("lanHttps").checked};
   if ($("lanPw").value || $("lanPw2").value) {
     if ($("lanPw").value !== $("lanPw2").value) { $("lanErr").textContent = T("Salasanat eivät täsmää"); return; }
     body.password = $("lanPw").value;

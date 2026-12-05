@@ -2611,3 +2611,74 @@ def test_home_screen_app_files():
         assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page and "apple-mobile-web-app-capable" in page
         assert "viewport-fit=cover" in page
     assert "/static/favicon.png" not in login
+
+
+def test_lan_https(tmp_path, monkeypatch):
+    """Lähiverkon HTTPS: oma varmentaja, palvelinvarmenne osoitteille (uusitaan osoitteiden muuttuessa), salattu
+    portti (portti + 1), salaamaton portti ohjaa siihen ja jakaa varmentajan, Secure-eväste."""
+    import ssl as _ssl
+    import aiohttp
+    from aiohttp import web
+    from cryptography import x509
+    from bmmonitor import lan as L
+    from bmmonitor import secret_store, tlsca
+    from bmmonitor.app import Monitor, make_app
+    d = tmp_path / "tls"
+    assert tlsca.ensure_server_cert(d, ["192.168.1.20"], "asema")
+    assert not tlsca.ensure_server_cert(d, ["192.168.1.20"], "asema")            # ennallaan
+    cert = x509.load_pem_x509_certificate((d / tlsca.SRV_FILE).read_bytes())
+    san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+    assert {"localhost", "asema", "asema.local"} <= set(san.get_values_for_type(x509.DNSName))
+    assert {str(i) for i in san.get_values_for_type(x509.IPAddress)} == {"127.0.0.1", "192.168.1.20"}
+    assert (cert.not_valid_after_utc - cert.not_valid_before_utc).days <= 398
+    fp = tlsca.ca_info(d)["fingerprint"]
+    assert tlsca.ensure_server_cert(d, ["192.168.1.21"], "asema")               # osoite muuttui → uusi
+    assert tlsca.ca_info(d)["fingerprint"] == fp                                  # varmentaja sama
+    if sys.platform != "win32":
+        assert (d / tlsca.CA_KEY).stat().st_mode & 0o077 == 0
+    assert L.normalize_lan({"https": 1}, {})["https"] is True
+    with pytest.raises(ValueError):
+        L.normalize_lan({"port": 65535}, {})
+    store = {}
+    monkeypatch.setattr(secret_store, "put", lambda n, v: store.__setitem__(n, v) or True)
+    monkeypatch.setattr(secret_store, "get", lambda n: store.get(n))
+    monkeypatch.setattr(secret_store, "delete", lambda n: store.pop(n, None))
+
+    async def run():
+        mon = Monitor(tmp_path / "config.json")
+        p1 = _free_port()
+        while True:
+            p2 = _free_port()
+            try:
+                with socket.socket() as t:
+                    t.bind(("127.0.0.1", p2 + 1))
+                break
+            except OSError:
+                continue
+        runner = web.AppRunner(make_app(mon))
+        await runner.setup()
+        await web.TCPSite(runner, "127.0.0.1", p1).start()
+        mon.runner, mon.local_port = runner, p1
+        async with aiohttp.ClientSession() as s:
+            j = await (await s.post(f"http://127.0.0.1:{p1}/api/lan",
+                                    json={"enabled": True, "port": p2, "password": "salasana1", "https": True})).json()
+            assert j["ok"] and j["https"]["running"] and j["https"]["port"] == p2 + 1 and j["https"]["ca"]["fingerprint"]
+        ctx = _ssl.create_default_context(cafile=str(mon.tls_dir / tlsca.CA_FILE))
+        async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True)) as s:
+            r = await s.get(f"http://127.0.0.1:{p2}/api/snapshot?x=1", allow_redirects=False)
+            assert r.status == 302 and r.headers["Location"] == f"https://127.0.0.1:{p2 + 1}/api/snapshot?x=1"
+            assert (await s.post(f"http://127.0.0.1:{p2}/api/lan/login", json={"password": "salasana1"})).status == 403
+            r = await s.get(f"http://127.0.0.1:{p2}{L.CA_PATH}")
+            assert r.status == 200 and b"BEGIN CERTIFICATE" in await r.read()
+            base = f"https://127.0.0.1:{p2 + 1}"
+            r = await s.post(base + "/api/lan/login", json={"password": "salasana1"}, ssl=ctx)   # varmennettu yhteys
+            assert (await r.json())["ok"] and "Secure" in r.headers.get("Set-Cookie", "")
+            assert (await s.get(base + "/api/lan/me", ssl=ctx)).status == 200
+        async with aiohttp.ClientSession() as s:
+            await s.post(f"http://127.0.0.1:{p1}/api/lan", json={"https": False})
+        assert mon.lan_tls_site is None and mon.lan_site is not None
+        async with aiohttp.ClientSession() as s:
+            await s.post(f"http://127.0.0.1:{p1}/api/lan", json={"enabled": False})
+        await runner.cleanup()
+
+    asyncio.run(run())

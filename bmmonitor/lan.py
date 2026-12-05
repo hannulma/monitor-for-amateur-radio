@@ -18,7 +18,8 @@ import time
 
 from .i18n import tr
 
-DEFAULT_LAN = {"enabled": False, "port": 8766, "mode": "full", "pw": "", "gen": ""}
+DEFAULT_LAN = {"enabled": False, "port": 8766, "mode": "full", "pw": "", "gen": "", "https": False}
+CA_PATH = "/bmmonitor-ca.crt"        # paikallisen varmentajan lataus (julkinen tieto, myös salaamattomasta portista)
 MODES = ("full", "view")
 COOKIE = "bmm_lan"
 SESSION_DAYS = 30
@@ -33,7 +34,7 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
                ("/api/winlink/start", "POST"), ("/api/winlink/detect", "POST"),
                ("/api/winlink/radio/apply", "POST"), ("/api/winlink/radio/rigtest", "POST"),
                ("/api/winlink/radio/modemtest", "POST"), ("/api/aprsrx/findradio", "POST"), ("/api/aprsrx/rig/test", "POST")}
-REMOTE_PUBLIC = {"/login", "/api/lan/login"}
+REMOTE_PUBLIC = {"/login", "/api/lan/login", CA_PATH}
 CONFIG_DENY = ("lan", "ui")          # asetusavaimet, joita ei voi muuttaa etänä
 SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"))
 # Osoitteet, joihin ohjelma itse ottaa yhteyttä. Etälaite ei saa vaihtaa niitä, jottei lähiverkon
@@ -77,9 +78,11 @@ def normalize_lan(new: dict, old: dict) -> dict:
             p = int(new["port"])
         except (TypeError, ValueError):
             raise ValueError(tr("Virheellinen portti: {x}", x=new["port"])) from None
-        if not 1024 <= p <= 65535:
-            raise ValueError(tr("Portin pitää olla välillä 1024–65535"))
+        if not 1024 <= p <= 65534:
+            raise ValueError(tr("Portin pitää olla välillä 1024–65534"))
         out["port"] = p
+    if "https" in new:
+        out["https"] = bool(new["https"])
     if "mode" in new:
         if new["mode"] not in MODES:
             raise ValueError(tr("Virheellinen valinta"))

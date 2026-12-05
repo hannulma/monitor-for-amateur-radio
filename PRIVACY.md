@@ -15,7 +15,9 @@ API-avain ja APRS-passcode tallennetaan käyttöjärjestelmän salasanavarastoon
 Käyttöliittymä toimii paikallisen palvelimen (`127.0.0.1`) kautta, joka ei näy verkkoon. Jos otat käyttöön
 *Selainkäyttö lähiverkossa* -asetuksen (oletus pois), ohjelma kuuntelee lisäksi valitsemassasi portissa koko
 lähiverkossa; sinne kirjaudutaan asettamallasi salasanalla (vain sen tiiviste tallennetaan salasanavarastoon), ja
-yhteys on salaamaton HTTP – älä avaa porttia internetiin. Ohjelma ottaa yhteyttä
+yhteys on salaamaton HTTP, ellei *Salattu yhteys (HTTPS)* ole päällä – älä avaa porttia internetiin. HTTPS:ää varten
+ohjelma luo oman paikallisen varmentajan; sen ja palvelinvarmenteen yksityiset avaimet ovat vain tällä koneella
+(config-kansion `tls`), eikä mitään lähetetä ulos. Ohjelma ottaa yhteyttä
 alla lueteltuihin palveluihin vain silloin, kun kyseinen toiminto on käytössä. Jokainen palvelu näkee yhteyden
 tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat tietosuojakäytännöt koskevat niitä.
 
@@ -57,7 +59,9 @@ passcode are kept in the operating system's credential store.
 The user interface runs through a local server (`127.0.0.1`) that is not reachable from the network. If you turn on
 *Browser access on the local network* (off by default), the program also listens on the port you choose on your
 whole local network; remote devices log in with the password you set (only its hash is kept in the credential store),
-and the connection is unencrypted HTTP – do not open the port to the internet. The program
+and the connection is unencrypted HTTP unless *Encrypted connection (HTTPS)* is on – do not open the port to the
+internet. For HTTPS the program creates its own local certificate authority; its private key and the server key stay on
+this computer (the `tls` folder in the config folder), and nothing is sent out. The program
 contacts the services listed above only while the corresponding feature is in use. Each service sees your IP address
 and what is requested, as with any internet connection; their own privacy policies apply.
 

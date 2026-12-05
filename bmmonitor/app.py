@@ -18,6 +18,7 @@ import random
 import re
 import secrets
 import socket
+import ssl
 import sys
 import time
 import webbrowser
@@ -273,6 +274,8 @@ class Monitor:
         self.lan = LanAccess(lambda: f'{self.lan_hash}|{self.cfg["lan"].get("gen", "")}' if self.lan_hash else "")
         self.lan_site = None
         self.lan_state = {"running": False, "error": None, "port": None}
+        self.lan_tls_site = None
+        self.lan_tls_state = {"running": False, "error": None, "port": None}
         self.runner = None
         self.local_port = None
         if moved_key or moved_pass or moved_lan or new_gen:
@@ -337,7 +340,60 @@ class Monitor:
                 log.warning("Lähiverkkokäyttö: %s", e)
         elif c.get("enabled") and not self.lan_hash:
             self.lan_state = {"running": False, "error": tr("Aseta salasana"), "port": None}
+        await self.lan_tls_apply()
         self.dirty = True
+
+    @property
+    def tls_dir(self) -> Path:
+        return self.cfg_path.parent / "tls"
+
+    async def lan_tls_apply(self, force: bool = False):
+        """Salattu lähiverkkoportti (portti + 1) omalla varmentajalla. force: uusi varmenne (osoitteet muuttuivat)."""
+        c = self.cfg["lan"]
+        want = bool(self.lan_site is not None and c.get("https"))
+        port = c["port"] + 1
+        if self.lan_tls_site is not None and (not want or force or self.lan_tls_state.get("port") != port):
+            try:
+                await self.lan_tls_site.stop()
+            except Exception:  # noqa: BLE001
+                pass
+            self.lan_tls_site = None
+            self.lan_tls_state = {"running": False, "error": None, "port": None}
+        if not want or self.lan_tls_site is not None:
+            return
+        try:
+            from . import tlsca
+            ifs = await asyncio.to_thread(lanmod.interfaces)
+            host = await asyncio.to_thread(lanmod.local_hostname)
+            await asyncio.to_thread(tlsca.ensure_server_cert, self.tls_dir, [i["ip"] for i in ifs], host or socket.gethostname())
+            ctx = tlsca.ssl_context(self.tls_dir)
+            site = web.TCPSite(self.runner, "0.0.0.0", port, ssl_context=ctx)
+            await site.start()
+            self.lan_tls_site = site
+            self.lan_tls_state = {"running": True, "error": None, "port": port}
+            log.info("Lähiverkkokäyttö: HTTPS portti %s", port)
+        except ImportError:
+            self.lan_tls_state = {"running": False, "error": tr("HTTPS vaatii cryptography-kirjaston"), "port": None}
+        except (OSError, ValueError, ssl.SSLError) as e:
+            self.lan_tls_state = {"running": False, "error": tr("Porttia {p} ei voi avata ({e})", p=port, e=getattr(e, "strerror", None) or e),
+                                  "port": None}
+            log.warning("Lähiverkkokäyttö, HTTPS: %s", e)
+
+    async def lan_tls_watch(self):
+        """Koneen osoitteet voivat vaihtua (DHCP, VPN): varmenne uusitaan ja HTTPS-portti käynnistetään uudelleen."""
+        from . import tlsca
+        while True:
+            await asyncio.sleep(600)
+            if self.lan_tls_site is None:
+                continue
+            try:
+                ifs = await asyncio.to_thread(lanmod.interfaces, 0)
+                host = await asyncio.to_thread(lanmod.local_hostname)
+                if await asyncio.to_thread(tlsca.ensure_server_cert, self.tls_dir, [i["ip"] for i in ifs],
+                                           host or socket.gethostname()):
+                    await self.lan_tls_apply(force=True)
+            except Exception:  # noqa: BLE001
+                log.exception("Lähiverkon varmenne")
 
     def lan_logout_all(self, save: bool = True):
         """Uusi evästesukupolvi: kaikki etälaitteiden kirjautumiset mitätöityvät (myös uudelleenkäynnistyksen yli)."""
@@ -357,7 +413,16 @@ class Monitor:
             if host:
                 links.append({"url": f"http://{host}:{port}/", "name": "mDNS", "virtual": False, "primary": False,
                               "mdns": True})
-        return {**self.lan_state, "addresses": [x["url"] for x in links], "links": links,
+        tls = dict(self.lan_tls_state)
+        if self.lan_tls_state.get("running"):
+            from . import tlsca
+            tp = self.lan_tls_state["port"]
+            tls["links"] = [{**x, "url": x["url"].replace("http://", "https://", 1).replace(f":{port}/", f":{tp}/")} for x in links]
+            tls["ca"] = await asyncio.to_thread(tlsca.ca_info, self.tls_dir)
+            tls["ca_urls"] = [x["url"].rstrip("/") + lanmod.CA_PATH for x in links]
+        return {**self.lan_state, "https": tls, "https_on": bool(self.cfg["lan"].get("https")),
+                "addresses": [x["url"] for x in links] + [x["url"] for x in tls.get("links", [])] + tls.get("ca_urls", []),
+                "links": links,
                 "has_password": bool(self.lan_hash), "sessions": len(self.lan.sessions), "mode": self.cfg["lan"]["mode"],
                 "platform": sys.platform}
 
@@ -1083,7 +1148,8 @@ def make_app(mon: Monitor) -> web.Application:
     async def lan_guard(request, handler):
         """Lähiverkkoportin pyynnöt: kirjautuminen, aina kielletyt toiminnot, Vain katselu -tila, Origin-tarkistus."""
         sock = request.transport.get_extra_info("sockname") if request.transport else None
-        remote = bool(mon.lan_site is not None and sock and mon.local_port and sock[1] != mon.local_port)
+        remote = bool((mon.lan_site is not None or mon.lan_tls_site is not None) and sock and mon.local_port
+                      and sock[1] != mon.local_port)
         request[REMOTE_KEY] = remote
         if not lanmod.host_allowed(request.headers.get("Host")):
             log.warning("Pyyntö hylätty: tuntematon Host-nimi %r", request.headers.get("Host", "")[:80])
@@ -1091,6 +1157,12 @@ def make_app(mon: Monitor) -> web.Application:
         if not remote:
             return await handler(request)
         path, method = request.path, request.method
+        if mon.lan_tls_site is not None and not request.secure and path != lanmod.CA_PATH:
+            # HTTPS päällä: salaamaton lähiverkkoportti vain ohjaa salattuun (ja jakaa varmentajan asennettavaksi)
+            if method in ("GET", "HEAD"):
+                host = request.host.rsplit(":", 1)[0] if not request.host.endswith("]") else request.host
+                raise web.HTTPFound(f"https://{host}:{mon.lan_tls_state['port']}{request.path_qs}")
+            return web.json_response({"ok": False, "error": tr("Käytä salattua osoitetta (https)")}, status=403)
         if path.startswith("/static/") or path in lanmod.REMOTE_PUBLIC:
             return await handler(request)
         token = request.cookies.get(lanmod.COOKIE)
@@ -1103,7 +1175,7 @@ def make_app(mon: Monitor) -> web.Application:
             if fresh:
                 resp = await handler(request)
                 resp.set_cookie(lanmod.COOKIE, fresh, max_age=lanmod.SESSION_DAYS * 86400, httponly=True,
-                                samesite="Strict", path="/")
+                                samesite="Strict", path="/", secure=request.secure)
                 return resp
         if method not in ("GET", "HEAD"):
             origin = request.headers.get("Origin")
@@ -1969,7 +2041,8 @@ def make_app(mon: Monitor) -> web.Application:
             log.info("Lähiverkko: kirjautuminen epäonnistui (%s)", ip)
             return web.json_response({"ok": False, "error": str(e)}, status=401)
         resp = web.json_response({"ok": True})
-        resp.set_cookie(lanmod.COOKIE, token, max_age=lanmod.SESSION_DAYS * 86400, httponly=True, samesite="Strict", path="/")
+        resp.set_cookie(lanmod.COOKIE, token, max_age=lanmod.SESSION_DAYS * 86400, httponly=True, samesite="Strict", path="/",
+                        secure=request.secure)
         log.info("Lähiverkko: kirjautuminen %s", ip)
         return resp
 
@@ -2047,6 +2120,17 @@ def make_app(mon: Monitor) -> web.Application:
             raise web.HTTPNotFound()
         return web.Response(text=svg, content_type="image/svg+xml")
 
+    async def lan_ca(_):
+        from . import tlsca
+        try:
+            pem = await asyncio.to_thread(tlsca.ca_pem, mon.tls_dir)
+        except OSError:
+            raise web.HTTPNotFound() from None
+        return web.Response(body=pem, content_type="application/x-x509-ca-cert",
+                            headers={"Content-Disposition": 'attachment; filename="bmmonitor-ca.crt"',
+                                     "X-Content-Type-Options": "nosniff"})
+
+    app.router.add_get(lanmod.CA_PATH, lan_ca)
     app.router.add_get("/login", lan_login_page)
     app.router.add_post("/api/lan/login", lan_login)
     app.router.add_post("/api/lan/logout", lan_logout)
@@ -2196,6 +2280,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.qso.run()))
     tasks.append(asyncio.create_task(mon.ais.run()))
     tasks.append(asyncio.create_task(mon.winlink.run()))
+    tasks.append(asyncio.create_task(mon.lan_tls_watch()))
     tasks.append(asyncio.create_task(mon.prop.run()))
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
     tasks.append(asyncio.create_task(mon.tropo.run()))

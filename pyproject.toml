@@ -23,6 +23,7 @@ classifiers = [
 ]
 dependencies = [
     "aiohttp>=3.8",
+    "cryptography>=42",
     "python-socketio[client]>=5.8",
     "websocket-client>=1.5",
     "certifi",

@@ -227,6 +227,48 @@ and undocumented; the integration follows Pat 1.0.
   edges and touch sizes. The home screen app logs in once on its own. Notifications to the home screen app need HTTPS
   and will come later.
 
+  **Encrypted connection (HTTPS, optional):** the program creates its own local certificate authority (the `tls` folder
+  in the config folder, valid for 10 years) and a server certificate for the computer's addresses and names; the
+  encrypted port is the LAN port + 1 (default 8767), and the plain address redirects to it. Download the CA on the device
+  from `http://<computer>:8766/bmmonitor-ca.crt` (QR code on the page) and mark it trusted – on iPad and iPhone
+  *Settings → Profile Downloaded → Install* and *General → About → Certificate Trust Settings*. The page shows the CA's
+  SHA-256 fingerprint for checking. The certificate is renewed automatically when the computer's addresses change. The CA
+  is only good for this program, and its private key stays on this computer.
+
+### Always-on computer (Linux, Raspberry Pi)
+
+Alerts, LAN access and gateway monitoring work best when the program runs all the time. On a Linux computer or a
+Raspberry Pi it can run as a systemd user service without a screen:
+
+1. Install: on x86_64 the release `MonitorForBrandMeister-<version>-linux-x86_64.tar.gz`; on a Raspberry Pi (arm64) and
+   others the Python package: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<version>-py3-none-any.whl`.
+2. Service `~/.config/systemd/user/bmmonitor.service`:
+
+   ```ini
+   [Unit]
+   Description=Monitor for Amateur Radio
+   After=network-online.target
+
+   [Service]
+   ExecStart=%h/bmm/bin/monitor-for-brandmeister --browser --no-browser
+   Restart=on-failure
+
+   [Install]
+   WantedBy=default.target
+   ```
+
+   (with the tar package `ExecStart=%h/monitor-for-brandmeister/monitor-for-brandmeister --browser --no-browser`)
+3. `systemctl --user daemon-reload && systemctl --user enable --now bmmonitor`, and so that it starts without a login,
+   `sudo loginctl enable-linger $USER`.
+4. Configure it in a browser: first on the computer itself (`http://localhost:8765`) or through an SSH tunnel
+   (`ssh -L 8765:localhost:8765 pi@raspberrypi.local`), then turn on LAN access.
+5. Away from home: **Tailscale** (or another VPN) on the computer and the phone; the program is reachable at the
+   Tailscale address on the LAN port. Never forward the port to the internet.
+
+Without a desktop there is usually no password store, so keys are kept in the settings file (`~/.config/BMMonitor/`) –
+keep the computer to yourself. Updating: `~/bmm/bin/pip install -U <new .whl>` and `systemctl --user restart bmmonitor`
+(with the tar package the program's own *Update now*).
+
   **If a remote device can't connect:** first open the address on the program's computer; check that the Windows
   network profile is *Private*, not *Public*; try the other listed addresses (`ipconfig` in a command prompt shows the
   computer's addresses); make sure the device isn't on a guest network or behind the router's AP isolation.

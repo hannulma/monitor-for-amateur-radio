@@ -331,6 +331,48 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
   reunat ja kosketusnäytön koot huomioiden. Kotiruudun sovellus kirjautuu kerran erikseen. Ilmoitukset kotiruudun
   sovellukseen vaativat HTTPS:n, ja ne tulevat myöhemmin.
 
+  **Salattu yhteys (HTTPS, valinnainen):** ohjelma luo oman paikallisen varmentajan (config-kansion `tls`, voimassa
+  10 vuotta) ja palvelinvarmenteen koneen osoitteille ja nimille; salattu portti on lähiverkkoportti + 1 (oletus 8767),
+  ja salaamaton osoite ohjaa siihen. Varmentaja ladataan laitteelle osoitteesta `http://<kone>:8766/bmmonitor-ca.crt`
+  (QR-koodi sivulla) ja merkitään luotetuksi – iPadissa ja iPhonessa *Asetukset → Profiili ladattu → Asenna* ja
+  *Yleiset → Tietoja → Varmenteiden luotettavuusasetukset*. Sivulla näkyy varmentajan SHA-256-sormenjälki
+  tarkistusta varten. Varmenne uusitaan itsestään, kun koneen osoitteet muuttuvat. Varmentaja kelpaa vain tähän
+  ohjelmaan, ja sen yksityinen avain pysyy tällä koneella.
+
+### Aina päällä oleva kone (Linux, Raspberry Pi)
+
+Hälytykset, lähiverkkokäyttö ja gateway-valvonta toimivat parhaiten, kun ohjelma on käynnissä koko ajan. Linux-koneella
+tai Raspberry Pi:llä ohjelman voi ajaa systemd-käyttäjäpalveluna ilman näyttöä:
+
+1. Asennus: x86_64-koneelle julkaisun `MonitorForBrandMeister-<versio>-linux-x86_64.tar.gz`; Raspberry Pi:lle (arm64)
+   ja muille Python-paketti: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<versio>-py3-none-any.whl`.
+2. Palvelu `~/.config/systemd/user/bmmonitor.service`:
+
+   ```ini
+   [Unit]
+   Description=Monitor for Amateur Radio
+   After=network-online.target
+
+   [Service]
+   ExecStart=%h/bmm/bin/monitor-for-brandmeister --browser --no-browser
+   Restart=on-failure
+
+   [Install]
+   WantedBy=default.target
+   ```
+
+   (tar-paketilla `ExecStart=%h/monitor-for-brandmeister/monitor-for-brandmeister --browser --no-browser`)
+3. `systemctl --user daemon-reload && systemctl --user enable --now bmmonitor` ja, jotta palvelu käynnistyy ilman
+   kirjautumista, `sudo loginctl enable-linger $USER`.
+4. Asetukset tehdään selaimella: ensin koneella itsellään (`http://localhost:8765`) tai SSH-tunnelilla
+   (`ssh -L 8765:localhost:8765 pi@raspberrypi.local`), sitten lähiverkkokäyttö päälle.
+5. Kodin ulkopuolelta: **Tailscale** (tai muu VPN) koneeseen ja puhelimeen; ohjelma näkyy Tailscale-osoitteessa
+   lähiverkkoportissa. Älä avaa porttia reitittimestä internetiin.
+
+Ilman työpöytää salasanavarastoa ei yleensä ole, joten avaimet tallentuvat asetustiedostoon (`~/.config/BMMonitor/`) –
+pidä kone omassa käytössäsi. Päivitys: `~/bmm/bin/pip install -U <uusi .whl>` ja `systemctl --user restart bmmonitor`
+(tar-paketilla ohjelman oma *Päivitä nyt*).
+
   **Jos etälaite ei saa yhteyttä:** avaa osoite ensin ohjelman koneella selaimeen; tarkista, että Windowsin
   verkkoprofiili on *Yksityinen* eikä *Julkinen*; kokeile muita listattuja osoitteita (komentokehotteessa `ipconfig`
   näyttää koneen osoitteet); varmista, ettei laite ole vierasverkossa tai reitittimen AP-eristyksen takana.
