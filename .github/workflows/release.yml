@@ -264,8 +264,14 @@ jobs:
           echo "$DEPS" > deps.txt
           # puhtaat Python-paketit, joista PyPI:ssä on vain lähdekoodi (pywebview → proxy_tools)
           venv/bin/pip wheel proxy_tools --no-deps -w wh_pure
+          # cryptography: uusimmista versioista ei ole x86_64-pyörää → sama versio molemmille (uusin universal2)
+          venv/bin/pip download cryptography --no-deps -d wh_cu --only-binary=:all: \
+            --platform "macosx_10_9_universal2" --python-version 3.12 --implementation cp
+          CV=$(ls wh_cu | sed -n 's/^cryptography-\([^-]*\)-.*/\1/p' | head -1)
+          echo "cryptography==$CV" > constraints.txt
+          cat constraints.txt
           for A in x86_64 arm64; do
-            venv/bin/pip download -r deps.txt -d "wh_$A" --find-links wh_pure --only-binary=:all: \
+            venv/bin/pip download -r deps.txt -c constraints.txt -d "wh_$A" --find-links wh_pure --only-binary=:all: \
               --platform "macosx_11_0_$A" --platform "macosx_10_9_universal2" --python-version 3.12 --implementation cp
           done
           mkdir -p wh_uni
@@ -275,7 +281,9 @@ jobs:
           x86 = {key(f): f for f in glob.glob("wh_x86_64/*.whl")}
           for f in glob.glob("wh_arm64/*.whl"):
               k = key(f)
-              if f.endswith("arm64.whl"):
+              if f.endswith("arm64.whl") and x86.get(k, "").endswith("universal2.whl"):
+                  shutil.copy(x86[k], "wh_uni")        # x86_64-puolella valmis universal2-pyörä
+              elif f.endswith("arm64.whl"):
                   subprocess.run(["venv/bin/delocate-merge", f, x86[k], "-w", "wh_uni"], check=True)
               else:
                   shutil.copy(f, "wh_uni")

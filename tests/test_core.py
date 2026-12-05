@@ -2660,8 +2660,13 @@ def test_lan_https(tmp_path, monkeypatch):
         await web.TCPSite(runner, "127.0.0.1", p1).start()
         mon.runner, mon.local_port = runner, p1
         async with aiohttp.ClientSession() as s:
-            j = await (await s.post(f"http://127.0.0.1:{p1}/api/lan",
-                                    json={"enabled": True, "port": p2, "password": "salasana1", "https": True})).json()
+            for _ in range(8):           # portti + 1 voi olla jo käytössä (Windowsissa lähtevien yhteyksien portit)
+                j = await (await s.post(f"http://127.0.0.1:{p1}/api/lan",
+                                        json={"enabled": True, "port": p2, "password": "salasana1", "https": True})).json()
+                if j["https"]["running"]:
+                    break
+                await s.post(f"http://127.0.0.1:{p1}/api/lan", json={"enabled": False})
+                p2 = _free_port()
             assert j["ok"] and j["https"]["running"] and j["https"]["port"] == p2 + 1 and j["https"]["ca"]["fingerprint"]
         ctx = _ssl.create_default_context(cafile=str(mon.tls_dir / tlsca.CA_FILE))
         async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True)) as s:
