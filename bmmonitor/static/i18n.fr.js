@@ -1582,4 +1582,8 @@ window.I18N_LANGS.fr = {
     "Details ▸": "Détails ▸",
     "New activations: {n}": "Nouvelles activations : {n}",
     "friends: {n}": "amis : {n}",
+    "Ship lookup failed: {e}": "Échec de la récupération des navires : {e}",
+    "Fetching ships…": "Récupération des navires…",
+    "No ships with the selected filters (Ships ▾).": "Aucun navire avec les filtres choisis (Navires ▾).",
+    "No ships in the area.": "Aucun navire dans la zone.",
 };

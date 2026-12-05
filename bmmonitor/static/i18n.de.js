@@ -1588,4 +1588,8 @@ window.I18N_LANGS.de = {
     "Details ▸": "Details ▸",
     "New activations: {n}": "Neue Aktivierungen: {n}",
     "friends: {n}": "Freunde: {n}",
+    "Ship lookup failed: {e}": "Schiffsabruf fehlgeschlagen: {e}",
+    "Fetching ships…": "Schiffe werden geladen…",
+    "No ships with the selected filters (Ships ▾).": "Keine Schiffe mit den gewählten Filtern (Schiffe ▾).",
+    "No ships in the area.": "Keine Schiffe im Gebiet.",
 };

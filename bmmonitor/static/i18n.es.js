@@ -1586,4 +1586,8 @@ window.I18N_LANGS.es = {
     "Details ▸": "Detalles ▸",
     "New activations: {n}": "Nuevas activaciones: {n}",
     "friends: {n}": "amigos: {n}",
+    "Ship lookup failed: {e}": "Error al obtener barcos: {e}",
+    "Fetching ships…": "Obteniendo barcos…",
+    "No ships with the selected filters (Ships ▾).": "No hay barcos con los filtros elegidos (Barcos ▾).",
+    "No ships in the area.": "No hay barcos en la zona.",
 };

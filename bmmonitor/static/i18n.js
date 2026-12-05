@@ -1363,6 +1363,10 @@
     "Tiedot ▸": "Details ▸",
     "Uusia aktivointeja: {n}": "New activations: {n}",
     "kavereita: {n}": "friends: {n}",
+    "Laivojen haku epäonnistui: {e}": "Ship lookup failed: {e}",
+    "Haetaan laivoja…": "Fetching ships…",
+    "Ei laivoja valituilla suodattimilla (Laivat ▾).": "No ships with the selected filters (Ships ▾).",
+    "Ei laivoja alueella.": "No ships in the area.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

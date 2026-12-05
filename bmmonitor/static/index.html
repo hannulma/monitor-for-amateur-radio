@@ -1086,6 +1086,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="covleg" id="covLegend"></div>
         <div class="covleg" id="covStaLegend"></div>
         <div class="covleg" id="covAisLegend"></div>
+        <div class="hint" id="covAisState" style="display:none"></div>
         <div class="hint">Tasot valitaan kartan oikeasta yläkulmasta. RF-kuuluvuuden ruutu = lähettäjän ilmoittama sijainti.
           Klikkaa digiä kartalla tai taulukossa, niin näet sen kautta kuullut alueet ja asemat.</div>
         <h3>Kauimmat suoraan kuullut</h3>
@@ -5217,7 +5218,7 @@ document.getElementById("aprsAll").onchange = e => {
 };
 const APRS_ST = {"kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
 function renderAprs() {
-  if (TAB === "aprs") renderAisState();
+  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); }
   if (TAB === "radiosaa") renderPropState();
   const M = S.messaging, a = M.aprs, bases = M.watch_bases || [];
   $("aprsWho").textContent = bases.length ? bases.map(b => b + "*").join(", ") : "";
@@ -6980,7 +6981,25 @@ const AIS_GROUPS = {cargo: ["Rahtialukset", "#43a047"], tanker: ["Säiliöalukse
   pleasure: ["Huviveneet ja purjeveneet", "#ab47bc"], other: ["Muut ja tuntemattomat", "#9e9e9e"]};
 const AIS_NAV = {0: "kulussa konevoimalla", 1: "ankkurissa", 2: "ei ohjailtavissa", 3: "rajoitettu ohjailukyky", 4: "syväyksen rajoittama",
   5: "laiturissa", 6: "karilla", 7: "kalastamassa", 8: "kulussa purjein"};
-let covAis = null, aisData = [], aisTimer = null, aisAttr = "";
+let covAis = null, aisData = [], aisTimer = null, aisAttr = "", aisLoadedFor = null, aisBusy = false;
+// Laivat haetaan, kun palvelimen tieto on päivittynyt (S.ais.updated muuttuu) – ei odoteta seuraavaa kierrosta.
+function aisMaybeLoad() {
+  if (!covMap || !covAis || !covMap.hasLayer(covAis) || aisBusy) return;
+  const u = (S && S.ais && S.ais.updated) || 0;
+  if (u && u !== aisLoadedFor) aisLoad();
+  else aisStatus();
+}
+function aisStatus() {        // tila kartan selitteeseen: haetaan / virhe / ei laivoja suodattimilla
+  const a = (S && S.ais) || {}, on = covMap && covAis && covMap.hasLayer(covAis);
+  let t = "";
+  if (on) {
+    if (!a.home) t = T("Aseta kotisijainti Palvelut-välilehdellä.");
+    else if (a.ok === false) t = T("Laivojen haku epäonnistui: {e}", {e: a.error || "?"});
+    else if (!a.updated) t = T("Haetaan laivoja…");
+    else if (!covAis.getLayers().length) t = aisData.length ? T("Ei laivoja valituilla suodattimilla (Laivat ▾).") : T("Ei laivoja alueella.");
+  }
+  const el = $("covAisState"); if (el && el.textContent !== t) { el.textContent = t; el.style.display = t ? "" : "none"; }
+}
 function aisCfg() { return (S.config && S.config.ais) || {}; }
 function aisIcon(s) {
   const c = (AIS_GROUPS[s.group] || AIS_GROUPS.other)[1];
@@ -7016,12 +7035,15 @@ function renderAis() {
   const on = covMap && covMap.hasLayer(covAis);
   $("covAisLegend").innerHTML = on ? `<span class="stalegend">` + Object.entries(AIS_GROUPS).filter(([k]) => types.has(k)).map(([k, v]) =>
     `<span><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="2" transform="rotate(45 6 6)" fill="${v[1]}"/></svg> ${esc(T(v[0]))}</span>`).join("") + `</span>` : "";
+  aisStatus();
 }
 async function aisLoad() {
   if (!covMap || !covMap.hasLayer(covAis)) return;
-  let j; try { j = await (await fetchT("/api/ais", 20000)).json(); } catch (e) { return; }
+  aisBusy = true;
+  let j; try { j = await (await fetchT("/api/ais", 20000)).json(); } catch (e) { aisBusy = false; return; } finally { aisBusy = false; }
   aisData = j.ships || [];
-  renderAis();
+  aisLoadedFor = (j.state && j.state.updated) || aisLoadedFor;
+  renderAis(); aisStatus();
 }
 function aisSetAttr() {
   if (!covMap) return;
@@ -7039,9 +7061,11 @@ function aisLayerChanged() {
   if (!on) $("aisPanel").hidden = true;
   aisSetAttr();
   clearInterval(aisTimer);
-  if (on) { aisLoad(); aisTimer = setInterval(() => { if (TAB === "aprs") aisLoad(); }, 30000); }
-  else renderAis();
-  if (!!aisCfg().enabled !== on) saveCfg({ais: {enabled: on}}).then(j => { if (j.ok) S.config = j.config; });
+  aisLoadedFor = null;
+  if (on) { aisLoad(); aisTimer = setInterval(() => { if (TAB === "aprs") aisLoad(); }, 60000); }   // varalla; yleensä tilan päivitys hakee
+  else { aisData = []; renderAis(); }
+  aisStatus();
+  if (!!aisCfg().enabled !== on) saveCfg({ais: {enabled: on}}).then(j => { if (j.ok) { S.config = j.config; aisLoad(); } });
 }
 function fillAisFilter() {
   const c = aisCfg(), t = new Set(c.types || []);

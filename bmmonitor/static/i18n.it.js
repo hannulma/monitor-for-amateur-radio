@@ -1580,4 +1580,8 @@ window.I18N_LANGS.it = {
     "Details ▸": "Dettagli ▸",
     "New activations: {n}": "Nuove attivazioni: {n}",
     "friends: {n}": "amici: {n}",
+    "Ship lookup failed: {e}": "Recupero navi non riuscito: {e}",
+    "Fetching ships…": "Recupero navi…",
+    "No ships with the selected filters (Ships ▾).": "Nessuna nave con i filtri scelti (Navi ▾).",
+    "No ships in the area.": "Nessuna nave nella zona.",
 };
