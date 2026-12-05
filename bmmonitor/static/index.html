@@ -1074,6 +1074,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
     </div>
   </section>
+  <section class="wide" data-tab="aprs" data-fold="msg-log">
+    <h2>Viestiloki</h2>
+      <div class="scroll" style="max-height:260px">
+        <table><thead><tr><th>Aika</th><th>Suunta</th><th>Kenelle / keneltä</th><th>Teksti</th><th>Tila</th></tr></thead><tbody id="msgLog"></tbody></table>
+        <div class="empty" id="msgLogEmpty">Ei viestejä vielä.</div>
+      </div>
+      <div class="hint" style="margin:6px 14px 10px">Kaikki ohjelman lähettämät ja vastaanottamat APRS-viestit: syötteiden uutiset ja hälytykset radioon, botin vastaukset, palveluiden viestit ja omat viestit.</div>
+  </section>
   <section data-tab="aprs" data-fold="aprs-digis">
     <h2>Digipiitterit ja seuratut asemat <span class="count" id="digiCount"></span></h2>
     <div class="scroll" style="max-height:440px">
@@ -1264,13 +1272,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="scroll" style="max-height:none">
       <table><thead><tr><th>Syöte</th><th>Tarkistettu</th><th>Uusin otsikko</th><th>Tila</th></tr></thead><tbody id="feedStatus"></tbody></table>
     </div>
-  </section>
-  <section class="msgp" data-tab="viestit" data-fold="msg-log">
-    <h2>Viestiloki</h2>
-      <div class="scroll" style="max-height:260px">
-        <table><thead><tr><th>Aika</th><th>Suunta</th><th>Kenelle / keneltä</th><th>Teksti</th><th>Tila</th></tr></thead><tbody id="msgLog"></tbody></table>
-        <div class="empty" id="msgLogEmpty">Ei viestejä vielä.</div>
-      </div>
+    <div class="hint" style="margin:6px 14px 10px"><a href="#" id="toMsgLog">Lähetetyt viestit: APRS → Viestiloki</a></div>
   </section>
   <section class="wide setbox" data-tab="viestit" data-fold="msg-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
@@ -4632,6 +4634,7 @@ $("btnAprsSave").onclick = async () => {
   $("aprsErr").innerHTML = $("msgErr").innerHTML;
 };
 $("toAprs").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-cfg"); };
+$("toMsgLog").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("msg-log"); };
 $("toLogCfg").onclick = e => { e.preventDefault(); showTab("lokit"); unfold("log-cfg"); };
 function openSheetHelp(e) {
   if (e) e.preventDefault();

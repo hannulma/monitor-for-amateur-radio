@@ -1557,4 +1557,6 @@ window.I18N_LANGS.es = {
     "Activations now": "Activaciones ahora",
     "Type the program, reference, frequency (MHz), mode and a comment, e.g. ! POTA FI-0012 145.500 FM. Programs POTA, WWFF and SOTA. Easier form: Activations tab.": "Escribe el programa, la referencia, la frecuencia (MHz), el modo y un comentario, p. ej. ! POTA FI-0012 145.500 FM. Programas POTA, WWFF y SOTA. Más fácil: formulario en la pestaña Activaciones.",
     "The reply lists the latest activations. Replace pota with wwff or sota.": "La respuesta enumera las últimas activaciones. Cambia pota por wwff o sota.",
+    "All APRS messages sent and received by the program: feed news and alerts to the radio, bot replies, service messages and your own messages.": "Todos los mensajes APRS enviados y recibidos por el programa: noticias de fuentes y alertas a la radio, respuestas del bot, mensajes de servicios y tus propios mensajes.",
+    "Sent messages: APRS → Message log": "Mensajes enviados: APRS → Registro de mensajes",
 };

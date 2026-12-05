@@ -1335,6 +1335,8 @@
     "Aktivoinnit nyt": "Activations now",
     "Kirjoita ohjelma, kohde, taajuus (MHz), moodi ja kommentti, esim. ! POTA FI-0012 145.500 FM. Ohjelmat POTA, WWFF ja SOTA. Helpompi lomake: Aktivoinnit-välilehti.": "Type the program, reference, frequency (MHz), mode and a comment, e.g. ! POTA FI-0012 145.500 FM. Programs POTA, WWFF and SOTA. Easier form: Activations tab.",
     "Vastaus luettelee viimeisimmät aktivoinnit. Vaihda pota tilalle wwff tai sota.": "The reply lists the latest activations. Replace pota with wwff or sota.",
+    "Kaikki ohjelman lähettämät ja vastaanottamat APRS-viestit: syötteiden uutiset ja hälytykset radioon, botin vastaukset, palveluiden viestit ja omat viestit.": "All APRS messages sent and received by the program: feed news and alerts to the radio, bot replies, service messages and your own messages.",
+    "Lähetetyt viestit: APRS → Viestiloki": "Sent messages: APRS → Message log",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

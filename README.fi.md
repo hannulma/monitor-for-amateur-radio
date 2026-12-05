@@ -273,7 +273,7 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 
 ### Syötteet
 RSS-, Atom- ja JSON Feed -syötteet (esim. BrandMeisterin uutiset, SRAL): uuden uutisen otsikko lähetetään
-radioon APRS-välilehdellä asetetuille vastaanottajille. Syötteiden tila ja viestiloki; syötteet ja viestiasetukset ovat välilehden alimpana Asetukset-osiossa.
+radioon APRS-välilehdellä asetetuille vastaanottajille. Syötteiden tila; syötteet ja viestiasetukset ovat välilehden alimpana Asetukset-osiossa. Lähetetyt viestit näkyvät APRS-välilehden Viestilokissa (kartan alla).
 Kullakin syötteellä on **etuliite** (näkyy viestin alussa), **osoite** ja valinnainen **komento**: kun lähetät radiosta
 Brandmeisterin numeroon 244999 yksityisviestin `<oma APRS-IS-tunnus> <komento>`, ohjelma vastaa syötteen uusimmalla
 otsikolla (vaatii *APRS → Asetukset → Komennot radiosta → Vastaa komentoihin*; `OHJE` listaa komennot).
