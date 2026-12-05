@@ -1502,4 +1502,7 @@ window.I18N_LANGS.es = {
     "Layers ({on}/{n})": "Capas ({on}/{n})",
     "Show layers": "Mostrar capas",
     "Hide layers": "Ocultar capas",
+    "Show all heard traffic": "Mostrar todo el tráfico oído",
+    "Also shows messages, bulletins and acknowledgements heard on the radio that are not addressed to you. They are not acknowledged and raise no alerts.": "Muestra también los mensajes, boletines y acuses oídos por radio que no van dirigidos a ti. No se confirman ni generan alertas.",
+    "bulletin": "boletín",
 };

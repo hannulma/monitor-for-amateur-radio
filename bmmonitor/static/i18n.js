@@ -1282,6 +1282,9 @@
     "Tasot ({on}/{n})": "Layers ({on}/{n})",
     "Näytä tasot": "Show layers",
     "Piilota tasot": "Hide layers",
+    "Näytä kaikki kuultu liikenne": "Show all heard traffic",
+    "Näyttää myös radiolta kuullut viestit, tiedotteet ja kuittaukset, joita ei ole osoitettu sinulle. Niitä ei kuitata eikä niistä hälytetä.": "Also shows messages, bulletins and acknowledgements heard on the radio that are not addressed to you. They are not acknowledged and raise no alerts.",
+    "tiedote": "bulletin",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

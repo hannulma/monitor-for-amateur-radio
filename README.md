@@ -67,6 +67,8 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   shown after the APRS tab name; a desktop notification can be turned on in the APRS settings.
   Optionally messages, acks and command replies are also transmitted on the radio
   (APRS → Settings → APRS messages on the radio; route automatic / APRS-IS / radio / radio and APRS-IS, off by default).
+  *Show all heard traffic* also lists messages to other stations, bulletins (BLN) and their acks heard on the radio,
+  dimmed; they are never acknowledged and raise no alerts.
 - **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Radios and TNCs): **KISS TCP** (Graywolf,
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode

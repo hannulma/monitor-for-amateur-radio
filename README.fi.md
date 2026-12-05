@@ -122,6 +122,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   määrä näkyy APRS-välilehden nimen perässä; työpöytäilmoituksen voi ottaa käyttöön APRS-asetuksista.
   Halutessasi viestit, kuittaukset ja komentojen vastaukset lähtevät myös radiolla
   (APRS → Asetukset → APRS-viestit radiolla; reitti automaattinen / APRS-IS / radio / radio ja APRS-IS, oletuksena pois).
+  Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
+  ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
 - **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radiot ja TNC:t): **KISS TCP** (Graywolf,
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan

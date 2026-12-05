@@ -1504,4 +1504,7 @@ window.I18N_LANGS.de = {
     "Layers ({on}/{n})": "Ebenen ({on}/{n})",
     "Show layers": "Ebenen anzeigen",
     "Hide layers": "Ebenen ausblenden",
+    "Show all heard traffic": "Gesamten gehörten Verkehr anzeigen",
+    "Also shows messages, bulletins and acknowledgements heard on the radio that are not addressed to you. They are not acknowledged and raise no alerts.": "Zeigt auch über Funk gehörte Nachrichten, Bulletins und Bestätigungen, die nicht an dich gerichtet sind. Sie werden nicht bestätigt und lösen keine Alarme aus.",
+    "bulletin": "Bulletin",
 };

@@ -1498,4 +1498,7 @@ window.I18N_LANGS.fr = {
     "Layers ({on}/{n})": "Calques ({on}/{n})",
     "Show layers": "Afficher les calques",
     "Hide layers": "Masquer les calques",
+    "Show all heard traffic": "Afficher tout le trafic entendu",
+    "Also shows messages, bulletins and acknowledgements heard on the radio that are not addressed to you. They are not acknowledged and raise no alerts.": "Affiche aussi les messages, bulletins et accusés de réception entendus à la radio qui ne vous sont pas adressés. Ils ne sont pas acquittés et ne déclenchent pas d'alerte.",
+    "bulletin": "bulletin",
 };

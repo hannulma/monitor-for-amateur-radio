@@ -2912,3 +2912,29 @@ def test_tailscale_away_from_home(tmp_path, monkeypatch):
     # sama nimi → ei uutta varmennetta; nimi poistuu → uusi
     assert not tlsca.ensure_server_cert(d, ["192.168.1.20", "100.101.102.103"], "poyta", ["poyta-kone.tail1234.ts.net"])
     assert tlsca.ensure_server_cert(d, ["192.168.1.20", "100.101.102.103"], "poyta", [""])
+
+
+def test_aprs_other_traffic(tmp_path):
+    """Näytä kaikki kuultu liikenne: muille osoitetut viestit, tiedotteet ja kuittaukset omaan listaansa
+    (ei omien viestien joukkoon, ei kuittausta); kaksoiskappaleet ja reitit yhdistetään; telemetria ohitetaan."""
+    from bmmonitor.messaging import DEFAULT_MESSAGING, MessagingHub
+    cfg = {**DEFAULT_MESSAGING, "login": "OH2BEA-10"}
+    hub = MessagingHub(cfg, tmp_path, lambda: None)
+    sent = []
+    hub.aprs.queue.put_nowait = lambda x: sent.append(x)
+    hub.handle_message("NB9D-9", "KB5LNC-19", "Hello there{7", "rf")
+    hub.handle_message("NB9D-9", "KB5LNC-19", "Hello there{7", "is")          # sama iGaten kautta
+    hub.handle_message("NB9D-9", "KB5LNC-19", "Hello there{7", "is")          # uudelleenlähetys
+    hub.handle_message("KB5LNC-19", "NB9D-9", "ack7", "rf")
+    hub.handle_message("OH2RDK-7", "BLN1", "Kokous torstaina", "rf")
+    hub.handle_message("OH2RDK-7", "OH2RDK-7", "PARM.Volt,Temp", "rf")
+    o = list(hub.other_msgs)
+    assert [m["to"] for m in o] == ["BLN1", "KB5LNC-19"]
+    assert o[0]["status"] == "tiedote"
+    m = o[1]
+    assert m["text"] == "Hello there" and m["route"] == "rf+is" and m.get("copies") == 2 and m["status"] == "kuitattu"
+    assert not list(hub.aprs_msgs) and not sent                             # ei omiin eikä kuittausta
+    hub.handle_message("OH2ABC", "OH2BEA-10", "Moi{3", "is")                 # oma viesti ennallaan
+    assert [x["text"] for x in hub.aprs_msgs if x["dir"] == "in"] == ["Moi"] and len(hub.other_msgs) == 2
+    st = hub.status()
+    assert [x["to"] for x in st["other_msgs"]] == ["BLN1", "KB5LNC-19"]

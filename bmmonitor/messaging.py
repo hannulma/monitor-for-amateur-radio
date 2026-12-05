@@ -442,6 +442,7 @@ class MessagingHub:
         self.log: deque[dict] = deque(maxlen=200)
         self.command_handler = None
         self.aprs_msgs: deque[dict] = deque(maxlen=300)
+        self.other_msgs: deque[dict] = deque(maxlen=200)   # kuultu liikenne muille (ei omille kutsuille)
         self.aprs = AprsClient(self)
         self.feeds = FeedWatcher(self)
         self.rf = None                       # AprsRx (radioyhteydet), asetetaan sovelluksessa
@@ -573,6 +574,7 @@ class MessagingHub:
         login = (self.cfg.get("login") or "").upper()
         bases = self.watch_bases()
         if src.split("-")[0] not in bases and addressee.split("-")[0] not in bases:
+            self._add_other(src, addressee, body, route)
             return
         am = re.match(r"^(ack|rej)([A-Za-z0-9}]{1,5})", body)
         if am:
@@ -659,6 +661,40 @@ class MessagingHub:
         self.touch()
         return True
 
+    def _add_other(self, src: str, dst: str, body: str, route: str):
+        """Muille osoitettu viesti, tiedote tai kuittaus (näytetään valinnalla Näytä kaikki kuultu liikenne).
+        Ei kuitata, ei hälytetä eikä lasketa lukemattomiin. Telemetrian määrittelyt (PARM./UNIT./EQNS./BITS.) ohitetaan."""
+        if not src or not dst or body.startswith(("PARM.", "UNIT.", "EQNS.", "BITS.")):
+            return
+        now = time.time()
+        am = re.match(r"^(ack|rej)([A-Za-z0-9}]{1,5})", body)
+        if am:
+            mid = am.group(2).split("}")[0]
+            for e in self.other_msgs:
+                if now - e["time"] > 1800:
+                    break
+                if e.get("msgid") == mid and e["from"] == dst and e["to"] == src:
+                    e["status"] = "kuitattu" if am.group(1) == "ack" else "hylätty"
+                    self.touch()
+                    break
+            return
+        txt, _, mid = body.partition("{")
+        mid = mid.split("}")[0] if mid else ""
+        for e in self.other_msgs:
+            if now - e["time"] > 1800:
+                break
+            if e["from"] == src and e["to"] == dst and ((mid and e.get("msgid") == mid) or (not mid and e["text"] == txt)):
+                if route not in e.get("route", "").split("+"):
+                    e["route"] = "+".join(sorted(set(e["route"].split("+")) | {route}, reverse=True))
+                else:
+                    e["copies"] = e.get("copies", 1) + 1
+                self.touch()
+                return
+        bln = bool(re.match(r"^(BLN|NWS|SKY|CWA|BOM)", dst))
+        self.other_msgs.appendleft({"time": now, "dir": "other", "from": src, "to": dst, "text": txt, "route": route,
+                                    "msgid": mid, "status": "tiedote" if bln else "kuultu"})
+        self.touch()
+
     def mark_ack(self, sender: str, recipient: str, msgid: str, ok: bool):
         for e in self.aprs_msgs:
             if e.get("msgid") == msgid and e["from"] == sender and e["to"] == recipient:
@@ -701,6 +737,8 @@ class MessagingHub:
                    "connected": bool(self.rf and self.rf.can_transmit())},
             "aprs_msgs": [{k: e.get(k) for k in ("time", "dir", "from", "to", "text", "msgid", "status", "tries", "copies", "route", "cmd")}
                           for e in list(self.aprs_msgs)[:150]],
+            "other_msgs": [{k: e.get(k) for k in ("time", "dir", "from", "to", "text", "msgid", "status", "copies", "route")}
+                           for e in list(self.other_msgs)[:150]],
             "watch_bases": sorted(self.watch_bases()),
         }
 

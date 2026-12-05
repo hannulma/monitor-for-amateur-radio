@@ -173,6 +173,9 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   section > h2 { cursor: pointer; user-select: none; }
   section > h2 > .fold { background: none; border: 0; padding: 0 2px; margin: 0 -4px 0 -6px; color: var(--muted); font-size: 11px; line-height: 1; width: 16px; transition: transform .12s; }
   section > h2 > .fold:hover { color: var(--accent); }
+  section > h2 > .hchk { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  tr.other td { color: var(--muted); }
+  tr.other td .call { color: var(--text); }
   section > h2:hover > .fold { color: var(--text); }
   section.folded > h2 > .fold { transform: rotate(-90deg); }
   section.folded > h2 { border-bottom: 0; }
@@ -928,7 +931,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
 
   <section class="wide" data-tab="aprs" data-fold="aprs-msgs">
-    <h2>APRS-viestit <span class="count" id="aprsWho"></span></h2>
+    <h2>APRS-viestit <span class="count" id="aprsWho"></span>
+      <label class="hchk" title="Näyttää myös radiolta kuullut viestit, tiedotteet ja kuittaukset, joita ei ole osoitettu sinulle. Niitä ei kuitata eikä niistä hälytetä."><input type="checkbox" id="aprsAll" autocomplete="off"> Näytä kaikki kuultu liikenne</label></h2>
     <div class="scroll" style="max-height:340px">
       <table><thead><tr><th>Aika</th><th>Keneltä → kenelle</th><th>Viesti</th><th>Tila</th></tr></thead><tbody id="aprsBody"></tbody></table>
       <div class="empty" id="aprsEmpty"></div>
@@ -5005,14 +5009,21 @@ $("btnBm").onclick = async () => {
 };
 
 // ---------------- APRS-viestit ----------------
-let aprsSel = null;
-const APRS_ST = {"virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
+let aprsSel = null, APRS_VIEW = [];
+try { if (localStorage.getItem("bmm.aprsAll") === "1") document.getElementById("aprsAll").checked = true; } catch (e) { /* */ }
+document.getElementById("aprsAll").onchange = e => {
+  try { localStorage.setItem("bmm.aprsAll", e.target.checked ? "1" : "0"); } catch (x) { /* */ }
+  if (S) renderAprs();
+};
+const APRS_ST = {"kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
 function renderAprs() {
   if (TAB === "aprs") renderAisState();
   if (TAB === "radiosaa") renderPropState();
   const M = S.messaging, a = M.aprs, bases = M.watch_bases || [];
   $("aprsWho").textContent = bases.length ? bases.map(b => b + "*").join(", ") : "";
-  const msgs = M.aprs_msgs || [];
+  const showAll = $("aprsAll").checked;
+  const msgs = showAll ? [...(M.aprs_msgs || []), ...(M.other_msgs || [])].sort((x, y) => y.time - x.time) : (M.aprs_msgs || []);
+  APRS_VIEW = msgs;
   let empty = "";
   if (!S.config.messaging.login) empty = "Aseta oma APRS-IS-tunnus ja passcode kohdassa APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat, niin viestit näkyvät tässä.";
   else if (!a.connected) empty = esc(T("APRS-IS-yhteys ei ole auki")) + (a.error ? ": " + esc(a.error) : "") + ".";
@@ -5022,7 +5033,8 @@ function renderAprs() {
     const mine = bases.includes((m.from || "").split("-")[0]);
     const st = m.status || ""; const cls = APRS_ST[st] || "bad";
     const key = `${m.from}|${m.to}|${m.msgid}|${m.time}`;
-    return `<tr class="aprsrow${aprsSel === key ? " live" : ""}" data-key="${esc(key)}" data-i="${i}" style="cursor:pointer">
+    const other = m.dir === "other";
+    return `<tr class="aprsrow${aprsSel === key ? " live" : ""}${other ? " other" : ""}" data-key="${esc(key)}" data-i="${i}" style="cursor:pointer">
       <td>${fmtTime(m.time)}</td>
       <td style="white-space:nowrap"><span class="call clk" data-q="${esc((m.from || "").split("-")[0])}">${esc(m.from)}</span> <span class="muted">→</span> <span class="call">${esc(m.to)}</span></td>
       <td class="wrap">${mine ? '<span class="muted">↑</span> ' : ""}${esc(m.text)}</td>
@@ -5053,7 +5065,7 @@ function routeTag(r) {
 $("aprsBody").addEventListener("click", e => {
   if (e.target.closest(".clk")) return;
   const tr = e.target.closest("tr[data-key]"); if (!tr) return;
-  const m = (S.messaging.aprs_msgs || [])[Number(tr.dataset.i)]; if (!m) return;
+  const m = APRS_VIEW[Number(tr.dataset.i)]; if (!m) return;
   const bases = S.messaging.watch_bases || [];
   const mine = bases.includes((m.from || "").split("-")[0]);
   aprsSel = tr.dataset.key;

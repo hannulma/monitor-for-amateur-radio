@@ -1496,4 +1496,7 @@ window.I18N_LANGS.it = {
     "Layers ({on}/{n})": "Livelli ({on}/{n})",
     "Show layers": "Mostra livelli",
     "Hide layers": "Nascondi livelli",
+    "Show all heard traffic": "Mostra tutto il traffico ascoltato",
+    "Also shows messages, bulletins and acknowledgements heard on the radio that are not addressed to you. They are not acknowledged and raise no alerts.": "Mostra anche i messaggi, i bollettini e le conferme ascoltati via radio non indirizzati a te. Non vengono confermati e non generano avvisi.",
+    "bulletin": "bollettino",
 };
