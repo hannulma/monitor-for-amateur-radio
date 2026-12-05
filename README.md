@@ -223,7 +223,7 @@ and undocumented; the integration follows Pat 1.0.
   port to the internet.
 
   **As a home screen app:** on iPad and iPhone, Safari *Share → Add to Home Screen*; on Android, Chrome *⋮ → Install
-  app*. The icon (named *Monitor for HAM*) opens the program full screen without the browser bars, respecting the screen
+  app*. The icon (named *HAM Monitor*) opens the program full screen without the browser bars, respecting the screen
   edges and touch sizes. The home screen app logs in once on its own. Notifications to the home screen app need HTTPS
   and will come later.
 

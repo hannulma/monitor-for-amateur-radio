@@ -460,7 +460,7 @@ LOGIN_HTML = """<!DOCTYPE html>
 <title>{title}</title><link rel="icon" type="image/png" href="/static/icons/favicon-32.png">
 <link rel="manifest" href="/static/manifest.webmanifest"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Monitor for HAM"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HAM Monitor"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1720">
 <style>
  body {{ font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0f1720; color: #e6edf3; margin: 0;
