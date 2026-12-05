@@ -151,8 +151,16 @@ def ca_info(d: Path) -> dict:
         cert = x509.load_pem_x509_certificate((d / CA_FILE).read_bytes())
     except (OSError, ValueError):
         return {}
-    return {"name": cert.subject.rfc4514_string(), "fingerprint": fingerprint(cert),
-            "until": cert.not_valid_after_utc.date().isoformat()}
+    out = {"name": cert.subject.rfc4514_string(), "fingerprint": fingerprint(cert),
+           "until": cert.not_valid_after_utc.date().isoformat()}
+    try:                                            # palvelinvarmenteen osoitteet: iPadin osoitteen pitää olla listalla
+        srv = x509.load_pem_x509_certificate((d / SRV_FILE).read_bytes())
+        san = srv.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+        out["names"] = sorted(san.get_values_for_type(x509.DNSName)) + sorted(str(i) for i in san.get_values_for_type(x509.IPAddress))
+        out["server_until"] = srv.not_valid_after_utc.date().isoformat()
+    except (OSError, ValueError, x509.ExtensionNotFound):
+        pass
+    return out
 
 
 def ca_pem(d: Path) -> bytes:

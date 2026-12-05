@@ -835,7 +835,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow">
         <div class="fld checks"><label><input type="checkbox" id="lanHttps"> Salattu yhteys (HTTPS)</label>
           <div class="hint">Ohjelma luo oman paikallisen varmentajan ja salatun portin (portti + 1); salaamaton osoite ohjaa siihen.
-            Varmentaja asennetaan kerran jokaiseen laitteeseen (ohje alla). Tarvitaan ilmoituksiin kotiruudun sovellukseen.</div></div>
+            Varmentaja asennetaan kerran jokaiseen laitteeseen (ohje alla). Tarvitaan ilmoituksiin kotiruudun sovellukseen.</div>
+          <div class="hint warn" id="lanHttpsPending" style="display:none">Tallenna, niin varmentaja ja asennusohje QR-koodeineen tulevat näkyviin alle.</div></div>
       </div>
       <div class="frow">
         <div class="fld"><label for="lanPw">Salasana</label><input type="password" id="lanPw" autocomplete="new-password" style="width:220px"></div>
@@ -5778,6 +5779,7 @@ function renderLan(j) {
     + (a.virtual ? ` <span class="muted">· ${esc(T("virtuaali- tai VPN-sovitin"))}</span>` : "")
     + `</figcaption></figure>`).join("");
   renderLanTls(j);
+  $("lanHttpsPending").style.display = "none";
   if (j.running && j.platform === "win32") loadLanFw(); else $("lanFw").style.display = "none";
   $("lanPwHint").textContent = j.has_password ? T("Salasana on asetettu. Jätä kentät tyhjiksi, jos et halua vaihtaa sitä.")
     : T("Aseta salasana (vähintään 8 merkkiä).");
@@ -5785,18 +5787,25 @@ function renderLan(j) {
 function renderLanTls(j) {
   const el = $("lanTls"), t = j.https || {};
   if (!t.running) { el.style.display = "none"; el.innerHTML = ""; return; }
-  const ca = t.ca || {}, caUrl = (t.ca_urls || [])[0] || "";
+  const ca = t.ca || {}, caUrl = (t.ca_urls || [])[0] || "", https = ((t.links || [])[0] || {}).url || "";
+  const step = (n, txt) => `<li><b>${esc(T(n))}</b> ${esc(T(txt))}</li>`;
   el.style.display = "";
   el.innerHTML = `<div class="note" style="margin-top:10px"><b>${esc(T("Varmentajan asennus laitteisiin"))}</b><br>
-    ${esc(T("Avaa jokaisella laitteella ensin varmentajan latausosoite (QR-koodi), asenna ja merkitse se luotetuksi – vasta sitten HTTPS-osoite aukeaa ilman varoitusta. Varmentaja on tämän ohjelman oma eikä kelpaa muihin sivustoihin."))}
-    <div class="lanqr" style="margin-top:8px">${caUrl ? `<figure><img src="/api/lan/qr.svg?u=${encodeURIComponent(caUrl)}" alt="QR"><figcaption><a href="${esc(caUrl)}">${esc(caUrl)}</a><br><span class="muted">${esc(T("varmentajan lataus"))}</span></figcaption></figure>` : ""}</div>
-    <div class="hint">${esc(T("Sormenjälki (SHA-256), jolla voit tarkistaa asennetun varmentajan:"))}<br><code style="word-break:break-all">${esc(ca.fingerprint || "–")}</code>
+    ${esc(T("Tee tämä kerran jokaisella laitteella. Varmentaja on tämän ohjelman oma eikä kelpaa muihin sivustoihin."))}
+    <div class="lanqr" style="margin-top:8px">${caUrl ? `<figure><img src="/api/lan/qr.svg?u=${encodeURIComponent(caUrl)}" alt="QR"><figcaption><a href="${esc(caUrl)}">${esc(caUrl)}</a><br><span class="muted">${esc(T("1. varmentajan lataus"))}</span></figcaption></figure>` : ""}
+      ${https ? `<figure><img src="/api/lan/qr.svg?u=${encodeURIComponent(https)}" alt="QR"><figcaption><a href="${esc(https)}">${esc(https)}</a><br><span class="muted">${esc(T("4. ohjelma salatulla yhteydellä"))}</span></figcaption></figure>` : ""}</div>
+    <b>${esc(T("iPad ja iPhone"))}</b>
+    <ol style="margin:4px 0 8px 18px;padding:0">
+      ${step("Lataa varmentaja:", "lue ensimmäinen QR-koodi Safarilla (tai Kameralla ja avaa Safarissa) ja valitse Salli. Kohdassa Laite valitse iPad tai iPhone.")}
+      ${step("Asenna:", "Asetukset → Profiili ladattu (ylhäällä Apple-tilin alla; tai Yleiset → VPN ja laitehallinta) → Asenna → anna laitteen pääsykoodi → Asenna.")}
+      ${step("Merkitse luotetuksi:", "Asetukset → Yleiset → Tietoja → Varmenteiden luotettavuusasetukset (alimpana) → kytke päälle BM Monitor local CA → Jatka. Ilman tätä vaihetta Safari varoittaa yhä.")}
+      ${step("Avaa ohjelma:", "lue toinen QR-koodi (https-osoite). Safarin ei pitäisi varoittaa, ja ohjelma pyytää kirjautumaan.")}
+      ${step("Kotiruudulle:", "Jaa → Lisää Koti-valikkoon. Poista vanha http-kuvake, se ei siirry uuteen osoitteeseen.")}
+    </ol>
+    <div class="hint">${esc(T("Jos Safari varoittaa yhä: tarkista vaihe 3, ja että avaamasi osoite on varmenteen osoitteissa:"))}
+      <code style="word-break:break-all">${esc((ca.names || []).join(", ") || "–")}</code>.
+      ${esc(T("Sormenjälki (SHA-256), jonka iPad näyttää varmentajan tiedoissa:"))}<br><code style="word-break:break-all">${esc(ca.fingerprint || "–")}</code>
       <br>${esc(T("Voimassa {d} asti. Tällä koneella:", {d: ca.until || "–"}))} <a href="/bmmonitor-ca.crt" download>${esc(T("Lataa varmentaja"))}</a></div>
-    <details class="lantrouble"><summary>${esc(T("iPad ja iPhone"))}</summary><ol>
-      <li>${esc(T("Avaa latausosoite Safarissa ja salli profiilin lataus."))}</li>
-      <li>${esc(T("Asetukset → Profiili ladattu (tai Yleiset → VPN ja laitehallinta) → Asenna."))}</li>
-      <li>${esc(T("Asetukset → Yleiset → Tietoja → Varmenteiden luotettavuusasetukset → kytke BM Monitor local CA päälle."))}</li>
-      <li>${esc(T("Avaa HTTPS-osoite ja lisää se tarvittaessa uudelleen Koti-valikkoon (vanha http-kuvake ei siirry)."))}</li></ol></details>
     <details class="lantrouble"><summary>Android</summary><ol>
       <li>${esc(T("Lataa varmentaja selaimella."))}</li>
       <li>${esc(T("Asetukset → Suojaus → Salaus ja tunnistetiedot → Asenna varmenne → CA-varmenne → valitse ladattu tiedosto."))}</li></ol></details>
@@ -5846,6 +5855,9 @@ $("btnLanSave").onclick = async () => {
   S.config = j.config; $("lanPw").value = ""; $("lanPw2").value = ""; renderLan(j);
   $("lanErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
+$("lanHttps").addEventListener("change", () => {
+  $("lanHttpsPending").style.display = $("lanHttps").checked && $("lanTls").style.display === "none" ? "" : "none";
+});
 $("btnLanLogoutAll").onclick = async () => { renderLan(await (await fetch("/api/lan/logout_all", {method: "POST"})).json()); };
 // ---------------- APRS-kuuluvuus (radiot) ----------------
 let covMap = null, covTiles = null, covCells = null, covMarks = null, covVia = null, covRes = 0, covTimer = null, covSum = null;

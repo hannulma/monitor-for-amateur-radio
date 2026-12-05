@@ -6,6 +6,22 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.fr = {
+    "Do this once on each device. The certificate authority belongs to this program and is not valid for other sites.": "À faire une fois sur chaque appareil. L'autorité appartient à ce programme et ne vaut pas pour d'autres sites.",
+    "1. certificate authority download": "1. téléchargement de l'autorité",
+    "4. the program over the encrypted connection": "4. le programme par la connexion chiffrée",
+    "Download the CA:": "Téléchargez l'autorité :",
+    "scan the first QR code with Safari (or the Camera, then open in Safari) and choose Allow. If asked for a device, pick iPad or iPhone.": "scannez le premier QR code avec Safari (ou l'appareil photo puis ouvrez dans Safari) et choisissez Autoriser. Si l'appareil est demandé, choisissez iPad ou iPhone.",
+    "Install:": "Installez :",
+    "Settings → Profile Downloaded (at the top under your Apple Account; or General → VPN & Device Management) → Install → enter the device passcode → Install.": "Réglages → Profil téléchargé (en haut sous le compte Apple ; ou Général → VPN et gestion de l'appareil) → Installer → saisissez le code de l'appareil → Installer.",
+    "Mark it trusted:": "Marquez-la comme fiable :",
+    "Settings → General → About → Certificate Trust Settings (at the bottom) → turn on BM Monitor local CA → Continue. Without this step Safari still warns.": "Réglages → Général → Informations → Réglages de confiance des certificats (tout en bas) → activez BM Monitor local CA → Continuer. Sans cette étape, Safari avertit toujours.",
+    "Open the program:": "Ouvrez le programme :",
+    "scan the second QR code (https address). Safari should not warn, and the program asks you to log in.": "scannez le second QR code (adresse https). Safari ne devrait pas avertir, et le programme demande de se connecter.",
+    "To the Home Screen:": "Sur l'écran d'accueil :",
+    "Share → Add to Home Screen. Remove the old http icon; it does not move to the new address.": "Partager → Sur l'écran d'accueil. Supprimez l'ancienne icône http ; elle ne suit pas la nouvelle adresse.",
+    "If Safari still warns: check step 3, and that the address you opened is among the certificate's addresses:": "Si Safari avertit toujours : vérifiez l'étape 3, et que l'adresse ouverte figure parmi celles du certificat :",
+    "Fingerprint (SHA-256) that the iPad shows in the certificate details:": "Empreinte (SHA-256) que l'iPad affiche dans les détails du certificat :",
+    "Save, and the certificate authority and the install guide with QR codes appear below.": "Enregistrez : l'autorité et le guide d'installation avec QR codes apparaissent ci-dessous.",
     "Without the HTTPS option the connection on the local network is unencrypted (HTTP). Never forward the port to the internet. When you turn this on the first time, the Windows or macOS firewall may ask for permission – allow private networks.": "Sans l'option HTTPS, la connexion sur le réseau local n'est pas chiffrée (HTTP). N'ouvrez jamais le port du routeur vers internet. À la première activation, le pare-feu de Windows ou macOS peut demander l'autorisation – autorisez les réseaux privés.",
     "Encrypted connection (HTTPS)": "Connexion chiffrée (HTTPS)",
     "The program creates its own local certificate authority and an encrypted port (port + 1); the plain address redirects to it. Install the certificate authority once on each device (guide below). Needed for notifications in the home screen app.": "Le programme crée sa propre autorité de certification locale et un port chiffré (port + 1) ; l'adresse non chiffrée y redirige. L'autorité s'installe une fois sur chaque appareil (guide ci-dessous). Nécessaire pour les notifications de l'application de l'écran d'accueil.",
