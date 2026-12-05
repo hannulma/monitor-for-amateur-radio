@@ -1321,6 +1321,20 @@
     "Aktivoi nyt: {n}": "Activating now: {n}",
     "Aktivoinnit (POTA, WWFF)": "Activations (POTA, WWFF)",
     "Virheellinen kohde: {x}": "Invalid reference: {x}",
+    "Ilmoitus lähtee APRS-viestinä APSPOT-palvelulle, joka julkaisee sen POTA-, WWFF- ja SOTA-ilmoituksiin (pota.app, parksnpeaks.org, SOTAwatch). Ilmoitus koskee APRS-tunnuksesi kutsua ilman SSID:tä. APSPOT tarkistaa, että olet rekisteröitynyt kohdepalveluun (WWFF ja SOTA: parksnpeaks.org, POTA: pota.app), ja vastaa onnistumisesta APRS-viestillä. Kun olet itse kohteessa, voit lähettää saman viestin myös radiosta: APSPOT, viesti alkaen huutomerkillä.": "The spot is sent as an APRS message to the APSPOT service, which posts it to POTA, WWFF and SOTA spots (pota.app, parksnpeaks.org, SOTAwatch). The spot is for your APRS callsign without the SSID. APSPOT checks that you are registered with the destination service (WWFF and SOTA: parksnpeaks.org, POTA: pota.app) and confirms with an APRS message. When you are at the site yourself, you can send the same message from your radio: to APSPOT, text starting with an exclamation mark.",
+    "Koeilmoitus (ei julkaista)": "Test spot (not published)",
+    "Lähetä ilmoitus": "Send spot",
+    "Ilmoita oma aktivointi": "Spot your own activation",
+    "POTA- ja WWFF-aktivoijien ennakkoilmoitukset kotimaastasi (Koko maailma: kaikki). SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot vaativat ennakkohyväksynnän.": "Advance notices from POTA and WWFF activators in your home country (Whole world: all). SOTA is not included: the SOTA API terms require prior approval.",
+    "Tarkista kohteen tunnus (esim. {x})": "Check the reference (e.g. {x})",
+    "Anna taajuus megahertseinä, esim. 7.144 tai 145.500": "Enter the frequency in MHz, e.g. 7.144 or 145.500",
+    "Viesti on liian pitkä ({n}/67 merkkiä) – lyhennä kommenttia": "The message is too long ({n}/67 characters) – shorten the comment",
+    "Viesti APSPOTille: {t}": "Message to APSPOT: {t}",
+    "Lähetetty APSPOTille. Vahvistus näkyy alla, kun palvelu vastaa (yleensä alle minuutissa).": "Sent to APSPOT. The confirmation appears below when the service replies (usually within a minute).",
+    "Viimeisimmät viestit APSPOTin kanssa": "Latest messages with APSPOT",
+    "Aktivoinnit nyt": "Activations now",
+    "Kirjoita ohjelma, kohde, taajuus (MHz), moodi ja kommentti, esim. ! POTA FI-0012 145.500 FM. Ohjelmat POTA, WWFF ja SOTA. Helpompi lomake: Aktivoinnit-välilehti.": "Type the program, reference, frequency (MHz), mode and a comment, e.g. ! POTA FI-0012 145.500 FM. Programs POTA, WWFF and SOTA. Easier form: Activations tab.",
+    "Vastaus luettelee viimeisimmät aktivoinnit. Vaihda pota tilalle wwff tai sota.": "The reply lists the latest activations. Replace pota with wwff or sota.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

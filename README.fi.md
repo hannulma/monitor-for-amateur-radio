@@ -253,7 +253,11 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   kutsu, kohde, taajuus, moodi ja etäisyys kotoa. Suodattimet: alue (kotimaa, enintään 500 km, enintään 1500 km tai
   koko maailma), ohjelmat, bandit ja moodit. Kotimaa päätellään kotisijainnista, joten ohjelma toimii missä maassa
   tahansa. Kaverit-listan asemat näkyvät aina.
-- **Suunnitellut** – POTA-aktivoijien ennakkoilmoitukset seuraavalle kahdelle vuorokaudelle.
+- **Suunnitellut** – POTA- ja WWFF-aktivoijien ennakkoilmoitukset seuraavalle kahdelle vuorokaudelle.
+- **Ilmoita oma aktivointi** – lomake (ohjelma, kohde, taajuus, moodi, kommentti) lähettää APRS-viestin
+  [APSPOT](https://apspot.radio/)-palvelulle, joka julkaisee ilmoituksen POTA-, WWFF- ja SOTA-ilmoituksiin
+  (pota.app, parksnpeaks.org, SOTAwatch). Vaatii rekisteröitymisen kohdepalveluun; APSPOTin vastaukset näkyvät
+  lomakkeen alla. Koeilmoitus ei julkaise mitään. APRS-viestien Palvelut-valikossa on samat APSPOT-komennot.
 - **Hälytykset** – kun kaveri aloittaa aktivoinnin, uudesta aktivoinnista suodattimilla tai suunnitellusta aktivoinnista
   vuorokautta ennen; työpöydälle, puhelimeen ja halutessa radioon APRS-viestinä.
 - **Lokiin yhdellä napsautuksella** – rivin napsautus avaa yhteyden kirjauksen kutsu, bandi, taajuus, moodi ja kohde

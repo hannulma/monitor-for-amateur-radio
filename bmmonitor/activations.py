@@ -27,6 +27,7 @@ log = logging.getLogger("bmmonitor.activations")
 POTA_SPOTS = "https://api.pota.app/spot/activator"
 POTA_PLANNED = "https://api.pota.app/activation"
 WWFF_SPOTS = "https://spots.wwff.co/static/spots.json"
+WWFF_AGENDA = "https://spots.wwff.co/static/agendas.json"
 SPOT_INTERVAL = 60          # s; lähteiden pyytämä vähimmäisväli on minuutin luokkaa
 PLANNED_INTERVAL = 1800
 SPOT_MAX_AGE = 3600         # WWFF-listassa on myös vanhoja spotteja
@@ -245,6 +246,40 @@ def parse_planned(data, now: float | None = None) -> list[dict]:
     return out
 
 
+def wwff_cc(ref: str, countries: "Countries") -> str:
+    """WWFF-kohteen maa ohjelmatunnuksesta: OHFF-0123 → OH → FI (etuliitteen sijainti + maarajat)."""
+    from .prefixes import call_latlon
+    r = str(ref or "").upper()
+    p = r.split("FF-")[0]
+    if "FF-" not in r or not p or not re.fullmatch(r"[A-Z0-9]{1,4}", p):
+        return ""
+    ll = call_latlon(p if p[-1].isdigit() else p + "1")
+    return countries.at(*ll) if ll else ""
+
+
+def parse_wwff_agenda(data, countries: "Countries", now: float | None = None) -> list[dict]:
+    """WWFF Spotlinen ennakkoilmoitukset (agendas.json), samat rajaukset kuin POTAn suunnitelluissa."""
+    now = now or time.time()
+    out = []
+    for s in data or []:
+        if not isinstance(s, dict):
+            continue
+        call, ref = str(s.get("activator_call") or "").upper().strip(), str(s.get("reference") or "").upper().strip()
+        start = _iso_utc(str(s.get("utc_start") or "").replace(" ", "T"))
+        end = _iso_utc(str(s.get("utc_end") or "").replace(" ", "T"))
+        if not call or not ref or start is None:
+            continue
+        if end is not None and end < start:
+            end = start + 24 * 3600
+        if (end or start) < now or start - now > 48 * 3600 or end and end - start > 3 * 24 * 3600:
+            continue
+        freqs = ", ".join(x for x in (str(s.get("band") or ""), str(s.get("mode") or "")) if x)
+        out.append({"prog": "wwff", "id": f"wwff-{s.get('id')}", "call": call, "ref": ref, "name": "",
+                    "start": start, "end": end, "cc": wwff_cc(ref, countries), "freqs": freqs[:60],
+                    "comment": str(s.get("remarks") or "")[:80]})
+    return out
+
+
 def _num(v) -> bool:
     try:
         float(v)
@@ -390,12 +425,21 @@ class Activations:
                     from .messaging import friendly_error
                     sources[prog] = {"ok": False, "error": friendly_error(e)}
                     spots += [s for s in self.spots if s["prog"] == prog]       # vanhat säilyvät
-            if "pota" in progs and now - self._planned_at > PLANNED_INTERVAL:
-                try:
-                    self.planned = parse_planned(await self._get_json(sess, POTA_PLANNED), now)
+            if now - self._planned_at > PLANNED_INTERVAL:
+                planned, ok = [], True
+                for prog, url, parse in (("pota", POTA_PLANNED, lambda d: parse_planned(d, now)),
+                                         ("wwff", WWFF_AGENDA, lambda d: parse_wwff_agenda(d, self.countries, now))):
+                    if prog not in progs:
+                        continue
+                    try:
+                        planned += parse(await self._get_json(sess, url))
+                    except Exception as e:  # noqa: BLE001
+                        ok = False
+                        planned += [p for p in self.planned if p["prog"] == prog]
+                        log.info("%s, suunnitellut: %s", prog.upper(), e)
+                self.planned = sorted(planned, key=lambda p: p["start"])
+                if ok:
                     self._planned_at = now
-                except Exception as e:  # noqa: BLE001
-                    log.info("POTA, suunnitellut: %s", e)
         self._set_spots(spots, sources)
 
     def _set_spots(self, spots: list[dict], sources: dict):
@@ -427,7 +471,9 @@ class Activations:
                         "mode": mode, "time": now - ago * 60, "lat": lat, "lon": lon,
                         "cc": self.countries.at(lat, lon) or hcc, "comment": "", "spotter": call})
         self.planned = [{"prog": "pota", "id": 1, "call": "OH6AAA/P", "ref": f"{hcc}-0789", "name": "Pyhä-Luosto",
-                         "start": now + 18 * 3600, "end": now + 22 * 3600, "cc": hcc, "freqs": "145.500 FM", "comment": ""}]
+                         "start": now + 18 * 3600, "end": now + 22 * 3600, "cc": hcc, "freqs": "145.500 FM", "comment": ""},
+                        {"prog": "wwff", "id": "wwff-1", "call": "OH8DEF/P", "ref": f"{hcc}FF-0456", "name": "",
+                         "start": now + 26 * 3600, "end": now + 30 * 3600, "cc": hcc, "freqs": "40m, 2m, SSB, FM", "comment": ""}]
         return out
 
     async def run(self):
@@ -510,8 +556,8 @@ class Activations:
                 if 0 <= p["start"] - now <= 24 * 3600 and self._once(f"p|{p['id']}", 7 * 24 * 3600):
                     t = dt.datetime.fromtimestamp(p["start"]).strftime("%d.%m. %H.%M")
                     self._alert(tr("Suunniteltu aktivointi: {c}", c=p["call"]),
-                                f"POTA {p['ref']} {p['name']} · {t} {p['freqs']}".strip(),
-                                f"POTA {p['call']} {p['ref']} {t}")
+                                f"{p['prog'].upper()} {p['ref']} {p['name']} · {t} {p['freqs']}".replace("  ", " ").strip(),
+                                f"{p['prog'].upper()} {p['call']} {p['ref']} {t}")
 
     def check_jota(self):
         if not (self.cfg.get("jota") and self.cfg.get("enabled")):

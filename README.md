@@ -217,7 +217,11 @@ and undocumented; the integration follows Pat 1.0.
   program, callsign, reference, frequency, mode and distance from home. Filters: area (home country, within 500 km,
   within 1500 km or the whole world), programs, bands and modes. The home country is derived from your home location, so
   the feature works in any country. Stations on your Friends list are always shown.
-- **Planned** – advance notices from POTA activators for the next two days.
+- **Planned** – advance notices from POTA and WWFF activators for the next two days.
+- **Spot your own activation** – a form (program, reference, frequency, mode, comment) sends an APRS message to the
+  [APSPOT](https://apspot.radio/) service, which posts it to POTA, WWFF and SOTA spots (pota.app, parksnpeaks.org,
+  SOTAwatch). Requires registration with the destination service; APSPOT's replies are shown below the form. A test
+  spot publishes nothing. The APRS message Services menu has the same APSPOT commands.
 - **Alerts** – when a friend starts an activation, on a new activation matching your filters, or a day before a planned
   activation; on the desktop, on your phone and optionally to your radio as an APRS message.
 - **One-click logging** – click a row to log the contact with callsign, band, frequency, mode and reference filled in.

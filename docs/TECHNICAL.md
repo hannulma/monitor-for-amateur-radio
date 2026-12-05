@@ -117,7 +117,8 @@ Talkgroups 1–90 are not supported by Hoseline. Devices on the local network co
 `bmmonitor/activations.py` runs only while the tab's switch is on.
 
 - **Sources**: POTA `api.pota.app/spot/activator` and WWFF `spots.wwff.co/static/spots.json` every 60 s; planned POTA
-  activations `api.pota.app/activation` every 30 min (kept if they start within 48 h and last ≤ 3 days). Spots older than
+  activations `api.pota.app/activation` and WWFF `spots.wwff.co/static/agendas.json` every 30 min (WWFF country from the
+  program code: `OHFF` → prefix `OH` → `prefixes.call_latlon` → `countries.json`) (kept if they start within 48 h and last ≤ 3 days). Spots older than
   1 h are dropped and duplicates merged by (program, callsign, reference). User agent `MonitorForAmateurRadio/<version>`.
 - **Country**: point-in-polygon on `static/countries.json` (simplified Natural Earth outlines), with a nearest-vertex
   fallback within 0.5° for coastal points. The home country comes from the home location.
@@ -129,6 +130,9 @@ Talkgroups 1–90 are not supported by Hoseline. Devices on the local network co
   `wwff_ref`, `sota_ref`, `contest_id` → ADIF `POTA_REF`, `WWFF_REF`, `SOTA_REF`, `CONTEST_ID`. JOTA-JOTI = third
   weekend of October, Friday 00:00 – Sunday 24:00 local time; contacts then get `CONTEST_ID=JOTA` unless set.
 - SOTA is not used: its API terms require prior approval for AI-assisted applications.
+- **Self-spot**: the form builds `! <POTA|WWFF|SOTA> <ref> <MHz> <mode> [comment] [test]` (≤ 67 characters, one APRS
+  message) and sends it with `/api/aprs/send` to `APSPOT`; replies from APSPOT are listed under the form. The command
+  bot never answers APRS services (APSPOT, ANSRVR, OTA, EMAIL-2 …) so no message loop can start.
 
 ### Browser access on the local network
 

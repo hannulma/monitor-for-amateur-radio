@@ -12,7 +12,7 @@ Ohjelma ottaa yhteyttä ulkoisiin palveluihin vain niiden toimintojen ollessa k�
 - Winlink: vain koneen oma Pat-ohjelma (Pat itse ottaa yhteyden Winlinkiin, kun haet postin tai valvot gatewayta)
 - OpenStreetMap-karttatiilet APRS-kuuluvuuskarttaa katsottaessa
 - PSK Reporter, Reverse Beacon Network ja Open-Meteo, jos kytket Radiosään päälle
-- POTA ja WWFF (julkiset aktivointilistat), jos kytket Aktivoinnit päälle
+- POTA ja WWFF (julkiset aktivointilistat), jos kytket Aktivoinnit päälle; APSPOT, kun lähetät oman aktivointi-ilmoituksen
 - Fintraffic Digitraffic tai aisstream.io laivoille, jos kytket Laivat (AIS) -karttatason päälle
 - net-kalenterit (6kw.fi, Google-kalenteri), kun Netit-osio on päällä
 - itse lisäämäsi syötteet ja kalenterit sekä check-in-taulukko, jos yhdistät sen

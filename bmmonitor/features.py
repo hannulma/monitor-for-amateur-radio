@@ -506,7 +506,12 @@ class Commands:
     def cfg(self):
         return self.mon.cfg["messaging"]
 
+    # APRS-palvelut, joiden vastauksiin botti ei koskaan vastaa (ei viestisilmukkaa, vaikka kaikki saavat komentaa)
+    SERVICES = {"APSPOT", "ANSRVR", "OTA", "EMAIL", "EMAIL-2", "WXBOT", "WLNK-1", "SMSGTE", "REPEAT", "WHO-IS", "FINDU"}
+
     def allowed(self, src: str) -> bool:
+        if src.upper() in self.SERVICES or src.upper().split("-")[0] in self.SERVICES:
+            return False
         if self.cfg.get("commands_all"):
             return True
         base = src.upper().split("-")[0]

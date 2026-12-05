@@ -807,13 +807,38 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="hint" style="margin:6px 14px 10px">Rivin napsautus avaa yhteyden kirjauksen lokiin kohde valmiiksi täytettynä. Lista päivittyy minuutin välein.
       Tyhjät valinnat = kaikki. Kaverit-listan asemat näkyvät aina.</div>
   </section>
+  <section class="wide form" data-tab="aktivoinnit" data-fold="act-spot">
+    <h2>Ilmoita oma aktivointi</h2>
+    <div class="inner">
+      <div class="frow">
+        <div class="fld"><label for="spProg">Ohjelma</label><select id="spProg" autocomplete="off">
+          <option value="POTA">POTA</option><option value="WWFF">WWFF</option><option value="SOTA">SOTA</option></select></div>
+        <div class="fld"><label for="spRef">Kohde</label><input id="spRef" type="text" placeholder="FI-0012" style="width:140px;text-transform:uppercase" autocomplete="off"></div>
+        <div class="fld"><label for="spFreq">Taajuus (MHz)</label><input id="spFreq" type="text" inputmode="decimal" placeholder="145.500" style="width:110px" autocomplete="off"></div>
+        <div class="fld"><label for="spMode">Moodi</label><select id="spMode" autocomplete="off">
+          <option>SSB</option><option>CW</option><option>FM</option><option>AM</option><option value="DATA">Data</option><option value="FT8">FT8</option></select></div>
+        <div class="fld" style="flex:1;min-width:160px"><label for="spCmt">Kommentti</label><input id="spCmt" type="text" maxlength="40" style="width:100%" autocomplete="off"></div>
+      </div>
+      <div class="frow" style="align-items:center">
+        <label style="margin:0"><input type="checkbox" id="spTest"> Koeilmoitus (ei julkaista)</label>
+        <button class="primary" id="spSend">Lähetä ilmoitus</button>
+        <span class="hint" id="spPreview"></span>
+      </div>
+      <div id="spMsg"></div>
+      <div class="hint">Ilmoitus lähtee APRS-viestinä APSPOT-palvelulle, joka julkaisee sen POTA-, WWFF- ja SOTA-ilmoituksiin (pota.app, parksnpeaks.org, SOTAwatch).
+        Ilmoitus koskee APRS-tunnuksesi kutsua ilman SSID:tä. APSPOT tarkistaa, että olet rekisteröitynyt kohdepalveluun (WWFF ja SOTA: parksnpeaks.org, POTA: pota.app), ja vastaa onnistumisesta APRS-viestillä.
+        Kun olet itse kohteessa, voit lähettää saman viestin myös radiosta: APSPOT, viesti alkaen huutomerkillä.</div>
+      <div class="hint"><a href="https://apspot.radio/getting-started/" target="_blank" rel="noopener">apspot.radio</a></div>
+      <div id="spReplies"></div>
+    </div>
+  </section>
   <section data-tab="aktivoinnit" data-fold="act-planned">
     <h2>Suunnitellut aktivoinnit <span class="count" id="actPlanCount"></span></h2>
     <div class="scroll" style="max-height:300px">
-      <table><thead><tr><th>Alkaa</th><th>Kutsu</th><th>Kohde</th><th>Taajuudet</th></tr></thead><tbody id="actPlanBody"></tbody></table>
+      <table><thead><tr><th>Alkaa</th><th></th><th>Kutsu</th><th>Kohde</th><th>Taajuudet</th></tr></thead><tbody id="actPlanBody"></tbody></table>
       <div class="empty" id="actPlanEmpty">Ei suunniteltuja aktivointeja seuraavan kahden vuorokauden aikana.</div>
     </div>
-    <div class="hint" style="margin:6px 14px 10px">POTA-aktivoijien ennakkoilmoitukset kotimaastasi (Koko maailma: kaikki). SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot vaativat ennakkohyväksynnän.</div>
+    <div class="hint" style="margin:6px 14px 10px">POTA- ja WWFF-aktivoijien ennakkoilmoitukset kotimaastasi (Koko maailma: kaikki). SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot vaativat ennakkohyväksynnän.</div>
   </section>
   <section data-tab="aktivoinnit" data-fold="act-jota">
     <h2>JOTA-JOTI</h2>
@@ -5186,6 +5211,10 @@ const APRS_SVC = [
     help: "Kirjoita aktivoijan kutsu ja lyhyt teksti. Lähetä sen jälkeen sijaintisi 5 minuutin kuluessa."},
   {id: "ota-host", grp: "APRS OTA", name: "Aktivoi", to: "OTA", text: "HOST ",
     help: "Kirjoita lyhyt kuvaus aktivoinnista. Lähetä sen jälkeen sijaintisi radiolla 5 minuutin kuluessa."},
+  {id: "apspot", grp: "APSPOT", name: "Ilmoita oma aktivointi", to: "APSPOT", text: "! POTA ",
+    help: "Kirjoita ohjelma, kohde, taajuus (MHz), moodi ja kommentti, esim. ! POTA FI-0012 145.500 FM. Ohjelmat POTA, WWFF ja SOTA. Helpompi lomake: Aktivoinnit-välilehti."},
+  {id: "apspot-spots", grp: "APSPOT", name: "Aktivoinnit nyt", to: "APSPOT", text: "spots pota",
+    help: "Vastaus luettelee viimeisimmät aktivoinnit. Vaihda pota tilalle wwff tai sota."},
   {id: "email", grp: "EMAIL-2", name: "Sähköposti", to: "EMAIL-2", text: "",
     help: "Kirjoita sähköpostiosoite, välilyönti ja teksti, esim. nimi@example.com Terveisiä. Kaikki yhteensä enintään 67 merkkiä. Vastaukset tulevat vain osoitteista, jotka olet tallentanut EMAIL-2:n lyhenteiksi."},
   {id: "bot", grp: "BM Monitor", name: "Oma botti: komennot radiosta", info: true,
@@ -5950,7 +5979,8 @@ function renderAct() {
   $("actEmpty").textContent = A.enabled ? T("Ei käynnissä olevia aktivointeja valituilla suodattimilla.") : "";
   const pl = A.planned || [];
   $("actPlanCount").textContent = pl.length ? `(${pl.length})` : "";
-  const ph = pl.map(p => `<tr${p.friend ? ' class="live"' : ""}><td style="white-space:nowrap">${esc(actWhen(p.start))}</td><td><b>${esc(p.call)}</b>${p.friend ? " ★" : ""}</td>
+  const ph = pl.map(p => `<tr${p.friend ? ' class="live"' : ""}><td style="white-space:nowrap">${esc(actWhen(p.start))}</td>
+      <td><span class="prog ${esc(p.prog)}">${esc(p.prog.toUpperCase())}</span></td><td><b>${esc(p.call)}</b>${p.friend ? " ★" : ""}</td>
       <td><b>${esc(p.ref)}</b> <span class="muted">${esc(p.name || "")}</span></td><td>${esc(p.freqs || "")}</td></tr>`).join("");
   if ($("actPlanBody").dataset.html !== ph) { $("actPlanBody").innerHTML = ph; $("actPlanBody").dataset.html = ph; }
   $("actPlanEmpty").style.display = pl.length ? "none" : "";
@@ -5958,7 +5988,7 @@ function renderAct() {
   const jh = J.active ? `<div class="ok" style="font-weight:600;margin-bottom:6px">${esc(T("JOTA-JOTI on käynnissä nyt!"))}</div>`
     : `<div style="margin-bottom:6px">${esc(T("Seuraava JOTA-JOTI: {a}–{b} ({n} päivän päästä).", {a: fmtD(J.start), b: fmtD(J.end - 1), n: J.days}))}</div>`;
   if ($("actJota").dataset.html !== jh) { $("actJota").innerHTML = jh; $("actJota").dataset.html = jh; }
-  smsHints();
+  renderSpReplies(); smsHints();
 }
 $("actBody").addEventListener("click", e => {
   const tr = e.target.closest("tr[data-ai]"); if (!tr) return;
@@ -5967,6 +5997,52 @@ $("actBody").addEventListener("click", e => {
   openQso({call: x.call, band: x.band || "", freq: x.khz ? String(+(x.khz / 1000).toFixed(4)) : "", mode_label: ml || undefined,
     pota_ref: x.prog === "pota" ? x.ref : "", wwff_ref: x.prog === "wwff" ? x.ref : "", act_name: x.name});
 });
+// Oma aktivointi APSPOTin kautta (APRS-viesti): ! <ohjelma> <kohde> <MHz> <moodi> <kommentti>
+const SP_REF = {POTA: /^[A-Z0-9]{1,4}-\d{4,5}$/, WWFF: /^[A-Z0-9]{1,4}FF-\d{4}$/, SOTA: /^[A-Z0-9]{1,4}\/[A-Z0-9]{2}-\d{3}$/};
+const SP_PH = {POTA: "FI-0012", WWFF: "OHFF-0123", SOTA: "OH/UU-001"};
+const SP_KEY = "bmm.selfSpot";
+function spText() {
+  const p = $("spProg").value, ref = $("spRef").value.trim().toUpperCase(), f = $("spFreq").value.trim().replace(",", ".");
+  let mode = $("spMode").value; if (mode === "FT8" && p !== "POTA") mode = "DATA";
+  const cmt = $("spCmt").value.replace(/\s+/g, " ").trim() + ($("spTest").checked ? " test" : "");
+  const err = !SP_REF[p].test(ref) ? T("Tarkista kohteen tunnus (esim. {x})", {x: SP_PH[p]})
+    : !/^\d{1,5}(\.\d{1,4})?$/.test(f) || !(+f > 1) ? T("Anna taajuus megahertseinä, esim. 7.144 tai 145.500") : "";
+  let text = `! ${p} ${ref} ${f} ${mode}${cmt ? " " + cmt.trim() : ""}`;
+  return {text, err: err || (text.length > 67 ? T("Viesti on liian pitkä ({n}/67 merkkiä) – lyhennä kommenttia", {n: text.length}) : "")};
+}
+function spUpdate() {
+  $("spRef").placeholder = SP_PH[$("spProg").value];
+  [...$("spMode").options].forEach(o => { if (o.value === "FT8") o.disabled = $("spProg").value !== "POTA"; });
+  if ($("spMode").value === "FT8" && $("spProg").value !== "POTA") $("spMode").value = "DATA";
+  const t = spText();
+  $("spPreview").textContent = T("Viesti APSPOTille: {t}", {t: t.text});
+}
+try {
+  const o = JSON.parse(localStorage.getItem(SP_KEY) || "{}");
+  if (o.prog) $("spProg").value = o.prog; if (o.ref) $("spRef").value = o.ref; if (o.freq) $("spFreq").value = o.freq; if (o.mode) $("spMode").value = o.mode;
+} catch (e) { /* ei tallennettua */ }
+["spProg", "spRef", "spFreq", "spMode", "spCmt", "spTest"].forEach(id => $(id).addEventListener("input", spUpdate));
+["spProg", "spMode", "spTest"].forEach(id => $(id).addEventListener("change", spUpdate));
+spUpdate();
+$("spSend").onclick = async () => {
+  const t = spText();
+  if (t.err) { $("spMsg").innerHTML = `<span class="bad">${esc(t.err)}</span>`; return; }
+  try { localStorage.setItem(SP_KEY, JSON.stringify({prog: $("spProg").value, ref: $("spRef").value.trim().toUpperCase(),
+    freq: $("spFreq").value.trim(), mode: $("spMode").value})); } catch (e) { /* */ }
+  $("spMsg").textContent = T("Lähetetään…"); $("spSend").disabled = true;
+  const j = await api("/api/aprs/send", {to: "APSPOT", text: t.text});
+  $("spSend").disabled = false;
+  $("spMsg").innerHTML = j.ok ? `<span class="ok">${esc(T("Lähetetty APSPOTille. Vahvistus näkyy alla, kun palvelu vastaa (yleensä alle minuutissa)."))}</span>`
+    : `<span class="bad">${esc(j.error || "")}</span>`;
+  if (j.ok) { $("spCmt").value = ""; $("spTest").checked = false; spUpdate(); }
+};
+function renderSpReplies() {
+  const ms = ((S.messaging && S.messaging.aprs_msgs) || []).filter(m => /^APSPOT$/i.test(m.from || "") || /^APSPOT$/i.test(m.to || ""))
+    .sort((a, b) => b.time - a.time).slice(0, 6);
+  const h = ms.length ? `<div class="muted" style="margin-top:8px">${esc(T("Viimeisimmät viestit APSPOTin kanssa"))}</div>` + ms.map(m =>
+    `<div style="font-size:13px"><span class="muted">${esc(fmtShort(m.time))}</span> ${m.dir === "in" ? "←" : "→"} ${esc(m.text || "")}</div>`).join("") : "";
+  if ($("spReplies").dataset.html !== h) { $("spReplies").innerHTML = h; $("spReplies").dataset.html = h; }
+}
 function propActDraw() {
   if (!propAct) return;
   const sp = ((S.act && S.act.spots) || []).filter(x => x.lat != null && x.lon != null);

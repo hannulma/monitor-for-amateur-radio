@@ -3111,3 +3111,27 @@ def test_index_scripts_parse():
           "if(bad.length){console.log(bad.join('\\n'));process.exit(1)}")
     r = subprocess.run([node, "-e", js, str(root)], capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_wwff_agenda_and_apspot():
+    """WWFF:n ennakkoilmoitukset (agendas.json) maineen; botti ei vastaa APRS-palveluille (APSPOT ym.)."""
+    import datetime as dt
+    from types import SimpleNamespace
+    from bmmonitor import activations as A
+    from bmmonitor import features as F
+    C = A.Countries(Path(A.__file__).parent / "static" / "countries.json")
+    assert A.wwff_cc("OHFF-2050", C) == "FI" and A.wwff_cc("KFF-4448", C) == "US" and A.wwff_cc("GFF-0251", C) == "GB"
+    assert A.wwff_cc("SMFF-0101", C) == "SE" and A.wwff_cc("junk", C) == ""
+    now = time.time()
+    f = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    pl = A.parse_wwff_agenda([{"id": 5, "activator_call": "oh8crx/p", "reference": "OHFF-2050", "utc_start": f(now + 3600),
+                               "utc_end": f(now + 7200), "band": "40m, 2m", "mode": "SSB", "remarks": ""},
+                              {"id": 6, "activator_call": "K7GUD", "reference": "KFF-4448", "utc_start": f(now - 7200),
+                               "utc_end": f(now - 3600)},
+                              {"id": 7, "activator_call": "DL1X", "reference": "DLFF-0001", "utc_start": f(now + 4 * 86400),
+                               "utc_end": f(now + 4 * 86400 + 3600)}], C, now)
+    assert [(p["call"], p["cc"], p["id"], p["prog"]) for p in pl] == [("OH8CRX/P", "FI", "wwff-5", "wwff")]
+    assert pl[0]["freqs"] == "40m, 2m, SSB"
+    bot = F.Commands.__new__(F.Commands)
+    bot.mon = SimpleNamespace(cfg={"messaging": {"commands_all": True, "login": "OH2BEA-10", "recipients": []}})
+    assert not bot.allowed("APSPOT") and not bot.allowed("ANSRVR") and bot.allowed("OH2ABC-7")
