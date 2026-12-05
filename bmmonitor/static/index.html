@@ -1243,9 +1243,9 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <section data-tab="seuranta" data-fold="bm-qso">
     <h2><span id="bmPanelTitle">Kirjaa yhteys (QSO) lokiin</span> <span class="count" id="qsoCount"></span>
       <a href="#" id="qsoBadge" class="qsobadge" style="display:none"></a>
-      <select class="filter" id="bmPanel" title="Osion sisältö">
+      <select class="filter" id="bmPanel" title="Osion sisältö" autocomplete="off">
         <option value="qso">QSO-loki</option><option value="map">Toistinkartta</option></select>
-      <select class="filter" id="rptRegion" style="margin-left:6px;display:none" title="Kartan alue"></select></h2>
+      <select class="filter" id="rptRegion" style="margin-left:6px;display:none" title="Kartan alue" autocomplete="off"></select></h2>
     <div id="rptPane" style="display:none">
       <div id="rptMap" aria-label="Toistinkartta: seurattujen puheryhmien liikenne toistimien ja hotspottien kohdalla"></div>
       <div class="hint" style="margin:6px 10px 10px"><span id="rptInfo"></span><br>
@@ -3004,7 +3004,7 @@ function fillBands(sel, val) {
 }
 // ---------------- Toistinkartta (BrandMeister-välilehti, QSO-osion vaihtoehto) ----------------
 let rptMap = null, rptCountries = null, rptLayers = {}, rptPts = null, rptKey = "", rptFitKey = "", rptSeen = 0, rptQsoSeen = -1;
-let BM_PANEL = "qso", RPT_VIEW = "auto";
+let BM_PANEL = "qso", RPT_VIEW = "auto", bmPanelShown = null, rptFitted = false, rptVisible = false, rptLastView = null;
 try { BM_PANEL = localStorage.getItem("bmm.bmPanel") === "map" ? "map" : "qso"; RPT_VIEW = localStorage.getItem("bmm.rptView") || "auto"; } catch (e) { /* oletukset */ }
 const RPT_WORLD = [[-50, -165], [78, 175]];
 const RPT_AREAS = {europe: [[35, -12], [71, 42]], namerica: [[14, -168], [72, -52]], asia: [[-10, 25], [58, 150]],
@@ -3036,18 +3036,18 @@ function rptBounds(view) {
   return b[1][1] - b[0][1] > 200 ? RPT_WORLD : b;
 }
 function rptFit(force) {
-  if (!rptMap || !rptMap.getSize().x) return;
-  const R = (S.rpt && S.rpt.region) || {};
-  const key = RPT_VIEW + "|" + JSON.stringify(R) + "|" + (RPT_VIEW === "auto" && !(R.countries || []).length && !(R.areas || []).length ? (S.rpt.pts || []).length > 0 : "");
-  if (!force && key === rptFitKey) return;
-  rptFitKey = key;
+  if (!rptMap || !rptVisible || !rptMap.getSize().x) return;
+  const R = (S && S.rpt && S.rpt.region) || {};
+  const key = RPT_VIEW + "|" + JSON.stringify(R) + "|" + (RPT_VIEW === "auto" && !(R.countries || []).length && !(R.areas || []).length ? ((S && S.rpt && S.rpt.pts) || []).length > 0 : "");
+  if (!force && key === rptFitKey && rptFitted) return;
+  rptFitKey = key; rptFitted = true;
   if (RPT_VIEW === "custom") {
     try { const v = JSON.parse(localStorage.getItem("bmm.rptCustom") || "null"); if (v) { rptMap.setView([v[0], v[1]], v[2]); return; } } catch (e) { /* */ }
   }
   rptMap.fitBounds(rptBounds(RPT_VIEW), {padding: [24, 24]});
 }
 function fillRptRegion() {
-  const R = (S.rpt && S.rpt.region) || {countries: []};
+  const R = (S && S.rpt && S.rpt.region) || {countries: []};
   const opts = [["auto", T("Automaattinen (seuratut puheryhmät)")], ["world", T("Maailma")], ["europe", T("Eurooppa")]]
     .concat(R.countries.map(c => ["c:" + c, ccName(c)]));
   if (RPT_VIEW.startsWith("c:") && !R.countries.includes(RPT_VIEW.slice(2))) opts.push([RPT_VIEW, ccName(RPT_VIEW.slice(2))]);
@@ -3076,7 +3076,18 @@ async function rptInit() {
     rptPts.bringToFront && rptPts.eachLayer(l => l.bringToFront && l.bringToFront());
   } catch (e) { /* ei pohjakarttaa */ }
   rptMap.on("zoomend", () => { rptKey = ""; renderRpt(); });
-  new ResizeObserver(() => { if (rptMap) { rptMap.invalidateSize(); rptFit(); } }).observe($("rptMap"));
+  // näkymä talteen, jotta välilehden vaihdon jälkeen palataan samaan kohtaan (piilotettu kartta on 0 px:n kokoinen)
+  rptMap.on("moveend", () => { if (rptVisible && rptMap.getSize().x) rptLastView = [rptMap.getCenter(), rptMap.getZoom()]; });
+  new ResizeObserver(() => {
+    if (!rptMap) return;
+    const vis = $("rptMap").offsetWidth > 0 && $("rptMap").offsetHeight > 0;
+    const became = vis && !rptVisible;
+    rptVisible = vis;
+    if (!vis) return;
+    rptMap.invalidateSize({pan: false});
+    if (became && rptFitted && rptLastView) rptMap.setView(rptLastView[0], rptLastView[1], {animate: false});
+    else rptFit(!rptFitted);
+  }).observe($("rptMap"));
   rptKey = ""; rptFitKey = "";
 }
 function renderRpt() {
@@ -3115,12 +3126,18 @@ function renderRpt() {
 }
 function applyBmPanel() {
   const map = BM_PANEL === "map";
+  bmPanelShown = BM_PANEL;
   $("bmPanel").value = BM_PANEL;
   $("rptPane").style.display = map ? "" : "none";
   $("qsoPane").style.display = map ? "none" : "";
   $("rptRegion").style.display = map ? "" : "none";
   $("bmPanelTitle").textContent = map ? T("Toistinkartta") : T("Kirjaa yhteys (QSO) lokiin");
-  if (map) rptInit().then(() => { if (!rptMap) return; rptMap.invalidateSize(); rptFitKey = ""; rptFit(true); rptKey = ""; renderRpt(); });
+  fillRptRegion();
+  if (map) rptInit().then(() => {
+    if (!rptMap) return;
+    rptVisible = $("rptMap").offsetWidth > 0;
+    rptMap.invalidateSize({pan: false}); rptFitted = false; rptFit(true); rptKey = ""; renderRpt();
+  });
   else { try { rptQsoSeen = (S.log && S.log.candidates || []).length; } catch (e) { /* */ } }
 }
 $("bmPanel").onchange = () => {
@@ -3136,12 +3153,12 @@ $("rptRegion").onchange = () => {
   }
   RPT_VIEW = v;
   try { localStorage.setItem("bmm.rptView", v); } catch (e) { /* */ }
-  fillRptRegion(); rptFit(true);
+  rptLastView = null; fillRptRegion(); rptFitted = false; rptFit(true);
 };
 $("qsoBadge").onclick = e => { e.preventDefault(); BM_PANEL = "qso"; try { localStorage.setItem("bmm.bmPanel", "qso"); } catch (x) { /* */ } applyBmPanel(); renderQso(); };
 function renderQso() {
   const L = S.log; if (!L) return;
-  if ($("bmPanel").value !== BM_PANEL) applyBmPanel();
+  if (bmPanelShown !== BM_PANEL || $("bmPanel").value !== BM_PANEL) applyBmPanel();
   if (BM_PANEL === "map") {
     const n = (L.candidates || []).length;
     if (rptQsoSeen < 0) rptQsoSeen = n;          // avattaessa olemassa olevat eivät ole uusia
