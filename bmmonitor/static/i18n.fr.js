@@ -1495,4 +1495,7 @@ window.I18N_LANGS.fr = {
     "Tailscale is installed but not connected – sign in to Tailscale on this computer.": "Tailscale est installé mais pas connecté – connectez-vous à Tailscale sur cet ordinateur.",
     "Tailscale in use: {a}": "Tailscale actif : {a}",
     "Turn on browser access on the local network to get the address in the list.": "Activez l'accès par navigateur sur le réseau local pour que l'adresse apparaisse dans la liste.",
+    "Layers ({on}/{n})": "Calques ({on}/{n})",
+    "Show layers": "Afficher les calques",
+    "Hide layers": "Masquer les calques",
 };

@@ -1279,6 +1279,9 @@
     "Tailscale on asennettu, mutta ei yhteydessä – kirjaudu Tailscaleen tällä koneella.": "Tailscale is installed but not connected – sign in to Tailscale on this computer.",
     "Tailscale käytössä: {a}": "Tailscale in use: {a}",
     "Ota selainkäyttö lähiverkossa käyttöön, niin osoite tulee listaan.": "Turn on browser access on the local network to get the address in the list.",
+    "Tasot ({on}/{n})": "Layers ({on}/{n})",
+    "Näytä tasot": "Show layers",
+    "Piilota tasot": "Hide layers",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

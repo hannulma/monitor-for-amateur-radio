@@ -1499,4 +1499,7 @@ window.I18N_LANGS.es = {
     "Tailscale is installed but not connected – sign in to Tailscale on this computer.": "Tailscale está instalado pero no conectado: inicia sesión en Tailscale en este ordenador.",
     "Tailscale in use: {a}": "Tailscale en uso: {a}",
     "Turn on browser access on the local network to get the address in the list.": "Activa el acceso por navegador en la red local para que la dirección aparezca en la lista.",
+    "Layers ({on}/{n})": "Capas ({on}/{n})",
+    "Show layers": "Mostrar capas",
+    "Hide layers": "Ocultar capas",
 };

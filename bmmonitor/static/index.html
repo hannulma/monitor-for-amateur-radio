@@ -468,6 +468,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .leaflet-control-layers-expanded { padding: 6px 14px 6px 8px; font-size: 12px; }
   .leaflet-control-layers label span { white-space: nowrap; }
   .leaflet-control-layers label { margin: 2px 0; color: var(--text); }
+  .lfold-head { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--text); background: none; border: 0; padding: 2px 0; width: 100%; text-align: left; }
+  .lfold-head .chev { display: inline-block; transition: transform .15s; }
+  .lfold .lfold-head .chev { transform: rotate(-90deg); }
+  .lfold .leaflet-control-layers-list { display: none; }
+  .lfold.leaflet-control-layers-expanded { padding: 4px 10px; }
   .stamark svg { overflow: visible; }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); }
   .leaflet-popup-content { font-size: 12px; margin: 10px 12px; }
@@ -3001,6 +3006,32 @@ function parseUtcDT(v) {
 function fillBands(sel, val) {
   if (!sel.options.length) sel.innerHTML = LOG_BANDS.map(b => `<option value="${b}">${b}</option>`).join("");
   sel.value = LOG_BANDS.includes(val) ? val : "70cm";
+}
+// Kartan tasovalinta pienennettäväksi: otsikko "Tasot (n/m)" avaa ja sulkee listan; tila muistetaan kartoittain
+function foldLayers(ctrl, map, key) {
+  const box = ctrl.getContainer();
+  const head = document.createElement("button");
+  head.type = "button"; head.className = "lfold-head";
+  head.innerHTML = '<span class="chev">▾</span><span class="lbl"></span>';
+  box.insertBefore(head, box.firstChild);
+  L.DomEvent.disableClickPropagation(head); L.DomEvent.disableScrollPropagation(box);
+  const count = () => {
+    const all = box.querySelectorAll(".leaflet-control-layers-overlays input");
+    const on = [...all].filter(i => i.checked).length;
+    head.querySelector(".lbl").textContent = T("Tasot ({on}/{n})", {on, n: all.length});
+    head.title = box.classList.contains("lfold") ? T("Näytä tasot") : T("Piilota tasot");
+  };
+  let folded = true;
+  try { const v = localStorage.getItem(key); if (v !== null) folded = v === "1"; } catch (e) { /* oletus: pienennetty */ }
+  box.classList.toggle("lfold", folded);
+  head.onclick = () => {
+    const f = !box.classList.contains("lfold");
+    box.classList.toggle("lfold", f);
+    try { localStorage.setItem(key, f ? "1" : "0"); } catch (e) { /* */ }
+    count();
+  };
+  map.on("overlayadd overlayremove", () => setTimeout(count, 0));
+  setTimeout(count, 0);
 }
 // ---------------- Toistinkartta (BrandMeister-välilehti, QSO-osion vaihtoehto) ----------------
 let rptMap = null, rptCountries = null, rptLayers = {}, rptPts = null, rptKey = "", rptFitKey = "", rptSeen = 0, rptQsoSeen = -1;
@@ -5726,8 +5757,9 @@ async function propInit() {
   propTropo = L.layerGroup(); propOval = L.layerGroup();
   const layers = {mine: propMine, hf: propHf, vhf: propVhf, tropo: propTropo, oval: propOval, grey: propGrey};
   Object.entries(layers).forEach(([k, l]) => { if (propLayerOn(k, k !== "oval")) l.addTo(propMap); });
-  L.control.layers(null, {"Minut kuultiin": propMine, "HF-raportit omalta alueelta": propHf, "VHF/UHF-raportit omalta alueelta": propVhf,
-    "Tropoarvio": propTropo, "Revontuliovaali": propOval, "Yö/päiväraja": propGrey}, {collapsed: false, position: "topright"}).addTo(propMap);
+  foldLayers(L.control.layers(null, {"Minut kuultiin": propMine, "HF-raportit omalta alueelta": propHf, "VHF/UHF-raportit omalta alueelta": propVhf,
+    "Tropoarvio": propTropo, "Revontuliovaali": propOval, "Yö/päiväraja": propGrey}, {collapsed: false, position: "topright"}).addTo(propMap),
+    propMap, "bmm.propLayersFold");
   const remember = () => { const o = {}; Object.entries(layers).forEach(([k, l]) => { o[k] = propMap.hasLayer(l); });
     try { localStorage.setItem(PROP_LAYERS_KEY, JSON.stringify(o)); } catch (e) { /* ei tallennusta */ } };
   propMap.on("overlayadd overlayremove", remember);
@@ -6057,9 +6089,9 @@ async function covInit() {
   const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs};
   Object.entries(layers).forEach(([k, l]) => { if (covLayerOn(k)) l.addTo(covMap); });
   if (aisCfg().enabled) covAis.addTo(covMap);         // laivataso: tila asetuksissa (haku vain kun päällä)
-  L.control.layers(null, {"RF-kuuluvuus": covCells, "APRS-asemat": covStations, "Digipiitterit": covDigis,
+  foldLayers(L.control.layers(null, {"RF-kuuluvuus": covCells, "APRS-asemat": covStations, "Digipiitterit": covDigis,
     "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Laivat (AIS)": covAis},
-    {collapsed: false, position: "topright"}).addTo(covMap);
+    {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
   aisLayerChanged();
   const remember = () => { const o = {}; Object.entries(layers).forEach(([k, l]) => { o[k] = covMap.hasLayer(l); });
     try { localStorage.setItem(COV_LAYERS_KEY, JSON.stringify(o)); } catch (e) { /* ei tallennusta */ } };
