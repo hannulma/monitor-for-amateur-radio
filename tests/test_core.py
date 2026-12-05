@@ -2869,3 +2869,45 @@ def test_web_push_api(tmp_path, monkeypatch):
             await runner.cleanup()
 
     asyncio.run(run())
+
+
+def test_tailscale_away_from_home(tmp_path, monkeypatch):
+    """Kodin ulkopuolelta Tailscalella: tila luetaan `tailscale status --json` -tulosteesta, Tailscale-osoite
+    merkitään osoitelistaan ja Tailscale-nimi (MagicDNS) lisätään palvelinvarmenteeseen."""
+    from cryptography import x509
+    from bmmonitor import lan, tlsca
+    st = json.dumps({"BackendState": "Running", "Self": {"DNSName": "poyta-kone.tail1234.ts.net.",
+                                                        "TailscaleIPs": ["100.101.102.103", "fd7a:115c:a1e0::1"]}})
+    info = lan.parse_tailscale_status(st)
+    assert info == {"ips": ["100.101.102.103"], "name": "poyta-kone.tail1234.ts.net", "running": True}
+    assert lan.parse_tailscale_status("ei json") == {} and lan.parse_tailscale_status("{}") == {}
+    assert lan.parse_tailscale_status(json.dumps({"BackendState": "NeedsLogin", "Self": {"TailscaleIPs": []}})) == {}
+    bad = lan.parse_tailscale_status(json.dumps({"Self": {"DNSName": "x;rm -rf", "TailscaleIPs": ["100.64.0.1"]}}))
+    assert bad["name"] == "" and bad["running"] is False
+
+    lan._TS_CACHE[:] = [0.0, info]
+    assert lan.host_allowed("poyta-kone.tail1234.ts.net:8767") and not lan.host_allowed("muu-kone.tail1234.ts.net")
+    lan._TS_CACHE[:] = [0.0, {}]
+    assert not lan.host_allowed("poyta-kone.tail1234.ts.net")
+    monkeypatch.setattr(lan, "tailscale_info", lambda max_age=60: info)
+    monkeypatch.setattr(lan, "lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr(lan.sys, "platform", "linux")
+    monkeypatch.setattr(lan, "_run", lambda cmd, timeout=6: (
+        "2: eth0    inet 192.168.1.20/24 brd 192.168.1.255 scope global eth0\n"
+        "5: tailscale0    inet 100.101.102.103/32 scope global tailscale0\n") if cmd[0] == "ip" else "")
+    lan._IF_CACHE[:] = [0.0, []]
+    ifs = {i["ip"]: i for i in lan.interfaces(0)}
+    assert ifs["100.101.102.103"]["tailscale"] and ifs["100.101.102.103"]["virtual"]
+    assert not ifs["192.168.1.20"]["tailscale"] and ifs["192.168.1.20"]["primary"]
+    lan._IF_CACHE[:] = [0.0, []]
+
+    d = tmp_path / "tls"
+    assert tlsca.ensure_server_cert(d, ["192.168.1.20", "100.101.102.103"], "poyta", ["poyta-kone.tail1234.ts.net", "bad name!"])
+    cert = x509.load_pem_x509_certificate((d / tlsca.SRV_FILE).read_bytes())
+    san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+    names = set(san.get_values_for_type(x509.DNSName))
+    assert "poyta-kone.tail1234.ts.net" in names and "bad name!" not in names
+    assert "100.101.102.103" in {str(i) for i in san.get_values_for_type(x509.IPAddress)}
+    # sama nimi → ei uutta varmennetta; nimi poistuu → uusi
+    assert not tlsca.ensure_server_cert(d, ["192.168.1.20", "100.101.102.103"], "poyta", ["poyta-kone.tail1234.ts.net"])
+    assert tlsca.ensure_server_cert(d, ["192.168.1.20", "100.101.102.103"], "poyta", [""])

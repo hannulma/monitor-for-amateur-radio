@@ -348,6 +348,15 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
   tarkistusta varten. Varmenne uusitaan itsestään, kun koneen osoitteet muuttuvat. Varmentaja kelpaa vain tähän
   ohjelmaan, ja sen yksityinen avain pysyy tällä koneella.
 
+  **Kodin ulkopuolelta (Tailscale):** asenna [Tailscale](https://tailscale.com/download) ohjelman koneeseen ja
+  iPadiin tai puhelimeen samalla tilillä (ilmainen henkilökohtaiseen käyttöön). Ohjelma tunnistaa Tailscalen
+  (`tailscale status`), näyttää koneen Tailscale-osoitteen (100.x.x.x) ja Tailscale-nimen (MagicDNS) osoitelistan
+  alussa QR-koodeineen ja lisää ne salatun yhteyden varmenteeseen – varmentajaa ei tarvitse asentaa uudelleen. Lisää
+  kotiruudun sovellus Tailscale-osoitteesta: sama kuvake toimii kotona ja muualla, kun Tailscale on laitteessa päällä
+  (kotiruudun sovellus on sidottu osoitteeseen, josta se lisättiin; ota ilmoitukset uudelleen käyttöön uudessa
+  kuvakkeessa). Ohje näkyy myös ohjelmassa: *Ohjelma → Selainkäyttö lähiverkossa → Käyttö kodin ulkopuolelta*.
+  Ilmoitukset tulevat minne tahansa ilman Tailscaleakin. Älä avaa porttia reitittimestä internetiin.
+
 ### Aina päällä oleva kone (Linux, Raspberry Pi)
 
 Hälytykset, lähiverkkokäyttö ja gateway-valvonta toimivat parhaiten, kun ohjelma on käynnissä koko ajan. Linux-koneella
@@ -375,7 +384,7 @@ tai Raspberry Pi:llä ohjelman voi ajaa systemd-käyttäjäpalveluna ilman näyt
    kirjautumista, `sudo loginctl enable-linger $USER`.
 4. Asetukset tehdään selaimella: ensin koneella itsellään (`http://localhost:8765`) tai SSH-tunnelilla
    (`ssh -L 8765:localhost:8765 pi@raspberrypi.local`), sitten lähiverkkokäyttö päälle.
-5. Kodin ulkopuolelta: **Tailscale** (tai muu VPN) koneeseen ja puhelimeen; ohjelma näkyy Tailscale-osoitteessa
+5. Kodin ulkopuolelta: **Tailscale** (tai muu VPN) koneeseen ja puhelimeen (ks. *Kodin ulkopuolelta* yllä); ohjelma näkyy Tailscale-osoitteessa
    lähiverkkoportissa. Älä avaa porttia reitittimestä internetiin.
 
 Ilman työpöytää salasanavarastoa ei yleensä ole, joten avaimet tallentuvat asetustiedostoon (`~/.config/BMMonitor/`) –

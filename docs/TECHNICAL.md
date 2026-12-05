@@ -129,7 +129,7 @@ connects to (map tile URL, APRS-IS server/port, KISS/AGWPE host/port of the rece
 calendar URLs – enabling, disabling and removing existing ones is allowed), so a remote device can't make the program
 fetch from arbitrary hosts on the LAN. Addresses: `Get-NetIPAddress` (Windows), `ifconfig` (macOS), `ip -o -4 addr`
 (Linux), cached for a minute and run in a thread; adapter names matching virtual/VPN patterns or CGNAT 100.64/10 are
-marked. Windows firewall: `Get-NetFirewallRule`/`Get-NetConnectionProfile` for status; *Allow* runs an elevated
+marked. Tailscale: `tailscale status --json` (PATH, `C:\Program Files\Tailscale\tailscale.exe`, the macOS app bundle or Homebrew; cached for a minute) gives the node's IPv4 addresses and MagicDNS name; those addresses are flagged and listed first in the UI, the MagicDNS name is added to the server certificate's SAN and accepted by the Host check (only the node's own name). Windows firewall: `Get-NetFirewallRule`/`Get-NetConnectionProfile` for status; *Allow* runs an elevated
 `New-NetFirewallRule` (TCP port, Private profile, program path) through `Start-Process -Verb RunAs` and disables
 inbound block rules for the program (created when the Windows prompt was cancelled). *View only* additionally rejects every non-GET request except logout.
 **HTTPS** (`lan.https`, `bmmonitor/tlsca.py`): a local CA (EC P-256, 10 years, `tls/lan-ca.*`, key 0600) signs a server

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import ipaddress
+import re
 import logging
 import os
 import ssl
@@ -79,8 +80,8 @@ def fingerprint(cert) -> str:
     return ":".join(h[i:i + 2] for i in range(0, len(h), 2))
 
 
-def _names(ips: list[str], hostname: str) -> tuple[set[str], set[str]]:
-    dns = {"localhost"}
+def _names(ips: list[str], hostname: str, extra=()) -> tuple[set[str], set[str]]:
+    dns = {"localhost"} | {n.lower() for n in extra if n and re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*", n)}
     if hostname:
         short = hostname.split(".")[0].lower()
         dns |= {short, short + ".local", hostname.lower()}
@@ -93,14 +94,14 @@ def _names(ips: list[str], hostname: str) -> tuple[set[str], set[str]]:
     return dns, ipset
 
 
-def ensure_server_cert(d: Path, ips: list[str], hostname: str) -> bool:
+def ensure_server_cert(d: Path, ips: list[str], hostname: str, extra_names=()) -> bool:
     """Palvelinvarmenne koneen osoitteille. Palauttaa True, jos varmenne luotiin tai uusittiin."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
     ca_key, ca_cert = ensure_ca(d, hostname)
-    dns, ipset = _names(ips, hostname)
+    dns, ipset = _names(ips, hostname, extra_names)
     cf, kf = d / SRV_FILE, d / SRV_KEY
     if cf.exists() and kf.exists():
         try:

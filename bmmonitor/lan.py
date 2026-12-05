@@ -169,7 +169,8 @@ def host_allowed(host_header: str | None) -> bool:
     except ValueError:
         pass
     own = socket.gethostname().lower()
-    return h.rstrip(".") in {"localhost", own, own.split(".")[0], own.split(".")[0] + ".local", own + ".local"}
+    ts = (_TS_CACHE[1] or {}).get("name") or ""          # koneen oma Tailscale-nimi (MagicDNS), jos tunnettu
+    return h.rstrip(".") in {"localhost", own, own.split(".")[0], own.split(".")[0] + ".local", own + ".local"} | ({ts} if ts else set())
 
 
 def lan_addresses() -> list[str]:
@@ -240,6 +241,47 @@ def _parse_win_json(text: str) -> list[tuple[str, str]]:
     return [(str(i.get("InterfaceAlias") or ""), str(i.get("IPAddress") or "")) for i in j if isinstance(i, dict)]
 
 
+_TS_CACHE: list = [0.0, {}]
+TS_PATHS = {
+    "win32": [r"C:\Program Files\Tailscale\tailscale.exe"],
+    "darwin": ["/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale"],
+}
+
+
+def parse_tailscale_status(text: str) -> dict:
+    """`tailscale status --json` → {ips, name, running}. Nimi ilman loppupistettä (kone.tailnet.ts.net)."""
+    import json
+    try:
+        j = json.loads(text or "{}")
+    except ValueError:
+        return {}
+    me = j.get("Self") or {}
+    ips = [ip for ip in (me.get("TailscaleIPs") or j.get("TailscaleIPs") or []) if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", str(ip))]
+    name = str(me.get("DNSName") or "").rstrip(".").lower()
+    if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", name):
+        name = ""
+    if not ips and not name:
+        return {}
+    return {"ips": ips, "name": name, "running": j.get("BackendState") == "Running"}
+
+
+def tailscale_info(max_age: float = 60) -> dict:
+    """Koneen Tailscale-osoite ja -nimi Tailscalen komentorivityökalulla, jos asennettu; muuten {}.
+    Hidas (ulkoinen komento): kutsu säikeessä; tulos pidetään muistissa minuutin."""
+    if time.time() - _TS_CACHE[0] < max_age:
+        return _TS_CACHE[1]
+    import os
+    import shutil
+    info = {}
+    for exe in [shutil.which("tailscale"), *TS_PATHS.get(sys.platform, [])]:
+        if exe and os.path.exists(exe):
+            info = parse_tailscale_status(_run([exe, "status", "--json"], 4))
+            if info:
+                break
+    _TS_CACHE[:] = [time.time(), info]
+    return info
+
+
 def interfaces(max_age: float = 60) -> list[dict]:
     """Kaikki koneen lähiverkko-osoitteet sovittimen nimen kanssa: [{ip, name, virtual, primary}].
     Ensisijainen (reitti ulos) ensin, virtuaali- ja VPN-sovittimet viimeisinä. Hidas (ulkoinen komento):
@@ -254,15 +296,18 @@ def interfaces(max_age: float = 60) -> list[dict]:
     else:
         pairs = _parse_ip_addr(_run(["ip", "-o", "-4", "addr", "show"])) or _parse_ifconfig(_run(["ifconfig"]))
     prim = set(lan_addresses())
+    ts_ips = set(tailscale_info().get("ips") or [])
     seen, out = set(), []
     for name, ip in pairs:
         if not ip or ip in seen or ip.startswith(("127.", "169.254.", "0.")):
             continue
         seen.add(ip)
         cgnat = ip.startswith("100.") and 64 <= int(ip.split(".")[1]) <= 127      # esim. Tailscale
-        out.append({"ip": ip, "name": name, "virtual": bool(VIRTUAL_RE.search(name)) or cgnat, "primary": ip in prim})
+        ts = ip in ts_ips or (cgnat and bool(re.search(r"tailscale", name, re.I)))
+        out.append({"ip": ip, "name": name, "virtual": bool(VIRTUAL_RE.search(name)) or cgnat, "primary": ip in prim,
+                    "tailscale": ts})
     for ip in prim - seen:
-        out.append({"ip": ip, "name": "", "virtual": False, "primary": True})
+        out.append({"ip": ip, "name": "", "virtual": False, "primary": True, "tailscale": ip in ts_ips})
     out.sort(key=lambda i: (not i["primary"], i["virtual"]))
     _IF_CACHE[:] = [time.time(), out]
     return out

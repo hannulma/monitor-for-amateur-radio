@@ -367,7 +367,9 @@ class Monitor:
             from . import tlsca
             ifs = await asyncio.to_thread(lanmod.interfaces)
             host = await asyncio.to_thread(lanmod.local_hostname)
-            await asyncio.to_thread(tlsca.ensure_server_cert, self.tls_dir, [i["ip"] for i in ifs], host or socket.gethostname())
+            ts = await asyncio.to_thread(lanmod.tailscale_info)
+            await asyncio.to_thread(tlsca.ensure_server_cert, self.tls_dir, [i["ip"] for i in ifs], host or socket.gethostname(),
+                                    [ts.get("name", "")])
             ctx = tlsca.ssl_context(self.tls_dir)
             site = web.TCPSite(self.runner, "0.0.0.0", port, ssl_context=ctx)
             await site.start()
@@ -391,8 +393,9 @@ class Monitor:
             try:
                 ifs = await asyncio.to_thread(lanmod.interfaces, 0)
                 host = await asyncio.to_thread(lanmod.local_hostname)
+                ts = await asyncio.to_thread(lanmod.tailscale_info, 0)
                 if await asyncio.to_thread(tlsca.ensure_server_cert, self.tls_dir, [i["ip"] for i in ifs],
-                                           host or socket.gethostname()):
+                                           host or socket.gethostname(), [ts.get("name", "")]):
                     await self.lan_tls_apply(force=True)
             except Exception:  # noqa: BLE001
                 log.exception("Lähiverkon varmenne")
@@ -407,10 +410,14 @@ class Monitor:
     async def lan_public(self) -> dict:
         port = self.cfg["lan"]["port"]
         links = []
+        ts = await asyncio.to_thread(lanmod.tailscale_info)
         if self.lan_state.get("running"):
             ifs = await asyncio.to_thread(lanmod.interfaces)
             links = [{"url": f"http://{i['ip']}:{port}/", "name": i["name"], "virtual": i["virtual"],
-                      "primary": i["primary"]} for i in ifs]
+                      "primary": i["primary"], "tailscale": i.get("tailscale", False)} for i in ifs]
+            if ts.get("name") and any(x["tailscale"] for x in links):
+                links.append({"url": f"http://{ts['name']}:{port}/", "name": "Tailscale", "virtual": True, "primary": False,
+                              "tailscale": True, "tsname": True})
             host = await asyncio.to_thread(lanmod.local_hostname)
             if host:
                 links.append({"url": f"http://{host}:{port}/", "name": "mDNS", "virtual": False, "primary": False,
@@ -424,7 +431,8 @@ class Monitor:
             tls["ca_urls"] = [x["url"].rstrip("/") + lanmod.CA_PATH for x in links]
         return {**self.lan_state, "https": tls, "https_on": bool(self.cfg["lan"].get("https")),
                 "addresses": [x["url"] for x in links] + [x["url"] for x in tls.get("links", [])] + tls.get("ca_urls", []),
-                "links": links,
+                "links": links, "tailscale": {"found": bool(ts), "running": bool(ts.get("running")), "name": ts.get("name", ""),
+                                              "ips": ts.get("ips", [])},
                 "has_password": bool(self.lan_hash), "sessions": len(self.lan.sessions), "mode": self.cfg["lan"]["mode"],
                 "platform": sys.platform}
 

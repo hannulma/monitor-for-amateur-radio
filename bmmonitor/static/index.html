@@ -437,7 +437,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .lanqr { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; }
   .lanqr figure { margin: 0; text-align: center; font-size: 13px; }
   .lanqr img { width: 140px; height: 140px; background: #fff; border-radius: 6px; padding: 4px; }
-  .lanqr figure { max-width: 220px; } .lanqr figure.virt img { opacity: .45; }
+  .lanqr figure { max-width: 220px; } .lanqr figure.virt img { opacity: .45; } .lanqr figure.ts { outline: 2px solid var(--live); outline-offset: 4px; border-radius: 4px; }
   .lanfw { margin-top: 10px; font-size: 13px; line-height: 1.7; } .lanfw button { margin-left: 8px; }
   .lantrouble { margin-top: 14px; font-size: 13px; } .lantrouble summary { cursor: pointer; color: var(--accent, #4dabf7); }
   .lantrouble ol { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
@@ -849,6 +849,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div id="lanFw" class="lanfw" style="display:none"></div>
       <div class="lanqr" id="lanQr"></div>
       <div id="lanTls" style="display:none"></div>
+      <details class="lantrouble" id="lanAway"><summary>Käyttö kodin ulkopuolelta (Tailscale)</summary>
+        <div class="hint" id="lanAwayState"></div>
+        <ol>
+          <li>Asenna Tailscale ohjelman koneeseen (tailscale.com/download) ja iPadiin tai puhelimeen (App Store / Google Play), ja kirjaudu molemmissa samalla tilillä. Tailscale on ilmainen henkilökohtaiseen käyttöön.</li>
+          <li>Koneen Tailscale-osoite (100.x.x.x) ilmestyy yllä olevaan osoitelistaan merkinnällä Tailscale. Salatun yhteyden varmenne päivittyy itsestään (enintään 10 min); varmentajaa ei tarvitse asentaa uudelleen.</li>
+          <li>Avaa iPadilla Tailscale-osoite (QR-koodi) Safarissa, kirjaudu ja lisää se Koti-valikkoon. Sama kuvake toimii kotona ja muualla, kun Tailscale on iPadissa päällä.</li>
+          <li>Poista vanha kotiverkon kuvake. Ota ilmoitukset uudelleen käyttöön uudessa kuvakkeessa ja poista vanha laite listalta (Ohjelma → Ilmoitukset puhelimeen ja tablettiin).</li>
+        </ol>
+        <div class="hint">Ilmoitukset tulevat minne tahansa ilman Tailscaleakin (Applen tai Googlen ilmoituspalvelun kautta), kunhan ohjelma on käynnissä. Puheryhmän kuuntelu toimii Tailscalen yli ohjelman kautta.
+          Älä avaa porttia reitittimestä internetiin: Tailscale salaa yhteyden ja päästää vain omat laitteesi.</div>
+      </details>
       <details class="lantrouble"><summary>Sovellukseksi kotiruudulle (iPad, iPhone, Android)</summary>
         <ol>
           <li>Avaa osoite laitteen selaimessa ja kirjaudu.</li>
@@ -5894,13 +5905,21 @@ function renderLan(j) {
   $("lanState").innerHTML = h;
   const tlsOn = j.https && j.https.running;
   const links = tlsOn ? j.https.links : (j.links || (j.addresses || []).map(u => ({url: u})));
-  $("lanQr").innerHTML = links.map(a => `<figure class="${a.virtual ? "virt" : ""}"><img src="/api/lan/qr.svg?u=${encodeURIComponent(a.url)}" alt="QR">`
+  const ordered = [...links.filter(a => a.tailscale), ...links.filter(a => !a.tailscale)];
+  $("lanQr").innerHTML = ordered.map(a => `<figure class="${a.tailscale ? "ts" : a.virtual ? "virt" : ""}"><img src="/api/lan/qr.svg?u=${encodeURIComponent(a.url)}" alt="QR">`
     + `<figcaption><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a>`
-    + (a.name ? `<br><span class="muted">${esc(a.mdns ? T("koneen nimi – toimii, jos laite tukee .local-nimiä") : a.name)}</span>` : "")
+    + (a.name ? `<br><span class="muted">${esc(a.mdns ? T("koneen nimi – toimii, jos laite tukee .local-nimiä") : a.tsname ? T("Tailscale-nimi (MagicDNS)") : a.name)}</span>` : "")
     + (a.primary ? ` <span class="ok">${esc(T("suositeltu"))}</span>` : "")
-    + (a.virtual ? ` <span class="muted">· ${esc(T("virtuaali- tai VPN-sovitin"))}</span>` : "")
+    + (a.tailscale ? ` <span class="ok">· ${esc(T("Tailscale – toimii myös kodin ulkopuolelta"))}</span>`
+      : a.virtual ? ` <span class="muted">· ${esc(T("virtuaali- tai VPN-sovitin"))}</span>` : "")
     + `</figcaption></figure>`).join("");
   renderLanTls(j);
+  const ts = j.tailscale || {};
+  $("lanAwayState").innerHTML = !ts.found ? esc(T("Tailscalea ei löytynyt tältä koneelta."))
+    : !ts.running ? `<span class="bad">${esc(T("Tailscale on asennettu, mutta ei yhteydessä – kirjaudu Tailscaleen tällä koneella."))}</span>`
+    : `<span class="ok">● ${esc(T("Tailscale käytössä: {a}", {a: [...(ts.ips || []), ts.name].filter(Boolean).join(", ")}))}</span>`
+      + (j.running ? "" : " " + esc(T("Ota selainkäyttö lähiverkossa käyttöön, niin osoite tulee listaan.")));
+  if (ts.found && ts.running && j.running) $("lanAway").open = true;
   $("lanHttpsPending").style.display = "none";
   if (j.running && j.platform === "win32") loadLanFw(); else $("lanFw").style.display = "none";
   $("lanPwHint").textContent = j.has_password ? T("Salasana on asetettu. Jätä kentät tyhjiksi, jos et halua vaihtaa sitä.")

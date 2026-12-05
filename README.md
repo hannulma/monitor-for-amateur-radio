@@ -243,6 +243,15 @@ and undocumented; the integration follows Pat 1.0.
   SHA-256 fingerprint for checking. The certificate is renewed automatically when the computer's addresses change. The CA
   is only good for this program, and its private key stays on this computer.
 
+  **Away from home (Tailscale):** install [Tailscale](https://tailscale.com/download) on the program's computer and on the
+  iPad or phone with the same account (free for personal use). The program detects Tailscale (`tailscale status`), shows
+  the computer's Tailscale address (100.x.x.x) and Tailscale name (MagicDNS) first in the address list with QR codes, and
+  adds them to the encrypted connection's certificate – the CA does not need to be installed again. Add the home screen
+  app from the Tailscale address: the same icon works at home and away while Tailscale is on on the device (the home
+  screen app is tied to the address it was added from; turn notifications on again in the new icon). The guide is also in
+  the program: *App → Browser access on the local network → Use away from home*. Notifications arrive anywhere even
+  without Tailscale. Never forward the port to the internet.
+
 ### Always-on computer (Linux, Raspberry Pi)
 
 Alerts, LAN access and gateway monitoring work best when the program runs all the time. On a Linux computer or a
@@ -270,7 +279,7 @@ Raspberry Pi it can run as a systemd user service without a screen:
    `sudo loginctl enable-linger $USER`.
 4. Configure it in a browser: first on the computer itself (`http://localhost:8765`) or through an SSH tunnel
    (`ssh -L 8765:localhost:8765 pi@raspberrypi.local`), then turn on LAN access.
-5. Away from home: **Tailscale** (or another VPN) on the computer and the phone; the program is reachable at the
+5. Away from home: **Tailscale** (or another VPN) on the computer and the phone (see *Away from home* above); the program is reachable at the
    Tailscale address on the LAN port. Never forward the port to the internet.
 
 Without a desktop there is usually no password store, so keys are kept in the settings file (`~/.config/BMMonitor/`) –

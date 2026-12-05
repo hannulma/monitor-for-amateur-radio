@@ -1267,6 +1267,18 @@
     "tämä laite": "this device",
     "Ilmoituksia ei sallittu.": "Notifications were not allowed.",
     "Lähetys epäonnistui": "Sending failed",
+    "Käyttö kodin ulkopuolelta (Tailscale)": "Use away from home (Tailscale)",
+    "Asenna Tailscale ohjelman koneeseen (tailscale.com/download) ja iPadiin tai puhelimeen (App Store / Google Play), ja kirjaudu molemmissa samalla tilillä. Tailscale on ilmainen henkilökohtaiseen käyttöön.": "Install Tailscale on the app's computer (tailscale.com/download) and on the iPad or phone (App Store / Google Play), and sign in on both with the same account. Tailscale is free for personal use.",
+    "Koneen Tailscale-osoite (100.x.x.x) ilmestyy yllä olevaan osoitelistaan merkinnällä Tailscale. Salatun yhteyden varmenne päivittyy itsestään (enintään 10 min); varmentajaa ei tarvitse asentaa uudelleen.": "The computer's Tailscale address (100.x.x.x) appears in the address list above, marked Tailscale. The encrypted connection's certificate updates itself (within 10 min); the CA does not need to be installed again.",
+    "Avaa iPadilla Tailscale-osoite (QR-koodi) Safarissa, kirjaudu ja lisää se Koti-valikkoon. Sama kuvake toimii kotona ja muualla, kun Tailscale on iPadissa päällä.": "On the iPad, open the Tailscale address (QR code) in Safari, sign in and add it to the Home Screen. The same icon works at home and away while Tailscale is on on the iPad.",
+    "Poista vanha kotiverkon kuvake. Ota ilmoitukset uudelleen käyttöön uudessa kuvakkeessa ja poista vanha laite listalta (Ohjelma → Ilmoitukset puhelimeen ja tablettiin).": "Remove the old home-network icon. Turn notifications on again in the new icon and remove the old device from the list (App → Notifications to phone and tablet).",
+    "Ilmoitukset tulevat minne tahansa ilman Tailscaleakin (Applen tai Googlen ilmoituspalvelun kautta), kunhan ohjelma on käynnissä. Puheryhmän kuuntelu toimii Tailscalen yli ohjelman kautta. Älä avaa porttia reitittimestä internetiin: Tailscale salaa yhteyden ja päästää vain omat laitteesi.": "Notifications arrive anywhere even without Tailscale (through Apple's or Google's push service) as long as the app is running. Talkgroup listening works over Tailscale through the app. Do not open a port from your router to the internet: Tailscale encrypts the connection and lets in only your own devices.",
+    "Tailscale – toimii myös kodin ulkopuolelta": "Tailscale – also works away from home",
+    "Tailscale-nimi (MagicDNS)": "Tailscale name (MagicDNS)",
+    "Tailscalea ei löytynyt tältä koneelta.": "Tailscale was not found on this computer.",
+    "Tailscale on asennettu, mutta ei yhteydessä – kirjaudu Tailscaleen tällä koneella.": "Tailscale is installed but not connected – sign in to Tailscale on this computer.",
+    "Tailscale käytössä: {a}": "Tailscale in use: {a}",
+    "Ota selainkäyttö lähiverkossa käyttöön, niin osoite tulee listaan.": "Turn on browser access on the local network to get the address in the list.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
