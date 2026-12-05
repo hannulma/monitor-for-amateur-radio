@@ -3160,3 +3160,68 @@ def test_linux_desktop_entry(tmp_path):
     m = mine.read_text()
     assert f"Icon={icon}" in m and "Name=Monitor for Amateur Radio" in m and "Name=Muu" in m and "--browser" in m
     assert m.index("Icon=") < m.index("[Desktop Action x]") and not own.exists()
+
+
+def test_pskreporter_ipfix_and_queue(tmp_path, monkeypatch):
+    """PSK Reporter: IPFIX-paketti ohjeen kuvainten mukaan, suodatus (internet, ei taajuutta, vanha), kutsu kerran
+    tunnissa, lähetys UDP:llä (paikallinen vastaanotin), tila lokiin; "kuuli minut" PSK Reporter/RBN-raporteista."""
+    import socket as S
+    import struct
+    from types import SimpleNamespace
+    from bmmonitor import pskr as P
+    from bmmonitor.qso import DEFAULT_LOG, QsoLog
+    # kuvaimet tavuittain kuten pskreporter.info/pskdev.html (malli 2: lokaattorin kanssa)
+    assert P.TX_DESC_LOC.hex() == ("00020034999300068001ffff0000768f800500040000768f800affff0000768f"
+                                   "800b00010000768f8003ffff0000768f00960004")
+    assert P.RX_DESC.hex() == "000300249992000300018002ffff0000768f8004ffff0000768f8008ffff0000768f0000"
+    pkt = P.build_packet(7, 1234, ("OH2BEA", "KP20", "Monitor for Amateur Radio 1"),
+                         [{"call": "OH2ABC", "hz": 145500000, "mode": "FM", "loc": "KP20lf", "t": 1700000000},
+                          {"call": "OH3X", "hz": 7074000, "mode": "FT8", "loc": "", "t": 1700000100}], True, 1700000200)
+    p = P.parse_packet(pkt)
+    assert p["version"] == 10 and p["length"] == len(pkt) and p["seq"] == 7 and p["domain"] == 1234
+    assert [s[0] for s in p["sets"]] == [3, 2, 2, 0x9992, 0x9993, 0x9994] and all(len(pkt) % 4 == 0 for _ in [0])
+    rx = p["sets"][3][1]
+    assert rx.startswith(b"\x06OH2BEA\x04KP20\x1bMonitor for Amateur Radio 1")
+    tx = p["sets"][4][1]
+    assert tx.startswith(b"\x06OH2ABC" + struct.pack(">I", 145500000) + b"\x02FM\x02\x06KP20lf" + struct.pack(">I", 1700000000))
+    assert p["sets"][5][1].startswith(b"\x04OH3X" + struct.pack(">I", 7074000) + b"\x03FT8\x02" + struct.pack(">I", 1700000100))
+    assert P.sender_record({"call": "A", "hz": 1, "mode": "", "t": 0}, test=True)[7] == 0x82   # koebitti
+    now = time.time()
+    assert P.skip_reason({"prop_mode": "INTERNET", "freq": 433.5, "start": now}) == "inet"
+    assert P.skip_reason({"freq": None, "start": now}) == "nofreq"
+    assert P.skip_reason({"freq": 7.074, "start": now - 2 * 86400}) == "old"
+    assert P.skip_reason({"freq": 7.074, "start": now, "prop_mode": "SAT"}) is None
+
+    # paikallinen UDP-vastaanotin PSK Reporterin tilalla
+    srv = S.socket(S.AF_INET, S.SOCK_DGRAM)
+    srv.bind(("127.0.0.1", 0))
+    srv.settimeout(3)
+    monkeypatch.setattr(P, "HOST", "127.0.0.1")
+    monkeypatch.setattr(P, "PORT", srv.getsockname()[1])
+    mon = SimpleNamespace(cfg={"log": {**DEFAULT_LOG, "my_call": "OH2BEA", "my_grid": "KP20lf", "pskr": True},
+                               "devices": {"my_call": "OH2BEA"}, "messaging": {}, "activations": {},
+                               "services": {"location": {"lat": None, "lon": None}}},
+                          dirty=False, save_config=lambda: None, devmon=SimpleNamespace(state={}))
+    lg = QsoLog(mon, tmp_path / "log.sqlite")
+    lg.qrz_key = ""
+    mon.pskr = P.PskReporter(mon, lg)
+    a = lg.add({"call": "OH2ABC", "start": now - 60, "mode_label": "FM", "band": "2m", "freq": "145.500", "grid": "KP20lf",
+                "prop_mode": ""})
+    b = lg.add({"call": "OH2ABC", "start": now - 30, "mode_label": "FM", "band": "2m", "freq": "145.500"})    # sama kutsu
+    c = lg.add({"call": "OH2XYZ", "start": now, "mode_label": "DMR", "band": "70cm", "freq": "433.5"})        # internet
+    d = lg.add({"call": "OH3QWE", "start": now, "mode_label": "SSB", "band": "40m"})                         # ei taajuutta
+    assert [lg.get(i)["pskr"] for i in (a, b, c, d)] == ["queued", "queued", "skip-inet", "skip-nofreq"]
+    assert mon.pskr.receiver() == ("OH2BEA", "KP20", P.SOFTWARE)
+    n = asyncio.run(mon.pskr.flush())
+    data, _ = srv.recvfrom(2000)
+    q = P.parse_packet(data)
+    assert n == 1 and q["sets"][0][0] == 3 and b"\x06OH2ABC" in data and data.count(b"OH2ABC") == 1
+    assert lg.get(a)["pskr"] == "sent" and lg.get(b)["pskr"] == "sent" and mon.pskr.state["sent"] == 1
+    srv.close()
+
+    rows = [{"call": "OH2ABC", "start": now - 600, "end": now - 300, "band": "20m", "freq": 14.074},
+            {"call": "OH9ZZZ", "start": now - 600, "band": "20m"}]
+    spots = [{"sc": "OH2BEA", "rc": "OH2ABC/P", "t": now - 400, "b": "20m", "rp": -12, "src": "pskr", "km": 50},
+             {"sc": "OH2BEA", "rc": "OH9ZZZ", "t": now - 400, "b": "40m", "rp": -3, "src": "rbn"}]
+    P.heard_me(rows, spots, "OH2BEA")
+    assert rows[0]["heard"]["snr"] == -12 and "heard" not in rows[1]

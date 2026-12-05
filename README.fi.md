@@ -63,6 +63,10 @@ BrandMeister lähettää), `-v` (enemmän lokia).
 
 ## Välilehdet
 
+Kaikki kartat (APRS-kartta, Radiosää, satelliitit, toistinkartta) saa koko ruudulle kartan ⛶-painikkeesta; Esc tai sama
+painike palauttaa. Karttojen ja lokin valikkojen valinnat (esim. jakso, paketit, aikaikkuna, lähetysmuoto) muistetaan
+tässä selaimessa.
+
 Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Kaverit · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Radiosää · Aktivoinnit │ Ohjelma**.
 
 ### BrandMeister
@@ -116,6 +120,13 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **ADIF-tuonti:** *Tuo ADIF…* tuo yhteydet toisesta lokiohjelmasta (esim. Log4OM, N1MM+, WSJT-X). Ennen tuontia näet,
   montako uutta, jo lokissa olevaa (sama kutsu ja kaista, ±15 min) ja virheellistä yhteyttä tiedostossa on. Tuotuja
   yhteyksiä ei lähetetä palveluihin automaattisesti. **QRZ-lokista** voi tuoda yhteydet, jotka puuttuvat omasta lokista.
+- **PSK Reporter** (valinnainen, oletuksena pois): kirjatut suorat radioyhteydet ilmoitetaan
+  [PSK Reporteriin](https://pskreporter.info/) yhteyslokin merkinnällä (toisen aseman kutsu, taajuus, moodi, lokaattori
+  ja aika sekä oma kutsu ja 4- tai 6-merkkinen lokaattori). Internetin, toistimen tai EchoLinkin kautta pidettyjä
+  yhteyksiä, yhteyksiä ilman taajuutta, yli vuorokauden vanhoja ja ADIF-tuonnissa tulleita ei ilmoiteta. Sama kutsu
+  enintään kerran tunnissa, paketit noin viiden minuutin välein. Koelähetys menee PSK Reporterin testivastaanottimeen
+  (ei julkaista). Lokissa näkyy tila (odottaa / ✓ / ohitettu) ja merkki 👂, kun yhteyden toinen asema raportoi
+  kuulleensa sinut samalla bandilla (PSK Reporter tai RBN; vaatii Radiosään päälle).
 
 ![Loki](docs/screenshot-logs-fi.png)
 
@@ -268,6 +279,7 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   (POTA_REF, WWFF_REF, SOTA_REF).
 - **JOTA-JOTI** – partiolaisten radioviikonlopun päivät, muistutus viikkoa ennen ja alkaessa sekä viikonlopun yhteyksien
   merkintä lokiin (CONTEST_ID=JOTA).
+- Välilehden merkki kertoo uusien aktivointien määrän valituilla suodattimilla (★ = mukana kaveri).
 - Aktivoinnit näkyvät myös Radiosään kartalla omana tasonaan. SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot
   vaativat ennakkohyväksynnän.
 

@@ -367,4 +367,5 @@ FR: dict[str, str] = {
     "JOTA-JOTI in a week": "JOTA-JOTI dans une semaine",
     "The Scouts' radio weekend starts on Friday {d}.": "Le week-end radio des scouts commence le vendredi {d}.",
     "Invalid reference: {x}": "Référence invalide : {x}",
+    "Your callsign is missing (Logs → Settings)": "Votre indicatif manque (Journaux → Réglages)",
 }

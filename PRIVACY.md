@@ -37,6 +37,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | Reverse Beacon Network (telnet.reversebeacon.net) | vain kun Radiosää ja RBN ovat päällä | kirjautuminen omalla kutsullasi; ohjelma lukee koko CW/RTTY-syötteen ja suodattaa sen itse | Radiosää → Asetukset → RBN pois |
 | Open-Meteo (tropoarvio) ja NOAA SWPC OVATION (revontuliovaali) | vain kun Radiosää on päällä, enintään 3 h / 10 min välein | ruudukko kotisijaintisi ympäriltä (0,1° tarkkuus) | Radiosää pois |
 | POTA (api.pota.app) ja WWFF (spots.wwff.co) | vain kun Aktivoinnit-haku on päällä, minuutin välein (suunnitellut 30 min) | ei mitään: ohjelma hakee julkiset listat ja suodattaa ne itse | Aktivoinnit pois |
+| PSK Reporter (report.pskreporter.info, UDP) | vain kun Lokit → PSK Reporter on päällä, noin 5 min välein | kirjattujen suorien radioyhteyksien toisen aseman kutsu, taajuus, moodi, lokaattori ja aika sekä oma kutsusi ja 4/6-merkkinen lokaattorisi – julkaistaan PSK Reporterin kartalla | Lokit → PSK Reporter pois |
 | APSPOT (APRS-viesti APRS-IS:n tai radion kautta) | vain kun lähetät itse oman aktivoinnin ilmoituksen | kutsusi, kohde, taajuus, moodi ja kommentti – julkaistaan julkisissa aktivointi-ilmoituksissa | älä lähetä ilmoitusta |
 | Laivat (AIS): Fintraffic Digitraffic (meri.digitraffic.fi) tai aisstream.io | vain kun Laivat (AIS) -taso on päällä APRS-kartalla, noin minuutin välein | kotisijaintisi noin 10 km tarkkuuteen pyöristettynä ja hakusäde; aisstream.io:lle myös oma API-avaimesi | kytke Laivat (AIS) -taso pois |
 | Net-kalenterit: FinDMR-kierros (6kw.fi), W0WC:n BM DMR Nets (Google-kalenteri) ja itse lisäämäsi | kun Netit-osio on päällä (BrandMeister-välilehti), noin 6 tunnin välein | kalenterin haku | Netit-kytkin pois tai poista kalenteri |
@@ -95,6 +96,9 @@ and what is requested, as with any internet connection; their own privacy polici
   switched off), Open-Meteo (a grid around your home rounded to 0.1°, every 3 h) and NOAA's OVATION aurora oval.
 - **Activations** – only while the Activations lookup is on: the public POTA (api.pota.app) and WWFF (spots.wwff.co)
   spot lists every minute (planned POTA and WWFF activations every 30 min). Nothing about you is sent; filtering happens locally.
+- **PSK Reporter reports** – only while Logs → PSK Reporter is on, about every 5 minutes: for your logged direct radio
+  contacts the other station's callsign, frequency, mode, locator and time, plus your callsign and 4/6-character
+  locator, published on the PSK Reporter map.
 - **APSPOT** – only when you send a spot of your own activation: an APRS message with your callsign, reference,
   frequency, mode and comment, which APSPOT publishes on public spotting sites.
 - **Ships (AIS)** – Fintraffic Digitraffic (meri.digitraffic.fi) or aisstream.io, only while the Ships (AIS) layer is on

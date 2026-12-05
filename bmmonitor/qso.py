@@ -72,6 +72,9 @@ DEFAULT_LOG = {
     "lotw_user": "",        # LoTW: vain vahvistusten haku (lähetys vaatii TQSL:n)
     # "lotw_pass": salasanavarastossa (lotw-password)
     "qsl_auto": True,       # hae vahvistukset käytössä olevista palveluista automaattisesti (12 h välein)
+    "pskr": False,          # ilmoita kirjatut suorat radioyhteydet PSK Reporteriin
+    "pskr_test": False,     # koelähetys PSK Reporterin testivastaanottimeen (ei julkaista)
+    "pskr_grid": 4,         # oma lokaattori 4 tai 6 merkkiä
 }
 
 
@@ -235,7 +238,9 @@ def normalize_log(new: dict, old: dict) -> dict:
         if m not in MODES:
             raise ValueError(tr("Virheellinen arvo: {x}", x=m))
         out["mode"] = m
-    for k in ("detect", "qrz", "eqsl", "hamqth", "qrz_inet", "eqsl_inet", "hamqth_inet", "qsl_auto"):
+    if "pskr_grid" in new:
+        out["pskr_grid"] = 6 if str(new["pskr_grid"]) == "6" else 4
+    for k in ("detect", "qrz", "eqsl", "hamqth", "qrz_inet", "eqsl_inet", "hamqth_inet", "qsl_auto", "pskr", "pskr_test"):
         if k in new:
             out[k] = bool(new[k])
     if "eqsl_user" in new:
@@ -441,6 +446,8 @@ class QsoLog:
             for c, t in (("status", "TEXT"), ("logid", "TEXT"), ("error", "TEXT"), ("time", "REAL")):
                 if f"{svc}_{c}" not in cols:
                     self.db.execute(f"ALTER TABLE qsos ADD COLUMN {svc}_{c} {t}")
+        if "pskr" not in cols:                  # 0.26: PSK Reporter -ilmoituksen tila
+            self.db.execute("ALTER TABLE qsos ADD COLUMN pskr TEXT")
         for c in ("sota_ref", "pota_ref", "wwff_ref", "contest_id"):     # 0.25: aktivointikohteet, JOTA
             if c not in cols:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN {c} TEXT")
@@ -561,6 +568,11 @@ class QsoLog:
             return conv(r[0]) if r and r[0] is not None else default
         except (TypeError, ValueError):
             return default
+
+    def set_pskr(self, ids, status: str):
+        self.db.executemany("UPDATE qsos SET pskr=? WHERE id=?", [(status, int(i)) for i in ids])
+        self.db.commit()
+        self._changed()
 
     def meta_set(self, k: str, v):
         self.db.execute("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (k, str(v)))
@@ -683,8 +695,16 @@ class QsoLog:
         self.db.commit()
         if d.get("candidate"):
             self.detector.close(str(d["candidate"]))
+        qid = cur.lastrowid
+        pk = getattr(self.mon, "pskr", None)
+        if pk is not None and self.cfg.get("pskr"):        # PSK Reporter: suorat radioyhteydet jonoon
+            try:
+                self.db.execute("UPDATE qsos SET pskr=? WHERE id=?", (pk.enqueue({**q, "id": qid}), qid))
+                self.db.commit()
+            except Exception as e:  # noqa: BLE001
+                log.info("PSK Reporter: %s", e)
         self._changed()
-        return cur.lastrowid
+        return qid
 
     def update(self, qid: int, d: dict):
         old = self.get(qid)

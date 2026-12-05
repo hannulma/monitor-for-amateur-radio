@@ -25,6 +25,10 @@ internal names still use that name so that updates and saved settings keep worki
 
 ## Features
 
+Every map (APRS map, Propagation, satellites, repeater map) can be shown full screen with its ⛶ button; Esc or the
+same button returns. Choices in the map and log drop-downs (e.g. period, packets, time window, mode) are remembered in
+this browser.
+
 The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Propagation · Activations │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
 
 ### BrandMeister DMR
@@ -171,6 +175,13 @@ and undocumented; the integration follows Pat 1.0.
   **ADIF import** (*Import ADIF…*) brings in contacts from another logging program (e.g. Log4OM, N1MM+, WSJT-X): you see
   how many are new, already in the log (same callsign and band, ±15 min) or invalid before importing; imported contacts
   are not uploaded automatically. Contacts missing from your log can also be imported from your **QRZ logbook**.
+  **PSK Reporter** (optional, off by default): logged direct radio contacts are reported to
+  [PSK Reporter](https://pskreporter.info/) marked as coming from a log (the other station's callsign, frequency, mode,
+  locator and time, plus your callsign and 4- or 6-character locator). Contacts via the internet, a repeater or
+  EchoLink, contacts without a frequency, ones over a day old and ADIF imports are not reported; the same callsign at
+  most once an hour, packets about every five minutes. A test mode sends to PSK Reporter's test receiver (nothing is
+  published). The log shows the status (waiting / ✓ / skipped) and 👂 when the other station reported hearing you on
+  the same band (PSK Reporter or RBN; requires Propagation to be on).
 
 ![Logbook](docs/screenshot-logs.png)
 
@@ -229,6 +240,7 @@ and undocumented; the integration follows Pat 1.0.
   WWFF_REF, SOTA_REF).
 - **JOTA-JOTI** – the dates of the Scouts' radio weekend, a reminder a week ahead and at the start, and tagging the
   weekend's contacts in the log (CONTEST_ID=JOTA).
+- The tab badge shows the number of new activations matching your filters (★ = a friend among them).
 - Activations are also a layer on the Propagation map. SOTA is not included: the SOTA API terms require prior approval.
 
 ### App

@@ -112,6 +112,19 @@ Talkgroups 1–90 are not supported by Hoseline. Devices on the local network co
 - **Aurora oval**: NOAA SWPC `ovation_aurora_latest.json` every 10 min, max per 2° cell (≥ 3 %).
 - **APRS tropo meter**: farthest directly heard position in the last hour vs. the median of daily maxima over 14 days.
 
+### PSK Reporter reports (Lokit)
+
+`bmmonitor/pskr.py`, only while `log.pskr` is on. IPFIX over UDP to `report.pskreporter.info:4739` (test mode: port
+14739 and the 0x80 test bit) as in pskreporter.info/pskdev.html: receiver options template 0x9992 (receiverCallsign,
+receiverLocator, decodingSoftware) in every packet; sender templates 0x9993 (senderCallsign, frequency 4 bytes, mode,
+informationSource 1 byte, senderLocator, flowStartSeconds) and 0x9994 (same without locator); descriptors in the first
+three packets and then hourly; observation domain random and kept in the log database. `informationSource = 2` (from a
+call log). A contact is queued when added (status column `pskr`: queued / sent / test / skip-inet / skip-nofreq /
+skip-old); skipped: `PROP_MODE` INTERNET/RPT/ECH, no frequency, older than 24 h; ADIF imports are never queued. The
+queue is sent about every 5 minutes (randomised), the same callsign at most once an hour. *Heard me*: `/api/log` marks
+rows from the last 8 h when the Propagation feed holds a PSK Reporter/RBN spot of the own callsign received by the
+contact's station on the same band within ±30 min of the contact.
+
 ### Activations (Aktivoinnit)
 
 `bmmonitor/activations.py` runs only while the tab's switch is on.

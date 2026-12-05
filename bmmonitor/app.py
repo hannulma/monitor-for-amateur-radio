@@ -297,6 +297,8 @@ class Monitor:
         self.hub.rf = self.aprsrx              # APRS-viestit myös radiolla (jos sallittu)
         self.nets = NetCalendar(self, cfg_path.parent / "nets_cache")
         self.qso = QsoLog(self, cfg_path.parent / "qso_log.sqlite")
+        from .pskr import PskReporter
+        self.pskr = PskReporter(self, self.qso)
         self.rptmap = RepeaterMap(self, cfg_path.parent / "rptmap_devices.json", demo=demo)
         self.ais = AisFeed(self, demo=demo)
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
@@ -889,7 +891,7 @@ class Monitor:
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
             "act": self.act.snapshot(),
-            "log": self.qso.snapshot(),
+            "log": {**self.qso.snapshot(), "pskr": self.pskr.snapshot()},
             "rpt": self.rptmap.snapshot(),
             "config": self.public_config(),
             "status": self.status,
@@ -1897,9 +1899,12 @@ def make_app(mon: Monitor) -> web.Application:
             limit = max(0, min(5000, int(q.get("limit", 200))))
         except ValueError:
             limit = 200
-        return web.json_response({"ok": True, "rows": mon.qso.list(limit, q.get("q", "").strip(), q.get("mode", "").strip(),
-                                                                   q.get("prop", "").strip(), q.get("qsl", "").strip()),
-                                  "count": mon.qso.count()})
+        rows = mon.qso.list(limit, q.get("q", "").strip(), q.get("mode", "").strip(),
+                            q.get("prop", "").strip(), q.get("qsl", "").strip())
+        from .pskr import heard_me
+        recent = [r for r in rows if time.time() - float(r.get("start") or 0) < 8 * 3600]
+        heard_me(recent, list(mon.prop.spots), mon.qso.my_call())       # kuuliko toinen asema minut (PSK Reporter/RBN)
+        return web.json_response({"ok": True, "rows": rows, "count": mon.qso.count()})
 
     async def log_save(request):
         try:
@@ -2428,6 +2433,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.aprsrx.run()))
     tasks.append(asyncio.create_task(mon.nets.run()))
     tasks.append(asyncio.create_task(mon.qso.run()))
+    tasks.append(asyncio.create_task(mon.pskr.run()))
     tasks.append(asyncio.create_task(mon.ais.run()))
     tasks.append(asyncio.create_task(mon.act.run()))
     tasks.append(asyncio.create_task(mon.winlink.run()))

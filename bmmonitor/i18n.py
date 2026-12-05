@@ -444,4 +444,5 @@ EN: dict[str, str] = {
     "JOTA-JOTI viikon päästä": "JOTA-JOTI in a week",
     "Partiolaisten radioviikonloppu alkaa perjantaina {d}.": "The Scouts' radio weekend starts on Friday {d}.",
     "Virheellinen kohde: {x}": "Invalid reference: {x}",
+    "Oma kutsu puuttuu (Lokit → Asetukset)": "Your callsign is missing (Logs → Settings)",
 }

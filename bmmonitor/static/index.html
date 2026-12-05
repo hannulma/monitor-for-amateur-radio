@@ -509,6 +509,24 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .satwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 12px 14px; }
   @media (max-width: 980px) { .satwrap { grid-template-columns: 1fr; } }
   .satmapbox { position: relative; }
+  /* kartta koko ruudulle: osio täyttää näytön (Fullscreen API) tai ikkunan (varatila) */
+  main section.fs { position: fixed; inset: 0; z-index: 3000; margin: 0; border-radius: 0; max-width: none; width: auto;
+    display: flex; flex-direction: column; background: var(--bg); overflow: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  main section.fs > h2 { flex: none; }
+  main section.fs > :not(h2):not(.covwrap):not(.satwrap):not(#rptPane) { display: none !important; }
+  main section.fs .covwrap, main section.fs .satwrap, main section.fs #rptPane { flex: 1; min-height: 0; display: block !important; position: relative; padding: 8px; }
+  main section.fs #covMap, main section.fs #propMap, main section.fs #rptMap { height: 100%; margin: 0; }
+  main section.fs #rptPane > :not(#rptMap) { display: none; }
+  main section.fs .satmapbox { height: 100%; }
+  main section.fs .covside, main section.fs .satside { position: absolute; right: 20px; bottom: 32px; width: 310px; max-width: calc(100% - 60px);
+    max-height: calc(100% - 140px); overflow: auto; z-index: 1000; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 12px 10px; opacity: .96; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+  main section.fs.sidehide .covside > :not(.fsside), main section.fs.sidehide .satside > :not(.fsside) { display: none; }
+  main section.fs.sidehide .covside, main section.fs.sidehide .satside { padding-bottom: 6px; }
+  .fsside { display: none; }
+  main section.fs .fsside { display: block; width: 100%; text-align: left; margin: 0 0 4px; font-size: 12px; padding: 3px 6px; }
+  .leaflet-control.fsbtn a, .satctl .fsbtn { font-size: 16px; line-height: 26px; text-align: center; cursor: pointer; text-decoration: none; }
   #satCanvas { width: 100%; display: block; border-radius: 8px; cursor: grab; touch-action: none; }
   .satctl { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; align-items: center; background: var(--overlay);
             border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
@@ -692,6 +710,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="satctl">
           <button id="satZin" title="Lähennä">+</button><button id="satZout" title="Loitonna">−</button>
           <button id="satWorld" title="Koko maailma">⤢</button><button id="satHome" title="Oma sijainti">⌂</button>
+          <button class="fsbtn" id="satFs" title="Koko ruutu">⛶</button>
           <span id="satZoom" class="muted"></span>
           <label title="Pidä valittu satelliitti kartan keskellä"><input type="checkbox" id="satFollow"> Seuraa valittua</label>
         </div></div>
@@ -1743,6 +1762,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="hamqthState"></div>
       </div>
     </section>
+    <section class="cfg form" data-tab="lokit" data-fold="log-pskr">
+      <h2>PSK Reporter <span class="count" id="pskrHead"></span></h2>
+      <div class="inner">
+      <div class="note">Kirjaamasi suorat radioyhteydet ilmoitetaan PSK Reporteriin yhteyslokin merkinnällä: toisen aseman kutsu, taajuus, moodi, lokaattori (jos tiedossa) ja aika sekä oma kutsusi ja lokaattorisi. Ilmoitus on julkinen ja näkyy PSK Reporterin kartalla.
+        Internetin, toistimen tai EchoLinkin kautta pidettyjä yhteyksiä (esim. BrandMeister) ei ilmoiteta, eikä yhteyksiä ilman taajuutta, vanhoja (yli vuorokausi) tai ADIF-tuonnissa tulleita. Sama kutsu ilmoitetaan enintään kerran tunnissa ja paketit lähtevät noin viiden minuutin välein.</div>
+      <div class="frow" style="margin-top:10px;margin-bottom:8px">
+        <div class="fld checks"><label><input type="checkbox" id="pskrOn"> Ilmoita yhteydet PSK Reporteriin</label>
+          <label><input type="checkbox" id="pskrTest"> Koelähetys PSK Reporterin testivastaanottimeen (ei julkaista)</label></div>
+        <div class="fld"><label for="pskrGrid">Oma lokaattori</label><select id="pskrGrid"><option value="4">4 merkkiä</option><option value="6">6 merkkiä</option></select></div>
+      </div>
+      <div class="frow svcsave"><button class="primary" id="btnPskrSave">Tallenna</button><span class="err" id="pskrErr"></span></div>
+      <div class="hint" id="pskrState"></div>
+      <div class="hint">Lokissa merkki 👂 kertoo, että yhteyden toinen asema raportoi kuulleensa sinut samalla bandilla (PSK Reporter tai RBN; vaatii Radiosään päälle, tiedot 6 tuntia).</div>
+      <div class="hint"><a href="https://pskreporter.info/" target="_blank" rel="noopener">pskreporter.info</a> ·
+        <a href="https://pskreporter.info/cgi-bin/psk-analysis.pl" target="_blank" rel="noopener">psk-analysis</a></div>
+      </div>
+    </section>
     </div>
   </section>
 
@@ -2752,6 +2788,14 @@ document.getElementById("dock").addEventListener("click", () => { if (player.gro
 let S = null;          // viimeisin tila palvelimelta
 let offset = 0;        // palvelimen ja selaimen kellon ero
 const $ = id => document.getElementById(id);
+// Valikon valinta muistetaan tässä selaimessa. Jos valintaa ei vielä ole (valikko täytetään myöhemmin), se jää odottamaan.
+function rememberSel(id, key) {
+  const el = $(id); if (!el) return;
+  el.setAttribute("autocomplete", "off");
+  let v = null; try { v = localStorage.getItem(key); } catch (e) { v = null; }
+  if (v !== null) { if ([...el.options].some(o => o.value === v)) el.value = v; else el.dataset.want = v; }
+  el.addEventListener("change", () => { delete el.dataset.want; try { localStorage.setItem(key, el.value); } catch (e) { /* */ } });
+}
 function fetchT(url, ms, opts) {   // fetch aikakatkaisulla, ettei jumittunut pyyntö pysäytä näkymää
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000);
   return fetch(url, {...(opts || {}), signal: c.signal}).finally(() => clearTimeout(t));
@@ -3194,7 +3238,7 @@ function fillRptRegion() {
 async function rptInit() {
   if (rptMap || !window.L) return;
   rptMap = L.map("rptMap", {zoomControl: true, zoomSnap: 0.25, attributionControl: true, minZoom: 1, maxZoom: 12}).setView([60, 20], 3);
-  rptMap.attributionControl.setPrefix(false);
+  rptMap.attributionControl.setPrefix(false); fsControl(rptMap);
   rptMap.attributionControl.addAttribution("Natural Earth · BrandMeister");
   rptPts = L.layerGroup().addTo(rptMap);
   try {
@@ -3360,6 +3404,7 @@ $("qMode").onchange = () => setQsoMode($("qMode").value, true);
 $("logMode").onchange = () => loadLog();
 $("logProp").onchange = () => loadLog();
 $("logQsl").onchange = () => loadLog();
+rememberSel("logMode", "bmm.logMode"); rememberSel("logProp", "bmm.logProp"); rememberSel("logQsl", "bmm.logQsl");
 $("qProp").onchange = () => { $("qProp").dataset.user = "1"; };
 function openQso(q) {
   q = q || {};
@@ -3432,6 +3477,10 @@ $("qDelete").onclick = async () => {
   try { await fetchT(`/api/log/${qid}?remote=${$("qDelRemote").checked ? 1 : 0}`, 15000, {method: "DELETE"}); } catch (e) { /* */ }
   $("qDelete").textContent = T("Poista"); qsoClose(); logRev = -1; loadLog();
 };
+// PSK Reporter -tila: [luokka, teksti, selitys]
+const PSKR_ST = {queued: ["muted", "odottaa", "Lähtee seuraavassa paketissa (noin 5 min välein)"], sent: ["ok", "✓", "Ilmoitettu PSK Reporteriin"],
+  test: ["muted", "koe", "Lähetetty testivastaanottimeen"], "skip-inet": ["muted", "ohitettu (internet)", "Internetin, toistimen tai EchoLinkin kautta – ei ilmoiteta"],
+  "skip-nofreq": ["muted", "ohitettu (ei taajuutta)", "Taajuus puuttuu – ei ilmoiteta"], "skip-old": ["muted", "ohitettu (vanha)", "Yli vuorokauden vanha – ei ilmoiteta"]};
 const SVCS = ["qrz", "eqsl", "hamqth"], SVC_NAME = {qrz: "QRZ", eqsl: "eQSL", hamqth: "HamQTH"};
 const ASSISTED = ["INTERNET", "RPT", "ECH"];
 function modeProp(m) { const e = ((S.log && S.log.modes) || []).find(x => x[0] === m); return e && e[2] != null ? e[2] : (["DMR", "DSTAR", "C4FM", "M17"].includes(m) ? "INTERNET" : ""); }
@@ -3547,14 +3596,18 @@ async function loadLog() {
       const retry = ["error", "failed", "auth", "skip"].includes(r[s + "_status"]) ?
         ` <button class="linkbtn" data-lretry="${r.id}" data-svc="${s}" title="${esc(T("Lähetä uudelleen"))}">↻</button>` : "";
       return `<span class="${cls}" title="${esc(r[s + "_error"] || "")}">${esc(SVC_NAME[s])} ${esc(txt)}${retry}</span>`;
-    }).join("<br>") || `<span class="muted">–</span>`;
+    }).join("<br>");
+    const pk = r.pskr ? PSKR_ST[r.pskr] : null;
+    const svcAll = [svc, pk ? `<span class="${pk[0]}" title="${esc(T(pk[2]))}">PSKR ${esc(T(pk[1]))}</span>` : ""].filter(Boolean).join("<br>") || `<span class="muted">–</span>`;
+    const hd = r.heard ? ` <span title="${esc(T("{c} kuuli sinut ({s}{snr}, {t} UTC)", {c: r.call, s: r.heard.src === "rbn" ? "RBN" : "PSK Reporter",
+      snr: r.heard.snr != null ? ", " + r.heard.snr + " dB" : "", t: utcHM(r.heard.t)}))}">👂</span>` : "";
     const net = ASSISTED.includes(r.prop_mode) ? ` <span class="muted" title="${esc(T("Internetin kautta (PROP_MODE {p})", {p: r.prop_mode}))}">🌐</span>` : "";
     return `<tr><td style="white-space:nowrap">${esc(utcDate(r.start))}</td>
       <td style="white-space:nowrap">${esc(utcHM(r.start))}${r.end ? "–" + esc(utcHM(r.end)) : ""}</td>
-      <td><b>${esc(r.call)}</b></td><td>${esc(r.name || "")}</td><td>${esc(r.band || "")}</td><td style="white-space:nowrap">${esc(MODE_NAME[r.mode_label] || r.mode_label || "")}${net}</td>
+      <td><b>${esc(r.call)}</b>${hd}</td><td>${esc(r.name || "")}</td><td>${esc(r.band || "")}</td><td style="white-space:nowrap">${esc(MODE_NAME[r.mode_label] || r.mode_label || "")}${net}</td>
       <td style="white-space:nowrap">${esc(r.rst_sent || "")}/${esc(r.rst_rcvd || "")}</td>
       <td class="logcomment" title="${esc(r.comment || "")}">${[r.pota_ref, r.wwff_ref, r.sota_ref, r.contest_id].filter(Boolean).map(x => `<span class="prog ${r.pota_ref === x ? "pota" : r.wwff_ref === x ? "wwff" : "sota"}">${esc(x)}</span> `).join("")}${esc(r.comment || "")}</td>
-      <td style="white-space:nowrap">${svc}</td>
+      <td style="white-space:nowrap">${svcAll}</td>
       <td style="white-space:nowrap">${qslCell(r)}</td>
       <td><button data-ledit="${r.id}">${esc(T("Muokkaa"))}</button></td></tr>`;
   }).join("");
@@ -3572,17 +3625,19 @@ function fillLogCfg() {
   $("logMyCall").value = c.my_call || ""; $("logMyCall").placeholder = (S.log && S.log.my_call) || "OH2ABC";
   $("logMyGrid").value = c.my_grid || ""; $("logRst").value = c.rst || "59";
   fillBands($("logBand"), c.band); $("logDetect").checked = c.detect !== false;
-  fillModeSelect($("logModeDef"), c.mode || "DMR"); fillModeSelect($("logMode"), $("logMode").value, true);
+  fillModeSelect($("logModeDef"), c.mode || "DMR"); fillModeSelect($("logMode"), $("logMode").dataset.want || $("logMode").value, true);
+  if ($("logMode").value === $("logMode").dataset.want) delete $("logMode").dataset.want;
   $("qrzOn").checked = !!c.qrz; $("qrzKey").value = c.qrz_key || ""; $("qrzNoInet").checked = c.qrz_inet === false;
   $("eqslOn").checked = !!c.eqsl; $("eqslNoInet").checked = c.eqsl_inet === false; $("eqslUser").value = c.eqsl_user || "";
   $("eqslUser").placeholder = (S.log && S.log.my_call) || ""; $("eqslPass").value = c.eqsl_pass || ""; $("eqslQth").value = c.eqsl_qth || "";
   $("hamqthOn").checked = !!c.hamqth; $("hamqthNoInet").checked = c.hamqth_inet === false; $("hamqthKey").value = c.hamqth_key || "";
+  $("pskrOn").checked = !!c.pskr; $("pskrTest").checked = !!c.pskr_test; $("pskrGrid").value = String(c.pskr_grid || 4);
   $("qslAuto").checked = c.qsl_auto !== false; $("lotwUser").value = c.lotw_user || ""; $("lotwPass").value = c.lotw_pass || "";
   $("lotwUser").placeholder = (S.log && S.log.my_call) || "";
   renderQrzState();
 }
 function renderQrzState() {
-  renderQslState();
+  renderQslState(); renderPskrState();
   const q = (S.log && S.log.qrz) || {};
   $("qrzHead").textContent = q.enabled ? T("· päällä") : "";
   const parts = [q.key ? T("API-avain tallennettu.") : T("Ei API-avainta.")];
@@ -3617,6 +3672,24 @@ $("btnEqslSave").onclick = async () => {
   S.config = j.config; fillLogCfg(); eqslPassCheck(); $("eqslErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
 $("btnEqslRetry").onclick = async () => { await api("/api/log/eqsl/retry", {}); $("eqslErr").innerHTML = `<span class="ok">${esc(T("Lisätty jonoon"))}</span>`; };
+$("btnPskrSave").onclick = async () => {
+  $("pskrErr").textContent = "";
+  const j = await saveCfg({log: {pskr: $("pskrOn").checked, pskr_test: $("pskrTest").checked, pskr_grid: $("pskrGrid").value}});
+  if (!j.ok) { $("pskrErr").textContent = j.error; return; }
+  S.config = j.config; fillLogCfg(); $("pskrErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+function renderPskrState() {
+  const p = (S.log && S.log.pskr) || {};
+  $("pskrHead").textContent = p.enabled ? (p.test ? T("· koe") : T("· päällä")) : "";
+  const parts = [];
+  if (p.receiver && p.receiver.length) parts.push(esc(T("Ilmoittaja: {c} {g} · {s}", {c: p.receiver[0], g: p.receiver[1] || "–", s: p.software || ""})));
+  else if (p.enabled) parts.push(`<span class="bad">${esc(T("Oma kutsu puuttuu (Lokit → Asetukset)"))}</span>`);
+  if (p.ok === false) parts.push(`<span class="bad">${esc(T("Virhe: {e}", {e: p.error || "?"}))}</span>`);
+  if (p.sent) parts.push(esc(T("Ilmoitettu tällä käynnistyskerralla: {n}", {n: p.sent})) + (p.last ? " · " + esc(ago(p.last)) : ""));
+  if (p.queued) parts.push(esc(T("Odottaa lähetystä: {n}", {n: p.queued})));
+  const h = parts.join(" · ");
+  if ($("pskrState").dataset.html !== h) { $("pskrState").innerHTML = h; $("pskrState").dataset.html = h; }
+}
 $("btnHamqthSave").onclick = async () => {
   $("hamqthErr").textContent = "";
   const j = await saveCfg({log: {hamqth: $("hamqthOn").checked, hamqth_inet: !$("hamqthNoInet").checked, hamqth_key: $("hamqthKey").value}});
@@ -4089,7 +4162,7 @@ function showTab(tab) {
   if (tab === "palvelut") fillServices();
   if (tab === "satelliitit") satPoll();
   if (tab === "radiosaa") propShow();
-  if (tab === "aktivoinnit") { fillAct(); actSeen = actNewest(); renderAct(); }
+  if (tab === "aktivoinnit") { fillAct(); actMarkSeen(); renderAct(); }
   if (tab === "checkin") { fillCheckinForm(); renderCheckin(); }
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
@@ -5526,7 +5599,9 @@ function satPathsBuild() {   // maailmankartta Path2D-muotoon (asteina), piirret
   satPaths = {land, bor};
 }
 function satGeom() {
-  const cv = $("satCanvas"), W = cv.clientWidth, H = Math.round(W / 2), k = W / 360 * satView.z;
+  const cv = $("satCanvas"), W = cv.clientWidth, fs = cv.closest("section.fs");
+  const H = fs ? Math.max(200, cv.parentElement.clientHeight) : Math.round(W / 2);
+  const k = (fs ? Math.max(W / 360, H / 180) : W / 360) * satView.z;      // koko ruudulla maailma täyttää myös korkeuden
   const maxCy = Math.max(0, 90 - H / 2 / k);
   satView.cy = Math.max(-maxCy, Math.min(maxCy, satView.cy));
   satView.cx = ((satView.cx + 540) % 360) - 180;
@@ -5615,7 +5690,7 @@ function drawSatMap() {
 function satZoomAt(px, py, factor) {
   const {W, H, k} = satGeom();
   const lon = satView.cx + (px - W / 2) / k, lat = satView.cy - (py - H / 2) / k;
-  const z = Math.max(1, Math.min(8, satView.z * factor)), k2 = W / 360 * z;
+  const z = Math.max(1, Math.min(8, satView.z * factor)), k2 = k / satView.z * z;
   satView.z = z; satView.cx = lon - (px - W / 2) / k2; satView.cy = lat + (py - H / 2) / k2;
   satRedraw();
 }
@@ -5888,6 +5963,7 @@ async function propInit() {
   if (propMap || !window.L) return;
   // oletuksena suurin osa maailmasta näkyvissä (ei kotiin keskitettyä zoomia); zoomaus käsin kuten ennen
   propMap = L.map("propMap", {zoomControl: true, worldCopyJump: true, zoomSnap: 0.25}).setView([30, 15], 2);
+  fsControl(propMap);
   try {
     const w = await (await fetchT("/static/world.json", 20000)).json();
     const polys = w.land.map(r => { const ll = []; for (let i = 0; i + 1 < r.length; i += 2) ll.push([r[i + 1], r[i]]); return ll; });
@@ -5911,10 +5987,27 @@ async function propInit() {
 }
 // ---------- Aktivoinnit (POTA, WWFF) ----------
 const ACT_HF = PROP_HF, ACT_MODE = {FM: "FM", SSB: "SSB", CW: "CW", DATA: "Data", OTHER: "Muut"};
-let propAct = null, propActKey = "", actSeen = 0, actFilled = false;
-try { actSeen = +localStorage.getItem("bmm.actSeen") || 0; } catch (e) { actSeen = 0; }
+let propAct = null, propActKey = "", actFilled = false;
+// Välilehden merkki: uudet aktivoinnit (ohjelma + kutsu + kohde), ei saman aktivoinnin uudelleenspottauksia.
+// Nähdyt muistetaan tässä selaimessa 12 h; ensimmäisellä latauksella nykyiset merkitään nähdyiksi.
+const ACT_SEEN_KEY = "bmm.actSeenKeys", ACT_SEEN_HOLD = 12 * 3600;
+let actSeenMap = null;
+try { const o = JSON.parse(localStorage.getItem(ACT_SEEN_KEY) || "null"); if (o && typeof o === "object") actSeenMap = o; } catch (e) { actSeenMap = null; }
+const actKey = x => `${x.prog}|${x.call}|${x.ref}`;
+function actSaveSeen() {
+  const t = Date.now() / 1000;
+  for (const k of Object.keys(actSeenMap)) if (t - actSeenMap[k] > ACT_SEEN_HOLD) delete actSeenMap[k];
+  try { localStorage.setItem(ACT_SEEN_KEY, JSON.stringify(actSeenMap)); } catch (e) { /* */ }
+}
+function actMarkSeen() {
+  const sp = (S && S.act && S.act.spots) || [];
+  if (!S || !S.act || !S.act.updated) return;
+  actSeenMap = actSeenMap || {};
+  const t = Date.now() / 1000; let ch = false;
+  sp.forEach(x => { const k = actKey(x); if (!actSeenMap[k]) ch = true; actSeenMap[k] = t; });
+  if (ch || Math.random() < 0.05) actSaveSeen();
+}
 function actCfg() { return (S.config && S.config.activations) || {}; }
-function actNewest() { return ((S.act && S.act.spots) || []).reduce((t, x) => Math.max(t, x.time || 0), 0); }
 function actChips(id) { return [...document.querySelectorAll(`#${id} input`)]; }
 function fillAct() {
   const c = actCfg();
@@ -5954,11 +6047,12 @@ function renderAct() {
   const A = S && S.act; if (!A) return;
   const sp = A.spots || [];
   // välilehden merkki: uudet aktivoinnit, kun välilehti ei ole auki
-  const newest = actNewest();
-  if (TAB === "aktivoinnit" && newest > actSeen) { actSeen = newest; try { localStorage.setItem("bmm.actSeen", String(actSeen)); } catch (e) { /* */ } }
-  const fr = sp.filter(x => x.friend && x.time > actSeen).length, nn = sp.filter(x => x.time > actSeen).length;
-  $("actBadge").style.display = A.enabled && nn && TAB !== "aktivoinnit" && actSeen ? "" : "none";
-  $("actBadge").textContent = fr ? "★" + fr : nn;
+  if (A.updated && (actSeenMap === null || TAB === "aktivoinnit")) actMarkSeen();   // ensimmäinen haku tai välilehti auki
+  const fresh = actSeenMap ? sp.filter(x => !actSeenMap[actKey(x)]) : [];
+  const fr = fresh.filter(x => x.friend).length, nn = fresh.length;
+  $("actBadge").style.display = A.enabled && nn && TAB !== "aktivoinnit" ? "" : "none";
+  $("actBadge").title = nn ? T("Uusia aktivointeja: {n}", {n}) + (fr ? " · " + T("kavereita: {n}", {n: fr}) : "") : "";
+  $("actBadge").textContent = (fr ? "★ " : "") + nn;
   if (propMap && TAB === "radiosaa") propActDraw();
   if (TAB !== "aktivoinnit") return;
   if (!actFilled) fillAct();
@@ -6061,6 +6155,58 @@ function propActDraw() {
     mk.bindTooltip(tip).addTo(propAct);
   });
 }
+// ---------- Kartta koko ruudulle (kaikki kartat) ----------
+// Fullscreen API, jos laite tukee (tietokone, iPad); muuten osio täyttää ikkunan (esim. iPhonen Safari).
+let fsSec = null;
+const fsApi = el => el.requestFullscreen || el.webkitRequestFullscreen;
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+function fsAfter() {
+  [covMap, propMap, rptMap].forEach(m => { if (m) setTimeout(() => m.invalidateSize(), 60); });
+  if (typeof satRedraw === "function") setTimeout(satRedraw, 60);
+  document.querySelectorAll(".fsbtn a, button.fsbtn").forEach(b => { const on = !!fsSec; b.title = T(on ? "Pienennä" : "Koko ruutu"); b.setAttribute("aria-pressed", String(on)); });
+}
+function fsSet(sec, on) {
+  if (!on) {
+    if (fsSec) { fsSec.classList.remove("fs", "sidehide"); delete fsSec.dataset.fsapi; }
+    fsSec = null; document.body.classList.remove("fsopen"); fsAfter(); return;
+  }
+  if (fsSec && fsSec !== sec) fsSet(fsSec, false);
+  fsSec = sec; sec.classList.add("fs"); document.body.classList.add("fsopen");
+  const side = sec.querySelector(".covside, .satside");
+  if (side && !side.querySelector(".fsside")) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "fsside";
+    b.onclick = () => { sec.classList.toggle("sidehide"); b.textContent = T(sec.classList.contains("sidehide") ? "Tiedot ▸" : "Tiedot ▾"); };
+    b.textContent = T("Tiedot ▾"); side.prepend(b);
+  }
+  fsAfter();
+}
+async function fsToggle(sec) {
+  if (fsSec === sec) {
+    if (fsElement()) { try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { fsSet(sec, false); } }
+    else fsSet(sec, false);
+    return;
+  }
+  fsSet(sec, true);
+  const req = fsApi(sec);
+  if (req) { try { await req.call(sec); } catch (e) { /* jää ikkunan kokoiseksi */ } }
+}
+["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => {
+  if (!fsElement() && fsSec && fsSec.dataset.fsapi === "1") fsSet(fsSec, false);
+  if (fsElement() && fsSec) fsSec.dataset.fsapi = "1"; else if (fsSec) delete fsSec.dataset.fsapi;
+  fsAfter();
+}));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && fsSec && !fsElement()) fsSet(fsSec, false); });
+function fsControl(map) {      // Leaflet-painike zoomauspainikkeiden alle
+  const C = L.Control.extend({options: {position: "topleft"}, onAdd() {
+    const d = L.DomUtil.create("div", "leaflet-bar leaflet-control fsbtn"), a = L.DomUtil.create("a", "", d);
+    a.href = "#"; a.textContent = "⛶"; a.title = T("Koko ruutu"); a.setAttribute("role", "button");
+    L.DomEvent.disableClickPropagation(d);
+    L.DomEvent.on(a, "click", e => { L.DomEvent.preventDefault(e); fsToggle(map.getContainer().closest("main section")); });
+    return d;
+  }});
+  new C().addTo(map);
+}
+$("satFs").onclick = e => { e.preventDefault(); fsToggle($("satCanvas").closest("main section")); };
 function propShow() {
   fillProp();
   propInit().then(() => {
@@ -6126,6 +6272,8 @@ function renderProp() {
 const TROPO_WORD = ["normaali", "kohonnut", "voimakas", "kanavointi todennäköinen"];
 const AUR_WORD = ["rauhallista", "mahdollisia", "todennäköisiä", "voimakkaita"];
 $("tropoH").onchange = () => tropoLoad();
+$("tropoH").setAttribute("autocomplete", "off"); $("tropoH").value = "0";      // ennuste avautuu aina "nyt"
+rememberSel("propWin", "bmm.propWin"); rememberSel("propMode", "bmm.propMode");
 async function tropoLoad() {
   if (!propMap) return;
   try { tropoData = await (await fetchT("/api/tropo?h=" + $("tropoH").value, 30000)).json(); } catch (e) { return; }
@@ -6372,6 +6520,7 @@ function covResFor(z) { return z >= 12 ? 1 : z >= 11 ? 2 : z >= 10 ? 3 : z >= 9 
 async function covInit() {
   if (covMap || !window.L) return;
   covMap = L.map("covMap", {zoomControl: true, worldCopyJump: true, attributionControl: true}).setView(covHome() || [60.2, 24.9], 8);
+  fsControl(covMap);
   try {   // ilman verkkoa näkyy ainakin maailmankartta
     const w = await (await fetchT("/static/world.json", 20000)).json();
     const polys = w.land.map(r => { const ll = []; for (let i = 0; i + 1 < r.length; i += 2) ll.push([r[i + 1], r[i]]); return ll; });
@@ -6580,6 +6729,7 @@ function renderCov() {
 }
 $("covPeriod").onchange = covRefresh;
 $("covMode").onchange = () => { covLoadCells(); covLoadStations(); };
+rememberSel("covPeriod", "bmm.covPeriod"); rememberSel("covMode", "bmm.covMode");
 $("digiBody").addEventListener("click", e => { const r = e.target.closest("tr[data-via]"); if (r) covPick(r.dataset.via); });
 // Radiolista (KISS TCP, KISS sarjaportti, AGWPE, simuloitu). Luonnos säilyy, kunnes tallennetaan.
 const RADIO_TYPES = [["kiss_tcp", "KISS TCP (Graywolf, Direwolf)"], ["kiss_serial", "KISS TNC sarjaportissa (USB, Bluetooth)"],
