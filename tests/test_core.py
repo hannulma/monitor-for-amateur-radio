@@ -3096,3 +3096,18 @@ def test_activations_api(tmp_path):
         finally:
             await runner.cleanup()
     asyncio.run(run())
+
+
+def test_index_scripts_parse():
+    """index.html:n skriptit ovat kelvollista JavaScriptia (Node.js tarkistaa, jos asennettu)."""
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    if not node:
+        return
+    root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static" / "index.html"
+    js = ("const s=require('fs').readFileSync(process.argv[1],'utf8');const re=/<script>([\\s\\S]*?)<\\/script>/g;"
+          "let m,bad=[];while((m=re.exec(s))){try{new Function(m[1]);}catch(e){bad.push(e.message)}}"
+          "if(bad.length){console.log(bad.join('\\n'));process.exit(1)}")
+    r = subprocess.run([node, "-e", js, str(root)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr

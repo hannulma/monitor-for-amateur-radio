@@ -3336,7 +3336,8 @@ $("logQsl").onchange = () => loadLog();
 $("qProp").onchange = () => { $("qProp").dataset.user = "1"; };
 function openQso(q) {
   q = q || {};
-  qsoEdit = {id: q.id || null, candidate: q.candidate || null, tg: q.tg, via: q.via};
+  // tunniste vain lokin numeerinen id (käytetään osoitteessa)
+  qsoEdit = {id: Number.isInteger(q.id) && q.id > 0 ? q.id : null, candidate: q.candidate || null, tg: q.tg, via: q.via};
   const lc = S.config.log || {};
   $("qsoTitle").textContent = T(q.id ? "Muokkaa yhteyttä" : "Yhteys lokiin");
   $("qSave").textContent = T(q.id ? "Tallenna" : "Lisää lokiin");
@@ -3400,7 +3401,8 @@ $("qBand").addEventListener("change", () => qRefLookup());
 for (const id of ["qRefProg", "qRef"]) $(id).addEventListener("input", () => { qRefAuto = false; $("qRefHint").textContent = ""; });
 $("qDelete").onclick = async () => {
   if (!$("qDelete").dataset.armed) { $("qDelete").dataset.armed = "1"; $("qDelete").textContent = T("Vahvista poisto"); return; }
-  try { await fetchT(`/api/log/${qsoEdit.id}?remote=${$("qDelRemote").checked ? 1 : 0}`, 15000, {method: "DELETE"}); } catch (e) { /* */ }
+  const qid = parseInt(qsoEdit.id, 10); if (!(qid > 0)) return;
+  try { await fetchT(`/api/log/${qid}?remote=${$("qDelRemote").checked ? 1 : 0}`, 15000, {method: "DELETE"}); } catch (e) { /* */ }
   $("qDelete").textContent = T("Poista"); qsoClose(); logRev = -1; loadLog();
 };
 const SVCS = ["qrz", "eqsl", "hamqth"], SVC_NAME = {qrz: "QRZ", eqsl: "eQSL", hamqth: "HamQTH"};
@@ -5963,7 +5965,7 @@ $("actBody").addEventListener("click", e => {
   const x = ((S.act && S.act.spots) || [])[+tr.dataset.ai]; if (!x) return;
   const m = (x.mode || "").toUpperCase(), ml = modeList().includes(m) ? m : (["USB", "LSB"].includes(m) ? "SSB" : "");
   openQso({call: x.call, band: x.band || "", freq: x.khz ? String(+(x.khz / 1000).toFixed(4)) : "", mode_label: ml || undefined,
-    [x.prog + "_ref"]: x.ref, act_name: x.name});
+    pota_ref: x.prog === "pota" ? x.ref : "", wwff_ref: x.prog === "wwff" ? x.ref : "", act_name: x.name});
 });
 function propActDraw() {
   if (!propAct) return;
