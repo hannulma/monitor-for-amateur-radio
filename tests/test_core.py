@@ -3140,6 +3140,8 @@ def test_wwff_agenda_and_apspot():
 def test_linux_desktop_entry(tmp_path):
     """Linux: käynnistin ja kuvake käyttäjän kansioon; oma käynnistin samalle ohjelmalle päivitetään paikallaan."""
     from bmmonitor import linuxdesk as LD
+    if sys.platform == "win32":
+        return                      # vain Linux (Windowsin polut lainausmerkeissä)
     exe = tmp_path / "opt" / "monitor-for-brandmeister"
     exe.parent.mkdir()
     exe.write_text("x")
