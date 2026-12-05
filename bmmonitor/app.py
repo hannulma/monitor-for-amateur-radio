@@ -45,7 +45,7 @@ from .tropo import TropoFeed
 from . import lan as lanmod
 from .lan import DEFAULT_LAN, LanAccess, normalize_lan
 from .aprsrx import DEFAULT_APRSRX, DEFAULT_TILES, DEFAULT_TILES_ATTR, AprsRx, normalize_aprsrx
-from .messaging import (DEFAULT_MESSAGING, MessagingHub, friendly_error, http_session, normalize_messaging, split_message,
+from .messaging import (ssl_context as client_ssl_context, DEFAULT_MESSAGING, MessagingHub, friendly_error, http_session, normalize_messaging, split_message,
                         validate_passcode, ws_options)
 from .bmapi import BMApi, BMApiError
 from .services import DEFAULT_SERVICES, MA_COUNTRIES, MA_FEED, ServiceHub, fetch_text, ma_areas, normalize_services, parse_meteoalarm
@@ -1140,6 +1140,7 @@ async def demo_loop(mon: Monitor):
 # --------------------------------------------------------------------------
 # Web-palvelin
 # --------------------------------------------------------------------------
+HOSE_URL = "wss://hose.brandmeister.network/spotter/?token=test:test"
 REMOTE_KEY = web.RequestKey("remote", bool) if hasattr(web, "RequestKey") else "remote"
 
 
@@ -1227,6 +1228,50 @@ def make_app(mon: Monitor) -> web.Application:
             mon.clients.discard(ws)
             if remote:
                 log.info("Lähiverkko: WebSocket suljettu %s", request.remote)
+        return ws
+
+    hose_relays: set = set()
+
+    async def hose_relay(request):
+        """Hoseline-kuuntelun välitys ohjelman kautta: selain → /ws/hose → wss://hose.brandmeister.network.
+        Osa selaimista (iPadin Safari) ei saa suoraa yhteyttä Hoselineen; välitys kulkee samaa yhteyttä
+        kuin sivu (myös https/wss lähiverkossa). Viestit välitetään sellaisenaan (MessagePack)."""
+        if len(hose_relays) >= 8:
+            return web.Response(status=429, text="too many listeners")
+        ws = web.WebSocketResponse(heartbeat=30, protocols=("spotter",), max_msg_size=1 << 20)
+        await ws.prepare(request)
+        hose_relays.add(ws)
+        log.info("Kuuntelu välitetään ohjelman kautta (%s%s)", request.remote, ", lähiverkko" if request.get(REMOTE_KEY) else "")
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None, sock_connect=15),
+                                             connector=aiohttp.TCPConnector(ssl=client_ssl_context())) as s, \
+                    s.ws_connect(HOSE_URL, protocols=("spotter",), heartbeat=30, max_msg_size=1 << 20) as up:
+
+                async def down():
+                    async for m in up:
+                        if m.type == aiohttp.WSMsgType.BINARY:
+                            await ws.send_bytes(m.data)
+                        elif m.type == aiohttp.WSMsgType.TEXT:
+                            await ws.send_str(m.data)
+                        elif m.type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.ERROR):
+                            break
+                    await ws.close()
+
+                t = asyncio.create_task(down())
+                try:
+                    async for m in ws:
+                        if m.type == aiohttp.WSMsgType.BINARY:
+                            await up.send_bytes(m.data)
+                        elif m.type in (aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.ERROR):
+                            break
+                finally:
+                    t.cancel()
+        except Exception as e:  # noqa: BLE001
+            log.warning("Kuuntelun välitys: Hoseline-yhteys epäonnistui: %s", friendly_error(e))
+            if not ws.closed:
+                await ws.close(code=1011, message=b"hoseline unreachable")
+        finally:
+            hose_relays.discard(ws)
         return ws
 
     async def snapshot_http(_):
@@ -2150,6 +2195,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/lan/firewall", lan_fw_post)
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_handler)
+    app.router.add_get("/ws/hose", hose_relay)
     app.router.add_get("/api/snapshot", snapshot_http)
     app.router.add_post("/api/clientlog", client_log)
     app.router.add_get("/api/config", get_config)

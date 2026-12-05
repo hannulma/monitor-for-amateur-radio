@@ -62,7 +62,7 @@ TG 91–97 = world/continents; unknown patterns fall back to the extent of the t
 - client → server: `[1, [tg, …]]` join, `[2, [tg, …]]` leave, `[3]` reset
 - server → client: `[11, _, srcId, tg, _]` call start, `[13]` call end, `[20, <960 bytes>]` audio
   (G.711 μ-law, 8 kHz, 120 ms), `[21, "alias"]` talker alias, `[22, dB]` level.
-Talkgroups 1–90 are not supported by Hoseline.
+Talkgroups 1–90 are not supported by Hoseline. Devices on the local network connect through the app (`/ws/hose`, a byte-for-byte relay to Hoseline, max 8 listeners) because some browsers (iPad Safari) cannot open the Hoseline connection directly; the working route is remembered per browser, and if a route does not open in 6 s the other one is tried.
 
 ## APRS
 

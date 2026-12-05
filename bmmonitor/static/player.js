@@ -177,7 +177,7 @@
 
     stop() {
       this.groups.clear();
-      clearTimeout(this.reconnectTimer);
+      clearTimeout(this.reconnectTimer); clearTimeout(this.openTimer);
       if (this.ws) { const w = this.ws; this.ws = null; try { w.close(); } catch (e) { /* */ } }
       this.call = null; this.state = "off"; this.error = "";
       this.emit();
@@ -191,15 +191,24 @@
       if (this.ws) return;
       this.state = "connecting"; this.error = ""; this.emit();
       let ws;
-      try { ws = new WebSocket(HOSE_URL, "spotter"); } catch (e) { this.fail(String(e)); return; }
+      const relay = this.route() === "relay";
+      const url = relay ? (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/hose" : HOSE_URL;
+      try { ws = new WebSocket(url, "spotter"); } catch (e) { this.fail(String(e)); return; }
       ws.binaryType = "arraybuffer";
       this.ws = ws;
       this.stats = {msgs: 0, calls: 0, audio: 0, opened: 0};
-      this.log("Kuuntelu: yhdistetään Hoselineen");
+      this.log("Kuuntelu: yhdistetään Hoselineen " + (relay ? "ohjelman kautta" : "suoraan"));
+      let opened = false;
+      clearTimeout(this.openTimer);
+      // Jos yhteys ei aukea 6 s:ssa, vaihdetaan reittiä (suoraan ↔ ohjelman kautta)
+      this.openTimer = setTimeout(() => { if (this.ws === ws && !opened) { try { ws.close(); } catch (e) { /* */ } } }, 6000);   // onclose vaihtaa reitin
       ws.onopen = () => {
         if (this.ws !== ws) return;
+        opened = true; clearTimeout(this.openTimer);
+        this.via = relay ? "relay" : "direct"; this.forceRoute = "";
+        try { localStorage.setItem("bmHoseRoute", this.via); } catch (e) { /* */ }
         this.state = "on";
-        this.log("Kuuntelu: yhteys auki, ryhmät " + [...this.groups].join(","));
+        this.log("Kuuntelu: yhteys auki (" + (relay ? "ohjelman kautta" : "suoraan") + "), ryhmät " + [...this.groups].join(","));
         clearTimeout(this.statTimer);
         this.statTimer = setTimeout(() => this.log("Kuuntelu 60 s: viestejä " + this.stats.msgs + ", puheluja " + this.stats.calls
           + ", äänipaketteja " + this.stats.audio + ", äänikonteksti " + (this.ctx ? this.ctx.state + " " + this.ctx.sampleRate + " Hz" : "puuttuu")), 60000);
@@ -215,15 +224,32 @@
       };
       ws.onclose = ev => {
         if (this.ws !== ws) return;
-        this.log("Kuuntelu: yhteys suljettu (" + (ev && ev.code) + ")");
+        clearTimeout(this.openTimer);
+        this.log("Kuuntelu: yhteys suljettu (" + (ev && ev.code) + (opened ? "" : ", ei auennut") + ")");
+        if (!opened) this.switchRoute(relay);
         this.ws = null; this.call = null;
         if (this.groups.size) {
           this.state = "connecting"; this.error = "yhteys katkesi, yhdistetään uudelleen…";
-          this.reconnectTimer = setTimeout(() => this.connect(), 4000);
+          this.reconnectTimer = setTimeout(() => this.connect(), opened ? 4000 : 500);
         } else this.state = "off";
         this.emit();
       };
       ws.onerror = () => { if (this.ws === ws) { this.error = "yhteysvirhe"; this.log("Kuuntelu: yhteysvirhe"); } };
+    }
+
+    /** Reitti: lähiverkon laitteilla ensin ohjelman kautta, omalla koneella suoraan; onnistunut muistetaan. */
+    route() {
+      if (this.forceRoute) return this.forceRoute;
+      let saved = "";
+      try { saved = localStorage.getItem("bmHoseRoute") || ""; } catch (e) { /* */ }
+      if (saved === "relay" || saved === "direct") return saved;
+      const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      return local ? "direct" : "relay";
+    }
+
+    switchRoute(wasRelay) {
+      this.forceRoute = wasRelay ? "direct" : "relay";
+      this.log("Kuuntelu: kokeillaan " + (wasRelay ? "suoraa yhteyttä" : "ohjelman kautta"));
     }
 
     fail(msg) { this.state = "error"; this.error = msg; this.ws = null; this.emit(); }

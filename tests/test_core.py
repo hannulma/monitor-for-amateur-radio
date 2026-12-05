@@ -2689,3 +2689,53 @@ def test_lan_https(tmp_path, monkeypatch):
         await runner.cleanup()
 
     asyncio.run(run())
+
+
+def test_hose_relay(tmp_path, monkeypatch):
+    """Hoseline-kuuntelun välitys ohjelman kautta (/ws/hose): binääriviestit kulkevat molempiin suuntiin
+    sellaisenaan alaprotokollalla spotter (iPadin Safari ei saa suoraa yhteyttä Hoselineen)."""
+    import aiohttp
+    from aiohttp import web
+    from bmmonitor import app as A
+    from bmmonitor.app import Monitor, make_app
+
+    async def run():
+        got = []
+
+        async def fake_hose(request):
+            ws = web.WebSocketResponse(protocols=("spotter",))
+            await ws.prepare(request)
+            await ws.send_bytes(b"\x92\x0b\x00")                     # palvelin → selain
+            async for m in ws:
+                got.append(m.data)
+                await ws.send_bytes(b"ok:" + m.data)
+            return ws
+
+        up = web.Application()
+        up.router.add_get("/spotter/", fake_hose)
+        ur = web.AppRunner(up)
+        await ur.setup()
+        pu = _free_port()
+        await web.TCPSite(ur, "127.0.0.1", pu).start()
+        monkeypatch.setattr(A, "HOSE_URL", f"ws://127.0.0.1:{pu}/spotter/?token=test:test")
+        monkeypatch.setattr(A, "client_ssl_context", lambda: False)
+        mon = Monitor(tmp_path / "config.json")
+        runner = web.AppRunner(make_app(mon))
+        await runner.setup()
+        p = _free_port()
+        await web.TCPSite(runner, "127.0.0.1", p).start()
+        mon.runner, mon.local_port = runner, p
+        try:
+            async with aiohttp.ClientSession() as s, s.ws_connect(f"http://127.0.0.1:{p}/ws/hose", protocols=("spotter",)) as ws:
+                assert ws.protocol == "spotter"
+                m = await asyncio.wait_for(ws.receive(), 5)
+                assert m.type == aiohttp.WSMsgType.BINARY and m.data == b"\x92\x0b\x00"
+                await ws.send_bytes(b"\x92\x01\x91\x5b")                 # JOIN 91
+                m = await asyncio.wait_for(ws.receive(), 5)
+                assert m.data == b"ok:\x92\x01\x91\x5b"
+            assert got == [b"\x92\x01\x91\x5b"]
+        finally:
+            await runner.cleanup()
+            await ur.cleanup()
+
+    asyncio.run(run())
