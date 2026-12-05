@@ -328,8 +328,17 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
 
   **Sovellukseksi kotiruudulle:** iPadilla ja iPhonella Safarissa *Jaa → Lisää Koti-valikkoon*, Androidilla Chromessa
   *⋮ → Asenna sovellus*. Kuvakkeesta (nimi *HAM Monitor*) ohjelma aukeaa koko ruudulle ilman selaimen palkkeja, näytön
-  reunat ja kosketusnäytön koot huomioiden. Kotiruudun sovellus kirjautuu kerran erikseen. Ilmoitukset kotiruudun
-  sovellukseen vaativat HTTPS:n, ja ne tulevat myöhemmin.
+  reunat ja kosketusnäytön koot huomioiden. Kotiruudun sovellus kirjautuu kerran erikseen. Puheryhmän kuuntelu
+  kulkee lähiverkon laitteilla ohjelman kautta (iPadin Safari ei saa suoraa yhteyttä Hoselineen).
+
+  **Ilmoitukset puhelimeen ja tablettiin (Web Push):** *Ohjelma → Ilmoitukset puhelimeen ja tablettiin → Ota ilmoitukset
+  käyttöön tällä laitteella*. Ohjelma lähettää samat ilmoitukset kuin työpöytäilmoitukset (palvelujen hälytykset;
+  kaverit ja laitteet, kun *Kaverit → Työpöytäilmoitus* on valittu; APRS-viestit, kun *Työpöytäilmoitus uudesta
+  APRS-viestistä* on valittu) myös silloin, kun sivu tai sovellus on suljettu. Vaatii salatun yhteyden (HTTPS, alla);
+  iPadilla ja iPhonella ilmoitukset toimivat vain Koti-valikkoon lisätyssä sovelluksessa (iPadOS/iOS 16.4 tai uudempi).
+  Laitekohtaisesti voi valita hälytykset ja APRS-viestit, lähettää testi-ilmoituksen ja poistaa laitteen. Ilmoitukset
+  kulkevat laitteen valmistajan ilmoituspalvelun (Apple, Google, Mozilla) kautta päästä päähän salattuina (RFC 8291);
+  ohjelman pitää olla käynnissä.
 
   **Salattu yhteys (HTTPS, valinnainen):** ohjelma luo oman paikallisen varmentajan (config-kansion `tls`, voimassa
   10 vuotta) ja palvelinvarmenteen koneen osoitteille ja nimille; salattu portti on lähiverkkoportti + 1 (oletus 8767),

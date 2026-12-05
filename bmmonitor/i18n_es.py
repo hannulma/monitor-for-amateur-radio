@@ -349,4 +349,13 @@ ES: dict[str, str] = {
     "{t}: no news yet (feed not read yet)": "{t}: aún sin noticias (fuente aún no leída)",
     "⚡ {kind} {km} {dir}": "⚡ {kind} {km} {dir}",
     "🛰 {name} pass at {t} (in {m} min)": "🛰 Paso de {name} a las {t} (en {m} min)",
+    # --- Web Push ---
+    "Device {call} went offline": "El dispositivo {call} se ha desconectado",
+    "Device {call} is back online": "El dispositivo {call} vuelve a estar conectado",
+    "{who} active": "{who} activo",
+    "APRS message: {c}": "Mensaje APRS: {c}",
+    "Test notification": "Notificación de prueba",
+    "Notifications work on this device.": "Las notificaciones funcionan en este dispositivo.",
+    "Unknown push service": "Servicio push desconocido",
+    "Invalid subscription": "Suscripción no válida",
 }

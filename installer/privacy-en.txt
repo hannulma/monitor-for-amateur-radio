@@ -5,6 +5,7 @@ Monitor for Amateur Radio collects no data about its users for the maintainer: n
 The program contacts external services only while the corresponding feature is in use:
 - BrandMeister (core function: Last Heard feed and lookups; Hoseline while listening; device locations for the repeater map)
 - APRS-IS, when APRS messaging or feeds to your radio are enabled
+- the device's push service (Apple, Google, Mozilla), when you turn on push notifications on a phone or tablet (content encrypted)
 - GitHub: update check once a day (can be switched off in Settings)
 - open data services (e.g. FMI, MeteoAlarm, NOAA, Digitraffic, CelesTrak, Safecast), only those switched on in Services
 - Open-Meteo when you send the WX command from your radio (location rounded)

@@ -854,7 +854,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <li>Avaa osoite laitteen selaimessa ja kirjaudu.</li>
           <li>iPad ja iPhone: Safarissa Jaa (neliö ja nuoli) → Lisää Koti-valikkoon. Android: Chromessa ⋮ → Asenna sovellus tai Lisää aloitusnäyttöön.</li>
           <li>Kuvakkeesta ohjelma aukeaa koko ruudulle ilman selaimen palkkeja. Kotiruudun sovellus kirjautuu kerran erikseen; kirjautuminen säilyy kuten selaimessa.</li>
-          <li>Ilmoitukset kotiruudun sovellukseen vaativat salatun yhteyden (HTTPS) – tulossa myöhemmin.</li>
+          <li>Ilmoitukset kotiruudun sovellukseen: Ohjelma → Ilmoitukset puhelimeen ja tablettiin (vaatii salatun yhteyden, HTTPS).</li>
         </ol>
       </details>
       <details class="lantrouble"><summary>Etälaite ei saa yhteyttä?</summary>
@@ -866,6 +866,33 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <li>macOS: Järjestelmäasetukset → Verkko → Palomuuri → Asetukset: salli ohjelman saapuvat yhteydet.</li>
           <li>Jos sivu jää tilaan ”Yhdistetään…”, lataa sivu uudelleen. Ohjelma tallentaa etälaitteen virheet lokiin (Asetukset → Palaute).</li>
         </ol></details>
+    </div>
+  </section>
+  <section class="cfg form" data-tab="asetukset" data-fold="cfg-push">
+    <h2>Ilmoitukset puhelimeen ja tablettiin</h2>
+    <div class="inner">
+      <div class="hint">Ohjelma lähettää hälytykset ja saapuneet APRS-viestit ilmoituksina myös silloin, kun sivu tai sovellus on suljettuna.
+        Ilmoitukset kulkevat laitteen valmistajan ilmoituspalvelun kautta (Apple, Google, Mozilla) salattuina; ohjelman pitää olla käynnissä.</div>
+      <ol class="hint" id="pushSteps">
+        <li>Ota käyttöön salattu yhteys (HTTPS) ohjelman koneella: Ohjelma → Selainkäyttö lähiverkossa.</li>
+        <li>iPad ja iPhone: lisää ohjelma Koti-valikkoon ja avaa se kuvakkeesta (iPadOS / iOS 16.4 tai uudempi).</li>
+        <li>Paina tällä laitteella <b>Ota ilmoitukset käyttöön</b> ja salli ilmoitukset.</li>
+      </ol>
+      <div class="hint">Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun Kaverit → Työpöytäilmoitus on valittu;
+        APRS-viestit, kun APRS → Asetukset → Työpöytäilmoitus uudesta APRS-viestistä on valittu.</div>
+      <div id="pushState" class="hint"></div>
+      <div class="fld checks" id="pushKinds" style="display:none">
+        <label><input type="checkbox" id="pushAlerts" checked> Hälytykset</label>
+        <label><input type="checkbox" id="pushMsgs" checked> APRS-viestit</label></div>
+      <div class="frow">
+        <button class="primary" id="btnPushOn">Ota ilmoitukset käyttöön tällä laitteella</button>
+        <button id="btnPushTest" style="display:none">Lähetä testi-ilmoitus</button>
+        <button id="btnPushOff" style="display:none">Poista käytöstä tällä laitteella</button>
+        <span class="err" id="pushErr"></span></div>
+      <div id="pushListBox" style="display:none">
+        <b>Laitteet, joille ilmoitukset lähetetään</b>
+        <table class="tbl"><thead><tr><th>Laite</th><th>Palvelu</th><th>Hälytykset</th><th>APRS-viestit</th><th>Viimeksi perillä</th><th></th></tr></thead>
+          <tbody id="pushList"></tbody></table></div>
     </div>
   </section>
   <section class="cfg form" data-tab="asetukset" data-fold="cfg-program">
@@ -2704,7 +2731,7 @@ function aprsMsgBadge() {
   fresh.slice(-3).forEach(m => {
     const title = T("APRS-viesti: {c}", {c: m.from}), body = (m.text || "").slice(0, 120);
     if (desk()) desk().notify(title, body);
-    else if ("Notification" in window && Notification.permission === "granted") {
+    else if (!pushOn("msgs") && "Notification" in window && Notification.permission === "granted") {
       try { const n = new Notification(title, {body, tag: "aprs-" + m.time}); n.onclick = () => { window.focus(); showTab("aprs"); }; } catch (e) { /* */ }
     }
   });
@@ -3806,7 +3833,7 @@ function connect() {
   };
 }
 
-let TAB = "seuranta";
+let TAB = /^#[a-z]+$/.test(location.hash) && document.querySelector(`#tabs button[data-tab="${location.hash.slice(1)}"]`) ? location.hash.slice(1) : "seuranta";
 // Välilehtien piilotus (Ohjelma → Ulkoasu). Linkki piilotetulle välilehdelle näyttää sen tilapäisesti.
 let tabTemp = null;
 function hiddenTabs() { return new Set((S && S.config && S.config.hidden_tabs) || []); }
@@ -3862,7 +3889,7 @@ function showTab(tab) {
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll("main > section, main > .svcgrid, main > .cigrid").forEach(s => { s.style.display = s.dataset.tab === tab ? "" : "none"; });
   if (!S) return;
-  if (tab === "asetukset") { fillSettings(); fillTabPick(); if (!LAN_REMOTE) fillLan(); }
+  if (tab === "asetukset") { fillSettings(); fillTabPick(); if (!LAN_REMOTE) fillLan(); renderPush(); }
   if (tab === "viestit" || tab === "aprs") fillMsg();
   if (tab === "aprs") { fillRx(); fillRf(); fillAis(); covShow(); }
   if (tab === "seuranta") { netsShow(); fillBmCfg(); }
@@ -4490,6 +4517,95 @@ $("callLimit").onchange = async e => {
   await fetch("/api/config", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({calls_limit: n})});
 };
 // ---------------- yhteiset ----------------
+// ---------- Web Push -ilmoitukset (kotiruudun sovellus, selaimet) ----------
+let pushMine = null;      // tämän laitteen tilaus palvelimella {id, alerts, msgs}
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+function pushBlocker() {
+  if (!window.isSecureContext) return "Ilmoitukset vaativat salatun yhteyden (HTTPS). Ota HTTPS käyttöön ohjelman koneella ja avaa https-osoite.";
+  if (isIOS && !standalone()) return "iPadilla ja iPhonella ilmoitukset toimivat vain Koti-valikkoon lisätyssä sovelluksessa: Jaa → Lisää Koti-valikkoon, avaa sovellus kuvakkeesta ja palaa tähän.";
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "Tämä selain ei tue push-ilmoituksia.";
+  return "";
+}
+function b64uToBytes(s) { const b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4));
+  return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function pushSub() {
+  if (pushBlocker()) return null;
+  try { const reg = await navigator.serviceWorker.getRegistration("/"); return reg ? await reg.pushManager.getSubscription() : null; }
+  catch (e) { return null; }
+}
+async function renderPush() {
+  const block = pushBlocker();
+  const sub = await pushSub();
+  const j = await fetchJSON("/api/push" + (sub ? "?endpoint=" + encodeURIComponent(sub.endpoint) : ""));
+  const subs = (j && j.subs) || [];
+  pushMine = sub && j && j.mine ? subs.find(x => x.id === j.mine) || null : null;
+  try { localStorage.setItem("bmm.pushOn", pushMine ? "1" : ""); } catch (e) { /* */ }
+  $("pushState").textContent = T(block || (pushMine ? "Ilmoitukset ovat käytössä tällä laitteella." :
+    Notification.permission === "denied" ? "Ilmoitukset on estetty tämän laitteen asetuksissa – salli ne laitteen asetuksista (iPad: Asetukset → Ilmoitukset → HAM Monitor)." :
+    "Ilmoitukset eivät ole käytössä tällä laitteella."));
+  $("btnPushOn").style.display = !block && !pushMine ? "" : "none";
+  $("btnPushTest").style.display = $("btnPushOff").style.display = pushMine ? "" : "none";
+  $("pushKinds").style.display = pushMine ? "" : "none";
+  if (pushMine) { $("pushAlerts").checked = !!pushMine.alerts; $("pushMsgs").checked = !!pushMine.msgs; }
+  $("pushListBox").style.display = subs.length ? "" : "none";
+  $("pushList").innerHTML = subs.map(x => `<tr${pushMine && x.id === pushMine.id ? ' class="live"' : ""}>
+    <td>${esc(x.name)}${pushMine && x.id === pushMine.id ? " · " + esc(T("tämä laite")) : ""}</td><td>${esc(x.service)}</td>
+    <td>${x.alerts ? "✓" : "–"}</td><td>${x.msgs ? "✓" : "–"}</td>
+    <td>${x.last_ok ? esc(ago(x.last_ok)) : "–"}${x.last_err ? `<div class="err">${esc(x.last_err)}</div>` : ""}</td>
+    <td><button class="small" data-pushdel="${esc(x.id)}">${esc(T("Poista"))}</button></td></tr>`).join("");
+  $("pushList").querySelectorAll("[data-pushdel]").forEach(b => b.onclick = async () => {
+    const own = pushMine && b.dataset.pushdel === pushMine.id;
+    await api("/api/push/remove", {id: b.dataset.pushdel});
+    if (own && sub) { try { await sub.unsubscribe(); } catch (e) { /* */ } }
+    renderPush();
+  });
+}
+async function fetchJSON(u) { try { const r = await fetchT(u, 15000, {}); return await r.json(); } catch (e) { return null; } }
+$("btnPushOn").onclick = async () => {
+  $("pushErr").textContent = "";
+  try {
+    const perm = await Notification.requestPermission();     // ensimmäisenä: iOS vaatii käyttäjän painalluksen
+    if (perm !== "granted") { $("pushErr").textContent = T("Ilmoituksia ei sallittu."); return renderPush(); }
+    const reg = await navigator.serviceWorker.register("/sw.js", {scope: "/"});
+    await navigator.serviceWorker.ready;
+    const j = await fetchJSON("/api/push");
+    const key = b64uToBytes(j.key);
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) {      // eri avaimella tehty vanha tilaus → uusi
+      const k = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+      if (k && (k.length !== key.length || k.some((v, i) => v !== key[i]))) { await sub.unsubscribe(); sub = null; }
+    }
+    sub = sub || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key});
+    const name = (isIOS ? (/iPhone/.test(navigator.userAgent) ? "iPhone" : "iPad") : "") ;
+    const r = await api("/api/push/subscribe", {sub: sub.toJSON(), name, alerts: true, msgs: true});
+    if (!r.ok) $("pushErr").textContent = r.error || "";
+    else { await renderPush(); if (pushMine) api("/api/push/test", {id: pushMine.id}); }
+  } catch (e) { $("pushErr").textContent = String(e && e.message || e); }
+  renderPush();
+};
+$("btnPushTest").onclick = async () => {
+  if (!pushMine) return;
+  $("pushErr").textContent = "";
+  const r = await api("/api/push/test", {id: pushMine.id});
+  $("pushErr").textContent = r.ok ? "" : (r.error || T("Lähetys epäonnistui"));
+  renderPush();
+};
+$("btnPushOff").onclick = async () => {
+  const sub = await pushSub();
+  if (pushMine) await api("/api/push/remove", {id: pushMine.id});
+  if (sub) { try { await sub.unsubscribe(); } catch (e) { /* */ } }
+  renderPush();
+};
+["pushAlerts", "pushMsgs"].forEach(id => $(id).onchange = async () => {
+  if (pushMine) { await api("/api/push/update", {id: pushMine.id, alerts: $("pushAlerts").checked, msgs: $("pushMsgs").checked}); renderPush(); }
+});
+const pushOn = kind => { try { return localStorage.getItem("bmm.pushOn") === "1" && (!pushMine || !!pushMine[kind]); } catch (e) { return false; } };
+if (!pushBlocker()) {
+  navigator.serviceWorker.addEventListener("message", ev => { if (ev.data && ev.data.type === "open-tab" && ev.data.tab) showTab(ev.data.tab); });
+  navigator.serviceWorker.getRegistration("/").then(r => { if (r) r.update().catch(() => { /* */ }); }).catch(() => { /* */ });
+}
+
 async function api(path, body) {
   let r;
   try { r = await fetchT(path, 60000, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); }
@@ -4599,7 +4715,7 @@ function handleAlerts() {
       toast(a);
       const [title, body] = alertText(a);
       if ((w.desktop || a.kind === "palvelu") && desk()) desk().notify(title, body);
-      else if ((w.desktop || a.kind === "palvelu") && "Notification" in window && Notification.permission === "granted") {
+      else if ((w.desktop || a.kind === "palvelu") && !pushOn("alerts") && "Notification" in window && Notification.permission === "granted") {
         try { const n = new Notification(title, {body, tag: "bm-" + a.seq}); n.onclick = () => { window.focus(); openStation(a.call); }; } catch (e) { /* */ }
       }
     });

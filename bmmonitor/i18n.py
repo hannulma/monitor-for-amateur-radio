@@ -426,4 +426,13 @@ EN: dict[str, str] = {
     "Aseta QRZ Logbookin API-avain": "Set the QRZ Logbook API key",
     "API-avain ei kelpaa": "Invalid API key",
     "oli jo QRZ:ssa": "was already in QRZ",
+    # --- Web Push ---
+    "Laite {call} pois verkosta": "Device {call} went offline",
+    "Laite {call} palasi verkkoon": "Device {call} is back online",
+    "{who} aktiivinen": "{who} active",
+    "APRS-viesti: {c}": "APRS message: {c}",
+    "Testi-ilmoitus": "Test notification",
+    "Ilmoitukset toimivat tällä laitteella.": "Notifications work on this device.",
+    "Tuntematon push-palvelu": "Unknown push service",
+    "Virheellinen tilaus": "Invalid subscription",
 }

@@ -12,6 +12,8 @@ Implementation notes for developers. The app is a Python asyncio application (`a
 | `bmmonitor/bmapi.py` | BrandMeister Halligan API v2 client |
 | `bmmonitor/static/index.html` | user interface |
 | `bmmonitor/static/player.js` | Hoseline audio player (MessagePack + G.711 μ-law) |
+| `bmmonitor/webpush.py` | Web Push: VAPID (RFC 8292), aes128gcm payload encryption (RFC 8291), subscriptions (`push_subs.json`), sending the same alerts as desktop notifications |
+| `bmmonitor/static/sw.js` | Service worker (push → notification, click opens the tab); no caching |
 
 ## BrandMeister
 

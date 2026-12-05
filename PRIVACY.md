@@ -25,6 +25,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 |---|---|---|---|
 | BrandMeister (api.brandmeister.network) | aina (ohjelman perustoiminto) | yhteys Last Heard -syötteeseen; puheryhmä- ja asemahaut; API-avaimella omien laitteiden hallinta; toistinkartan ollessa näkyvissä kuultujen toistinten ja hotspottien sijainnit (vain laitteen tunnus, välimuisti kuukausi) | sulje ohjelma; API-avaimen voi jättää antamatta |
 | BrandMeister Hoseline (hose.brandmeister.network) | kun kuuntelet puheryhmää | valittu puheryhmä | älä käynnistä kuuntelua |
+| Laitteen ilmoituspalvelu (Apple web.push.apple.com, Google fcm.googleapis.com, Mozilla, Microsoft) | kun olet ottanut push-ilmoitukset käyttöön laitteella | ilmoituksen otsikko ja teksti päästä päähän salattuna (palvelu ei näe sisältöä), laitteen tilaustunnus | Ohjelma → Ilmoitukset puhelimeen ja tablettiin → Poista käytöstä |
 | APRS-IS (esim. rotate.aprs2.net) | kun APRS-viestit / syötteet radioon ovat käytössä | oma kutsu ja passcode, lähtevät APRS-viestit | Syötteet- ja APRS-välilehden kytkimet; jätä APRS-IS-tunnus tyhjäksi |
 | GitHub (api.github.com, github.com) | päivitystarkistus kerran päivässä ja päivitys | versiotarkistus, julkaisun lataus | Asetukset → Versio ja päivitykset → automaattinen tarkistus pois |
 | Ilmatieteen laitos (opendata.fmi.fi, alerts.fmi.fi), MeteoAlarm, NOAA SWPC, STUK (IL:n avoin data), Fintraffic Digitraffic, Open-Meteo, CelesTrak, SatNOGS DB | kun kyseinen palvelu on päällä Palvelut-välilehdellä | haut sijaintisi lähialueelta (koordinaatit tai alue) | Palvelut-välilehden kytkimet |
@@ -69,6 +70,8 @@ and what is requested, as with any internet connection; their own privacy polici
   your own devices. While the repeater map is shown: the locations of repeaters and hotspots heard on your talkgroups
   (device ID only; cached for a month).
 - **BrandMeister Hoseline** – only while you listen to a talkgroup.
+- **Device push service** (Apple, Google, Mozilla, Microsoft) – only after you turn on push notifications on a device:
+  the notification title and text, end-to-end encrypted (the service cannot read them), and the device's subscription ID.
 - **APRS-IS** – only when APRS messaging or feeds to your radio are enabled (your callsign, passcode, outgoing messages).
 - **GitHub** – daily update check and downloading updates (can be switched off in Settings).
 - **Open data services** (FMI, MeteoAlarm, NOAA SWPC, STUK via FMI, Fintraffic Digitraffic, Open-Meteo, CelesTrak,

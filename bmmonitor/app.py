@@ -45,6 +45,7 @@ from .tropo import TropoFeed
 from . import lan as lanmod
 from .lan import DEFAULT_LAN, LanAccess, normalize_lan
 from .aprsrx import DEFAULT_APRSRX, DEFAULT_TILES, DEFAULT_TILES_ATTR, AprsRx, normalize_aprsrx
+from .webpush import PushHub, device_name
 from .messaging import (ssl_context as client_ssl_context, DEFAULT_MESSAGING, MessagingHub, friendly_error, http_session, normalize_messaging, split_message,
                         validate_passcode, ws_options)
 from .bmapi import BMApi, BMApiError
@@ -263,6 +264,7 @@ class Monitor:
         self.hub = MessagingHub(self.cfg["messaging"], d, self.touch)
         self.heard = Heard()
         self.watcher = Watcher(self)
+        self.push = PushHub(self, self.cfg_path.parent)
         # Salaisuudet käyttöjärjestelmän salasanavarastoon (vanhat asetustiedoston arvot siirretään sinne)
         self.bm_key, moved_key = secret_store.load_field(self.cfg, "bm_api_key", "bm-api-key")
         self.hub.passcode_secret, moved_pass = secret_store.load_field(self.cfg["messaging"], "passcode", "aprs-passcode")
@@ -1183,7 +1185,8 @@ def make_app(mon: Monitor) -> web.Application:
             if origin and origin.split("://", 1)[-1] != request.host:
                 return web.json_response({"ok": False, "error": tr("Kielletty")}, status=403)
         deny = (path, method) in lanmod.REMOTE_DENY or \
-            (mon.cfg["lan"]["mode"] == "view" and method not in ("GET", "HEAD") and path != "/api/lan/logout")
+            (mon.cfg["lan"]["mode"] == "view" and method not in ("GET", "HEAD") and path != "/api/lan/logout"
+             and not path.startswith("/api/push/"))      # oman laitteen ilmoitukset myös Vain katselu -tilassa
         if deny:
             return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")},
                                      status=403)
@@ -1273,6 +1276,63 @@ def make_app(mon: Monitor) -> web.Application:
         finally:
             hose_relays.discard(ws)
         return ws
+
+    def alert_text(a: dict) -> tuple[str, str]:
+        """Hälytyksen otsikko ja teksti (sama kuin sivun alertText) push-ilmoitukseen."""
+        k = a.get("kind")
+        if k == "aprs":
+            return tr("APRS-viesti: {c}", c=a.get("from") or ""), ""
+        if k == "palvelu":
+            return str(a.get("title") or ""), str(a.get("body") or "")
+        if k == "laite_pois":
+            return tr("Laite {call} pois verkosta", call=a.get("call")), f"ID {a.get('id')}" + (f" · {a['via']}" if a.get("via") else "")
+        if k == "laite_ok":
+            return tr("Laite {call} palasi verkkoon", call=a.get("call")), f"ID {a.get('id')}"
+        who = str(a.get("call") or "") + (f" ({a['name']})" if a.get("name") else "")
+        where = (f"TG {a['tg']}" + (f" {a['tg_name']}" if a.get("tg_name") else "")) if a.get("tg") else "→ " + str(a.get("to") or "")
+        return tr("{who} aktiivinen", who=who), where + (f" · {a['via']}" if a.get("via") else "")
+
+    mon.alert_text = alert_text
+
+    async def push_info(request):
+        ep = request.query.get("endpoint", "")
+        mine = mon.push.find(ep) if ep else None
+        return web.json_response({"ok": True, "key": mon.push.public_key(), "subs": mon.push.public(),
+                                  "mine": mine["id"] if mine else ""})
+
+    async def push_subscribe(request):
+        b = await request.json()
+        name = str(b.get("name") or "").strip() or device_name(request.headers.get("User-Agent", ""))
+        try:
+            s = mon.push.subscribe(b.get("sub") or {}, name, b.get("alerts", True), b.get("msgs", True))
+        except (ValueError, TypeError, KeyError) as e:
+            msg = {"tuntematon push-palvelu": "Tuntematon push-palvelu"}.get(str(e), "Virheellinen tilaus")
+            return web.json_response({"ok": False, "error": tr(msg)}, status=400)
+        return web.json_response({"ok": True, "id": s["id"], "subs": mon.push.public()})
+
+    async def push_update(request):
+        b = await request.json()
+        ok = mon.push.update(str(b.get("id", "")), **{k: b[k] for k in ("alerts", "msgs", "name") if k in b})
+        return web.json_response({"ok": ok, "subs": mon.push.public()})
+
+    async def push_remove(request):
+        b = await request.json()
+        mon.push.remove(str(b.get("id", "")), str(b.get("endpoint", "")))
+        return web.json_response({"ok": True, "subs": mon.push.public()})
+
+    async def push_test(request):
+        b = await request.json()
+        sid = str(b.get("id", ""))
+        if not any(s["id"] == sid for s in mon.push.subs):
+            return web.json_response({"ok": False, "error": tr("Virheellinen tilaus")}, status=404)
+        n = await mon.push.send({"title": tr("Testi-ilmoitus"), "body": tr("Ilmoitukset toimivat tällä laitteella."),
+                                 "tag": "test"}, only=sid, urgency="high")
+        s = next((x for x in mon.push.subs if x["id"] == sid), None)
+        return web.json_response({"ok": n > 0, "error": (s or {}).get("last_err", ""), "subs": mon.push.public()})
+
+    async def service_worker(_):
+        return web.FileResponse(STATIC_DIR / "sw.js", headers={"Content-Type": "text/javascript; charset=utf-8",
+                                                           "Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
 
     async def snapshot_http(_):
         """Sama tila kuin WebSocketissa – varatie selaimille, joissa WebSocket ei aukea."""
@@ -2196,6 +2256,12 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/", index)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/ws/hose", hose_relay)
+    app.router.add_get("/api/push", push_info)
+    app.router.add_post("/api/push/subscribe", push_subscribe)
+    app.router.add_post("/api/push/update", push_update)
+    app.router.add_post("/api/push/remove", push_remove)
+    app.router.add_post("/api/push/test", push_test)
+    app.router.add_get("/sw.js", service_worker)
     app.router.add_get("/api/snapshot", snapshot_http)
     app.router.add_post("/api/clientlog", client_log)
     app.router.add_get("/api/config", get_config)
@@ -2333,6 +2399,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.ais.run()))
     tasks.append(asyncio.create_task(mon.winlink.run()))
     tasks.append(asyncio.create_task(mon.lan_tls_watch()))
+    tasks.append(asyncio.create_task(mon.push.run(mon.alert_text)))
     tasks.append(asyncio.create_task(mon.prop.run()))
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
     tasks.append(asyncio.create_task(mon.tropo.run()))

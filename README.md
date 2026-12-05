@@ -224,8 +224,16 @@ and undocumented; the integration follows Pat 1.0.
 
   **As a home screen app:** on iPad and iPhone, Safari *Share → Add to Home Screen*; on Android, Chrome *⋮ → Install
   app*. The icon (named *HAM Monitor*) opens the program full screen without the browser bars, respecting the screen
-  edges and touch sizes. The home screen app logs in once on its own. Notifications to the home screen app need HTTPS
-  and will come later.
+  edges and touch sizes. The home screen app logs in once on its own. Talkgroup listening on LAN devices goes through the
+  program (iPad Safari cannot open the Hoseline connection directly).
+
+  **Notifications to phone and tablet (Web Push):** *App → Notifications to phone and tablet → Turn on notifications on
+  this device*. The program sends the same notifications as desktop notifications (service alerts; friends and devices
+  when *Friends → Desktop notification* is selected; APRS messages when *Desktop notification for new APRS messages* is
+  selected) even when the page or app is closed. Needs the encrypted connection (HTTPS, below); on iPad and iPhone,
+  notifications work only in the app added to the Home Screen (iPadOS/iOS 16.4 or later). Per device you can choose alerts
+  and APRS messages, send a test notification and remove the device. Notifications travel end-to-end encrypted (RFC 8291)
+  through the device maker's push service (Apple, Google, Mozilla); the program must be running.
 
   **Encrypted connection (HTTPS, optional):** the program creates its own local certificate authority (the `tls` folder
   in the config folder, valid for 10 years) and a server certificate for the computer's addresses and names; the

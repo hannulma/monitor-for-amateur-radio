@@ -2739,3 +2739,133 @@ def test_hose_relay(tmp_path, monkeypatch):
             await ur.cleanup()
 
     asyncio.run(run())
+
+
+def test_web_push(tmp_path, monkeypatch):
+    """Web Push: RFC 8291 -salaus (RFC:n esimerkki tavulleen), VAPID-allekirjoitus, vain tunnetut push-palvelut,
+    tilaus ja lähetys valepalveluun (sisältö purkautuu laitteen avaimella), 410 poistaa tilauksen, ilmoitettavat
+    hälytykset kuten työpöytäilmoituksissa ja rajapinta."""
+    import base64 as _b64
+    from collections import deque
+    from types import SimpleNamespace
+    import aiohttp
+    from aiohttp import web
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+    from bmmonitor import webpush as W
+    d = W.b64u_dec
+    # RFC 8291, liite A
+    ask = ec.derive_private_key(int.from_bytes(d("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"), "big"), ec.SECP256R1())
+    uak = ec.derive_private_key(int.from_bytes(d("q1dXpw3UpT5VOmu_cf_v6ih07Aems3njxI-JWgLcM94"), "big"), ec.SECP256R1())
+    out = W.encrypt(b"When I grow up, I want to be a watermelon", W._pub_raw(uak.public_key()), d("BTBZMqHH6r4Tts7J_aSIgg"),
+                    salt=d("DGv6ra1nlYgDCS1FRnbzlw"), as_key=ask)
+    assert W.b64u(out) == ("DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6"
+                           "PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN")
+    # VAPID: JWT allekirjoitus tarkistuu palvelimen julkisella avaimella
+    key = W.load_key(tmp_path)
+    assert W.load_key(tmp_path).private_numbers() == key.private_numbers()        # sama avain tallessa
+    h = W.vapid_header(key, "https://web.push.apple.com/abc", now=1000)
+    t = h.split("t=")[1].split(",")[0]
+    head, body, sig = t.split(".")
+    claims = json.loads(d(body))
+    assert claims["aud"] == "https://web.push.apple.com" and claims["exp"] == 1000 + 12 * 3600 and claims["sub"].startswith("https://")
+    raw = d(sig)
+    key.public_key().verify(encode_dss_signature(int.from_bytes(raw[:32], "big"), int.from_bytes(raw[32:], "big")),
+                            f"{head}.{body}".encode(), ec.ECDSA(hashes.SHA256()))
+    assert h.endswith("k=" + W.b64u(W._pub_raw(key.public_key())))
+    # sallitut palvelut
+    assert W.endpoint_ok("https://web.push.apple.com/QG")
+    assert W.endpoint_ok("https://fcm.googleapis.com/fcm/send/x")
+    assert W.endpoint_ok("https://updates.push.services.mozilla.com/wpush/v2/x")
+    assert W.endpoint_ok("https://wns2-db5p.notify.windows.com/w/?token=x")
+    for bad in ("http://web.push.apple.com/x", "https://192.168.1.1/x", "https://evil.com/web.push.apple.com", "https://apple.com.evil.org/"):
+        assert not W.endpoint_ok(bad), bad
+
+    ua = ec.generate_private_key(ec.SECP256R1())
+    auth = b"0123456789abcdef"
+    sub_keys = {"p256dh": W.b64u(W._pub_raw(ua.public_key())), "auth": W.b64u(auth)}
+
+    async def run():
+        got, status = [], [201]
+
+        async def fake_push(request):
+            assert request.headers["Content-Encoding"] == "aes128gcm"
+            assert request.headers["Authorization"].startswith("vapid t=")
+            got.append(json.loads(W.decrypt(await request.read(), ua, auth)))
+            return web.Response(status=status[0])
+
+        up = web.Application()
+        up.router.add_post("/push/{id}", fake_push)
+        ur = web.AppRunner(up)
+        await ur.setup()
+        pu = _free_port()
+        await web.TCPSite(ur, "127.0.0.1", pu).start()
+        ep = f"http://127.0.0.1:{pu}/push/1"
+        monkeypatch.setattr(W, "endpoint_ok", lambda u: u.startswith(f"http://127.0.0.1:{pu}/"))
+        mon = SimpleNamespace(watcher=SimpleNamespace(seq=0, alerts=deque()), hub=SimpleNamespace(aprs_msgs=deque()),
+                              cfg={"watch": {"desktop": False}, "messaging": {"notify_msgs": True, "login": "OH2ABC-10"}})
+        hub = W.PushHub(mon, tmp_path)
+        with pytest.raises(ValueError):
+            hub.subscribe({"endpoint": ep, "keys": {"p256dh": "AAAA", "auth": "x"}}, "iPad")
+        s = hub.subscribe({"endpoint": ep, "keys": sub_keys}, "iPad", msgs=False)
+        assert W.PushHub(mon, tmp_path).subs[0]["id"] == s["id"]                 # tallessa
+        assert await hub.send({"title": "Hei", "body": "ÄÖ"}) == 1 and got[-1] == {"title": "Hei", "body": "ÄÖ"}
+        assert await hub.send({"title": "x"}, "msgs") == 0                      # APRS-viestit pois tältä laitteelta
+        # uudet hälytykset: ensimmäinen kierros vain kirjaa nykytilan; kaverihälytys vain työpöytäilmoitusasetuksella
+        assert hub._new_alerts() == [] and hub._new_msgs() == []
+        mon.watcher.seq = 2
+        mon.watcher.alerts.extendleft([{"seq": 1, "kind": "kaveri", "call": "OH2X"},
+                                       {"seq": 2, "kind": "palvelu", "title": "Salama", "body": "5 km"}])
+        assert [a["seq"] for a in hub._new_alerts()] == [2]
+        mon.hub.aprs_msgs.appendleft({"time": 10, "dir": "in", "from": "OH3Y", "to": "OH2ABC-7", "text": "moi"})
+        mon.hub.aprs_msgs.appendleft({"time": 11, "dir": "in", "from": "OH3Y", "to": "OH9ZZZ", "text": "muille"})
+        assert [m["text"] for m in hub._new_msgs()] == ["moi"]
+        status[0] = 410                                                            # tilaus peruttu laitteella
+        assert await hub.send({"title": "x"}) == 0 and hub.subs == []
+        await ur.cleanup()
+
+    asyncio.run(run())
+
+
+def test_web_push_api(tmp_path, monkeypatch):
+    """Push-rajapinta: julkinen avain, tilaus (vain tunnetut palvelut), oma tilaus endpointilla, päivitys ja poisto;
+    service worker juuresta."""
+    import aiohttp
+    from aiohttp import web
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from bmmonitor import webpush as W
+    from bmmonitor.app import Monitor, make_app
+    ua = ec.generate_private_key(ec.SECP256R1())
+    sub = {"endpoint": "https://web.push.apple.com/QGabc", "keys": {"p256dh": W.b64u(W._pub_raw(ua.public_key())),
+                                                                    "auth": W.b64u(b"0123456789abcdef")}}
+
+    async def run():
+        mon = Monitor(tmp_path / "config.json")
+        runner = web.AppRunner(make_app(mon))
+        await runner.setup()
+        p = _free_port()
+        await web.TCPSite(runner, "127.0.0.1", p).start()
+        mon.runner, mon.local_port = runner, p
+        base = f"http://127.0.0.1:{p}"
+        try:
+            async with aiohttp.ClientSession() as s:
+                j = await (await s.get(base + "/api/push")).json()
+                assert len(W.b64u_dec(j["key"])) == 65 and j["subs"] == []
+                r = await s.post(base + "/api/push/subscribe", json={"sub": {**sub, "endpoint": "https://evil.example/x"}})
+                assert r.status == 400
+                j = await (await s.post(base + "/api/push/subscribe", json={"sub": sub, "name": "iPad"})).json()
+                sid = j["id"]
+                assert j["ok"] and j["subs"][0]["service"] == "web.push.apple.com" and "endpoint" not in j["subs"][0]
+                j = await (await s.get(base + "/api/push", params={"endpoint": sub["endpoint"]})).json()
+                assert j["mine"] == sid
+                j = await (await s.post(base + "/api/push/update", json={"id": sid, "msgs": False})).json()
+                assert j["subs"][0]["msgs"] is False
+                j = await (await s.post(base + "/api/push/remove", json={"id": sid})).json()
+                assert j["subs"] == []
+                r = await s.get(base + "/sw.js")
+                assert r.status == 200 and r.headers["Service-Worker-Allowed"] == "/" and "showNotification" in await r.text()
+        finally:
+            await runner.cleanup()
+
+    asyncio.run(run())
