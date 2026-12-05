@@ -25,7 +25,7 @@ internal names still use that name so that updates and saved settings keep worki
 
 ## Features
 
-The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Propagation │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
+The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Propagation · Activations │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
 
 ### BrandMeister DMR
 
@@ -211,6 +211,21 @@ and undocumented; the integration follows Pat 1.0.
   callsign prefix at country level. For detailed tropo maps the tab links to Hepburn's tropo forecast.
 
 ![Propagation](docs/screenshot-propagation.png)
+
+### Activations
+- **On the air now** – POTA (Parks on the Air) and WWFF (World Wide Flora & Fauna) activations as a list: time,
+  program, callsign, reference, frequency, mode and distance from home. Filters: area (home country, within 500 km,
+  within 1500 km or the whole world), programs, bands and modes. The home country is derived from your home location, so
+  the feature works in any country. Stations on your Friends list are always shown.
+- **Planned** – advance notices from POTA activators for the next two days.
+- **Alerts** – when a friend starts an activation, on a new activation matching your filters, or a day before a planned
+  activation; on the desktop, on your phone and optionally to your radio as an APRS message.
+- **One-click logging** – click a row to log the contact with callsign, band, frequency, mode and reference filled in.
+  The log form also fills in the reference when you type the activator's callsign. References go to ADIF (POTA_REF,
+  WWFF_REF, SOTA_REF).
+- **JOTA-JOTI** – the dates of the Scouts' radio weekend, a reminder a week ahead and at the start, and tagging the
+  weekend's contacts in the log (CONTEST_ID=JOTA).
+- Activations are also a layer on the Propagation map. SOTA is not included: the SOTA API terms require prior approval.
 
 ### App
 

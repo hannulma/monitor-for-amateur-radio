@@ -36,6 +36,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | PSK Reporter (mqtt.pskreporter.info) | vain kun Radiosää on päällä | tilaukset omaan kutsuusi ja 4-merkkiseen lokaattoriruutuusi; asiakastunnuksessa ohjelman nimi, versio ja kutsu | Radiosää pois |
 | Reverse Beacon Network (telnet.reversebeacon.net) | vain kun Radiosää ja RBN ovat päällä | kirjautuminen omalla kutsullasi; ohjelma lukee koko CW/RTTY-syötteen ja suodattaa sen itse | Radiosää → Asetukset → RBN pois |
 | Open-Meteo (tropoarvio) ja NOAA SWPC OVATION (revontuliovaali) | vain kun Radiosää on päällä, enintään 3 h / 10 min välein | ruudukko kotisijaintisi ympäriltä (0,1° tarkkuus) | Radiosää pois |
+| POTA (api.pota.app) ja WWFF (spots.wwff.co) | vain kun Aktivoinnit-haku on päällä, minuutin välein (suunnitellut 30 min) | ei mitään: ohjelma hakee julkiset listat ja suodattaa ne itse | Aktivoinnit pois |
 | Laivat (AIS): Fintraffic Digitraffic (meri.digitraffic.fi) tai aisstream.io | vain kun Laivat (AIS) -taso on päällä APRS-kartalla, noin minuutin välein | kotisijaintisi noin 10 km tarkkuuteen pyöristettynä ja hakusäde; aisstream.io:lle myös oma API-avaimesi | kytke Laivat (AIS) -taso pois |
 | Net-kalenterit: FinDMR-kierros (6kw.fi), W0WC:n BM DMR Nets (Google-kalenteri) ja itse lisäämäsi | kun Netit-osio on päällä (BrandMeister-välilehti), noin 6 tunnin välein | kalenterin haku | Netit-kytkin pois tai poista kalenteri |
 | Uutis- ja kalenterisyötteet, jotka itse lisäät | kun syötteet ovat käytössä | syötteen haku | poista syöte |
@@ -91,6 +92,8 @@ and what is requested, as with any internet connection; their own privacy polici
   callsign and 4-character locator square; the client ID contains the program name, version and your callsign), the
   Reverse Beacon Network (login with your callsign; the program reads the CW/RTTY feed and filters it itself, can be
   switched off), Open-Meteo (a grid around your home rounded to 0.1°, every 3 h) and NOAA's OVATION aurora oval.
+- **Activations** – only while the Activations lookup is on: the public POTA (api.pota.app) and WWFF (spots.wwff.co)
+  spot lists every minute (planned POTA activations every 30 min). Nothing about you is sent; filtering happens locally.
 - **Ships (AIS)** – Fintraffic Digitraffic (meri.digitraffic.fi) or aisstream.io, only while the Ships (AIS) layer is on
   in the APRS map, about once a minute: your home location rounded to about 10 km and the search radius; for
   aisstream.io also your own API key.

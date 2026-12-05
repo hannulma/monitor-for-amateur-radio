@@ -304,6 +304,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   nav.tabs button:hover { color: var(--text); }
   nav.tabs .tabhint { align-self: center; margin-left: 12px; font-size: 12px; color: var(--muted); white-space: nowrap; text-decoration: none; }
   nav.tabs .tabhint:hover { color: var(--accent); text-decoration: underline; }
+  tr.click { cursor: pointer; } tr.click:hover td { background: rgba(127,127,127,.08); }
+  .actbar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 14px 6px; }
+  .actbar .chips { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+  .actbar .chips label { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; }
+  .prog { font-size: 11px; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+  .prog.pota { background: rgba(29,158,117,.18); color: var(--live); }
+  .prog.wwff { background: rgba(239,159,39,.2); color: var(--warn); }
+  .prog.sota { background: rgba(127,119,221,.22); color: #9a93ff; }
   .tabpick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0 8px; }
   .tabpick label { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 13px; }
   .tabpick label.locked { color: var(--muted); }
@@ -667,6 +675,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <button data-tab="palvelut">Palvelut</button>
   <button data-tab="satelliitit">Satelliitit</button>
   <button data-tab="radiosaa">Radiosää</button>
+  <button data-tab="aktivoinnit">Aktivoinnit<span class="badge" id="actBadge" style="display:none"></span></button>
   <span class="tabsep" aria-hidden="true"></span>
   <button data-tab="asetukset">Ohjelma</button>
   <a href="#" class="tabhint" id="tabHiddenHint" style="display:none" title="Ohjelma → Ulkoasu">Valitse näkyvät välilehdet</a>
@@ -773,6 +782,61 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
       <div class="hint" id="propWho"></div>
       <div class="frow svcsave"><button class="primary" id="btnPropSave">Tallenna</button><span class="err" id="propErr"></span></div>
+    </div>
+  </section>
+  <section class="wide" data-tab="aktivoinnit" data-fold="act-list">
+    <h2>Aktivoinnit <span class="count" id="actCount"></span>
+      <label class="switch" title="Aktivointien haku päällä"><input type="checkbox" id="actEnabled"><span class="sl"></span><span class="swtxt" id="actEnabledTxt">Pois</span></label></h2>
+    <div class="actbar">
+      <select id="actArea" title="Alue">
+        <option value="country">Kotimaa</option><option value="500">Enintään 500 km</option>
+        <option value="1500">Enintään 1500 km</option><option value="world">Koko maailma</option></select>
+      <span class="chips" id="actProgs"><label><input type="checkbox" value="pota"> POTA</label><label><input type="checkbox" value="wwff"> WWFF</label></span>
+      <span class="chips" id="actBands"><label><input type="checkbox" value="HF"> HF</label><label><input type="checkbox" value="6m"> 6 m</label>
+        <label><input type="checkbox" value="4m"> 4 m</label><label><input type="checkbox" value="2m"> 2 m</label><label><input type="checkbox" value="70cm"> 70 cm</label></span>
+      <span class="chips" id="actModes"><label><input type="checkbox" value="FM"> FM</label><label><input type="checkbox" value="SSB"> SSB</label>
+        <label><input type="checkbox" value="CW"> CW</label><label><input type="checkbox" value="DATA"> Data</label><label><input type="checkbox" value="OTHER"> Muut</label></span>
+    </div>
+    <div class="hint" style="margin:0 14px 6px" id="actWhere"></div>
+    <div class="hint" style="margin:0 14px 6px" id="actState"></div>
+    <div class="scroll" style="max-height:420px">
+      <table><thead><tr><th>Aika (UTC)</th><th></th><th>Kutsu</th><th>Kohde</th><th class="num">Taajuus</th><th>Moodi</th><th class="num">Etäisyys</th><th></th></tr></thead>
+        <tbody id="actBody"></tbody></table>
+      <div class="empty" id="actEmpty"></div>
+    </div>
+    <div class="hint" style="margin:6px 14px 10px">Rivin napsautus avaa yhteyden kirjauksen lokiin kohde valmiiksi täytettynä. Lista päivittyy minuutin välein.
+      Tyhjät valinnat = kaikki. Kaverit-listan asemat näkyvät aina.</div>
+  </section>
+  <section data-tab="aktivoinnit" data-fold="act-planned">
+    <h2>Suunnitellut aktivoinnit <span class="count" id="actPlanCount"></span></h2>
+    <div class="scroll" style="max-height:300px">
+      <table><thead><tr><th>Alkaa</th><th>Kutsu</th><th>Kohde</th><th>Taajuudet</th></tr></thead><tbody id="actPlanBody"></tbody></table>
+      <div class="empty" id="actPlanEmpty">Ei suunniteltuja aktivointeja seuraavan kahden vuorokauden aikana.</div>
+    </div>
+    <div class="hint" style="margin:6px 14px 10px">POTA-aktivoijien ennakkoilmoitukset kotimaastasi (Koko maailma: kaikki). SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot vaativat ennakkohyväksynnän.</div>
+  </section>
+  <section data-tab="aktivoinnit" data-fold="act-jota">
+    <h2>JOTA-JOTI</h2>
+    <div style="padding:10px 14px">
+      <div id="actJota"></div>
+      <div class="hint">Partiolaisten radioviikonloppu (Jamboree on the Air) lokakuun kolmantena viikonloppuna, perjantaista sunnuntaihin.</div>
+      <div class="hint"><a href="https://www.jotajoti.info/" target="_blank" rel="noopener">jotajoti.info</a></div>
+    </div>
+  </section>
+  <section class="cfg form" data-tab="aktivoinnit" data-fold="act-cfg" data-fold-default="closed">
+    <h2>Asetukset</h2>
+    <div class="inner">
+      <div class="fld checks">
+        <label><input type="checkbox" id="actAlFriends"> Hälytä, kun Kaverit-listan asema aloittaa aktivoinnin</label>
+        <label><input type="checkbox" id="actAlNew"> Hälytä uudesta aktivoinnista (yllä valitut alue, bandit ja moodit)</label>
+        <label><input type="checkbox" id="actAlPlanned"> Hälytä suunnitellusta aktivoinnista vuorokautta ennen</label>
+        <label><input type="checkbox" id="actSms"> Lähetä hälytys myös radioon</label>
+        <label><input type="checkbox" id="actJotaAl"> JOTA-JOTI-muistutus viikkoa ennen ja alkaessa</label>
+        <label><input type="checkbox" id="actJotaLog"> Merkitse JOTA-viikonlopun yhteydet lokiin (CONTEST_ID=JOTA)</label></div>
+      <div class="hint">Ilmoitukset tulevat työpöydälle ja puhelimeen tai tablettiin kuten muutkin hälytykset. Alue määräytyy kotisijainnista (Ohjelma → Kotisijainti).
+</div>
+      <div class="hint"><a href="https://pota.app/" target="_blank" rel="noopener">pota.app</a> · <a href="https://wwff.co/" target="_blank" rel="noopener">wwff.co</a></div>
+      <span class="err" id="actErr"></span>
     </div>
   </section>
   <section class="wide cfg" data-tab="asetukset">
@@ -2026,6 +2090,13 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="fld" style="flex:1"><label for="qQth">QTH</label><input id="qQth" type="text" style="width:100%"></div>
       <div class="fld"><label for="qGrid">Lokaattori</label><input id="qGrid" type="text" style="width:100px"></div>
     </div>
+    <div class="frow">
+      <div class="fld"><label for="qRefProg">Aktivointikohde</label><select id="qRefProg">
+        <option value="">–</option><option value="pota">POTA</option><option value="wwff">WWFF</option><option value="sota">SOTA</option></select></div>
+      <div class="fld"><label for="qRef">Kohteen tunnus</label><input id="qRef" type="text" placeholder="FI-0012" style="width:150px;text-transform:uppercase"></div>
+      <div class="fld"><label for="qEvent">Tapahtuma</label><input id="qEvent" type="text" placeholder="JOTA" style="width:110px;text-transform:uppercase"></div>
+      <div class="fld" style="flex:1;align-self:flex-end"><span class="hint" id="qRefHint"></span></div>
+    </div>
     <label for="qComment">Kommentti</label><input id="qComment" type="text" style="width:100%">
     <div class="hint"><span id="qAdif"></span> <span id="qInfo"></span></div>
     <div class="frow svcsave" style="justify-content:flex-end">
@@ -2757,7 +2828,7 @@ function aprsMsgBadge() {
   });
 }
 // ---------- "Tekstiviesti radioon": vastaanottajan ohje ja linkki asetuksiin ----------
-const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, #wlSms, #wlGwSms, [data-tab='palvelut'] input[data-k='sms']";
+const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, #wlSms, #wlGwSms, #actSms, [data-tab='palvelut'] input[data-k='sms']";
 function smsHints() {
   if (!S || !S.config) return;
   const m = S.config.messaging || {}, rc = (m.recipients || []).filter(Boolean);
@@ -2800,6 +2871,7 @@ function render() {
   renderUpdate();
   if (TAB === "checkin") renderCheckin();
   renderQso();
+  renderAct();
 
   // Puheryhmät
   const rows = [...S.talkgroups].sort((a, b) => {
@@ -3277,6 +3349,10 @@ function openQso(q) {
   const rst = modeRst(mode) === "59" ? (lc.rst || "59") : modeRst(mode);
   $("qRstS").value = q.rst_sent || (q.id ? "" : rst); $("qRstR").value = q.rst_rcvd || (q.id ? "" : rst);
   $("qQth").value = q.qth || ""; $("qGrid").value = q.grid || ""; $("qComment").value = q.comment || "";
+  const rp = ["pota", "wwff", "sota"].find(k => q[k + "_ref"]) || "";
+  $("qRefProg").value = rp; $("qRef").value = rp ? q[rp + "_ref"] : ""; $("qEvent").value = q.contest_id || "";
+  $("qRefHint").textContent = rp && q.act_name ? q.act_name : ""; qRefAuto = !rp && !q.id;
+  if (!q.id) qRefLookup();
   $("qProp").value = q.prop_mode != null ? q.prop_mode : modeProp(mode); $("qProp").dataset.user = q.id ? "1" : "";
   $("qDelete").style.display = q.id ? "" : "none";
   const remote = [q.qrz_logid && "QRZ", q.hamqth_logid && "HamQTH"].filter(Boolean);
@@ -3298,10 +3374,29 @@ $("qSave").onclick = async () => {
   const j = await api("/api/log", {id: qsoEdit.id, candidate: qsoEdit.candidate, tg: qsoEdit.tg, via: qsoEdit.via,
     call: $("qCall").value, name: $("qName").value, start, end, band: $("qBand").value, freq: $("qFreq").value, mode_label: $("qMode").value,
     rst_sent: $("qRstS").value, rst_rcvd: $("qRstR").value, qth: $("qQth").value, grid: $("qGrid").value, comment: $("qComment").value,
-    prop_mode: $("qProp").value});
+    prop_mode: $("qProp").value, ...qRefs()});
   if (!j.ok) { $("qErr").textContent = j.error; return; }
   qsoClose(); logRev = -1; if (TAB === "lokit") loadLog();
 };
+// Aktivointikohde (POTA/WWFF/SOTA) ja tapahtuma (CONTEST_ID, esim. JOTA)
+let qRefAuto = false, qRefTimer = null;
+function qRefs() {
+  const p = $("qRefProg").value, r = $("qRef").value.trim().toUpperCase();
+  return {pota_ref: p === "pota" ? r : "", wwff_ref: p === "wwff" ? r : "", sota_ref: p === "sota" ? r : "",
+    contest_id: $("qEvent").value.trim().toUpperCase()};
+}
+async function qRefLookup() {
+  const call = $("qCall").value.trim(); if (qsoEdit.id) return;
+  let j; try { j = await (await fetchT(`/api/activations/ref?call=${encodeURIComponent(call)}&band=${encodeURIComponent($("qBand").value)}`, 8000)).json(); } catch (e) { return; }
+  if (!j || !j.ok || qsoEdit.id) return;
+  if (j.jota && !$("qEvent").value) $("qEvent").value = "JOTA";
+  if (!qRefAuto) return;
+  if (j.ref) { $("qRefProg").value = j.ref.prog; $("qRef").value = j.ref.ref; $("qRefHint").textContent = T("Aktivoi nyt: {n}", {n: j.ref.name || j.ref.ref}); }
+  else if ($("qRefHint").textContent) { $("qRefProg").value = ""; $("qRef").value = ""; $("qRefHint").textContent = ""; }
+}
+$("qCall").addEventListener("input", () => { clearTimeout(qRefTimer); qRefTimer = setTimeout(qRefLookup, 500); });
+$("qBand").addEventListener("change", () => qRefLookup());
+for (const id of ["qRefProg", "qRef"]) $(id).addEventListener("input", () => { qRefAuto = false; $("qRefHint").textContent = ""; });
 $("qDelete").onclick = async () => {
   if (!$("qDelete").dataset.armed) { $("qDelete").dataset.armed = "1"; $("qDelete").textContent = T("Vahvista poisto"); return; }
   try { await fetchT(`/api/log/${qsoEdit.id}?remote=${$("qDelRemote").checked ? 1 : 0}`, 15000, {method: "DELETE"}); } catch (e) { /* */ }
@@ -3428,7 +3523,7 @@ async function loadLog() {
       <td style="white-space:nowrap">${esc(utcHM(r.start))}${r.end ? "–" + esc(utcHM(r.end)) : ""}</td>
       <td><b>${esc(r.call)}</b></td><td>${esc(r.name || "")}</td><td>${esc(r.band || "")}</td><td style="white-space:nowrap">${esc(MODE_NAME[r.mode_label] || r.mode_label || "")}${net}</td>
       <td style="white-space:nowrap">${esc(r.rst_sent || "")}/${esc(r.rst_rcvd || "")}</td>
-      <td class="logcomment" title="${esc(r.comment || "")}">${esc(r.comment || "")}</td>
+      <td class="logcomment" title="${esc(r.comment || "")}">${[r.pota_ref, r.wwff_ref, r.sota_ref, r.contest_id].filter(Boolean).map(x => `<span class="prog ${r.pota_ref === x ? "pota" : r.wwff_ref === x ? "wwff" : "sota"}">${esc(x)}</span> `).join("")}${esc(r.comment || "")}</td>
       <td style="white-space:nowrap">${svc}</td>
       <td style="white-space:nowrap">${qslCell(r)}</td>
       <td><button data-ledit="${r.id}">${esc(T("Muokkaa"))}</button></td></tr>`;
@@ -3964,6 +4059,7 @@ function showTab(tab) {
   if (tab === "palvelut") fillServices();
   if (tab === "satelliitit") satPoll();
   if (tab === "radiosaa") propShow();
+  if (tab === "aktivoinnit") { fillAct(); actSeen = actNewest(); renderAct(); }
   if (tab === "checkin") { fillCheckinForm(); renderCheckin(); }
 }
 $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
@@ -5766,17 +5862,122 @@ async function propInit() {
   propTiles = L.tileLayer("/tiles/{z}/{x}/{y}.png?u=" + encodeURIComponent((S.config.map_tiles || "").slice(-24)),
     {maxZoom: 12, minZoom: 1, className: "darktiles", attribution: esc(S.config.map_tiles_attr || "")}).addTo(propMap);
   propMine = L.layerGroup(); propHf = L.layerGroup(); propVhf = L.layerGroup(); propGrey = L.layerGroup();
-  propTropo = L.layerGroup(); propOval = L.layerGroup();
-  const layers = {mine: propMine, hf: propHf, vhf: propVhf, tropo: propTropo, oval: propOval, grey: propGrey};
+  propTropo = L.layerGroup(); propOval = L.layerGroup(); propAct = L.layerGroup();
+  const layers = {mine: propMine, hf: propHf, vhf: propVhf, tropo: propTropo, oval: propOval, grey: propGrey, act: propAct};
   Object.entries(layers).forEach(([k, l]) => { if (propLayerOn(k, k !== "oval")) l.addTo(propMap); });
   foldLayers(L.control.layers(null, {"Minut kuultiin": propMine, "HF-raportit omalta alueelta": propHf, "VHF/UHF-raportit omalta alueelta": propVhf,
-    "Tropoarvio": propTropo, "Revontuliovaali": propOval, "Yö/päiväraja": propGrey}, {collapsed: false, position: "topright"}).addTo(propMap),
+    "Tropoarvio": propTropo, "Revontuliovaali": propOval, "Yö/päiväraja": propGrey, "Aktivoinnit (POTA, WWFF)": propAct}, {collapsed: false, position: "topright"}).addTo(propMap),
     propMap, "bmm.propLayersFold");
   const remember = () => { const o = {}; Object.entries(layers).forEach(([k, l]) => { o[k] = propMap.hasLayer(l); });
     try { localStorage.setItem(PROP_LAYERS_KEY, JSON.stringify(o)); } catch (e) { /* ei tallennusta */ } };
   propMap.on("overlayadd overlayremove", remember);
   propMap.attributionControl.addAttribution('<a href="https://pskreporter.info/" target="_blank" rel="noopener">PSK Reporter</a> (N1DQ), mqtt.pskreporter.info (M0LTE), <a href="https://www.reversebeacon.net/" target="_blank" rel="noopener">RBN</a>');
-  propDrawGrey();
+  propDrawGrey(); propActKey = ""; propActDraw();
+}
+// ---------- Aktivoinnit (POTA, WWFF) ----------
+const ACT_HF = PROP_HF, ACT_MODE = {FM: "FM", SSB: "SSB", CW: "CW", DATA: "Data", OTHER: "Muut"};
+let propAct = null, propActKey = "", actSeen = 0, actFilled = false;
+try { actSeen = +localStorage.getItem("bmm.actSeen") || 0; } catch (e) { actSeen = 0; }
+function actCfg() { return (S.config && S.config.activations) || {}; }
+function actNewest() { return ((S.act && S.act.spots) || []).reduce((t, x) => Math.max(t, x.time || 0), 0); }
+function actChips(id) { return [...document.querySelectorAll(`#${id} input`)]; }
+function fillAct() {
+  const c = actCfg();
+  $("actEnabled").checked = !!c.enabled; $("actEnabledTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
+  $("actArea").value = c.area || "country";
+  actChips("actProgs").forEach(cb => { cb.checked = (c.programs || []).includes(cb.value); });
+  const bands = c.bands || [];
+  actChips("actBands").forEach(cb => { cb.checked = cb.value === "HF" ? ACT_HF.some(b => bands.includes(b)) : bands.includes(cb.value); });
+  const modes = c.modes || [];
+  actChips("actModes").forEach(cb => { cb.checked = modes.includes(cb.value); });
+  for (const [id, k] of [["actAlFriends", "alert_friends"], ["actAlNew", "alert_new"], ["actAlPlanned", "alert_planned"],
+    ["actSms", "sms"], ["actJotaAl", "jota"], ["actJotaLog", "jota_log"]]) $(id).checked = !!c[k];
+  actFilled = true;
+}
+function actForm() {
+  const bands = [];
+  actChips("actBands").filter(cb => cb.checked).forEach(cb => { if (cb.value === "HF") bands.push(...ACT_HF); else bands.push(cb.value); });
+  return {enabled: $("actEnabled").checked, area: $("actArea").value,
+    programs: actChips("actProgs").filter(cb => cb.checked).map(cb => cb.value), bands,
+    modes: actChips("actModes").filter(cb => cb.checked).map(cb => cb.value),
+    alert_friends: $("actAlFriends").checked, alert_new: $("actAlNew").checked, alert_planned: $("actAlPlanned").checked,
+    sms: $("actSms").checked, jota: $("actJotaAl").checked, jota_log: $("actJotaLog").checked};
+}
+async function actSave() {
+  $("actErr").textContent = "";
+  const j = await saveCfg({activations: actForm()});
+  if (j && j.ok === false) { $("actErr").textContent = j.error || ""; fillAct(); return; }
+  $("actEnabledTxt").textContent = T($("actEnabled").checked ? "Päällä" : "Pois");
+}
+document.querySelectorAll('[data-tab="aktivoinnit"] input, #actArea').forEach(el => { el.addEventListener("change", actSave); });
+function actWhen(ts) {
+  const d = new Date(ts * 1000), n = new Date();
+  const day = d.toDateString() === n.toDateString() ? "" : d.toLocaleDateString(LOC(), {weekday: "short", day: "numeric", month: "numeric"}) + " ";
+  return day + d.toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit"});
+}
+function renderAct() {
+  const A = S && S.act; if (!A) return;
+  const sp = A.spots || [];
+  // välilehden merkki: uudet aktivoinnit, kun välilehti ei ole auki
+  const newest = actNewest();
+  if (TAB === "aktivoinnit" && newest > actSeen) { actSeen = newest; try { localStorage.setItem("bmm.actSeen", String(actSeen)); } catch (e) { /* */ } }
+  const fr = sp.filter(x => x.friend && x.time > actSeen).length, nn = sp.filter(x => x.time > actSeen).length;
+  $("actBadge").style.display = A.enabled && nn && TAB !== "aktivoinnit" && actSeen ? "" : "none";
+  $("actBadge").textContent = fr ? "★" + fr : nn;
+  if (propMap && TAB === "radiosaa") propActDraw();
+  if (TAB !== "aktivoinnit") return;
+  if (!actFilled) fillAct();
+  const cc = A.home_cc || "";
+  $("actArea").options[0].textContent = cc ? T("Kotimaa ({cc})", {cc}) : T("Kotimaa");
+  $("actWhere").textContent = !A.home ? T("Kotisijaintia ei ole asetettu: alueena käytetään koko maailmaa. Aseta sijainti kohdassa Ohjelma → Kotisijainti.")
+    : cc ? "" : T("Kotisijainnin maata ei tunnistettu (esim. merellä): Kotimaa-valinta näyttää aktivoinnit enintään 500 km:n päästä.");
+  $("actState").innerHTML = !A.enabled ? esc(T("Haku ei ole päällä. Kytke se päälle otsikon kytkimestä, niin ohjelma hakee aktivoinnit minuutin välein."))
+    : A.error ? `<span class="err">${esc(T("Haku epäonnistui: {e}", {e: A.error}))}</span>`
+    : A.updated ? esc(T("Päivitetty {t} · maailmalla nyt {n} aktivointia", {t: ago(A.updated), n: A.total})) : esc(T("Haetaan…"));
+  $("actCount").textContent = A.enabled ? `(${sp.length})` : "";
+  const h = sp.map((x, i) => `<tr data-ai="${i}" class="click${x.friend ? " live" : ""}" title="${esc(T("Kirjaa yhteys lokiin"))}">
+      <td style="white-space:nowrap">${esc(utcHM(x.time))}</td><td><span class="prog ${esc(x.prog)}">${esc(x.prog.toUpperCase())}</span></td>
+      <td><b>${esc(x.call)}</b></td>
+      <td><b>${esc(x.ref)}</b> <span class="muted">${esc(x.name || "")}</span></td>
+      <td class="num">${x.khz ? esc((x.khz / 1000).toFixed(3)) : ""}</td>
+      <td>${esc(x.mode || "")}</td><td class="num">${x.km != null ? esc(x.km) + " km" : ""}</td>
+      <td>${x.friend ? `<span class="ok">★ ${esc(T("kaveri"))}</span>` : ""}</td></tr>`).join("");
+  if ($("actBody").dataset.html !== h) { $("actBody").innerHTML = h; $("actBody").dataset.html = h; }
+  $("actEmpty").style.display = sp.length ? "none" : "";
+  $("actEmpty").textContent = A.enabled ? T("Ei käynnissä olevia aktivointeja valituilla suodattimilla.") : "";
+  const pl = A.planned || [];
+  $("actPlanCount").textContent = pl.length ? `(${pl.length})` : "";
+  const ph = pl.map(p => `<tr${p.friend ? ' class="live"' : ""}><td style="white-space:nowrap">${esc(actWhen(p.start))}</td><td><b>${esc(p.call)}</b>${p.friend ? " ★" : ""}</td>
+      <td><b>${esc(p.ref)}</b> <span class="muted">${esc(p.name || "")}</span></td><td>${esc(p.freqs || "")}</td></tr>`).join("");
+  if ($("actPlanBody").dataset.html !== ph) { $("actPlanBody").innerHTML = ph; $("actPlanBody").dataset.html = ph; }
+  $("actPlanEmpty").style.display = pl.length ? "none" : "";
+  const J = A.jota || {}, fmtD = ts => new Date(ts * 1000).toLocaleDateString(LOC(), {day: "numeric", month: "numeric", year: "numeric"});
+  const jh = J.active ? `<div class="ok" style="font-weight:600;margin-bottom:6px">${esc(T("JOTA-JOTI on käynnissä nyt!"))}</div>`
+    : `<div style="margin-bottom:6px">${esc(T("Seuraava JOTA-JOTI: {a}–{b} ({n} päivän päästä).", {a: fmtD(J.start), b: fmtD(J.end - 1), n: J.days}))}</div>`;
+  if ($("actJota").dataset.html !== jh) { $("actJota").innerHTML = jh; $("actJota").dataset.html = jh; }
+  smsHints();
+}
+$("actBody").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-ai]"); if (!tr) return;
+  const x = ((S.act && S.act.spots) || [])[+tr.dataset.ai]; if (!x) return;
+  const m = (x.mode || "").toUpperCase(), ml = modeList().includes(m) ? m : (["USB", "LSB"].includes(m) ? "SSB" : "");
+  openQso({call: x.call, band: x.band || "", freq: x.khz ? String(+(x.khz / 1000).toFixed(4)) : "", mode_label: ml || undefined,
+    [x.prog + "_ref"]: x.ref, act_name: x.name});
+});
+function propActDraw() {
+  if (!propAct) return;
+  const sp = ((S.act && S.act.spots) || []).filter(x => x.lat != null && x.lon != null);
+  const key = sp.map(x => x.prog + x.call + x.ref + x.time).join("|");
+  if (key === propActKey) return; propActKey = key;
+  propAct.clearLayers();
+  sp.forEach(x => {
+    const pota = x.prog === "pota", c = pota ? "#1d9e75" : "#ef9f27";
+    const tip = `<b>${esc(x.call)}</b> ${esc(x.prog.toUpperCase())} ${esc(x.ref)}<br>${esc(x.name || "")}<br>${x.khz ? esc((x.khz / 1000).toFixed(3)) + " MHz " : ""}${esc(x.mode || "")} · ${esc(utcHM(x.time))} UTC`;
+    const mk = pota ? L.circleMarker([x.lat, x.lon], {radius: x.friend ? 8 : 6, color: "#fff", weight: x.friend ? 2 : 1, fillColor: c, fillOpacity: 0.9})
+      : L.marker([x.lat, x.lon], {icon: L.divIcon({className: "", iconSize: [12, 12],
+          html: `<div style="width:11px;height:11px;background:${c};border:${x.friend ? 2 : 1}px solid #fff"></div>`})});
+    mk.bindTooltip(tip).addTo(propAct);
+  });
 }
 function propShow() {
   fillProp();

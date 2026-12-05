@@ -2938,3 +2938,161 @@ def test_aprs_other_traffic(tmp_path):
     assert [x["text"] for x in hub.aprs_msgs if x["dir"] == "in"] == ["Moi"] and len(hub.other_msgs) == 2
     st = hub.status()
     assert [x["to"] for x in st["other_msgs"]] == ["BLN1", "KB5LNC-19"]
+
+
+def test_activations_parsers_and_country():
+    """POTA/WWFF-spotit ja suunnitellut aktivoinnit jäsennetään; maa tunnistetaan koordinaateista (rannikko myös)."""
+    import datetime as dt
+    from bmmonitor import activations as A
+    C = A.Countries(Path(A.__file__).parent / "static" / "countries.json")
+    assert C.at(60.17, 24.94) == "FI" and C.at(59.33, 18.06) == "SE" and C.at(52.52, 13.40) == "DE"
+    now = time.time()
+    iso = dt.datetime.fromtimestamp(now - 120, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    pota = A.parse_pota([{"activator": "oh2xyz/p", "frequency": "14285.0", "mode": "SSB", "reference": "FI-0012",
+                          "name": "Nuuksio", "latitude": 60.3, "longitude": 24.5, "spotTime": iso, "comments": "QRT 15z"},
+                         {"activator": "", "reference": "x"}, "junk"], C)
+    assert len(pota) == 1 and pota[0]["call"] == "OH2XYZ/P" and pota[0]["band"] == "20m" and pota[0]["cc"] == "FI"
+    assert abs(pota[0]["time"] - (now - 120)) < 2
+    wwff = A.parse_wwff([{"activator": "ES1XYZ", "frequency_khz": 10118, "mode": "CW", "reference": "ESFF-0050",
+                          "reference_name": "Lahemaa", "latitude": 59.5, "longitude": 25.9, "spot_time": now - 60}], C, now)
+    assert wwff[0]["prog"] == "wwff" and wwff[0]["band"] == "30m" and wwff[0]["cc"] == "EE"
+    d = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc)
+    st, en = d(now + 3600), d(now + 7200)
+    pl = A.parse_planned([{"scheduledActivitiesId": 7, "activator": "OH6AAA", "reference": "FI-0789", "name": "Pyhä-Luosto",
+                           "locationDesc": "FI-LL", "startDate": st.strftime("%Y-%m-%d"), "startTime": st.strftime("%H:%M"),
+                           "endDate": en.strftime("%Y-%m-%d"), "endTime": en.strftime("%H:%M"), "frequencies": "145.500 FM"},
+                          {"scheduledActivitiesId": 8, "activator": "K1ABC", "reference": "US-0001", "locationDesc": "US-MA",
+                           "startDate": d(now + 5 * 86400).strftime("%Y-%m-%d"), "startTime": "10:00",
+                           "endDate": d(now + 5 * 86400).strftime("%Y-%m-%d"), "endTime": "12:00"}], now)
+    assert [p["call"] for p in pl] == ["OH6AAA"] and pl[0]["cc"] == "FI"
+    assert A.band_khz(145500) == "2m" and A.band_khz(9999) == ""
+    assert A.mode_group("USB") == "SSB" and A.mode_group("FT8") == "DATA" and A.mode_group("FM") == "FM"
+
+
+def test_jota_window():
+    """JOTA-JOTI: lokakuun kolmas viikonloppu perjantaista sunnuntain loppuun."""
+    import datetime as dt
+    from bmmonitor.activations import in_jota, jota_window
+    s, e = jota_window(2026)
+    assert (s.month, s.day, s.weekday()) == (10, 16, 4) and e.date() == dt.date(2026, 10, 19)
+    assert jota_window(2027)[0].date() == dt.date(2027, 10, 15)
+    assert in_jota(dt.datetime(2026, 10, 18, 22, 0).timestamp()) and not in_jota(dt.datetime(2026, 10, 15, 23, 0).timestamp())
+
+
+def test_activations_filter_and_alerts(tmp_path):
+    """Suodatus alueen, bandin ja moodin mukaan; kaverit näkyvät aina; ensimmäinen haku ei hälytä;
+    sama aktivointi hälyttää vain kerran; kohde löytyy lokikirjaukseen."""
+    from types import SimpleNamespace
+    from collections import deque
+    from bmmonitor import activations as A
+    sent = []
+    mon = SimpleNamespace(cfg={"activations": {**A.DEFAULT_ACT, "enabled": True},
+                               "services": {"location": {"lat": 60.17, "lon": 24.94}}, "watch": {"list": ["OH3QWE"]}},
+                          watcher=SimpleNamespace(seq=0, alerts=deque()), hub=SimpleNamespace(announce=lambda *a, **k: sent.append(a)),
+                          touch=lambda: None, dirty=False)
+    act = A.Activations(mon, Path(A.__file__).parent / "static" / "countries.json", tmp_path / "st.json")
+    now = time.time()
+    sp = lambda prog, call, ref, khz, mode, lat, lon, cc: {"prog": prog, "call": call, "ref": ref, "name": "", "khz": khz,
+                                                         "band": A.band_khz(khz), "mode": mode, "time": now - 60,
+                                                         "lat": lat, "lon": lon, "cc": cc}
+    act.spots = [sp("pota", "OH2XYZ", "FI-0012", 433500, "FM", 60.3, 24.5, "FI"),
+                 sp("wwff", "SM5ABC", "SMFF-0101", 14285, "SSB", 59.3, 18.0, "SE"),
+                 sp("pota", "K1ABC", "US-0001", 14074, "FT8", 42.3, -71.0, "US"),
+                 sp("wwff", "OH3QWE", "OHFF-0123", 7030, "CW", 61.0, 24.0, "FI")]
+    assert act.home_cc() == "FI"
+    assert {s["call"] for s in act.visible()} == {"OH2XYZ", "OH3QWE"}
+    mon.cfg["activations"]["area"] = "500"
+    assert {s["call"] for s in act.visible()} == {"OH2XYZ", "SM5ABC", "OH3QWE"}
+    mon.cfg["activations"]["modes"] = ["FM"]
+    assert {s["call"] for s in act.visible()} == {"OH2XYZ", "OH3QWE"}       # kaveri aina
+    mon.cfg["activations"].update(area="world", modes=[], bands=["20m"])
+    assert {s["call"] for s in act.visible()} == {"SM5ABC", "K1ABC", "OH3QWE"}
+    mon.cfg["services"]["location"] = {"lat": None, "lon": None}
+    mon.cfg["activations"].update(area="country", bands=[])
+    assert len(act.visible()) == 4                                            # ilman kotisijaintia: koko maailma
+    mon.cfg["services"]["location"] = {"lat": 60.17, "lon": 24.94}
+    assert act.find_ref("oh2xyz", "70cm") == {"prog": "pota", "ref": "FI-0012", "name": ""}
+    assert act.find_ref("OH2XYZ", "2m")["ref"] == "FI-0012" and act.find_ref("OH9ZZZ") is None
+    act.spots.append({**act.spots[0], "band": "2m", "khz": 145500, "ref": "FI-0099", "time": now - 30})
+    assert act.find_ref("OH2XYZ", "70cm")["ref"] == "FI-0012" and act.find_ref("OH2XYZ")["ref"] == "FI-0099"
+    act.spots.pop()
+    mon.cfg["activations"].update(alert_friends=True, alert_new=True, sms=True)
+    act.check_alerts()
+    assert not mon.watcher.alerts                                             # ensimmäinen haku vain pohjustaa
+    act.spots.insert(0, sp("pota", "OH1NEW", "FI-0500", 145500, "FM", 61.5, 23.8, "FI"))
+    act.spots.insert(0, sp("pota", "OH3QWE", "FI-0600", 7030, "CW", 61.0, 24.0, "FI"))
+    act.spots.insert(0, sp("pota", "W2XX", "US-0002", 14074, "FT8", 40.0, -74.0, "US"))
+    act.check_alerts(); act.check_alerts()
+    titles = [a["title"] for a in mon.watcher.alerts]
+    assert sorted(titles) == ["OH3QWE aktivoi nyt", "Uusi aktivointi: OH1NEW"] and len(sent) == 2
+    act2 = A.Activations(mon, Path(A.__file__).parent / "static" / "countries.json", tmp_path / "st.json")
+    assert "s|pota|OH1NEW|FI-0500" in act2.alerted                            # muistetaan uudelleenkäynnistyksen yli
+    assert A.normalize_act({"area": "1500", "bands": ["2m", "xx"], "modes": ["CW"], "enabled": 1}, {})["bands"] == ["2m"]
+    try:
+        A.normalize_act({"area": "mars"}, {})
+        assert False
+    except ValueError:
+        pass
+
+
+def test_log_activation_refs(tmp_path):
+    """Lokin kohdetunnukset (SOTA/POTA/WWFF) ja tapahtuma tarkistetaan ja viedään ADIFiin; JOTA-viikonlopun
+    yhteys saa CONTEST_ID=JOTA automaattisesti."""
+    import datetime as dt
+    from types import SimpleNamespace
+    from bmmonitor.qso import DEFAULT_LOG, QsoLog, qso_adif
+    from bmmonitor.activations import DEFAULT_ACT
+    mon = SimpleNamespace(cfg={"log": dict(DEFAULT_LOG), "devices": {"my_call": "OH2BEA"}, "messaging": {},
+                               "activations": dict(DEFAULT_ACT)},
+                          dirty=False, save_config=lambda: None, devmon=SimpleNamespace(state={}))
+    lg = QsoLog(mon, tmp_path / "log.sqlite")
+    lg.qrz_key = ""
+    t = dt.datetime(2026, 11, 3, 12, 0).timestamp()
+    qid = lg.add({"call": "OH2XYZ", "start": t, "mode_label": "FM", "band": "2m", "pota_ref": "fi-0012", "wwff_ref": "OHFF-0123",
+                  "sota_ref": "OH/UU-001"})
+    q = lg.get(qid)
+    assert q["pota_ref"] == "FI-0012" and not q["contest_id"]
+    a = qso_adif(q)
+    assert "<POTA_REF:7>FI-0012" in a and "<WWFF_REF:9>OHFF-0123" in a and "<SOTA_REF:9>OH/UU-001" in a
+    for bad in ({"pota_ref": "Nuuksio"}, {"wwff_ref": "FI-0012"}, {"sota_ref": "OHUU001"}):
+        try:
+            lg.add({"call": "OH2XYZ", "start": t, **bad})
+            assert False, bad
+        except ValueError as e:
+            assert "Virheellinen kohde" in str(e) or "Invalid reference" in str(e)
+    j = lg.get(lg.add({"call": "OH2ABC", "start": dt.datetime(2026, 10, 17, 10, 0).timestamp()}))
+    assert j["contest_id"] == "JOTA" and "<CONTEST_ID:4>JOTA" in qso_adif(j)
+    mon.cfg["activations"]["jota_log"] = False
+    assert not lg.get(lg.add({"call": "OH2ABD", "start": dt.datetime(2026, 10, 17, 11, 0).timestamp()}))["contest_id"]
+
+
+def test_activations_api(tmp_path):
+    """Asetukset tallentuvat /api/config:lla (virheellinen alue hylätään) ja lokilomake saa kohteen /api/activations/ref:llä."""
+    import aiohttp
+    from aiohttp import web
+    from bmmonitor.app import Monitor, make_app
+
+    async def run():
+        mon = Monitor(tmp_path / "config.json")
+        runner = web.AppRunner(make_app(mon))
+        await runner.setup()
+        p = _free_port()
+        await web.TCPSite(runner, "127.0.0.1", p).start()
+        mon.runner, mon.local_port = runner, p
+        base = f"http://127.0.0.1:{p}"
+        try:
+            async with aiohttp.ClientSession() as s:
+                j = await (await s.post(base + "/api/config", json={"activations": {"enabled": True, "area": "1500", "modes": ["CW"]}})).json()
+                assert j["ok"] and mon.cfg["activations"]["area"] == "1500" and mon.cfg["activations"]["modes"] == ["CW"]
+                j = await (await s.post(base + "/api/config", json={"activations": {"area": "mars"}})).json()
+                assert not j["ok"] and mon.cfg["activations"]["area"] == "1500"
+                mon.act.spots = [{"prog": "wwff", "call": "OH3QWE", "ref": "OHFF-0123", "name": "Torronsuo", "khz": 7030,
+                                  "band": "40m", "mode": "CW", "time": time.time() - 60, "lat": 60.7, "lon": 23.6, "cc": "FI"}]
+                j = await (await s.get(base + "/api/activations/ref", params={"call": "oh3qwe/p", "band": "40m"})).json()
+                assert j["ok"] and j["ref"]["ref"] == "OHFF-0123"
+                j = await (await s.get(base + "/api/activations/ref", params={"call": "OH9ZZZ"})).json()
+                assert j["ok"] and j["ref"] is None
+                assert mon.snapshot()["act"]["enabled"]
+        finally:
+            await runner.cleanup()
+    asyncio.run(run())

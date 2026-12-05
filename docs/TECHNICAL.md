@@ -112,6 +112,24 @@ Talkgroups 1–90 are not supported by Hoseline. Devices on the local network co
 - **Aurora oval**: NOAA SWPC `ovation_aurora_latest.json` every 10 min, max per 2° cell (≥ 3 %).
 - **APRS tropo meter**: farthest directly heard position in the last hour vs. the median of daily maxima over 14 days.
 
+### Activations (Aktivoinnit)
+
+`bmmonitor/activations.py` runs only while the tab's switch is on.
+
+- **Sources**: POTA `api.pota.app/spot/activator` and WWFF `spots.wwff.co/static/spots.json` every 60 s; planned POTA
+  activations `api.pota.app/activation` every 30 min (kept if they start within 48 h and last ≤ 3 days). Spots older than
+  1 h are dropped and duplicates merged by (program, callsign, reference). User agent `MonitorForAmateurRadio/<version>`.
+- **Country**: point-in-polygon on `static/countries.json` (simplified Natural Earth outlines), with a nearest-vertex
+  fallback within 0.5° for coastal points. The home country comes from the home location.
+- **Filters**: area `country` (same country code; if home is not in any country, 500 km), `500`, `1500` (great-circle
+  distance) or `world`; programs; bands from the frequency; mode groups FM/SSB/CW/DATA/OTHER. Friends always pass.
+- **Alerts**: the first fetch after start or a settings change only seeds; afterwards each (program, call, reference)
+  alerts at most once per 12 h, planned ones once a day ahead. Alert keys persist in `activations_state.json` (14 days).
+- **Log**: `/api/activations/ref?call=&band=` returns the latest matching spot within 2 h. QSO fields `pota_ref`,
+  `wwff_ref`, `sota_ref`, `contest_id` → ADIF `POTA_REF`, `WWFF_REF`, `SOTA_REF`, `CONTEST_ID`. JOTA-JOTI = third
+  weekend of October, Friday 00:00 – Sunday 24:00 local time; contacts then get `CONTEST_ID=JOTA` unless set.
+- SOTA is not used: its API terms require prior approval for AI-assisted applications.
+
 ### Browser access on the local network
 
 `bmmonitor/lan.py`. When enabled (and a password is set) the same aiohttp app gets a second `TCPSite` on

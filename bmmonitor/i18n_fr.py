@@ -358,4 +358,13 @@ FR: dict[str, str] = {
     "Notifications work on this device.": "Les notifications fonctionnent sur cet appareil.",
     "Unknown push service": "Service push inconnu",
     "Invalid subscription": "Abonnement non valide",
+    "Activations": "Activations",
+    "{c} is activating now": "{c} active en ce moment",
+    "New activation: {c}": "Nouvelle activation : {c}",
+    "Planned activation: {c}": "Activation prévue : {c}",
+    "JOTA-JOTI has started": "JOTA-JOTI a commencé",
+    "The Scouts' radio weekend is on until Sunday.": "Le week-end radio des scouts dure jusqu'à dimanche.",
+    "JOTA-JOTI in a week": "JOTA-JOTI dans une semaine",
+    "The Scouts' radio weekend starts on Friday {d}.": "Le week-end radio des scouts commence le vendredi {d}.",
+    "Invalid reference: {x}": "Référence invalide : {x}",
 }

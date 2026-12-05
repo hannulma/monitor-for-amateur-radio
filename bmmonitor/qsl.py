@@ -107,7 +107,9 @@ def record_to_qso(r: dict) -> dict:
             "rst_sent": r.get("RST_SENT", ""), "rst_rcvd": r.get("RST_RCVD", ""), "name": r.get("NAME", ""),
             "qth": r.get("QTH", ""), "grid": grid, "comment": r.get("COMMENT") or r.get("NOTES", ""),
             "prop_mode": (r.get("PROP_MODE") or "").upper(), "my_call": (r.get("STATION_CALLSIGN") or r.get("OPERATOR") or "").upper(),
-            "my_grid": (r.get("MY_GRIDSQUARE") or "")[:8]}
+            "my_grid": (r.get("MY_GRIDSQUARE") or "")[:8],
+            "sota_ref": (r.get("SOTA_REF") or "").upper(), "pota_ref": (r.get("POTA_REF") or "").upper(),
+            "wwff_ref": (r.get("WWFF_REF") or "").upper(), "contest_id": (r.get("CONTEST_ID") or "").upper()[:32]}
 
 
 def confirmed(svc: str, r: dict) -> str:

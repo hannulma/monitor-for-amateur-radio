@@ -1,0 +1,534 @@
+"""Aktivoinnit: POTA- ja WWFF-aktivoijien spotit, POTAn suunnitellut aktivoinnit ja JOTA-viikonloppu.
+
+Lähteet (avoimet, ei avainta; haku vain, kun Aktivoinnit on kytketty päälle):
+- POTA: https://api.pota.app/spot/activator (käynnissä olevat), https://api.pota.app/activation (suunnitellut)
+- WWFF: https://spots.wwff.co/static/spots.json
+SOTA ei ole mukana: SOTA-rajapinnan käyttöehdot vaativat ennakkohyväksynnän (ks. README).
+
+Alue määräytyy ohjelman kotisijainnista (Ohjelma → Kotisijainti), ei kiinteästi mistään maasta:
+kotimaa (Natural Earth -maarajat, static/countries.json), enintään 500 tai 1500 km, tai koko maailma.
+"""
+from __future__ import annotations
+
+import asyncio
+import datetime as dt
+import json
+import logging
+import math
+import re
+import time
+from pathlib import Path
+
+from . import __version__
+from .i18n import tr
+
+log = logging.getLogger("bmmonitor.activations")
+
+POTA_SPOTS = "https://api.pota.app/spot/activator"
+POTA_PLANNED = "https://api.pota.app/activation"
+WWFF_SPOTS = "https://spots.wwff.co/static/spots.json"
+SPOT_INTERVAL = 60          # s; lähteiden pyytämä vähimmäisväli on minuutin luokkaa
+PLANNED_INTERVAL = 1800
+SPOT_MAX_AGE = 3600         # WWFF-listassa on myös vanhoja spotteja
+ALERT_HOLD = 12 * 3600      # sama aktivoija + kohde hälytetään enintään kerran 12 h:ssa
+PROGRAMS = ("pota", "wwff")
+AREAS = ("country", "500", "1500", "world")
+MODE_GROUPS = ("FM", "SSB", "CW", "DATA", "OTHER")
+BANDS = ("160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "2m", "70cm", "23cm")
+_BAND_KHZ = ((1800, 2000, "160m"), (3500, 4000, "80m"), (5060, 5450, "60m"), (7000, 7300, "40m"),
+             (10100, 10150, "30m"), (14000, 14350, "20m"), (18068, 18168, "17m"), (21000, 21450, "15m"),
+             (24890, 24990, "12m"), (28000, 29700, "10m"), (50000, 54000, "6m"), (70000, 71000, "4m"),
+             (144000, 148000, "2m"), (420000, 450000, "70cm"), (1240000, 1300000, "23cm"))
+
+DEFAULT_ACT = {
+    "enabled": False,       # haku päällä
+    "programs": ["pota", "wwff"],
+    "area": "country",      # country / 500 / 1500 / world
+    "bands": [],            # tyhjä = kaikki
+    "modes": [],            # tyhjä = kaikki (FM, SSB, CW, DATA, OTHER)
+    "alert_friends": True,  # Kaverit-listan asema aloittaa aktivoinnin (alueesta riippumatta)
+    "alert_new": False,     # uusi aktivointi suodattimilla
+    "alert_planned": False, # suunniteltu aktivointi alkaa 24 h:n sisällä (suodattimilla)
+    "sms": False,           # hälytykset myös radioon
+    "jota": True,           # JOTA-JOTI-muistutus (viikkoa ennen ja alkaessa)
+    "jota_log": True,       # JOTA-viikonlopun yhteydet merkitään lokiin (CONTEST_ID=JOTA)
+}
+
+
+def normalize_act(new: dict, old: dict) -> dict:
+    out = {**DEFAULT_ACT, **(old or {})}
+    for k in ("enabled", "alert_friends", "alert_new", "alert_planned", "sms", "jota", "jota_log"):
+        if k in new:
+            out[k] = bool(new[k])
+    if "area" in new:
+        a = str(new["area"])
+        if a not in AREAS:
+            raise ValueError(tr("Virheellinen arvo: {x}", x=a))
+        out["area"] = a
+    for k, allowed in (("programs", PROGRAMS), ("bands", BANDS), ("modes", MODE_GROUPS)):
+        if k in new:
+            v = new[k] if isinstance(new[k], list) else []
+            out[k] = [x for x in allowed if x in v]
+    return out
+
+
+def band_khz(khz) -> str:
+    try:
+        f = float(khz)
+    except (TypeError, ValueError):
+        return ""
+    for lo, hi, b in _BAND_KHZ:
+        if lo <= f <= hi:
+            return b
+    return ""
+
+
+def mode_group(mode: str) -> str:
+    m = (mode or "").upper().strip()
+    if m in ("FM", "NFM", "WFM"):
+        return "FM"
+    if m in ("SSB", "USB", "LSB", "PHONE", "AM"):
+        return "SSB" if m != "AM" else "OTHER"
+    if m in ("CW",):
+        return "CW"
+    if re.match(r"^(FT8|FT4|JS8|PSK|RTTY|DATA|DIGI|MFSK|OLIVIA|Q65|JT65|JT9|FSK|VARA|SSTV|WSPR|PKT|PACKET)", m):
+        return "DATA"
+    return "OTHER"
+
+
+def dist_km(a, b) -> float:
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(h)))
+
+
+# ---------------------------------------------------------------- maat
+class Countries:
+    """Piste → maa (ISO 3166-1 alpha-2) Natural Earth -rajoista (static/countries.json)."""
+
+    def __init__(self, path: Path):
+        self.items: list[tuple[str, list[float], list[list[float]]]] = []
+        try:
+            data = json.loads(Path(path).read_text("utf-8"))
+            for c in data.get("countries") or []:
+                self.items.append((c["c"], c["v"], c["r"]))
+        except (OSError, ValueError, KeyError) as e:
+            log.warning("Maarajoja ei voitu lukea: %s", e)
+
+    @staticmethod
+    def _inside(ring: list[float], lon: float, lat: float) -> bool:
+        inside = False
+        n = len(ring) // 2
+        j = n - 1
+        for i in range(n):
+            xi, yi, xj, yj = ring[2 * i], ring[2 * i + 1], ring[2 * j], ring[2 * j + 1]
+            if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / ((yj - yi) or 1e-12) + xi:
+                inside = not inside
+            j = i
+        return inside
+
+    def at(self, lat, lon, near_deg: float = 0.5) -> str:
+        """Maa, jonka rajojen sisällä piste on. Rajat on yksinkertaistettu, joten rannikon ja saariston pisteille
+        (esim. Helsinki) valitaan lähin maa, jos jonkin rajan kärkipiste on alle near_deg asteen (~50 km) päässä."""
+        if lat is None or lon is None:
+            return ""
+        try:
+            lat, lon = float(lat), float(lon)
+        except (TypeError, ValueError):
+            return ""
+        best, best_d = "", near_deg * near_deg
+        kx = math.cos(math.radians(lat))
+        for cc, v, rings in self.items:
+            if v[0] - near_deg <= lon <= v[2] + near_deg and v[1] - near_deg <= lat <= v[3] + near_deg:
+                if v[0] <= lon <= v[2] and v[1] <= lat <= v[3] and any(self._inside(r, lon, lat) for r in rings):
+                    return cc
+                for r in rings:
+                    for i in range(0, len(r) - 1, 2):
+                        d = ((r[i] - lon) * kx) ** 2 + (r[i + 1] - lat) ** 2
+                        if d < best_d:
+                            best, best_d = cc, d
+        return best
+
+
+# ---------------------------------------------------------------- JOTA
+def jota_window(year: int) -> tuple[dt.datetime, dt.datetime]:
+    """JOTA-JOTI: lokakuun kolmas viikonloppu, perjantaista sunnuntaihin (paikallista aikaa)."""
+    d = dt.date(year, 10, 1)
+    first_sat = d + dt.timedelta(days=(5 - d.weekday()) % 7)
+    sat = first_sat + dt.timedelta(days=14)
+    start = dt.datetime.combine(sat - dt.timedelta(days=1), dt.time(0, 0))
+    end = dt.datetime.combine(sat + dt.timedelta(days=2), dt.time(0, 0))
+    return start, end
+
+
+def jota_info(now: float | None = None) -> dict:
+    now = now or time.time()
+    local = dt.datetime.fromtimestamp(now)
+    start, end = jota_window(local.year)
+    if local >= end:
+        start, end = jota_window(local.year + 1)
+    return {"start": start.timestamp(), "end": end.timestamp(), "active": start <= local < end,
+            "days": max(0, (start.date() - local.date()).days)}
+
+
+def in_jota(ts: float) -> bool:
+    local = dt.datetime.fromtimestamp(ts)
+    start, end = jota_window(local.year)
+    return start <= local < end
+
+
+# ---------------------------------------------------------------- jäsennys
+def _iso_utc(s) -> float | None:
+    try:
+        return dt.datetime.fromisoformat(str(s).replace("Z", "")).replace(tzinfo=dt.timezone.utc).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_pota(data, countries: Countries) -> list[dict]:
+    out = []
+    for s in data or []:
+        if not isinstance(s, dict) or s.get("invalid"):
+            continue
+        call, ref = str(s.get("activator") or "").upper().strip(), str(s.get("reference") or "").upper().strip()
+        if not call or not ref:
+            continue
+        lat, lon = s.get("latitude"), s.get("longitude")
+        cc = countries.at(lat, lon) or str(s.get("locationDesc") or "")[:2].upper()
+        khz = s.get("frequency")
+        out.append({"prog": "pota", "call": call, "ref": ref, "name": str(s.get("name") or s.get("parkName") or "")[:80],
+                    "khz": float(khz) if _num(khz) else None, "band": band_khz(khz), "mode": str(s.get("mode") or "").upper()[:8],
+                    "time": _iso_utc(s.get("spotTime")) or time.time(), "lat": lat, "lon": lon, "cc": cc,
+                    "comment": str(s.get("comments") or "")[:80], "spotter": str(s.get("spotter") or "")[:12]})
+    return out
+
+
+def parse_wwff(data, countries: Countries, now: float | None = None) -> list[dict]:
+    now = now or time.time()
+    out = []
+    for s in data or []:
+        if not isinstance(s, dict):
+            continue
+        call, ref = str(s.get("activator") or "").upper().strip(), str(s.get("reference") or "").upper().strip()
+        t = s.get("spot_time")
+        if not call or not ref or not isinstance(t, (int, float)) or now - t > SPOT_MAX_AGE:
+            continue
+        lat, lon = s.get("latitude"), s.get("longitude")
+        khz = s.get("frequency_khz")
+        out.append({"prog": "wwff", "call": call, "ref": ref, "name": str(s.get("reference_name") or "")[:80],
+                    "khz": float(khz) if _num(khz) else None, "band": band_khz(khz), "mode": str(s.get("mode") or "").upper()[:8],
+                    "time": float(t), "lat": lat, "lon": lon, "cc": countries.at(lat, lon),
+                    "comment": str(s.get("remarks") or "")[:80], "spotter": str(s.get("spotter") or "")[:12]})
+    return out
+
+
+def parse_planned(data, now: float | None = None) -> list[dict]:
+    now = now or time.time()
+    out = []
+    for s in data or []:
+        if not isinstance(s, dict):
+            continue
+        call, ref = str(s.get("activator") or "").upper().strip(), str(s.get("reference") or "").upper().strip()
+        start = _iso_utc(f"{s.get('startDate')}T{s.get('startTime') or '00:00'}")
+        end = _iso_utc(f"{s.get('endDate') or s.get('startDate')}T{s.get('endTime') or '23:59'}")
+        if not call or not ref or start is None:
+            continue
+        if end is not None and end < start:
+            end = start + 24 * 3600
+        if (end or start) < now or start - now > 48 * 3600 or end and end - start > 3 * 24 * 3600:
+            continue        # menneet, yli 2 vrk:n päässä alkavat ja kuukausien \"aktivoinnit\" pois
+        out.append({"prog": "pota", "id": s.get("scheduledActivitiesId"), "call": call, "ref": ref,
+                    "name": str(s.get("name") or "")[:80], "start": start, "end": end,
+                    "cc": str(s.get("locationDesc") or "")[:2].upper(), "freqs": str(s.get("frequencies") or "")[:60],
+                    "comment": str(s.get("comments") or "")[:80]})
+    out.sort(key=lambda p: p["start"])
+    return out
+
+
+def _num(v) -> bool:
+    try:
+        float(v)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def base_call(call: str) -> str:
+    parts = [p for p in (call or "").upper().split("/") if p]
+    return max(parts, key=len) if parts else ""
+
+
+# ---------------------------------------------------------------- palvelu
+class Activations:
+    def __init__(self, mon, countries_path: Path, state_path: Path, demo: bool = False):
+        self.mon = mon
+        self.demo = demo
+        self.countries = Countries(countries_path)
+        self.state_path = Path(state_path)
+        self.spots: list[dict] = []
+        self.planned: list[dict] = []
+        self.status = {"ok": None, "error": None, "updated": None, "sources": {}}
+        self._planned_at = 0.0
+        self._seeded = False
+        self._wake = asyncio.Event()
+        self._home_key = None
+        self._home_cc = ""
+        self.alerted: dict[str, float] = {}
+        try:
+            self.alerted = {k: float(v) for k, v in json.loads(self.state_path.read_text("utf-8")).get("alerted", {}).items()}
+        except (OSError, ValueError, AttributeError):
+            pass
+
+    @property
+    def cfg(self) -> dict:
+        return self.mon.cfg["activations"]
+
+    def home(self):
+        loc = self.mon.cfg["services"]["location"]
+        return (loc["lat"], loc["lon"]) if loc.get("lat") is not None else None
+
+    def home_cc(self) -> str:
+        h = self.home()
+        if h != self._home_key:
+            self._home_key = h
+            self._home_cc = self.countries.at(*h) if h else ""
+        return self._home_cc
+
+    def reconfigure(self):
+        self._seeded = False
+        self._planned_at = 0.0
+        self._wake.set()
+        self.mon.dirty = True
+
+    # ---------- suodatus ----------
+    def area_ok(self, s: dict, home, hcc: str) -> bool:
+        a = self.cfg.get("area") or "country"
+        if a == "world" or not home:          # ilman kotisijaintia: koko maailma
+            return True
+        if a == "country":
+            if hcc:
+                return s.get("cc") == hcc
+            a = "500"                          # kodin maata ei tunnistettu (esim. merellä): lähialue
+        if not home or s.get("lat") is None or s.get("lon") is None:
+            return bool(hcc) and s.get("cc") == hcc       # ilman koordinaatteja: oma maa
+        return dist_km(home, (s["lat"], s["lon"])) <= float(a)
+
+    def match(self, s: dict, home=None, hcc=None) -> bool:
+        c = self.cfg
+        home = home if home is not None else self.home()
+        hcc = hcc if hcc is not None else self.home_cc()
+        if s["prog"] not in (c.get("programs") or PROGRAMS):
+            return False
+        if c.get("bands") and s.get("band") not in c["bands"]:
+            return False
+        if c.get("modes") and mode_group(s.get("mode", "")) not in c["modes"]:
+            return False
+        return self.area_ok(s, home, hcc)
+
+    def friend(self, call: str) -> bool:
+        lst = {str(x).upper() for x in (self.mon.cfg.get("watch") or {}).get("list") or []}
+        return base_call(call) in lst
+
+    def visible(self) -> list[dict]:
+        home, hcc = self.home(), self.home_cc()
+        out = []
+        for s in self.spots:
+            fr = self.friend(s["call"])
+            if self.match(s, home, hcc) or (fr and s["prog"] in (self.cfg.get("programs") or PROGRAMS)):
+                d = dist_km(home, (s["lat"], s["lon"])) if home and s.get("lat") is not None and s.get("lon") is not None else None
+                out.append({**s, "friend": fr, "km": round(d) if d is not None else None, "mg": mode_group(s.get("mode", ""))})
+        out.sort(key=lambda x: x["time"], reverse=True)
+        return out[:150]
+
+    def visible_planned(self) -> list[dict]:
+        a = self.cfg.get("area") or "country"
+        hcc = self.home_cc()
+        progs = self.cfg.get("programs") or PROGRAMS
+        out = [p for p in self.planned if p["prog"] in progs and
+               (a == "world" or (hcc and p["cc"] == hcc) or self.friend(p["call"]))]
+        return [{**p, "friend": self.friend(p["call"])} for p in out][:40]
+
+    def find_ref(self, call: str, band: str = "", at: float | None = None) -> dict | None:
+        """Lokikirjaukseen: käynnissä olevan aktivoinnin kohde kutsun (ja bandin) mukaan."""
+        b = base_call(call)
+        at = at or time.time()
+        best = None
+        for s in self.spots:
+            if base_call(s["call"]) != b or abs(at - s["time"]) > 2 * 3600:
+                continue
+            same = not band or not s.get("band") or s["band"] == band
+            # sama bandi ensin; muuten uusin (lomakkeen bandi voi olla vielä oletus)
+            if not best or (same, s["time"]) > (best[0], best[1]["time"]):
+                best = (same, s)
+        best = best[1] if best else None
+        return {"prog": best["prog"], "ref": best["ref"], "name": best["name"]} if best else None
+
+    # ---------- haku ----------
+    async def _get_json(self, sess, url: str):
+        async with sess.get(url, headers={"User-Agent": f"MonitorForAmateurRadio/{__version__}",
+                                          "Accept": "application/json"}) as r:
+            if r.status != 200:
+                raise RuntimeError(f"HTTP {r.status}")
+            return await r.json(content_type=None)
+
+    async def fetch_once(self):
+        from .messaging import http_session
+        progs = self.cfg.get("programs") or PROGRAMS
+        spots: list[dict] = []
+        sources = {}
+        now = time.time()
+        async with http_session(timeout=20) as sess:
+            for prog, url, parse in (("pota", POTA_SPOTS, lambda d: parse_pota(d, self.countries)),
+                                     ("wwff", WWFF_SPOTS, lambda d: parse_wwff(d, self.countries, now))):
+                if prog not in progs:
+                    continue
+                try:
+                    got = parse(await self._get_json(sess, url))
+                    spots += got
+                    sources[prog] = {"ok": True, "count": len(got)}
+                except Exception as e:  # noqa: BLE001
+                    from .messaging import friendly_error
+                    sources[prog] = {"ok": False, "error": friendly_error(e)}
+                    spots += [s for s in self.spots if s["prog"] == prog]       # vanhat säilyvät
+            if "pota" in progs and now - self._planned_at > PLANNED_INTERVAL:
+                try:
+                    self.planned = parse_planned(await self._get_json(sess, POTA_PLANNED), now)
+                    self._planned_at = now
+                except Exception as e:  # noqa: BLE001
+                    log.info("POTA, suunnitellut: %s", e)
+        self._set_spots(spots, sources)
+
+    def _set_spots(self, spots: list[dict], sources: dict):
+        latest: dict[tuple, dict] = {}
+        for s in spots:
+            k = (s["prog"], s["call"], s["ref"])
+            if k not in latest or s["time"] > latest[k]["time"]:
+                latest[k] = s
+        self.spots = sorted(latest.values(), key=lambda s: s["time"], reverse=True)
+        ok = any(v.get("ok") for v in sources.values()) if sources else True
+        errs = [f"{k.upper()}: {v['error']}" for k, v in sources.items() if not v.get("ok")]
+        self.status = {"ok": ok, "error": "; ".join(errs) or None, "updated": time.time(), "sources": sources}
+        self.check_alerts()
+        self.mon.dirty = True
+
+    def demo_spots(self) -> list[dict]:
+        home = self.home() or (60.17, 24.94)
+        hcc = self.home_cc() or "FI"
+        now = time.time()
+        rows = [("pota", "OH2XYZ", f"{hcc}-0012", "Nuuksio National Park", 433500, "FM", 0.25, -0.35, 7),
+                ("wwff", "OH3QWE", f"{hcc}FF-0123", "Torronsuo", 145525, "FM", 0.6, -0.9, 18),
+                ("pota", "OH8ABC/P", f"{hcc}-0456", "Oulanka National Park", 7120, "SSB", 6.2, 4.5, 3),
+                ("pota", "SM5ABC", "SE-0101", "Tyresta", 14285, "SSB", -0.9, -6.6, 25),
+                ("wwff", "ES1XYZ", "ESFF-0050", "Lahemaa", 10118, "CW", -0.6, 0.9, 40)]
+        out = []
+        for prog, call, ref, name, khz, mode, dla, dlo, ago in rows:
+            lat, lon = home[0] + dla, home[1] + dlo
+            out.append({"prog": prog, "call": call, "ref": ref, "name": name, "khz": float(khz), "band": band_khz(khz),
+                        "mode": mode, "time": now - ago * 60, "lat": lat, "lon": lon,
+                        "cc": self.countries.at(lat, lon) or hcc, "comment": "", "spotter": call})
+        self.planned = [{"prog": "pota", "id": 1, "call": "OH6AAA/P", "ref": f"{hcc}-0789", "name": "Pyhä-Luosto",
+                         "start": now + 18 * 3600, "end": now + 22 * 3600, "cc": hcc, "freqs": "145.500 FM", "comment": ""}]
+        return out
+
+    async def run(self):
+        while True:
+            self._wake.clear()
+            if self.cfg.get("enabled"):
+                try:
+                    if self.demo:
+                        self._set_spots(self.demo_spots(), {"pota": {"ok": True}, "wwff": {"ok": True}})
+                    else:
+                        await self.fetch_once()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    from .messaging import friendly_error
+                    self.status = {**self.status, "ok": False, "error": friendly_error(e)}
+                    self.mon.dirty = True
+            elif self.spots or self.planned:
+                self.spots, self.planned = [], []
+                self.mon.dirty = True
+            self.check_jota()
+            try:
+                await asyncio.wait_for(self._wake.wait(), SPOT_INTERVAL)
+            except asyncio.TimeoutError:
+                pass
+
+    # ---------- hälytykset ----------
+    def _once(self, key: str, hold: float = ALERT_HOLD) -> bool:
+        now = time.time()
+        if now - self.alerted.get(key, 0) < hold:
+            return False
+        self.alerted[key] = now
+        self.alerted = {k: v for k, v in self.alerted.items() if now - v < 14 * 24 * 3600}
+        try:
+            self.state_path.write_text(json.dumps({"alerted": self.alerted}), "utf-8")
+        except OSError:
+            pass
+        return True
+
+    def _alert(self, title: str, body: str, sms: str):
+        w = self.mon.watcher
+        w.seq += 1
+        w.alerts.appendleft({"seq": w.seq, "time": time.time(), "kind": "palvelu", "service": "activations",
+                             "service_title": tr("Aktivoinnit"), "title": title, "body": body, "level": "info",
+                             "call": "", "tg": None, "via": ""})
+        if self.cfg.get("sms"):
+            self.mon.hub.announce("", sms, source="activations")
+        self.mon.touch()
+
+    @staticmethod
+    def _freq(s: dict) -> str:
+        if not s.get("khz"):
+            return ""
+        return f"{s['khz'] / 1000:.3f}".rstrip("0").rstrip(".") + " MHz"
+
+    def check_alerts(self):
+        c = self.cfg
+        if not self._seeded:            # ensimmäinen haku: nykyiset eivät ole uusia
+            self._seeded = True
+            for s in self.spots:
+                self.alerted.setdefault(f"s|{s['prog']}|{s['call']}|{s['ref']}", time.time())
+            for p in self.planned:
+                self.alerted.setdefault(f"p|{p['id']}", time.time())
+            return
+        home, hcc = self.home(), self.home_cc()
+        for s in self.spots[:50]:
+            fr = c.get("alert_friends") and self.friend(s["call"])
+            if not fr and not (c.get("alert_new") and self.match(s, home, hcc)):
+                continue
+            if not self._once(f"s|{s['prog']}|{s['call']}|{s['ref']}"):
+                continue
+            where = f"{s['ref']} {s['name']}".strip()
+            info = " ".join(x for x in (self._freq(s), s.get("mode")) if x)
+            title = (tr("{c} aktivoi nyt", c=s["call"]) if fr else tr("Uusi aktivointi: {c}", c=s["call"]))
+            self._alert(title, f"{s['prog'].upper()} {where} · {info}".strip(" ·"),
+                        f"{s['prog'].upper()} {s['call']} {s['ref']} {info}".strip())
+        if c.get("alert_planned"):
+            now = time.time()
+            for p in self.visible_planned():
+                if 0 <= p["start"] - now <= 24 * 3600 and self._once(f"p|{p['id']}", 7 * 24 * 3600):
+                    t = dt.datetime.fromtimestamp(p["start"]).strftime("%d.%m. %H.%M")
+                    self._alert(tr("Suunniteltu aktivointi: {c}", c=p["call"]),
+                                f"POTA {p['ref']} {p['name']} · {t} {p['freqs']}".strip(),
+                                f"POTA {p['call']} {p['ref']} {t}")
+
+    def check_jota(self):
+        if not (self.cfg.get("jota") and self.cfg.get("enabled")):
+            return
+        j = jota_info()
+        yr = dt.datetime.fromtimestamp(j["start"]).year
+        now = time.time()
+        if j["active"] and self._once(f"jota|{yr}|start", 30 * 24 * 3600):
+            self._alert(tr("JOTA-JOTI alkoi"), tr("Partiolaisten radioviikonloppu on käynnissä sunnuntaihin asti."),
+                        "JOTA-JOTI alkoi")
+        elif 0 < j["start"] - now <= 7 * 24 * 3600 and self._once(f"jota|{yr}|week", 30 * 24 * 3600):
+            d = dt.datetime.fromtimestamp(j["start"]).strftime("%d.%m.")
+            self._alert(tr("JOTA-JOTI viikon päästä"), tr("Partiolaisten radioviikonloppu alkaa perjantaina {d}.", d=d),
+                        f"JOTA-JOTI {d}")
+
+    def snapshot(self) -> dict:
+        return {**self.status, "enabled": bool(self.cfg.get("enabled")), "home": bool(self.home()),
+                "home_cc": self.home_cc(), "spots": self.visible() if self.cfg.get("enabled") else [],
+                "planned": self.visible_planned() if self.cfg.get("enabled") else [],
+                "total": len(self.spots), "jota": jota_info()}

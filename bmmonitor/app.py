@@ -40,6 +40,7 @@ from .qso import DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_fil
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from . import rigctl
 from .winlink import DEFAULT_WINLINK, PatError, Winlink, find_pat, normalize_winlink, normalize_radio
+from .activations import DEFAULT_ACT, Activations, in_jota, normalize_act
 from .propagation import DEFAULT_PROP, WINDOWS as PROP_WINDOWS, PropFeed, normalize_prop
 from .tropo import TropoFeed
 from . import lan as lanmod
@@ -107,7 +108,7 @@ DEFAULT_CONFIG = {
 CALLS_LIMITS = (10, 25, 50, 100)      # 0.17: 150 poistettu (tallennettu 150 → 100)
 # välilehdet, jotka käyttäjä voi piilottaa (Ohjelma = "asetukset" on aina näkyvissä)
 HIDEABLE_TABS = ("seuranta", "tilastot", "kaverit", "laitteet", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
-                 "satelliitit", "radiosaa")
+                 "satelliitit", "radiosaa", "aktivoinnit")
 
 
 def nearest_calls_limit(n) -> int:
@@ -233,6 +234,7 @@ class Monitor:
         except ValueError:
             self.cfg["winlink"]["radio"] = normalize_radio({}, {})
         self.cfg["propagation"] = {**DEFAULT_PROP, **(self.cfg.get("propagation") or {})}
+        self.cfg["activations"] = {**DEFAULT_ACT, **(self.cfg.get("activations") or {})}
         if "update_beta" not in self.cfg:
             # beta-asennuksen käyttäjä pysyy testiversioissa myös vakaan version jälkeen; uusi vakaa asennus ei
             from .updater import is_prerelease
@@ -299,6 +301,7 @@ class Monitor:
         self.ais = AisFeed(self, demo=demo)
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
+        self.act = Activations(self, STATIC_DIR / "countries.json", cfg_path.parent / "activations_state.json", demo=demo)
         self.tropo = TropoFeed(self, demo=demo)
         self.tile_sem = asyncio.Semaphore(4)
         self.tile_fail, self.tile_down_until = 0, 0.0
@@ -552,6 +555,12 @@ class Monitor:
             elif old != {k: self.cfg["ais"].get(k) for k in ("enabled", "source", "km")}:
                 self.ais.reconfigure()
             self.dirty = True
+        if "activations" in new:
+            self.cfg["activations"] = normalize_act(new["activations"] or {}, self.cfg["activations"])
+            self.act.reconfigure()
+            self.dirty = True
+        elif "services" in new:
+            self.act.reconfigure()             # kotisijainti voi vaihtua → alue
         if "propagation" in new:
             self.cfg["propagation"] = normalize_prop(new["propagation"] or {}, self.cfg["propagation"])
             self.prop.reconfigure()
@@ -879,6 +888,7 @@ class Monitor:
             "ais": self.ais.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
+            "act": self.act.snapshot(),
             "log": self.qso.snapshot(),
             "rpt": self.rptmap.snapshot(),
             "config": self.public_config(),
@@ -1341,6 +1351,13 @@ def make_app(mon: Monitor) -> web.Application:
     async def service_worker(_):
         return web.FileResponse(STATIC_DIR / "sw.js", headers={"Content-Type": "text/javascript; charset=utf-8",
                                                            "Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+
+    async def act_ref(request):
+        """Lokikirjaukseen: käynnissä olevan POTA/WWFF-aktivoinnin kohde kutsun ja bandin mukaan."""
+        call = (request.query.get("call") or "").upper()[:20]
+        band = (request.query.get("band") or "")[:6]
+        return web.json_response({"ok": True, "ref": mon.act.find_ref(call, band) if call else None,
+                                  "jota": in_jota(time.time()) and bool(mon.cfg["activations"].get("jota_log"))})
 
     async def snapshot_http(_):
         """Sama tila kuin WebSocketissa – varatie selaimille, joissa WebSocket ei aukea."""
@@ -2265,6 +2282,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/ws/hose", hose_relay)
     app.router.add_get("/api/push", push_info)
+    app.router.add_get("/api/activations/ref", act_ref)
     app.router.add_post("/api/push/subscribe", push_subscribe)
     app.router.add_post("/api/push/update", push_update)
     app.router.add_post("/api/push/remove", push_remove)
@@ -2405,6 +2423,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.nets.run()))
     tasks.append(asyncio.create_task(mon.qso.run()))
     tasks.append(asyncio.create_task(mon.ais.run()))
+    tasks.append(asyncio.create_task(mon.act.run()))
     tasks.append(asyncio.create_task(mon.winlink.run()))
     tasks.append(asyncio.create_task(mon.lan_tls_watch()))
     tasks.append(asyncio.create_task(mon.push.run(mon.alert_text)))

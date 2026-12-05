@@ -46,6 +46,10 @@ EQSL_PASS_MAX = 14     # eQSL:n rajapinta ei hyväksy pidempää salasanaa (käy
 SERVICES = ("qrz", "eqsl", "hamqth")
 SECRETS = {"qrz": ("qrz_key", "qrz-logbook-key"), "eqsl": ("eqsl_pass", "eqsl-password"),
            "hamqth": ("hamqth_key", "hamqth-api-key"), "lotw": ("lotw_pass", "lotw-password")}
+# Aktivointikohteet (ADIF 3.1.4): SOTA OH/LL-001, POTA FI-0012 (useampi pilkulla), WWFF OHFF-0123
+REF_RE = {"sota_ref": re.compile(r"^[A-Z0-9]{1,4}/[A-Z0-9]{2}-\d{3}$"),
+          "pota_ref": re.compile(r"^[A-Z0-9]{1,4}-\d{4,5}(?:@[A-Z0-9-]{2,6})?(?:,[A-Z0-9]{1,4}-\d{4,5}(?:@[A-Z0-9-]{2,6})?)*$"),
+          "wwff_ref": re.compile(r"^[A-Z0-9]{1,4}FF-\d{4}$")}
 # ADIF PROP_MODE: etenemistapa. Internet-avusteiset (BrandMeister, EchoLink, toistimet) eivät kelpaa useimpiin diplomeihin.
 PROP_MODES = ("", "INTERNET", "RPT", "SAT", "ECH")
 ASSISTED = {"INTERNET", "RPT", "ECH"}
@@ -166,6 +170,10 @@ def qso_adif(q: dict, export: bool = False) -> str:
         _adif_field("STATION_CALLSIGN", q.get("my_call")),
         _adif_field("MY_GRIDSQUARE", (q.get("my_grid") or "").upper()),
         _adif_field("PROP_MODE", q.get("prop_mode")),
+        _adif_field("SOTA_REF", q.get("sota_ref")),
+        _adif_field("POTA_REF", q.get("pota_ref")),
+        _adif_field("WWFF_REF", q.get("wwff_ref")),
+        _adif_field("CONTEST_ID", q.get("contest_id")),
     ]
     if export:
         for svc, f in (("eqsl", "EQSL"), ("lotw", "LOTW")):
@@ -191,7 +199,7 @@ def csv_file(rows: list[dict]) -> str:
     w = csv.writer(out, delimiter=";")
     w.writerow(["date_utc", "time_on", "time_off", "call", "name", "band", "freq", "mode", "prop_mode", "rst_sent",
                 "rst_rcvd", "qth", "grid", "tg", "via", "comment", "qrz", "eqsl", "hamqth", "qsl_qrz", "qsl_eqsl",
-                "qsl_lotw"])
+                "qsl_lotw", "sota_ref", "pota_ref", "wwff_ref", "contest_id"])
     for r in rows:
         w.writerow([_utc(r["start"], "%Y-%m-%d"), _utc(r["start"], "%H:%M"), _utc(r["end"], "%H:%M") if r.get("end") else "",
                     r["call"], r.get("name") or "", r.get("band") or "", r.get("freq") or "",
@@ -199,7 +207,8 @@ def csv_file(rows: list[dict]) -> str:
                     r.get("rst_sent") or "", r.get("rst_rcvd") or "", r.get("qth") or "", r.get("grid") or "",
                     r.get("tg") or "", r.get("via") or "", r.get("comment") or "", r.get("qrz_status") or "",
                     r.get("eqsl_status") or "", r.get("hamqth_status") or "", r.get("qsl_qrz") or "",
-                    r.get("qsl_eqsl") or "", r.get("qsl_lotw") or ""])
+                    r.get("qsl_eqsl") or "", r.get("qsl_lotw") or "", r.get("sota_ref") or "", r.get("pota_ref") or "",
+                    r.get("wwff_ref") or "", r.get("contest_id") or ""])
     return out.getvalue()
 
 
@@ -409,7 +418,8 @@ class QsoLog:
     """Paikallinen loki (SQLite) ja synkronointi palveluihin (QRZ Logbook)."""
 
     FIELDS = ("call", "name", "start", "end", "band", "freq", "freq_rx", "mode", "submode", "rst_sent", "rst_rcvd",
-              "qth", "grid", "comment", "tg", "via", "my_call", "my_grid", "prop_mode")
+              "qth", "grid", "comment", "tg", "via", "my_call", "my_grid", "prop_mode",
+              "sota_ref", "pota_ref", "wwff_ref", "contest_id")
 
     def __init__(self, mon, path: Path):
         self.mon = mon
@@ -431,6 +441,9 @@ class QsoLog:
             for c, t in (("status", "TEXT"), ("logid", "TEXT"), ("error", "TEXT"), ("time", "REAL")):
                 if f"{svc}_{c}" not in cols:
                     self.db.execute(f"ALTER TABLE qsos ADD COLUMN {svc}_{c} {t}")
+        for c in ("sota_ref", "pota_ref", "wwff_ref", "contest_id"):     # 0.25: aktivointikohteet, JOTA
+            if c not in cols:
+                self.db.execute(f"ALTER TABLE qsos ADD COLUMN {c} TEXT")
         for svc in QSL_SERVICES:                # 0.20: vahvistukset (päivä YYYYMMDD tai "Y")
             if f"qsl_{svc}" not in cols:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN qsl_{svc} TEXT")
@@ -593,6 +606,15 @@ class QsoLog:
             out["tg"] = int(d["tg"]) if d.get("tg") not in (None, "") else None
         except (TypeError, ValueError):
             out["tg"] = None
+        for k, rx in REF_RE.items():
+            v = str(d.get(k) or "").strip().upper().replace(" ", "")
+            if v and not rx.match(v):
+                raise ValueError(tr("Virheellinen kohde: {x}", x=v))
+            out[k] = v
+        cid = str(d.get("contest_id") or "").strip().upper()
+        if cid and not re.match(r"^[A-Z0-9_\-]{1,32}$", cid):
+            raise ValueError(tr("Virheellinen arvo: {x}", x=cid))
+        out["contest_id"] = cid
         out["my_call"] = self.my_call() or None
         out["my_grid"] = self.cfg.get("my_grid") or ""
         return out
@@ -613,6 +635,11 @@ class QsoLog:
             q["mode_label"] = "SSB"
         pm = q.get("prop_mode") or ""
         q["prop_mode"] = pm if pm in PROP_MODES else ""
+        for k, rx in REF_RE.items():               # muiden ohjelmien kohdeviitteet: virheellinen ei kaada tuontia
+            if q.get(k) and not rx.match(str(q[k]).replace(" ", "")):
+                q[k] = ""
+        if q.get("contest_id") and not re.match(r"^[A-Z0-9_\-]{1,32}$", q["contest_id"]):
+            q["contest_id"] = ""
         band = q.get("band") or ""
         if q.get("freq") in ("", None):
             q.pop("freq", None)
@@ -641,6 +668,12 @@ class QsoLog:
 
     def add(self, d: dict) -> int:
         q = self._clean(d)
+        try:
+            from .activations import in_jota
+            if not q.get("contest_id") and self.mon.cfg.get("activations", {}).get("jota_log", True) and in_jota(q["start"]):
+                q["contest_id"] = "JOTA"            # JOTA-JOTI-viikonlopun yhteys
+        except Exception:  # noqa: BLE001
+            pass
         now = time.time()
         st = [self._initial_status(s, q.get("prop_mode")) for s in SERVICES]
         cur = self.db.execute(

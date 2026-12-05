@@ -60,7 +60,7 @@ BrandMeister lähettää), `-v` (enemmän lokia).
 
 ## Välilehdet
 
-Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Kaverit · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Radiosää │ Ohjelma**.
+Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Kaverit · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Radiosää · Aktivoinnit │ Ohjelma**.
 
 ### BrandMeister
 - **Puheryhmät:** lähetys juuri nyt (vihreä LÄHETYS), viimeisin yhteys, puhuja, kesto, toistin/hotspot,
@@ -247,6 +247,22 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   etuliitteestä maan tarkkuudella. Tarkempiin tropokarttoihin välilehdeltä on linkki Hepburnin tropoennusteeseen.
 
 ![Radiosää](docs/screenshot-propagation-fi.png)
+
+### Aktivoinnit
+- **Äänessä nyt** – POTA- (Parks on the Air) ja WWFF-aktivoinnit (World Wide Flora & Fauna) listana: aika, ohjelma,
+  kutsu, kohde, taajuus, moodi ja etäisyys kotoa. Suodattimet: alue (kotimaa, enintään 500 km, enintään 1500 km tai
+  koko maailma), ohjelmat, bandit ja moodit. Kotimaa päätellään kotisijainnista, joten ohjelma toimii missä maassa
+  tahansa. Kaverit-listan asemat näkyvät aina.
+- **Suunnitellut** – POTA-aktivoijien ennakkoilmoitukset seuraavalle kahdelle vuorokaudelle.
+- **Hälytykset** – kun kaveri aloittaa aktivoinnin, uudesta aktivoinnista suodattimilla tai suunnitellusta aktivoinnista
+  vuorokautta ennen; työpöydälle, puhelimeen ja halutessa radioon APRS-viestinä.
+- **Lokiin yhdellä napsautuksella** – rivin napsautus avaa yhteyden kirjauksen kutsu, bandi, taajuus, moodi ja kohde
+  valmiina. Lokilomake täyttää kohteen myös, kun kirjoitat aktivoivan aseman kutsun. Kohde viedään ADIFiin
+  (POTA_REF, WWFF_REF, SOTA_REF).
+- **JOTA-JOTI** – partiolaisten radioviikonlopun päivät, muistutus viikkoa ennen ja alkaessa sekä viikonlopun yhteyksien
+  merkintä lokiin (CONTEST_ID=JOTA).
+- Aktivoinnit näkyvät myös Radiosään kartalla omana tasonaan. SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot
+  vaativat ennakkohyväksynnän.
 
 ### Syötteet
 RSS-, Atom- ja JSON Feed -syötteet (esim. BrandMeisterin uutiset, SRAL): uuden uutisen otsikko lähetetään

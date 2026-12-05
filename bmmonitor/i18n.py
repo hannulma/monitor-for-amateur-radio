@@ -435,4 +435,13 @@ EN: dict[str, str] = {
     "Ilmoitukset toimivat tällä laitteella.": "Notifications work on this device.",
     "Tuntematon push-palvelu": "Unknown push service",
     "Virheellinen tilaus": "Invalid subscription",
+    "Aktivoinnit": "Activations",
+    "{c} aktivoi nyt": "{c} is activating now",
+    "Uusi aktivointi: {c}": "New activation: {c}",
+    "Suunniteltu aktivointi: {c}": "Planned activation: {c}",
+    "JOTA-JOTI alkoi": "JOTA-JOTI has started",
+    "Partiolaisten radioviikonloppu on käynnissä sunnuntaihin asti.": "The Scouts' radio weekend is on until Sunday.",
+    "JOTA-JOTI viikon päästä": "JOTA-JOTI in a week",
+    "Partiolaisten radioviikonloppu alkaa perjantaina {d}.": "The Scouts' radio weekend starts on Friday {d}.",
+    "Virheellinen kohde: {x}": "Invalid reference: {x}",
 }
