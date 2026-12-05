@@ -6,6 +6,7 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.de = {
+    "Share → Add to Home Screen only after step 3 – otherwise the iPad cannot fetch the icon and shows just a letter. Remove the old http icon; it does not move to the new address.": "Teilen → Zum Home-Bildschirm erst nach Schritt 3 – sonst bekommt das iPad das Symbol nicht und zeigt nur einen Buchstaben. Entferne das alte http-Symbol; es wechselt nicht zur neuen Adresse.",
     "Do this once on each device. The certificate authority belongs to this program and is not valid for other sites.": "Einmal auf jedem Gerät erledigen. Die Zertifizierungsstelle gehört zu diesem Programm und gilt nicht für andere Websites.",
     "1. certificate authority download": "1. Download der Zertifizierungsstelle",
     "4. the program over the encrypted connection": "4. das Programm über die verschlüsselte Verbindung",

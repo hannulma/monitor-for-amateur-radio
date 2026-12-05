@@ -2675,6 +2675,8 @@ def test_lan_https(tmp_path, monkeypatch):
             assert (await s.post(f"http://127.0.0.1:{p2}/api/lan/login", json={"password": "salasana1"})).status == 403
             r = await s.get(f"http://127.0.0.1:{p2}{L.CA_PATH}")
             assert r.status == 200 and b"BEGIN CERTIFICATE" in await r.read()
+            r = await s.get(f"https://127.0.0.1:{p2 + 1}/apple-touch-icon.png", ssl=ctx)    # ilman kirjautumista
+            assert r.status == 200 and (await r.read())[:4] == b"\x89PNG"
             base = f"https://127.0.0.1:{p2 + 1}"
             r = await s.post(base + "/api/lan/login", json={"password": "salasana1"}, ssl=ctx)   # varmennettu yhteys
             assert (await r.json())["ok"] and "Secure" in r.headers.get("Set-Cookie", "")

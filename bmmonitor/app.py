@@ -2130,7 +2130,13 @@ def make_app(mon: Monitor) -> web.Application:
                             headers={"Content-Disposition": 'attachment; filename="bmmonitor-ca.crt"',
                                      "X-Content-Type-Options": "nosniff"})
 
+    async def touch_icon(request):
+        name = "favicon-32.png" if request.path.endswith(".ico") else "apple-touch-icon.png"
+        return web.FileResponse(STATIC_DIR / "icons" / name, headers={"Cache-Control": "max-age=86400"})
+
     app.router.add_get(lanmod.CA_PATH, lan_ca)
+    for _p in lanmod.TOUCH_ICONS:
+        app.router.add_get(_p, touch_icon)
     app.router.add_get("/login", lan_login_page)
     app.router.add_post("/api/lan/login", lan_login)
     app.router.add_post("/api/lan/logout", lan_logout)

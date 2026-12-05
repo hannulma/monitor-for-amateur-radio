@@ -1237,10 +1237,10 @@
     "Avaa ohjelma:": "Open the program:",
     "lue toinen QR-koodi (https-osoite). Safarin ei pitäisi varoittaa, ja ohjelma pyytää kirjautumaan.": "scan the second QR code (https address). Safari should not warn, and the program asks you to log in.",
     "Kotiruudulle:": "To the Home Screen:",
-    "Jaa → Lisää Koti-valikkoon. Poista vanha http-kuvake, se ei siirry uuteen osoitteeseen.": "Share → Add to Home Screen. Remove the old http icon; it does not move to the new address.",
     "Jos Safari varoittaa yhä: tarkista vaihe 3, ja että avaamasi osoite on varmenteen osoitteissa:": "If Safari still warns: check step 3, and that the address you opened is among the certificate's addresses:",
     "Sormenjälki (SHA-256), jonka iPad näyttää varmentajan tiedoissa:": "Fingerprint (SHA-256) that the iPad shows in the certificate details:",
     "Tallenna, niin varmentaja ja asennusohje QR-koodeineen tulevat näkyviin alle.": "Save, and the certificate authority and the install guide with QR codes appear below.",
+    "Jaa → Lisää Koti-valikkoon vasta vaiheen 3 jälkeen – muuten iPad ei saa kuvaketta ja näyttää pelkän kirjaimen. Poista vanha http-kuvake, se ei siirry uuteen osoitteeseen.": "Share → Add to Home Screen only after step 3 – otherwise the iPad cannot fetch the icon and shows just a letter. Remove the old http icon; it does not move to the new address.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -5800,7 +5800,7 @@ function renderLanTls(j) {
       ${step("Asenna:", "Asetukset → Profiili ladattu (ylhäällä Apple-tilin alla; tai Yleiset → VPN ja laitehallinta) → Asenna → anna laitteen pääsykoodi → Asenna.")}
       ${step("Merkitse luotetuksi:", "Asetukset → Yleiset → Tietoja → Varmenteiden luotettavuusasetukset (alimpana) → kytke päälle BM Monitor local CA → Jatka. Ilman tätä vaihetta Safari varoittaa yhä.")}
       ${step("Avaa ohjelma:", "lue toinen QR-koodi (https-osoite). Safarin ei pitäisi varoittaa, ja ohjelma pyytää kirjautumaan.")}
-      ${step("Kotiruudulle:", "Jaa → Lisää Koti-valikkoon. Poista vanha http-kuvake, se ei siirry uuteen osoitteeseen.")}
+      ${step("Kotiruudulle:", "Jaa → Lisää Koti-valikkoon vasta vaiheen 3 jälkeen – muuten iPad ei saa kuvaketta ja näyttää pelkän kirjaimen. Poista vanha http-kuvake, se ei siirry uuteen osoitteeseen.")}
     </ol>
     <div class="hint">${esc(T("Jos Safari varoittaa yhä: tarkista vaihe 3, ja että avaamasi osoite on varmenteen osoitteissa:"))}
       <code style="word-break:break-all">${esc((ca.names || []).join(", ") || "–")}</code>.
