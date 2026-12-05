@@ -1241,6 +1241,7 @@
     "Sormenjälki (SHA-256), jonka iPad näyttää varmentajan tiedoissa:": "Fingerprint (SHA-256) that the iPad shows in the certificate details:",
     "Tallenna, niin varmentaja ja asennusohje QR-koodeineen tulevat näkyviin alle.": "Save, and the certificate authority and the install guide with QR codes appear below.",
     "Jaa → Lisää Koti-valikkoon vasta vaiheen 3 jälkeen – muuten iPad ei saa kuvaketta ja näyttää pelkän kirjaimen. Poista vanha http-kuvake, se ei siirry uuteen osoitteeseen.": "Share → Add to Home Screen only after step 3 – otherwise the iPad cannot fetch the icon and shows just a letter. Remove the old http icon; it does not move to the new address.",
+    "Laite estää äänen – napauta tätä palkkia. iPadilla ja iPhonella tarkista myös, ettei laite ole äänettömällä.": "The device is blocking sound – tap this bar. On iPad and iPhone also check that the device is not on silent.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

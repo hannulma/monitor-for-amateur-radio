@@ -6,6 +6,7 @@
  */
 window.I18N_LANGS = window.I18N_LANGS || {};
 window.I18N_LANGS.es = {
+    "The device is blocking sound – tap this bar. On iPad and iPhone also check that the device is not on silent.": "El dispositivo bloquea el sonido: toca esta barra. En iPad y iPhone comprueba también que no esté en silencio.",
     "Share → Add to Home Screen only after step 3 – otherwise the iPad cannot fetch the icon and shows just a letter. Remove the old http icon; it does not move to the new address.": "Compartir → Añadir a pantalla de inicio solo después del paso 3; si no, el iPad no obtiene el icono y muestra solo una letra. Borra el icono http antiguo; no pasa a la nueva dirección.",
     "Do this once on each device. The certificate authority belongs to this program and is not valid for other sites.": "Hazlo una vez en cada dispositivo. La autoridad es propia de este programa y no sirve para otros sitios.",
     "1. certificate authority download": "1. descarga de la autoridad",

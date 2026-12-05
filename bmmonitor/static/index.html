@@ -2566,6 +2566,7 @@ const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 
 const ICON_STOP = '<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>';
 const ICON_TRI = '<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>';
 const player = new HosePlayer();
+player.onLog = msg => clientLog(msg + (navigator.userAgent.includes("Mobile") || "ontouchend" in document ? " [kosketuslaite]" : ""));   // vianetsintä ohjelman lokiin
 function tgLabel(tg) { const r = S && S.talkgroups.find(x => x.tg === tg); return r && r.name ? r.name : ""; }
 function lookupCaller(id) {
   if (!S || !id) return null;
@@ -2596,8 +2597,13 @@ function renderPlayer() {
     $("pInfo").textContent = player.error || "Ääni alkaa, kun joku puhuu valitussa ryhmässä.";
     $("pVu").style.width = "0";
   }
+  if (player.blockedSince) {
+    $("pInfo").textContent = T("Laite estää äänen – napauta tätä palkkia. iPadilla ja iPhonella tarkista myös, ettei laite ole äänettömällä.");
+    $("pVu").style.width = "0";
+  }
 }
 function listen(tg) { if (tg == null) player.stop(); else player.toggle(tg); }
+document.getElementById("dock").addEventListener("click", () => { if (player.groups.size) player.ensureAudio(); });   // käyttäjän napautus avaa äänen (iOS)
 let S = null;          // viimeisin tila palvelimelta
 let offset = 0;        // palvelimen ja selaimen kellon ero
 const $ = id => document.getElementById(id);

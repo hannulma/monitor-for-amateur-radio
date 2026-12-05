@@ -88,6 +88,17 @@
   })();
 
   // ---------------- Soitin ----------------
+  // 0,1 s hiljaista 8 kHz 8-bit PCM WAV:ia (iOS:n äänisession avaus)
+  const SILENT_WAV = (() => {
+    const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+    const w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true);
+    v.setUint16(34, 8, true); w(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
+    let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return "data:audio/wav;base64," + btoa(s);
+  })();
+
   class HosePlayer {
     constructor() {
       this.groups = new Set();
@@ -107,14 +118,37 @@
     emit() { this.listeners.forEach(fn => { try { fn(this); } catch (e) { console.error(e); } }); }
 
     ensureAudio() {
+      // iPad/iPhone: Web Audio on oletuksena "ambient"-ääntä, jonka laitteen äänetön tila mykistää. Pyydetään
+      // toistoääni (Safari 17+: navigator.audioSession) ja vanhemmissa soitetaan hiljainen <audio>, joka vaihtaa
+      // äänisession toistoksi. Molemmat pitää tehdä käyttäjän painalluksen aikana.
+      try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch (e) { /* */ }
+      if (!this.unlockEl && /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document) {
+        try {
+          const a = document.createElement("audio");
+          a.setAttribute("playsinline", ""); a.preload = "auto";
+          a.src = SILENT_WAV; a.volume = 0.01;
+          const p = a.play(); if (p && p.catch) p.catch(() => { /* ei haittaa */ });
+          this.unlockEl = a;
+        } catch (e) { /* */ }
+      }
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        try { this.ctx = new AC({ sampleRate: 8000 }); } catch (e) { this.ctx = new AC(); }
+        // ei pakoteta 8000 Hz:n kontekstia: iOS:llä se voi jäädä hiljaiseksi; 8 kHz:n puskurit muunnetaan itse
+        this.ctx = new AC();
         this.gain = this.ctx.createGain();
         this.gain.gain.value = this.volume;
         this.gain.connect(this.ctx.destination);
       }
-      if (this.ctx.state === "suspended") this.ctx.resume();
+      if (this.ctx.state !== "running") {
+        const r = this.ctx.resume();
+        if (r && r.catch) r.catch(() => { /* */ });
+      }
+    }
+
+    log(msg) { if (this.onLog) { try { this.onLog(msg); } catch (e) { /* */ } } }
+
+    audioBlocked() {
+      return !!this.ctx && this.ctx.state !== "running";
     }
 
     setVolume(v) {
@@ -160,20 +194,28 @@
       try { ws = new WebSocket(HOSE_URL, "spotter"); } catch (e) { this.fail(String(e)); return; }
       ws.binaryType = "arraybuffer";
       this.ws = ws;
+      this.stats = {msgs: 0, calls: 0, audio: 0, opened: 0};
+      this.log("Kuuntelu: yhdistetään Hoselineen");
       ws.onopen = () => {
         if (this.ws !== ws) return;
         this.state = "on";
+        this.log("Kuuntelu: yhteys auki, ryhmät " + [...this.groups].join(","));
+        clearTimeout(this.statTimer);
+        this.statTimer = setTimeout(() => this.log("Kuuntelu 60 s: viestejä " + this.stats.msgs + ", puheluja " + this.stats.calls
+          + ", äänipaketteja " + this.stats.audio + ", äänikonteksti " + (this.ctx ? this.ctx.state + " " + this.ctx.sampleRate + " Hz" : "puuttuu")), 60000);
         if (this.groups.size) this.send([T.JOIN, [...this.groups]]);
         this.emit();
       };
       ws.onmessage = ev => {
         if (this.ws !== ws || typeof ev.data === "string") return;
+        this.stats.msgs++;
         let m;
         try { m = mpDecode(new Uint8Array(ev.data)); } catch (e) { return; }
         if (Array.isArray(m)) this.handle(m);
       };
-      ws.onclose = () => {
+      ws.onclose = ev => {
         if (this.ws !== ws) return;
+        this.log("Kuuntelu: yhteys suljettu (" + (ev && ev.code) + ")");
         this.ws = null; this.call = null;
         if (this.groups.size) {
           this.state = "connecting"; this.error = "yhteys katkesi, yhdistetään uudelleen…";
@@ -181,7 +223,7 @@
         } else this.state = "off";
         this.emit();
       };
-      ws.onerror = () => { if (this.ws === ws) this.error = "yhteysvirhe"; };
+      ws.onerror = () => { if (this.ws === ws) { this.error = "yhteysvirhe"; this.log("Kuuntelu: yhteysvirhe"); } };
     }
 
     fail(msg) { this.state = "error"; this.error = msg; this.ws = null; this.emit(); }
@@ -189,6 +231,7 @@
     handle(m) {
       switch (m[0]) {
         case T.CALL_START:
+          this.stats.calls++;
           this.call = { src: m[2], tg: m[3], alias: "", start: Date.now() / 1000 };
           this.nextTime = 0;
           this.emit();
@@ -205,6 +248,7 @@
           if (this.onLevel) this.onLevel(this.level);
           break;
         case T.AUDIO:
+          this.stats.audio++;
           this.play(m[1]);
           break;
       }
@@ -212,6 +256,12 @@
 
     play(bytes) {
       if (!bytes || !bytes.length || !this.ctx) return;
+      if (this.ctx.state !== "running") {        // iOS voi keskeyttää kontekstin (puhelu, lukitus): yritetään jatkaa
+        const r = this.ctx.resume(); if (r && r.catch) r.catch(() => { /* */ });
+        if (!this.blockedSince) { this.blockedSince = Date.now(); this.emit(); }
+        return;
+      }
+      if (this.blockedSince) { this.blockedSince = 0; this.emit(); }
       const buf = this.ctx.createBuffer(1, bytes.length, 8000);
       const ch = buf.getChannelData(0);
       for (let i = 0; i < bytes.length; i++) ch[i] = ULAW[bytes[i]];
