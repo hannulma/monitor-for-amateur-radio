@@ -100,7 +100,11 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   **Weather stations** – temperature, wind, humidity, pressure and rain; **Objects** – objects and items (e.g. repeaters);
   **APRS-IS stations** – optional, stations from APRS-IS around your home (radius in the settings). **Ships (AIS)** – optional,
   ships around your home from Fintraffic Digitraffic (Finland and the Baltic Sea, no key) or aisstream.io (worldwide, free key);
-  the ship types are chosen from the *Ships* menu above the map, and moored/anchored ships can be hidden. Tables of digipeater shares and the most
+  the ship types are chosen from the *Ships* menu above the map, and moored/anchored ships can be hidden.
+  **Aircraft (ADS-B)** – optional, aircraft around your home (25–450 km) from adsb.fi or adsb.lol (worldwide, no key) or from your
+  own receiver on the local network (Radarcape, dump1090, readsb, tar1090). Each symbol shows the callsign, aircraft type and altitude;
+  clicking opens a card (altitude, speed, track, climb, squawk, distance, *Follow aircraft*). The *Aircraft* menu has an altitude filter
+  and hides aircraft on the ground. Optional alert on emergency squawks 7700 (emergency) and 7500 (hijack), and separately 7600 (radio failure). Tables of digipeater shares and the most
   common paths, and an alert when a known digipeater or a station you choose (e.g. an iGate) goes silent –
   only while your own reception works. Base map © OpenStreetMap contributors (tiles fetched through the app
   with its own User-Agent and cached; the tile URL can be changed).
@@ -457,7 +461,7 @@ Team roles, what is signed and how: [CODE_SIGNING.md](CODE_SIGNING.md).
 ## Data sources and APIs
 
 BrandMeister Last Heard (socket.io) and Halligan API v2, BrandMeister Hoseline audio, APRS-IS, FMI open data,
-NOAA SWPC, STUK (via FMI open data), Fintraffic Digitraffic (roads and marine AIS), aisstream.io. See [docs/TECHNICAL.md](docs/TECHNICAL.md) for
+NOAA SWPC, STUK (via FMI open data), Fintraffic Digitraffic (roads and marine AIS), aisstream.io, adsb.fi, adsb.lol. See [docs/TECHNICAL.md](docs/TECHNICAL.md) for
 endpoints, protocols and implementation notes.
 
 Please be considerate with public services: the app uses conservative polling intervals and the same public

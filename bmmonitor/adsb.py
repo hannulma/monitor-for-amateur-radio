@@ -1,0 +1,338 @@
+"""Lentokoneet (ADS-B) APRS-kartalle.
+
+Lähteet:
+- adsb.fi (opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{NM}) ja adsb.lol (api.adsb.lol/v2/…): koneet enintään
+  250 NM (≈ 463 km) säteeltä, ADSBexchange v2 -muoto ("ac"-lista). adsb.fi: julkiset rajapinnat 1 pyyntö/s,
+  henkilökohtainen ei-kaupallinen käyttö, lähdemaininta ja linkki vaaditaan. Haku 15 s välein.
+- Radarcape (lähiverkossa: http://<laite>/aircraftlist.json) ja oma vastaanotin (dump1090-fa / readsb / tar1090:
+  .../data/aircraft.json): kaikki antennin kuulemat koneet, säde suodatetaan ohjelmassa. Haku 5 s välein.
+
+Koneita vain näytetään kartalla ja niistä voidaan hälyttää (hätäkoodit 7700, 7500 ja valinnaisesti 7600);
+mitään ei lähetetä eteenpäin. Kotisijainti pyöristetään verkkopalveluiden pyynnöissä 0,1 asteeseen.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import math
+import random
+import re
+import time
+from urllib.parse import urlsplit
+
+from . import __version__
+from .i18n import tr
+
+log = logging.getLogger("bmmonitor.adsb")
+
+SOURCES = ("adsbfi", "adsblol", "radarcape", "local")
+NET_URL = {"adsbfi": "https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{nm}",
+           "adsblol": "https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{nm}"}
+SOURCE_NAME = {"adsbfi": "adsb.fi", "adsblol": "adsb.lol", "radarcape": "Radarcape", "local": ""}
+SOURCE_LINK = {"adsbfi": "https://globe.adsb.fi/?icao={hex}", "adsblol": "https://adsb.lol/?icao={hex}"}
+RADII = (25, 50, 100, 200, 450)
+ALT_FILTERS = ("all", "lt3000", "lt1000", "gt6000")
+NET_INTERVAL, LOCAL_INTERVAL = 15, 5
+MAX_AGE = 120               # s: tätä vanhempi sijainti ei näy
+EMERGENCY = {"7500": "hijack", "7600": "radio", "7700": "emergency"}
+ALERT_HOLD = 3600           # sama kone ja koodi hälyttää enintään kerran tunnissa
+FT, KT = 0.3048, 1.852
+DEFAULT_ADSB = {
+    "enabled": False,        # lentokonetaso päällä (kartan tasovalinta)
+    "source": "adsbfi",
+    "url": "",               # Radarcape / oma vastaanotin: osoite lähiverkossa
+    "km": 100,
+    "alt": "all",            # korkeussuodatin
+    "hide_ground": True,
+    "labels": True,          # tunnus, tyyppi ja korkeus symbolin vieressä (zoomilla)
+    "alert": False,          # hälytys squawk 7700 / 7500
+    "alert_7600": False,
+    "sms": False,            # hälytys myös radioon
+}
+
+
+def normalize_adsb(new: dict, old: dict) -> dict:
+    out = {**DEFAULT_ADSB, **(old or {})}
+    for k in ("enabled", "hide_ground", "labels", "alert", "alert_7600", "sms"):
+        if k in new:
+            out[k] = bool(new[k])
+    if "source" in new:
+        if new["source"] not in SOURCES:
+            raise ValueError(tr("Virheellinen valinta"))
+        out["source"] = new["source"]
+    if "alt" in new:
+        if new["alt"] not in ALT_FILTERS:
+            raise ValueError(tr("Virheellinen valinta"))
+        out["alt"] = new["alt"]
+    if "km" in new:
+        try:
+            km = int(new["km"])
+        except (TypeError, ValueError):
+            raise ValueError(tr("Virheellinen arvo: {x}", x=new["km"])) from None
+        if km not in RADII:
+            raise ValueError(tr("Sallitut arvot: {v}", v=", ".join(map(str, RADII))))
+        out["km"] = km
+    if "url" in new:
+        out["url"] = local_url(new["url"], out["source"]) if str(new["url"] or "").strip() else ""
+    return out
+
+
+def local_url(u: str, source: str) -> str:
+    """Radarcapen tai oman vastaanottimen osoite: pelkkä laitenimi/IP täydennetään oletuspolulla."""
+    u = str(u or "").strip()
+    if not u:
+        return ""
+    if "://" in u and not re.match(r"^https?://", u, re.I):
+        raise ValueError(tr("Virheellinen osoite: {x}", x=u))
+    if not re.match(r"^https?://", u, re.I):
+        u = "http://" + u
+    p = urlsplit(u)
+    if not p.hostname or p.username or p.password or p.scheme.lower() not in ("http", "https"):
+        raise ValueError(tr("Virheellinen osoite: {x}", x=u))
+    if p.path in ("", "/"):
+        u = u.rstrip("/") + ("/aircraftlist.json" if source == "radarcape" else "/data/aircraft.json")
+    return u[:300]
+
+
+def _dist_km(a, b) -> float:
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 6371.0 * 2 * math.asin(min(1.0, math.sqrt(h)))
+
+
+def _bearing(a, b) -> int:
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    y = math.sin(lo2 - lo1) * math.cos(la2)
+    x = math.cos(la1) * math.sin(la2) - math.sin(la1) * math.cos(la2) * math.cos(lo2 - lo1)
+    return round(math.degrees(math.atan2(y, x))) % 360
+
+
+def _f(v):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _s(v, n=12) -> str:
+    return re.sub(r"[^\w\- ]", "", str(v or "")).strip()[:n]
+
+
+def parse_aircraft(a: dict, now: float) -> dict | None:
+    """Yksi kone ADSBexchange v2- / readsb- / dump1090-muodosta tai Radarcapen aircraftlist.json-muodosta →
+    yhtenäinen tietue (korkeus metreinä, nopeus km/h, nousu m/s)."""
+    if not isinstance(a, dict):
+        return None
+    hx = _s(a.get("hex") or a.get("icao"), 7).lower().lstrip("~")
+    lat, lon = _f(a.get("lat")), _f(a.get("lon"))
+    if not re.fullmatch(r"[0-9a-f]{6}", hx) or lat is None or lon is None or abs(lat) > 90 or abs(lon) > 180:
+        return None
+    alt = a.get("alt_baro", a.get("alt"))
+    ground = alt == "ground" or bool(a.get("gda") == "G") or a.get("ground") is True
+    alt_ft = None if ground else _f(alt if alt is not None else a.get("alt_geom"))
+    gs = _f(a.get("gs", a.get("spd")))
+    vr = _f(a.get("baro_rate", a.get("geom_rate", a.get("vrt"))))
+    seen = _f(a.get("seen_pos", a.get("seen")))
+    sq = _s(a.get("squawk", a.get("squ")), 4)
+    sq = sq if re.fullmatch(r"[0-7]{4}", sq) else ""
+    return {"hex": hx, "lat": round(lat, 5), "lon": round(lon, 5),
+            "call": _s(a.get("flight", a.get("fli")), 8).replace(" ", ""),
+            "reg": _s(a.get("r", a.get("reg")), 10), "type": _s(a.get("t", a.get("typ")), 4).upper(),
+            "desc": _s(a.get("desc"), 40), "ground": ground,
+            "alt_m": round(alt_ft * FT) if alt_ft is not None else None,
+            "fl": round(alt_ft / 100) if alt_ft is not None else None,
+            "kmh": round(gs * KT) if gs is not None else None, "kt": round(gs) if gs is not None else None,
+            "track": round(_f(a.get("track", a.get("trk")))) % 360 if _f(a.get("track", a.get("trk"))) is not None else None,
+            "vr_ms": round(vr * FT / 60, 1) if vr is not None else None, "vr_fpm": round(vr) if vr is not None else None,
+            "squawk": sq, "emergency": EMERGENCY.get(sq, ""),
+            "ts": now - seen if seen is not None and 0 <= seen < 3600 else now}
+
+
+def parse_list(data, now: float) -> list[dict]:
+    if isinstance(data, dict):
+        rows = data.get("ac") or data.get("aircraft") or data.get("aircraftlist") or []
+    else:
+        rows = data or []
+    out = []
+    for a in rows if isinstance(rows, list) else []:
+        r = parse_aircraft(a, now)
+        if r:
+            out.append(r)
+    return out
+
+
+def alt_ok(a: dict, f: str) -> bool:
+    if f == "all":
+        return True
+    m = a.get("alt_m")
+    if a.get("ground"):
+        return f in ("lt3000", "lt1000")
+    if m is None:
+        return False
+    return {"lt3000": m < 3000, "lt1000": m < 1000, "gt6000": m > 6000}[f]
+
+
+class AdsbFeed:
+    """Lentokoneet valitulta säteeltä kotisijainnista."""
+
+    def __init__(self, mon, demo: bool = False):
+        self.mon = mon
+        self.demo = demo
+        self.planes: dict[str, dict] = {}
+        self.state = {"ok": None, "error": None, "updated": None}
+        self.alerted: dict[str, float] = {}
+        self._wake = asyncio.Event()
+
+    @property
+    def cfg(self) -> dict:
+        return self.mon.cfg["adsb"]
+
+    def home(self):
+        loc = self.mon.cfg["services"]["location"]
+        return (loc["lat"], loc["lon"]) if loc.get("lat") is not None else None
+
+    def reconfigure(self):
+        self.planes.clear()
+        self.state = {"ok": None, "error": None, "updated": None}
+        self._wake.set()
+
+    def _ua(self) -> str:
+        return f"MonitorForAmateurRadio/{__version__}"
+
+    def _url(self, home) -> str:
+        src = self.cfg.get("source")
+        if src in NET_URL:
+            nm = min(250, math.ceil(self.cfg["km"] / KT))
+            return NET_URL[src].format(lat=round(home[0], 1), lon=round(home[1], 1), nm=nm)
+        if not self.cfg.get("url"):
+            raise ValueError(tr("Aseta vastaanottimen osoite"))
+        return self.cfg["url"]
+
+    async def _fetch(self, home) -> list[dict]:
+        from .messaging import http_session
+        async with http_session(20) as sess:
+            async with sess.get(self._url(home), headers={"User-Agent": self._ua(), "Accept": "application/json"}) as r:
+                if r.status != 200:
+                    raise RuntimeError(f"HTTP {r.status}")
+                raw = await r.content.read(8_000_000)
+        return parse_list(json.loads(raw.decode("utf-8", "replace")), time.time())
+
+    def apply(self, rows: list[dict], home, now: float | None = None):
+        """Uudet havainnot → koneet säteen sisällä (etäisyys ja suunta kotoa), hätäkoodien hälytykset."""
+        now = now or time.time()
+        km = self.cfg["km"]
+        fresh = {}
+        for a in rows:
+            if now - a["ts"] > MAX_AGE:
+                continue
+            d = _dist_km(home, (a["lat"], a["lon"]))
+            if d > km:
+                continue
+            fresh[a["hex"]] = {**a, "km": round(d, 1), "brg": _bearing(home, (a["lat"], a["lon"]))}
+        self.planes = fresh
+        self.state = {"ok": True, "error": None, "updated": now}
+        self.check_alerts(now)
+        self.mon.dirty = True
+
+    def check_alerts(self, now: float):
+        c = self.cfg
+        if not c.get("alert") and not c.get("alert_7600"):
+            return
+        self.alerted = {k: v for k, v in self.alerted.items() if now - v < ALERT_HOLD}
+        for a in self.planes.values():
+            e = a.get("emergency")
+            if not e or (e == "radio" and not c.get("alert_7600")) or (e != "radio" and not c.get("alert")):
+                continue
+            key = f"{a['hex']}|{a['squawk']}"
+            if key in self.alerted:
+                continue
+            self.alerted[key] = now
+            self._alert(a)
+
+    def _alert(self, a: dict):
+        what = {"hijack": tr("kaappaus"), "radio": tr("radioyhteys poikki"), "emergency": tr("hätätilanne")}[a["emergency"]]
+        who = a.get("call") or a.get("reg") or a["hex"].upper()
+        alt = tr("maassa") if a.get("ground") else (f"{a['alt_m']} m" if a.get("alt_m") is not None else "")
+        title = tr("{c} squawk {s} ({w})", c=who, s=a["squawk"], w=what)
+        body = ", ".join(x for x in (a.get("type") or "", alt, f"{round(a['km'])} km") if x)
+        w = self.mon.watcher
+        w.seq += 1
+        w.alerts.appendleft({"seq": w.seq, "time": time.time(), "kind": "palvelu", "service": "adsb",
+                             "service_title": tr("Lentokoneet"), "title": title,
+                             "body": body + ". " + tr("Varmista tieto: koodi voi olla myös väärin asetettu."),
+                             "level": "bad", "call": "", "tg": None, "via": ""})
+        log.warning("Lentokone: %s %s", title, body)
+        if self.cfg.get("sms"):
+            self.mon.hub.announce("", f"{who} SQUAWK {a['squawk']} {alt} {round(a['km'])} km", source="adsb")
+        self.mon.touch()
+
+    # ---------------- demo ----------------
+    def _demo_rows(self, home, now: float) -> list[dict]:
+        rnd = random.Random(7)
+        if not getattr(self, "_demo", None):
+            self._demo = []
+            types = [("FIN7KL", "OH-LWA", "A359", 11280, 480), ("SAS1734", "SE-ROK", "A20N", 10670, 455),
+                     ("FIN3AC", "OH-LZF", "A321", 2900, 250), ("OHHEL", "OH-HPA", "EC35", 420, 110),
+                     ("AY1069", "OH-LXK", "A320", 6400, 380), ("NOZ5RT", "LN-NIH", "B38M", 11890, 470),
+                     ("OHCRS", "OH-CRS", "C172", 750, 95), ("DLH1MK", "D-AIZQ", "A320", 0, 0),
+                     ("FDX22", "N851FD", "B77L", 12500, 490), ("FIN85R", "OH-ATN", "AT76", 5200, 270)]
+            for i, (c, r, t, alt, kt) in enumerate(types):
+                ang, dist = rnd.uniform(0, 2 * math.pi), rnd.uniform(0.1, 0.8) * self.cfg["km"]
+                self._demo.append({"hex": f"46{i:04x}", "flight": c, "r": r, "t": t,
+                                   "lat": home[0] + math.cos(ang) * dist / 111.0,
+                                   "lon": home[1] + math.sin(ang) * dist / (111.0 * math.cos(math.radians(home[0]))),
+                                   "alt_baro": "ground" if alt == 0 else round(alt / FT), "gs": kt,
+                                   "track": rnd.uniform(0, 359), "baro_rate": rnd.choice([0, 0, 1216, -896]),
+                                   "squawk": "7700" if c == "FIN3AC" else f"{rnd.randint(1, 7)}{rnd.randint(0, 7)}{rnd.randint(0, 7)}{rnd.randint(0, 7)}"})
+        for p in self._demo:
+            if p["gs"]:
+                d = p["gs"] * KT / 3600 * LOCAL_INTERVAL
+                p["lat"] += math.cos(math.radians(p["track"])) * d / 111.0
+                p["lon"] += math.sin(math.radians(p["track"])) * d / (111.0 * math.cos(math.radians(p["lat"])))
+            p["seen"] = 0
+        return parse_list({"ac": self._demo}, now)
+
+    async def run(self):
+        while True:
+            self._wake.clear()
+            home = self.home()
+            src = self.cfg.get("source")
+            wait = LOCAL_INTERVAL if (self.demo or src in ("radarcape", "local")) else NET_INTERVAL
+            if self.cfg.get("enabled") and home:
+                try:
+                    rows = self._demo_rows(home, time.time()) if self.demo else await self._fetch(home)
+                    self.apply(rows, home)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as e:  # noqa: BLE001
+                    from .messaging import friendly_error
+                    self.state = {"ok": False, "error": friendly_error(e), "updated": self.state.get("updated")}
+                    self.mon.dirty = True
+                    log.info("ADS-B: %s", e)
+                    wait = 60
+            elif self.planes:
+                self.planes.clear()
+                self.mon.dirty = True
+            try:
+                await asyncio.wait_for(self._wake.wait(), wait)
+            except asyncio.TimeoutError:
+                pass
+
+    def snapshot(self) -> dict:
+        return {**self.state, "enabled": bool(self.cfg.get("enabled")), "source": self.cfg.get("source"),
+                "count": len(self.planes), "home": bool(self.home()),
+                "emergencies": sum(1 for a in self.planes.values() if a.get("emergency"))}
+
+    def plane_list(self) -> list[dict]:
+        src = self.cfg.get("source")
+        f = self.cfg.get("alt", "all")
+        out = []
+        for a in self.planes.values():
+            if a.get("ground") and self.cfg.get("hide_ground") and not a.get("emergency"):
+                continue
+            if not a.get("emergency") and not alt_ok(a, f):
+                continue
+            out.append({**a, "link": SOURCE_LINK[src].format(hex=a["hex"]) if src in SOURCE_LINK else ""})
+        return out

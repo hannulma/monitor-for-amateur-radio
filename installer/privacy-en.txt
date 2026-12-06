@@ -15,6 +15,7 @@ The program contacts external services only while the corresponding feature is i
 - PSK Reporter (reports of logged contacts), if you switch it on in the Logs tab
 - POTA and WWFF (public activation lists), if you switch Activations on; APSPOT when you send a spot of your own activation
 - Fintraffic Digitraffic or aisstream.io for ships, if you switch the Ships (AIS) map layer on
+- adsb.fi or adsb.lol for aircraft, if you switch the Aircraft (ADS-B) map layer on
 - net calendars (6kw.fi, Google Calendar) while the Nets section is on
 - feeds and calendars you add yourself, and a check-in sheet if you connect one
 - QRZ Logbook, eQSL and HamQTH, if you switch log upload on; confirmations from QRZ, eQSL and LoTW if you set the credentials

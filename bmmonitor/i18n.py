@@ -450,4 +450,12 @@ EN: dict[str, str] = {
     "Odota {n} s ennen seuraavaa ilmoitusta": "Wait {n} s before the next spot",
     "Kohdetta {x} ei löydy POTAsta": "Reference {x} was not found in POTA",
     "POTA ei ottanut ilmoitusta vastaan: {e}": "POTA did not accept the spot: {e}",
+    "Aseta vastaanottimen osoite": "Set the receiver address",
+    "kaappaus": "hijack",
+    "radioyhteys poikki": "radio failure",
+    "hätätilanne": "emergency",
+    "maassa": "on the ground",
+    "{c} squawk {s} ({w})": "{c} squawk {s} ({w})",
+    "Lentokoneet": "Aircraft",
+    "Varmista tieto: koodi voi olla myös väärin asetettu.": "Verify this: the code may also be set wrongly.",
 }

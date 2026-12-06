@@ -37,6 +37,7 @@ from . import APP_ID, APP_NAME, __date__, __version__, desktop, feedback, secret
 from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
 from .rptmap import RepeaterMap
 from .qso import DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
+from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from . import rigctl
 from .winlink import DEFAULT_WINLINK, PatError, Winlink, find_pat, normalize_winlink, normalize_radio
@@ -225,6 +226,7 @@ class Monitor:
         self.cfg["nets"] = {**DEFAULT_NETS, **(self.cfg.get("nets") or {})}
         self.cfg["log"] = {**DEFAULT_LOG, **(self.cfg.get("log") or {})}
         self.cfg["ais"] = {**DEFAULT_AIS, **(self.cfg.get("ais") or {})}
+        self.cfg["adsb"] = {**DEFAULT_ADSB, **(self.cfg.get("adsb") or {})}
         if "winlink" not in self.cfg and not find_pat() and "winlink" not in (self.cfg.get("hidden_tabs") or []):
             # 0.21: uusi Winlink-välilehti piilossa niillä, joilla Patia ei ole (näkyviin Ohjelma → Ulkoasu)
             self.cfg["hidden_tabs"] = [*(self.cfg.get("hidden_tabs") or []), "winlink"]
@@ -301,6 +303,7 @@ class Monitor:
         self.pskr = PskReporter(self, self.qso)
         self.rptmap = RepeaterMap(self, cfg_path.parent / "rptmap_devices.json", demo=demo)
         self.ais = AisFeed(self, demo=demo)
+        self.adsb = AdsbFeed(self, demo=demo)
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
         self.act = Activations(self, STATIC_DIR / "countries.json", cfg_path.parent / "activations_state.json", demo=demo)
@@ -576,6 +579,13 @@ class Monitor:
                 self.ais.set_key(str(key))
             elif old != {k: self.cfg["ais"].get(k) for k in ("enabled", "source", "km")}:
                 self.ais.reconfigure()
+            self.dirty = True
+        if "adsb" in new:
+            keys = ("enabled", "source", "km", "url")
+            old = {k: self.cfg["adsb"].get(k) for k in keys}
+            self.cfg["adsb"] = normalize_adsb(dict(new["adsb"] or {}), self.cfg["adsb"])
+            if old != {k: self.cfg["adsb"].get(k) for k in keys}:
+                self.adsb.reconfigure()
             self.dirty = True
         if "activations" in new:
             self.cfg["activations"] = normalize_act(new["activations"] or {}, self.cfg["activations"])
@@ -908,6 +918,7 @@ class Monitor:
             "ui": {"window": self.ui is not None, "available": desktop.available()},
             "aprsrx": self.aprsrx.snapshot(),
             "ais": self.ais.snapshot(),
+            "adsb": self.adsb.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
             "act": self.act.snapshot(),
@@ -1869,6 +1880,9 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "found": bool(path), "path": path, "models": models,
                                   "speeds": list(rigctl.SPEEDS)})
 
+    async def adsb_planes(_):
+        return web.json_response({"ok": True, "planes": mon.adsb.plane_list(), "state": mon.adsb.snapshot()})
+
     async def ais_ships(_):
         return web.json_response({"ok": True, "ships": mon.ais.ship_list(), "state": mon.ais.snapshot()})
 
@@ -2138,6 +2152,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/aprsrx/rig/test", aprsrx_rig_test)
     app.router.add_get("/api/aprsrx/extra", aprsrx_extra)
     app.router.add_get("/api/ais", ais_ships)
+    app.router.add_get("/api/adsb", adsb_planes)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)
     app.router.add_get("/api/winlink/att/{box}/{mid}/{name}", wl_attachment)
     app.router.add_post("/api/winlink/compose", wl_compose)
@@ -2486,6 +2501,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.qso.run()))
     tasks.append(asyncio.create_task(mon.pskr.run()))
     tasks.append(asyncio.create_task(mon.ais.run()))
+    tasks.append(asyncio.create_task(mon.adsb.run()))
     tasks.append(asyncio.create_task(mon.act.run()))
     tasks.append(asyncio.create_task(mon.winlink.run()))
     tasks.append(asyncio.create_task(mon.lan_tls_watch()))

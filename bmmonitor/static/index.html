@@ -507,6 +507,19 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     border-radius: 8px; padding: 8px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.35); min-width: 290px; font-size: 13px; color: var(--text); }
   .aispanel label { display: flex; align-items: center; gap: 8px; padding: 3px 0; white-space: nowrap; cursor: pointer; }
   .aispanel hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
+  .leaflet-tooltip.aclbl { background: var(--overlay); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 11px; white-space: nowrap; box-shadow: none; }
+  .leaflet-tooltip.aclbl.emg { background: #c62828; border-color: #c62828; color: #fff; font-weight: 600; }
+  .leaflet-tooltip.aclbl::before { display: none; }
+  .accard { width: 300px; font-size: 13px; }
+  .accard td + td { white-space: nowrap; padding-left: 10px; }
+  .accard .h { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .accard .h b { font-size: 15px; }
+  .accard .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0; }
+  .accard .tiles div { background: var(--bg2, rgba(127,127,127,.1)); border-radius: 6px; padding: 4px 6px; }
+  .accard .tiles small { display: block; color: var(--muted); font-size: 11px; }
+  .accard table { width: 100%; border-collapse: collapse; } .accard td { padding: 2px 0; } .accard td + td { text-align: right; }
+  .accard .emg { background: #c62828; color: #fff; border-radius: 6px; padding: 3px 8px; margin: 4px 0; font-weight: 600; }
+  .accard .foot { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
   .covleg i { display: inline-block; width: 22px; height: 10px; border-radius: 2px; }
   .covchip { display: inline-flex; gap: 6px; align-items: center; background: var(--bg); border: 1px solid var(--accent); border-radius: 12px; padding: 2px 4px 2px 10px; margin-top: 10px; font-size: 12px; }
   .covchip button { padding: 0 6px; border: 0; background: none; color: var(--muted); }
@@ -1097,6 +1110,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <label><input type="checkbox" data-aisg="other"> Muut ja tuntemattomat</label>
           <hr><label><input type="checkbox" id="aisMoored"> Piilota laiturissa ja ankkurissa olevat</label>
         </div></span>
+      <span class="aisfilt" id="adsbFilt" style="display:none"><button class="filter" id="adsbFiltBtn" aria-expanded="false">Lentokoneet ▾</button>
+        <div class="aispanel" id="adsbPanel" hidden>
+          <div class="muted" style="font-size:12px;margin-bottom:2px">Korkeus</div>
+          <label><input type="radio" name="adsbAlt" value="all"> Kaikki</label>
+          <label><input type="radio" name="adsbAlt" value="lt3000"> Alle 3 000 m (pienkoneet, lähestyvät)</label>
+          <label><input type="radio" name="adsbAlt" value="lt1000"> Alle 1 000 m (helikopterit, matalalla)</label>
+          <label><input type="radio" name="adsbAlt" value="gt6000"> Yli 6 000 m (reittilennot)</label>
+          <hr><label><input type="checkbox" id="adsbGround"> Piilota maassa olevat</label>
+          <label><input type="checkbox" id="adsbLabels"> Näytä tunnukset kartalla</label>
+        </div></span>
     </h2>
     <div class="covwrap">
       <div id="covMap" aria-label="APRS-kartta: radiolla kuullut asemat, digipiitterit ja RF-kuuluvuus"></div>
@@ -1109,6 +1132,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="covleg" id="covStaLegend"></div>
         <div class="covleg" id="covAisLegend"></div>
         <div class="hint" id="covAisState" style="display:none"></div>
+        <div class="covleg" id="covAdsbLegend"></div>
+        <div class="hint" id="covAdsbState" style="display:none"></div>
         <div class="hint">Tasot valitaan kartan oikeasta yläkulmasta. RF-kuuluvuuden ruutu = lähettäjän ilmoittama sijainti.
           Klikkaa digiä kartalla tai taulukossa, niin näet sen kautta kuullut alueet ja asemat.</div>
         <h3>Kauimmat suoraan kuullut</h3>
@@ -1210,6 +1235,34 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="hint" id="aisSrcHint"></div>
         <div class="frow svcsave"><button class="primary" id="btnAisSave">Tallenna</button><span class="err" id="aisErr"></span></div>
         <div class="hint" id="aisState"></div>
+      </div>
+    </section>
+    <section class="msgp form" data-tab="aprs" data-fold="aprs-adsb">
+      <h2>Lentokoneet (ADS-B)</h2>
+      <div class="inner form msgform">
+        <div class="note">Lentokoneet näkyvät APRS-kartalla omalla tasollaan (Lentokoneet (ADS-B)), jonka saat päälle kartan oikeasta yläkulmasta.
+          Korkeussuodatin ja tunnusten näyttö valitaan kartan yläpuolelta (Lentokoneet ▾). Koneita vain näytetään; mitään ei lähetetä eteenpäin.
+          Verkkopalveluista koneet haetaan kotisijaintisi ympäriltä 15 sekunnin välein, ja sijainti pyöristetään hauissa noin 10 km tarkkuuteen.</div>
+        <div class="frow" style="margin-top:10px">
+          <div class="fld"><label for="adsbSource">Lähde</label><select id="adsbSource" style="width:360px;max-width:100%">
+            <option value="adsbfi">adsb.fi (koko maailma, ei avainta)</option>
+            <option value="adsblol">adsb.lol (koko maailma, ei avainta)</option>
+            <option value="radarcape">Radarcape (oma laite lähiverkossa)</option>
+            <option value="local">Oma vastaanotin (dump1090, readsb, tar1090)</option></select></div>
+          <div class="fld"><label for="adsbKm">Säde kotisijainnista</label><select id="adsbKm" style="width:120px">
+            <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
+            <option value="200">200 km</option><option value="450">450 km</option></select></div>
+          <div class="fld" id="adsbUrlFld"><label for="adsbUrl">Vastaanottimen osoite</label><input id="adsbUrl" autocomplete="off" style="width:320px" placeholder="http://192.168.1.20:8080/data/aircraft.json"></div>
+        </div>
+        <div class="hint" id="adsbSrcHint"></div>
+        <div class="frow" style="margin-top:8px;flex-direction:column;align-items:flex-start;gap:4px">
+          <label><input type="checkbox" id="adsbAlert"> Hälytä hätäkoodista: 7700 (hätätilanne) ja 7500 (kaappaus)</label>
+          <label><input type="checkbox" id="adsbAlert7600"> Hälytä myös koodista 7600 (radioyhteys poikki)</label>
+          <label><input type="checkbox" id="adsbSms"> Tekstiviesti radioon</label>
+          <div class="hint">Hälytys koskee koneita valitulla säteellä; sama kone hälyttää enintään kerran tunnissa. Koodi voi joskus olla väärin asetettu tai näkyä hetken vahingossa, joten varmista tieto ennen kuin reagoit siihen.</div>
+        </div>
+        <div class="frow svcsave"><button class="primary" id="btnAdsbSave">Tallenna</button><span class="err" id="adsbErr"></span></div>
+        <div class="hint" id="adsbState"></div>
       </div>
     </section>
     <section class="cfg form" data-tab="aprs" data-fold="cfg-rftx">
@@ -4284,7 +4337,7 @@ function showTab(tab) {
   if (!S) return;
   if (tab === "asetukset") { fillSettings(); fillTabPick(); if (!LAN_REMOTE) fillLan(); renderPush(); }
   if (tab === "viestit" || tab === "aprs") fillMsg();
-  if (tab === "aprs") { fillRx(); fillRf(); fillAis(); covShow(); }
+  if (tab === "aprs") { fillRx(); fillRf(); fillAis(); fillAdsb(); covShow(); }
   if (tab === "seuranta") { netsShow(); fillBmCfg(); }
   if (tab === "lokit") { fillLogCfg(); loadLog(); }
   if (tab === "winlink") { fillWinlink(); renderWinlink(); }
@@ -5349,7 +5402,7 @@ document.getElementById("aprsAll").onchange = e => {
 };
 const APRS_ST = {"kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
 function renderAprs() {
-  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); }
+  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); renderAdsbState(); adsbMaybeLoad(); }
   if (TAB === "radiosaa") renderPropState();
   const M = S.messaging, a = M.aprs, bases = M.watch_bases || [];
   $("aprsWho").textContent = bases.length ? bases.map(b => b + "*").join(", ") : "";
@@ -6753,19 +6806,23 @@ async function covInit() {
   covSetTiles();
   covCells = L.layerGroup(); covStations = L.layerGroup(); covDigis = L.layerGroup(); covMarks = L.layerGroup().addTo(covMap);
   covWx = L.layerGroup(); covObj = L.layerGroup(); covIs = L.layerGroup(); covAis = L.layerGroup(); covAct = L.layerGroup();
+  covAdsb = L.layerGroup();
   const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs, act: covAct};
   Object.entries(layers).forEach(([k, l]) => { if (covLayerOn(k)) l.addTo(covMap); });
-  if (aisCfg().enabled) covAis.addTo(covMap);         // laivataso: tila asetuksissa (haku vain kun päällä)
+  if (aisCfg().enabled) covAis.addTo(covMap);
+  if (adsbCfg().enabled) covAdsb.addTo(covMap);         // laivataso: tila asetuksissa (haku vain kun päällä)
   foldLayers(L.control.layers(null, {"RF-kuuluvuus": covCells, "APRS-asemat": covStations, "Digipiitterit": covDigis,
-    "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Aktivoijat (POTA, WWFF)": covAct, "Laivat (AIS)": covAis},
+    "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Aktivoijat (POTA, WWFF)": covAct, "Laivat (AIS)": covAis, "Lentokoneet (ADS-B)": covAdsb},
     {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
-  aisLayerChanged(); covActKey = ""; covActDraw();
+  aisLayerChanged(); adsbLayerChanged(); covActKey = ""; covActDraw();
   const remember = () => { const o = {}; Object.entries(layers).forEach(([k, l]) => { o[k] = covMap.hasLayer(l); });
     try { localStorage.setItem(COV_LAYERS_KEY, JSON.stringify(o)); } catch (e) { /* ei tallennusta */ } };
   covMap.on("overlayadd", e => { remember(); if (e.layer === covStations || e.layer === covWx) covLoadStations();
     if (e.layer === covCells) covLoadCells(); if ([covWx, covObj, covIs].includes(e.layer)) covLoadExtra(); });
-  covMap.on("overlayremove", e => { remember(); if (e.layer === covAis) aisLayerChanged(); });
-  covMap.on("overlayadd", e => { if (e.layer === covAis) aisLayerChanged(); });
+  covMap.on("overlayremove", e => { remember(); if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged(); });
+  covMap.on("overlayadd", e => { if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged(); });
+  covMap.on("zoomend", () => { if (covMap.hasLayer(covAdsb)) renderAdsb(); });
+  covMap.on("dragstart", () => { adsbFollow = ""; });
   covMap.on("zoomend", () => {
     if (covResFor(covMap.getZoom()) !== covRes) covLoadCells();
     if ((covMap.getZoom() >= 10) !== covLabels) { renderStations(); renderExtra(); renderAis(); }
@@ -7310,6 +7367,185 @@ $("aisMoored").onchange = saveAisFilter;
 $("aisFiltBtn").onclick = e => { e.stopPropagation(); fillAisFilter(); $("aisPanel").hidden = !$("aisPanel").hidden;
   $("aisFiltBtn").setAttribute("aria-expanded", String(!$("aisPanel").hidden)); };
 document.addEventListener("click", e => { if (!$("aisPanel").hidden && !e.target.closest("#aisFilt")) { $("aisPanel").hidden = true; $("aisFiltBtn").setAttribute("aria-expanded", "false"); } });
+// ---------------- lentokoneet (ADS-B) ----------------
+const ADSB_EMG = {emergency: "hätätilanne", hijack: "kaappaus", radio: "radioyhteys poikki"};
+const ADSB_ATTR = {adsbfi: '<a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>',
+  adsblol: '<a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>'};
+let covAdsb = null, adsbData = [], adsbTimer = null, adsbAttr = "", adsbLoadedFor = null, adsbBusy = false, adsbFollow = "";
+function adsbCfg() { return (S.config && S.config.adsb) || {}; }
+function adsbMaybeLoad() {
+  if (!covMap || !covAdsb || !covMap.hasLayer(covAdsb) || adsbBusy) return;
+  const u = (S && S.adsb && S.adsb.updated) || 0;
+  if (u && u !== adsbLoadedFor) adsbLoad();
+  else adsbStatus();
+}
+async function adsbLoad() {
+  if (!covMap || !covMap.hasLayer(covAdsb)) return;
+  adsbBusy = true;
+  let j; try { j = await (await fetchT("/api/adsb", 20000)).json(); } catch (e) { adsbBusy = false; return; } finally { adsbBusy = false; }
+  adsbData = j.planes || [];
+  adsbLoadedFor = (j.state && j.state.updated) || adsbLoadedFor;
+  renderAdsb();
+}
+function adsbStatus() {
+  const a = (S && S.adsb) || {}, on = covMap && covAdsb && covMap.hasLayer(covAdsb);
+  let t = "";
+  if (on) {
+    if (!a.home) t = T("Aseta kotisijainti Palvelut-välilehdellä.");
+    else if (a.ok === false) t = T("Lentokoneiden haku epäonnistui: {e}", {e: a.error || "?"});
+    else if (!a.updated) t = T("Haetaan lentokoneita…");
+    else if (!adsbData.length) t = a.count ? T("Ei koneita valituilla suodattimilla (Lentokoneet ▾).") : T("Ei lentokoneita alueella.");
+  }
+  const el = $("covAdsbState"); if (el && el.textContent !== t) { el.textContent = t; el.style.display = t ? "" : "none"; }
+}
+function adsbAlt(a, short) {          // korkeus käyttäjän yksiköillä
+  if (a.ground) return T("maassa");
+  if (a.alt_m == null) return "";
+  if (IMPERIAL()) return a.fl >= 180 ? "FL" + String(a.fl).padStart(3, "0") : Math.round(a.alt_m / 0.3048).toLocaleString(LOC()) + " ft";
+  return a.alt_m >= 1000 && short ? dec((a.alt_m / 1000).toFixed(1)) + " km" : a.alt_m.toLocaleString(LOC()) + " m";
+}
+function adsbColor(a) { return a.emergency ? "#c62828" : a.ground ? "#9e9e9e" : "#0277bd"; }
+function adsbIcon(a) {
+  const c = adsbColor(a), r = a.track != null ? a.track : 0;
+  return L.divIcon({className: "stamark", iconSize: [22, 22], iconAnchor: [11, 11],
+    html: `<svg width="22" height="22" viewBox="0 0 24 24" style="transform:rotate(${Math.round(r)}deg)"><path d="M12 2c.8 0 1.3.7 1.3 1.6v5.6l7.7 4.6v2l-7.7-2.3v4.6l2.3 1.7v1.6L12 20.4l-3.6 1v-1.6l2.3-1.7v-4.6L3 15.8v-2l7.7-4.6V3.6C10.7 2.7 11.2 2 12 2z" fill="${c}" stroke="${col("--bg")}" stroke-width="1.1"/></svg>`});
+}
+function adsbLabel(a) {
+  const id = a.call || a.reg || a.hex.toUpperCase();
+  if (a.emergency) return `${a.squawk} ${T(ADSB_EMG[a.emergency]).toUpperCase()} · ${id}`;
+  const arrow = a.vr_ms > 1 ? " ↑" : a.vr_ms < -1 ? " ↓" : "";
+  return [id, a.type].filter(Boolean).join(" ") + (adsbAlt(a, true) ? " · " + adsbAlt(a, true) + arrow : "");
+}
+function adsbPopup(a) {
+  const id = a.call || a.reg || a.hex.toUpperCase();
+  const tile = (t, v, sub) => `<div><small>${esc(T(t))}</small><b>${esc(v || "–")}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
+  const altSub = a.ground ? "" : a.fl != null ? (IMPERIAL() ? a.alt_m.toLocaleString(LOC()) + " m" : "FL" + String(a.fl).padStart(3, "0")) : "";
+  const spd = a.kmh == null ? "" : IMPERIAL() ? Math.round(a.kmh / 1.609).toLocaleString(LOC()) + " mph" : a.kmh.toLocaleString(LOC()) + " km/h";
+  const vr = a.vr_ms == null || a.ground ? "" : Math.abs(a.vr_ms) < 0.3 ? T("tasalento") : (a.vr_ms > 0 ? "+" : "") + (IMPERIAL() ? `${a.vr_fpm.toLocaleString(LOC())} ft/min`
+    : `${dec(a.vr_ms.toFixed(1))} m/s (${a.vr_fpm.toLocaleString(LOC())} ft/min)`);
+  const rows = [["Nousu / lasku", vr], ["Squawk", a.squawk], ["Etäisyys kotoa", `${D(a.km, a.km < 10 ? 1 : 0)} · ${DIRS8()[Math.round(a.brg / 45) % 8]}`],
+    ["ICAO-tunnus", a.hex.toUpperCase()], ["Havaittu", T("{a} · {s}", {a: ago(a.ts), s: ({adsbfi: "adsb.fi", adsblol: "adsb.lol", radarcape: "Radarcape", local: T("oma vastaanotin")})[adsbCfg().source] || ""})]]
+    .filter(r => r[1]);
+  return `<div class="accard"><div class="h"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2c.8 0 1.3.7 1.3 1.6v5.6l7.7 4.6v2l-7.7-2.3v4.6l2.3 1.7v1.6L12 20.4l-3.6 1v-1.6l2.3-1.7v-4.6L3 15.8v-2l7.7-4.6V3.6C10.7 2.7 11.2 2 12 2z" fill="${adsbColor(a)}"/></svg>`
+    + `<div><b>${esc(id)}</b><br><span class="muted">${esc([a.reg !== id ? a.reg : "", a.desc || a.type].filter(Boolean).join(" · "))}</span></div></div>`
+    + (a.emergency ? `<div class="emg">⚠ Squawk ${esc(a.squawk)} · ${esc(T(ADSB_EMG[a.emergency]))}</div>` : "")
+    + `<div class="tiles">${tile("Korkeus", adsbAlt(a) + (a.vr_ms > 1 ? " ↑" : a.vr_ms < -1 ? " ↓" : ""), altSub)}`
+    + tile("Nopeus", spd, a.kt != null ? a.kt + " kn" : "")
+    + tile("Suunta", a.track != null ? a.track + "°" : "", a.track != null ? DIRS8()[Math.round(a.track / 45) % 8] : "") + `</div>`
+    + `<table>${rows.map(r => `<tr><td class="muted">${esc(T(r[0]))}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>`
+    + `<div class="foot">${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(T("Avaa lähteessä"))} ↗</a>` : "<span></span>"}`
+    + `<a href="#" data-follow="${esc(a.hex)}">${esc(T(adsbFollow === a.hex ? "Lopeta seuranta" : "Seuraa konetta"))}</a></div></div>`;
+}
+const adsbMarkers = new Map();     // hex -> marker: päivitetään paikallaan, jotta avoin kortti ei sulkeudu
+function renderAdsb() {
+  if (!covAdsb) return;
+  const c = adsbCfg(), lbl = c.labels !== false && covMap.getZoom() >= 8;
+  const seen = new Set();
+  let follow = null;
+  adsbData.forEach(a => {
+    seen.add(a.hex);
+    const perm = !!(a.emergency || lbl), cls = "aclbl" + (a.emergency ? " emg" : ""), txt = esc(adsbLabel(a));
+    let m = adsbMarkers.get(a.hex);
+    if (m && (m.getTooltip().options.permanent !== perm || m.getTooltip().options.className !== cls)) {
+      covAdsb.removeLayer(m); adsbMarkers.delete(a.hex); m = null;
+    }
+    if (!m) {
+      m = L.marker([a.lat, a.lon], {icon: adsbIcon(a), keyboard: false, zIndexOffset: a.emergency ? 900 : 300})
+        .bindTooltip(txt, {permanent: perm, direction: "right", offset: [11, 0], className: cls})
+        .bindPopup(adsbPopup(a), {minWidth: 300, maxWidth: 320}).addTo(covAdsb);
+      adsbMarkers.set(a.hex, m);
+    } else {
+      m.setLatLng([a.lat, a.lon]); m.setIcon(adsbIcon(a)); m.setTooltipContent(txt);
+      m.getPopup().setContent(adsbPopup(a));
+    }
+    if (a.hex === adsbFollow) follow = a;
+  });
+  for (const [hx, m] of adsbMarkers) if (!seen.has(hx)) { covAdsb.removeLayer(m); adsbMarkers.delete(hx); }
+  if (adsbFollow) {
+    if (follow) covMap.panTo([follow.lat, follow.lon], {animate: true});
+    else adsbFollow = "";
+  }
+  const on = covMap && covMap.hasLayer(covAdsb);
+  const sw = cc => `<svg width="12" height="12" viewBox="0 0 24 24"><path d="M12 2c.8 0 1.3.7 1.3 1.6v5.6l7.7 4.6v2l-7.7-2.3v4.6l2.3 1.7v1.6L12 20.4l-3.6 1v-1.6l2.3-1.7v-4.6L3 15.8v-2l7.7-4.6V3.6C10.7 2.7 11.2 2 12 2z" fill="${cc}"/></svg>`;
+  $("covAdsbLegend").innerHTML = on ? `<span class="stalegend"><span>${sw("#0277bd")} ${esc(T("Lentokone"))}</span><span>${sw("#9e9e9e")} ${esc(T("Maassa"))}</span>`
+    + `<span>${sw("#c62828")} ${esc(T("Hätäkoodi (7500, 7600, 7700)"))}</span></span>` : "";
+  adsbStatus();
+}
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-follow]"); if (!f) return;
+  e.preventDefault();
+  adsbFollow = adsbFollow === f.dataset.follow ? "" : f.dataset.follow;
+  covMap.closePopup(); renderAdsb();
+});
+function adsbSetAttr() {
+  if (!covMap) return;
+  if (adsbAttr) covMap.attributionControl.removeAttribution(adsbAttr);
+  adsbAttr = "";
+  const src = adsbCfg().source;
+  if (covMap.hasLayer(covAdsb) && ADSB_ATTR[src]) { adsbAttr = T("Lentokoneet:") + " " + ADSB_ATTR[src]; covMap.attributionControl.addAttribution(adsbAttr); }
+}
+function adsbLayerChanged() {
+  const on = covMap.hasLayer(covAdsb);
+  $("adsbFilt").style.display = on ? "" : "none";
+  if (!on) $("adsbPanel").hidden = true;
+  adsbSetAttr();
+  clearInterval(adsbTimer);
+  adsbLoadedFor = null;
+  if (on) { adsbLoad(); adsbTimer = setInterval(() => { if (TAB === "aprs") adsbLoad(); }, 30000); }
+  else { adsbData = []; adsbFollow = ""; adsbMarkers.clear(); covAdsb.clearLayers(); renderAdsb(); }
+  adsbStatus();
+  if (!!adsbCfg().enabled !== on) saveCfg({adsb: {enabled: on}}).then(j => { if (j.ok) { S.config = j.config; adsbLoad(); } });
+}
+function fillAdsbFilter() {
+  const c = adsbCfg();
+  document.querySelectorAll('[name="adsbAlt"]').forEach(r => { r.checked = r.value === (c.alt || "all"); });
+  $("adsbGround").checked = c.hide_ground !== false; $("adsbLabels").checked = c.labels !== false;
+}
+async function saveAdsbFilter() {
+  const alt = (document.querySelector('[name="adsbAlt"]:checked') || {}).value || "all";
+  const j = await saveCfg({adsb: {alt, hide_ground: $("adsbGround").checked, labels: $("adsbLabels").checked}});
+  if (j.ok) { S.config = j.config; adsbLoad(); }
+}
+document.querySelectorAll('[name="adsbAlt"]').forEach(r => { r.onchange = saveAdsbFilter; });
+$("adsbGround").onchange = saveAdsbFilter; $("adsbLabels").onchange = saveAdsbFilter;
+$("adsbFiltBtn").onclick = e => { e.stopPropagation(); fillAdsbFilter(); $("adsbPanel").hidden = !$("adsbPanel").hidden;
+  $("adsbFiltBtn").setAttribute("aria-expanded", String(!$("adsbPanel").hidden)); };
+document.addEventListener("click", e => { if (!$("adsbPanel").hidden && !e.target.closest("#adsbFilt")) { $("adsbPanel").hidden = true; $("adsbFiltBtn").setAttribute("aria-expanded", "false"); } });
+function fillAdsb() {
+  const c = adsbCfg();
+  $("adsbSource").value = c.source || "adsbfi"; $("adsbKm").value = String(c.km || 100); $("adsbUrl").value = c.url || "";
+  $("adsbAlert").checked = !!c.alert; $("adsbAlert7600").checked = !!c.alert_7600; $("adsbSms").checked = !!c.sms;
+  adsbSrcUi(); renderAdsbState();
+}
+function adsbSrcUi() {
+  const v = $("adsbSource").value, local = v === "radarcape" || v === "local";
+  $("adsbUrlFld").style.display = local ? "" : "none";
+  $("adsbUrl").placeholder = v === "radarcape" ? "http://radarcape.local/aircraftlist.json" : "http://192.168.1.20:8080/data/aircraft.json";
+  $("adsbSrcHint").textContent = T({
+    adsbfi: "adsb.fi: vapaaehtoisten vastaanottimien verkko. Avoin rajapinta henkilökohtaiseen, ei-kaupalliseen käyttöön; enintään 250 merimailin (noin 460 km) säde.",
+    adsblol: "adsb.lol: vapaaehtoisten vastaanottimien avoin verkko; enintään 250 merimailin (noin 460 km) säde.",
+    radarcape: "Radarcape lähiverkossa: anna laitteen nimi tai IP-osoite (ohjelma lisää polun /aircraftlist.json). Kokeellinen.",
+    local: "Oma vastaanotin: dump1090-fa, readsb tai tar1090 lähiverkossa, esim. http://192.168.1.20:8080/data/aircraft.json tai http://piaware.local/skyaware/data/aircraft.json."}[v]);
+}
+$("adsbSource").onchange = adsbSrcUi;
+function renderAdsbState() {
+  const a = (S && S.adsb) || {};
+  let h = "";
+  if (!a.home) h = `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>`;
+  else if (!a.enabled) h = esc(T("Lentokonetaso ei ole päällä – kytke se kartan oikeasta yläkulmasta."));
+  else if (a.ok === false) h = `<span class="bad">${esc(T("Virhe: {e}", {e: a.error || "?"}))}</span>`;
+  else if (a.ok) h = `<span class="ok">${esc(T("{n} lentokonetta", {n: a.count}))}</span>` + (a.updated ? " · " + esc(T("päivitetty {ago}", {ago: ago(a.updated)})) : "")
+    + (a.emergencies ? ` · <span class="bad">${esc(T("hätäkoodi: {n}", {n: a.emergencies}))}</span>` : "");
+  if ($("adsbState").dataset.html !== h) { $("adsbState").innerHTML = h; $("adsbState").dataset.html = h; }
+}
+$("btnAdsbSave").onclick = async () => {
+  $("adsbErr").textContent = "";
+  const j = await saveCfg({adsb: {source: $("adsbSource").value, km: +$("adsbKm").value, url: $("adsbUrl").value.trim(),
+    alert: $("adsbAlert").checked, alert_7600: $("adsbAlert7600").checked, sms: $("adsbSms").checked}});
+  if (!j.ok) { $("adsbErr").textContent = j.error; return; }
+  S.config = j.config; fillAdsb(); adsbSetAttr(); $("adsbErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+  setTimeout(adsbLoad, 3000);
+};
 function fillAis() {
   const c = aisCfg();
   $("aisSource").value = c.source || "digitraffic"; $("aisKm").value = String(c.km || 100); $("aisKey").value = c.key || "";

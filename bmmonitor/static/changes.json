@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.27.0b1",
+      "date": "2026-12-06",
+      "new": [
+        {
+          "fi": "APRS-kartalle uusi taso Lentokoneet (ADS-B): lähteeksi adsb.fi, adsb.lol, Radarcape tai oma vastaanotin, säde 25–450 km. Symbolin vieressä tunnus, konetyyppi ja korkeus; napsautus avaa konekortin, josta konetta voi myös seurata.",
+          "en": "New APRS map layer Aircraft (ADS-B): source adsb.fi, adsb.lol, Radarcape or your own receiver, radius 25–450 km. Each symbol shows the callsign, aircraft type and altitude; clicking opens an aircraft card, from which you can also follow the aircraft."
+        },
+        {
+          "fi": "Lentokoneet ▾ -valikossa korkeussuodatin (alle 1 000 m, alle 3 000 m, yli 6 000 m) ja maassa olevien piilotus.",
+          "en": "The Aircraft ▾ menu has an altitude filter (below 1,000 m, below 3,000 m, above 6,000 m) and hides aircraft on the ground."
+        },
+        {
+          "fi": "Valinnainen hälytys hätäkoodeista 7700 (hätä) ja 7500 (kaappaus) sekä erikseen 7600 (radioyhteys poikki); hätäkoodin koneet korostetaan punaisella.",
+          "en": "Optional alert on emergency squawks 7700 (emergency) and 7500 (hijack), and separately 7600 (radio failure); aircraft with an emergency code are highlighted in red."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.26.0",
       "date": "2026-12-06",
       "stable": true,

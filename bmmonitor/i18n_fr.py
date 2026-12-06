@@ -373,4 +373,12 @@ FR: dict[str, str] = {
     "Wait {n} s before the next spot": "Attendez {n} s avant le prochain spot",
     "Reference {x} was not found in POTA": "Référence {x} introuvable dans POTA",
     "POTA did not accept the spot: {e}": "POTA n'a pas accepté le spot : {e}",
+    "Set the receiver address": "Indiquez l'adresse du récepteur",
+    "hijack": "détournement",
+    "radio failure": "panne radio",
+    "emergency": "urgence",
+    "on the ground": "au sol",
+    "{c} squawk {s} ({w})": "{c} squawk {s} ({w})",
+    "Aircraft": "Avions",
+    "Verify this: the code may also be set wrongly.": "Vérifiez : le code peut aussi être mal réglé.",
 }

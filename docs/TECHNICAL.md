@@ -80,6 +80,17 @@ Talkgroups 1–90 are not supported by Hoseline. Devices on the local network co
 
 ### Ships (AIS)
 
+`bmmonitor/adsb.py` (Aircraft, ADS-B) runs only while the *Aircraft (ADS-B)* map layer is on and a home location is set.
+Sources: `opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{NM}` and `api.adsb.lol/v2/…` (ADSBexchange v2 format, radius
+≤ 250 NM, centre rounded to 0.1°, every 15 s; adsb.fi terms: 1 req/s, personal non-commercial use, attribution and link
+shown in the map), a Radarcape (`http://<device>/aircraftlist.json`) or your own dump1090-fa/readsb/tar1090
+(`…/data/aircraft.json`) on the LAN every 5 s; the parser accepts both `ac`/`aircraft` lists and Radarcape's short keys
+(`fli`, `spd`, `trk`, `vrt`, `squ`, `typ`, `reg`). The radius (25/50/100/200/450 km) is applied locally; positions older
+than 120 s are dropped. `GET /api/adsb` returns the filtered list (altitude filter `all`/`lt3000`/`lt1000`/`gt6000`,
+hide ground; emergencies always shown). Alerts (`kind: palvelu`, `service: adsb`, level `bad`) for squawk 7700/7500
+(`alert`) and 7600 (`alert_7600`), once per aircraft and code per hour; optionally to radio. The receiver address is
+an address field that LAN devices cannot change. The page updates markers in place, so an open card stays open.
+
 `bmmonitor/ais.py` runs only while the *Ships (AIS)* map layer is on and a home location is set.
 
 - **Digitraffic** (default): `https://meri.digitraffic.fi/api/ais/v1/locations?latitude&longitude&radius` (GeoJSON,

@@ -3415,3 +3415,72 @@ def test_pota_self_spot(tmp_path):
         asyncio.run(main())
     finally:
         A.POTA_PARK, A.POTA_SPOT_POST = old
+
+
+def test_adsb_aircraft():
+    """Lentokoneet: ADSBexchange v2 (adsb.fi/adsb.lol), readsb- ja Radarcape-muoto, säde, korkeussuodatin,
+    hätäkoodihälytys kerran tunnissa, osoitteen täydennys ja asetusten tarkistus."""
+    from types import SimpleNamespace
+    from collections import deque
+    from bmmonitor import adsb as A
+    now = 1_000_000.0
+    v2 = {"ac": [
+        {"hex": "461f2a", "flight": "FIN7KL  ", "r": "OH-LWA", "t": "A359", "lat": 60.5, "lon": 24.9, "alt_baro": 37000,
+         "gs": 480, "track": 45.3, "baro_rate": 1216, "squawk": "2017", "seen": 1.2},
+        {"hex": "~4b1234", "lat": 60.2, "lon": 24.95, "alt_baro": "ground", "gs": 0, "squawk": "7700"},
+        {"hex": "zzzzzz", "lat": 60, "lon": 25},
+        {"hex": "abc123", "lat": 70.0, "lon": 25.0, "alt_baro": 30000},
+        {"hex": "abc124", "lat": 60.3, "lon": 25.0, "alt_baro": 2000, "squawk": "7500", "seen": 500}]}
+    rows = A.parse_list(v2, now)
+    assert [r["hex"] for r in rows] == ["461f2a", "4b1234", "abc123", "abc124"]
+    p = rows[0]
+    assert p["call"] == "FIN7KL" and p["type"] == "A359" and p["alt_m"] == 11278 and p["fl"] == 370
+    assert p["kmh"] == 889 and p["track"] == 45 and p["vr_ms"] == 6.2 and p["vr_fpm"] == 1216 and p["emergency"] == ""
+    assert rows[1]["ground"] and rows[1]["alt_m"] is None and rows[1]["emergency"] == "emergency"
+    rc = A.parse_list([{"hex": "4CA1B2", "fli": "RYR1", "lat": 60.1, "lon": 24.9, "alt": 3500, "spd": 140, "trk": 270,
+                        "vrt": -640, "squ": "7600", "typ": "b738", "reg": "EI-ABC"}], now)
+    assert rc[0]["call"] == "RYR1" and rc[0]["type"] == "B738" and rc[0]["emergency"] == "radio" and rc[0]["vr_ms"] < 0
+    assert A.parse_list({"aircraft": [{"hex": "461f2b", "lat": 60.1, "lon": 25.0, "alt_baro": 1000}]}, now)[0]["alt_m"] == 305
+    # säde, hälytykset, suodattimet
+    alerts = deque()
+    mon = SimpleNamespace(cfg={"adsb": {**A.DEFAULT_ADSB, "km": 100, "alert": True},
+                               "services": {"location": {"lat": 60.17, "lon": 24.94}}},
+                          watcher=SimpleNamespace(seq=0, alerts=alerts), hub=SimpleNamespace(announce=lambda *a, **k: None),
+                          touch=lambda: None, dirty=False)
+    f = A.AdsbFeed(mon)
+    f.apply(rows + rc, (60.17, 24.94), now)
+    assert set(f.planes) == {"461f2a", "4b1234", "4ca1b2"}          # 70° N liian kaukana, abc124 liian vanha
+    assert f.planes["461f2a"]["brg"] in (357, 358) and 35 < f.planes["461f2a"]["km"] < 38
+    assert [a["title"] for a in alerts] == ["4B1234 squawk 7700 (hätätilanne)"]   # 7600 vain erikseen valittuna
+    f.apply(rows + rc, (60.17, 24.94), now + 20)
+    assert len(alerts) == 1                                           # sama kone kerran tunnissa
+    mon.cfg["adsb"]["alert_7600"] = True
+    f.apply(rows + rc, (60.17, 24.94), now + 40)
+    assert len(alerts) == 2 and "7600" in alerts[0]["title"] and alerts[0]["level"] == "bad"
+    ids = lambda: {a["hex"] for a in f.plane_list()}
+    assert ids() == {"461f2a", "4b1234", "4ca1b2"}                    # maassa oleva hätäkone näkyy aina
+    mon.cfg["adsb"]["alt"] = "gt6000"
+    assert ids() == {"461f2a", "4b1234", "4ca1b2"}                    # hätäkoodi ohittaa korkeussuodattimen
+    del rc[0]["squawk"]
+    rc[0]["emergency"] = ""
+    f.apply(rows + rc, (60.17, 24.94), now + 60)
+    assert ids() == {"461f2a", "4b1234"}
+    mon.cfg["adsb"]["alt"] = "lt3000"
+    assert ids() == {"4b1234", "4ca1b2"}
+    assert f.plane_list()[0]["link"].startswith("https://globe.adsb.fi/?icao=")
+    # asetukset
+    n = A.normalize_adsb({"source": "radarcape", "url": "192.168.1.30", "km": "200", "alt": "lt1000"}, {})
+    assert n["url"] == "http://192.168.1.30/aircraftlist.json" and n["km"] == 200
+    assert A.normalize_adsb({"source": "local", "url": "piaware.local:8080"}, {})["url"] == "http://piaware.local:8080/data/aircraft.json"
+    for bad in ({"km": 300}, {"source": "x"}, {"alt": "x"}, {"source": "local", "url": "ftp://x"},
+                {"source": "local", "url": "http://u:p@host/"}):
+        try:
+            A.normalize_adsb(bad, {})
+            assert False, bad
+        except ValueError:
+            pass
+    mon.cfg["adsb"]["source"] = "adsbfi"
+    assert f._url((60.17, 24.94)) == "https://opendata.adsb.fi/api/v2/lat/60.2/lon/24.9/dist/54"
+    mon.cfg["adsb"]["km"] = 450
+    assert f._url((60.17, 24.94)).endswith("/dist/243")
+    assert len(f._demo_rows((60.17, 24.94), now)) == 10

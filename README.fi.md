@@ -166,7 +166,11 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   **Sääasemat** – lämpötila, tuuli, kosteus, ilmanpaine ja sade; **Objektit** – objektit ja itemit (esim. toistimet);
   **APRS-IS-asemat** – valinnainen, APRS-IS:n asemat kotisijaintisi ympäriltä (säde asetuksissa). **Laivat (AIS)** – valinnainen,
   laivat kotisijaintisi ympäriltä Fintrafficin Digitrafficista (Suomi ja Itämeri, ei avainta) tai aisstream.io:sta (koko maailma, ilmainen avain);
-  näytettävät alustyypit valitaan kartan yläpuolelta *Laivat*-valikosta, ja laiturissa tai ankkurissa olevat voi piilottaa. Taulukoissa digien osuudet ja yleisimmät polut. Hälytys, kun tuttu digi tai valitsemasi asema
+  näytettävät alustyypit valitaan kartan yläpuolelta *Laivat*-valikosta, ja laiturissa tai ankkurissa olevat voi piilottaa.
+  **Lentokoneet (ADS-B)** – valinnainen, koneet kotisijaintisi ympäriltä (25–450 km) adsb.fi:stä tai adsb.lol:sta (koko maailma, ei avainta)
+  tai omasta vastaanottimesta lähiverkossa (Radarcape, dump1090, readsb, tar1090). Symbolin vieressä tunnus, konetyyppi ja korkeus;
+  napsautus avaa kortin (korkeus, nopeus, suunta, nousu, squawk, etäisyys, *Seuraa konetta*). *Lentokoneet*-valikossa korkeussuodatin
+  ja maassa olevien piilotus. Valinnainen hälytys hätäkoodeista 7700 (hätä) ja 7500 (kaappaus) sekä erikseen 7600 (radio poikki). Taulukoissa digien osuudet ja yleisimmät polut. Hälytys, kun tuttu digi tai valitsemasi asema
   (esim. iGate) hiljenee – vain silloin, kun oma vastaanotto toimii. Paketit säilytetään koneella 30 vrk.
   Karttapohja: OpenStreetMap (© OpenStreetMap contributors), tiilet haetaan ohjelman kautta omalla
   tunnisteella ja välimuistitetaan; osoitteen voi vaihtaa.
