@@ -26,7 +26,7 @@ from pathlib import Path
 
 from . import __version__
 from .i18n import tr
-from .messaging import friendly_error, http_session
+from .messaging import friendly_error, http_session, read_body
 
 log = logging.getLogger("bmmonitor.updater")
 
@@ -301,7 +301,7 @@ class Updater:
                 async with s.get(CHANGES_RAW.format(v=latest)) as r:
                     if r.status != 200:
                         return None
-                    raw = await r.content.read(300_000)
+                    raw = await read_body(r, 300_000)
             return changes_between(load_changes(json.loads(raw.decode("utf-8"))), __version__, latest) or None
         except Exception as e:  # noqa: BLE001
             log.info("Uuden version muutoksia ei saatu: %s", e)

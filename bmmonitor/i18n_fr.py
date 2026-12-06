@@ -381,4 +381,5 @@ FR: dict[str, str] = {
     "{c} squawk {s} ({w})": "{c} squawk {s} ({w})",
     "Aircraft": "Avions",
     "Verify this: the code may also be set wrongly.": "Vérifiez : le code peut aussi être mal réglé.",
+    "The response is too large": "La réponse est trop volumineuse",
 }

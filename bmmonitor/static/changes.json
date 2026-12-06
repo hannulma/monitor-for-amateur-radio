@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.27.0b2",
+      "date": "2026-12-06",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Lentokoneet: haku ei enää epäonnistu virheeseen \"Unterminated string\", kun palvelu lähettää vastauksen useassa osassa (esim. adsb.lol tai iso säde).",
+          "en": "Aircraft: fetching no longer fails with \"Unterminated string\" when the service sends its response in several parts (e.g. adsb.lol or a large radius)."
+        }
+      ]
+    },
+    {
       "v": "0.27.0b1",
       "date": "2026-12-06",
       "new": [

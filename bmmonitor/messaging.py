@@ -94,6 +94,17 @@ def http_session(timeout: int = 30) -> aiohttp.ClientSession:
     # Huom: ei omaa User-Agentia – Brandmeisterin API palauttaa silloin 403.
 
 
+async def read_body(resp, limit: int) -> bytes:
+    """Koko vastausrunko enintään limit tavua. (StreamReader.read(n) palauttaa vain sen, mitä on jo saapunut,
+    joten isompi vastaus katkeaisi kesken.)"""
+    buf = bytearray()
+    async for chunk in resp.content.iter_chunked(65536):
+        buf += chunk
+        if len(buf) > limit:
+            raise ValueError(tr("Vastaus on liian suuri"))
+    return bytes(buf)
+
+
 def friendly_error(e: Exception) -> str:
     msg = str(e) or e.__class__.__name__
     if "CERTIFICATE_VERIFY_FAILED" in msg or isinstance(e, aiohttp.ClientConnectorCertificateError):

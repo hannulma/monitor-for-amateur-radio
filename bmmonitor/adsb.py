@@ -211,12 +211,12 @@ class AdsbFeed:
         return self.cfg["url"]
 
     async def _fetch(self, home) -> list[dict]:
-        from .messaging import http_session
+        from .messaging import http_session, read_body
         async with http_session(20) as sess:
             async with sess.get(self._url(home), headers={"User-Agent": self._ua(), "Accept": "application/json"}) as r:
                 if r.status != 200:
                     raise RuntimeError(f"HTTP {r.status}")
-                raw = await r.content.read(8_000_000)
+                raw = await read_body(r, 8_000_000)
         return parse_list(json.loads(raw.decode("utf-8", "replace")), time.time())
 
     def apply(self, rows: list[dict], home, now: float | None = None):

@@ -3484,3 +3484,44 @@ def test_adsb_aircraft():
     mon.cfg["adsb"]["km"] = 450
     assert f._url((60.17, 24.94)).endswith("/dist/243")
     assert len(f._demo_rows((60.17, 24.94), now)) == 10
+
+
+def test_adsb_fetch_large_response_in_chunks():
+    """Iso vastaus, joka saapuu useassa osassa, luetaan kokonaan (0.27.0b1:ssä read(n) katkaisi sen:
+    "Unterminated string")."""
+    import asyncio
+    from types import SimpleNamespace
+    from collections import deque
+    from aiohttp import web
+    from bmmonitor import adsb as A
+    import json as _json
+    body = _json.dumps({"aircraft": [{"hex": f"46{i:04x}", "flight": f"TEST{i}", "lat": 60.2, "lon": 24.9,
+                                      "alt_baro": 3000 + i, "desc": "x" * 200} for i in range(400)]}).encode()
+
+    async def handler(request):
+        r = web.StreamResponse()
+        r.content_type = "application/json"
+        await r.prepare(request)
+        for i in range(0, len(body), 3000):
+            await r.write(body[i:i + 3000])
+            await asyncio.sleep(0.002)
+        await r.write_eof()
+        return r
+
+    async def main():
+        app = web.Application()
+        app.router.add_get("/data/aircraft.json", handler)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        mon = SimpleNamespace(cfg={"adsb": {**A.DEFAULT_ADSB, "source": "local", "url": f"http://127.0.0.1:{port}/data/aircraft.json"},
+                                   "services": {"location": {"lat": 60.17, "lon": 24.94}}},
+                              watcher=SimpleNamespace(seq=0, alerts=deque()), hub=None, touch=lambda: None, dirty=False)
+        try:
+            rows = await A.AdsbFeed(mon)._fetch((60.17, 24.94))
+            assert len(rows) == 400
+        finally:
+            await runner.cleanup()
+    asyncio.run(main())
