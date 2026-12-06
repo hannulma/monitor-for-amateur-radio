@@ -1,21 +1,39 @@
-**Vakaa versio 0.25.0.** Aktivoinnit (POTA ja WWFF) omalla välilehdellään hälytyksineen, karttatasoineen ja lokin kohdetunnuksineen, oman aktivoinnin ilmoitus APSPOTin kautta, JOTA-JOTI sekä korjauksia karttoihin, APRS-viesteihin ja Linuxiin.
-*Stable release 0.25.0 – activations (POTA and WWFF) on their own tab with alerts, a map layer and log references, spotting your own activation through APSPOT, JOTA-JOTI, and fixes to maps, APRS messages and Linux.*
+**Vakaa versio 0.26.0.** Oma POTA-ilmoitus suoraan POTAan, aktivoijat APRS-kartalla, PSK Reporter -raportointi lokista, kartat koko ruudulle, Mitä uutta? -ikkuna, kello, IPv6 sekä macOS-kaatumisen korjaus.
+*Stable release 0.26.0 – spot your own POTA activation directly to POTA, activators on the APRS map, PSK Reporter reporting from the log, full-screen maps, a What's new? window, a clock, IPv6, and a fix for the macOS crash.*
 
-### Uutta 0.24.1:n jälkeen / New since 0.24.1
+### Uutta 0.25.0:n jälkeen / New since 0.25.0
 
-- **Aktivoinnit-välilehti:** äänessä olevat POTA- ja WWFF-aktivoinnit (aika, kutsu, kohde, taajuus, moodi, etäisyys) ja suunnitellut aktivoinnit kahdeksi vuorokaudeksi. Suodattimet: alue (kotimaa, enintään 500 km, enintään 1500 km tai koko maailma – kotimaa kotisijainnista, joten toimii missä maassa tahansa), ohjelmat, bandit ja moodit. Kaverit näkyvät aina.
-- **Hälytykset:** kaveri aloittaa aktivoinnin, uusi aktivointi suodattimillasi tai suunniteltu aktivointi vuorokautta ennen – työpöydälle, puhelimeen ja halutessa radioon.
-- **Radiosään kartalla** uusi taso *Aktivoinnit (POTA, WWFF)*.
-- **Loki:** rivin napsautus avaa kirjauksen kutsu, bandi, taajuus, moodi ja kohde valmiina; kohde täyttyy myös kutsua kirjoitettaessa. Uudet kentät aktivointikohde (POTA/WWFF/SOTA) ja tapahtuma; ADIF-vienti ja -tuonti POTA_REF, WWFF_REF, SOTA_REF ja CONTEST_ID.
-- **Ilmoita oma aktivointi:** lomake lähettää APRS-viestin APSPOT-palvelulle, joka julkaisee ilmoituksen POTA-, WWFF- ja SOTA-ilmoituksiin. Koeilmoitus ei julkaise mitään. APRS-viestien Palvelut-valikossa APSPOT-komennot.
-- **JOTA-JOTI:** partiolaisten radioviikonlopun päivät, muistutus viikkoa ennen ja alkaessa sekä viikonlopun yhteyksien merkintä lokiin (CONTEST_ID=JOTA).
-- **APRS-viestit:** valinta *Näytä kaikki kuultu liikenne* (muille osoitetut viestit, tiedotteet ja kuittaukset himmennettyinä). Viestiloki siirretty Syötteet-välilehdeltä APRS-välilehdelle kartan alle.
-- **Kartat:** tasovalinta pienennettävissä (APRS-kartta, Radiosää); toistinkartan valinta ja näkymä palautuvat oikein käynnistyksessä ja välilehteä vaihdettaessa.
-- **Linux:** ohjelma lisää sovellusvalikkoon käynnistimen *Monitor for Amateur Radio* kuvakkeineen (myös telakkaan kiinnitettävä).
-- **Tietoturva:** GitHubin CodeQL-havainto korjattu (lokin tunniste osoitteessa vain numerona); botti ei vastaa APRS-palveluille.
-- SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot vaativat ennakkohyväksynnän.
+- Aktivoinnit: oman POTA-aktivoinnin voi ilmoittaa suoraan POTAan (kohde tarkistetaan ennen lähetystä); WWFF ja SOTA APSPOTin kautta.
+  *Activations: spot your own POTA activation directly to POTA (the reference is checked before sending); WWFF and SOTA through APSPOT.*
+- Aktivoinnit: oma säde kilometreinä, etäisyys ja suunta kotoa myös suunnitelluille, välilehden merkki uusista aktivoinneista (★ kaverit).
+  *Activations: a radius of your choice in kilometres, distance and bearing from home also for planned activations, a tab badge for new activations (★ friends).*
+- APRS-kartan taso Aktivoijat: aktivointia tekevä asema kartalla APRS-sijainnin mukaan, valinnainen hälytys kohteeseen saapumisesta.
+  *APRS map layer Activators: a station on an activation is shown by its APRS position, with an optional alert when it arrives at the reference.*
+- Loki: yhteydet voi ilmoittaa PSK Reporteriin; 👂 kertoo, kun toinen asema on raportoinut kuulleensa sinut.
+  *Log: contacts can be reported to PSK Reporter; 👂 shows when the other station reported hearing you.*
+- Kartat koko ruudulle (APRS, Radiosää, toistinkartta, satelliitit) ja karttojen sekä lokin valinnat muistetaan.
+  *Full-screen maps (APRS, Propagation, repeater map, satellites), and map and log choices are remembered.*
+- APRS-viestien Palvelut-valikkoon APRS Thursday (K HOTG, U HOTG, APRSPH-kirjautuminen) ja EMAIL-2:n GET.
+  *APRS message Services menu: APRS Thursday (K HOTG, U HOTG, APRSPH check-in) and EMAIL-2 GET.*
+- Yläpalkissa kello (paikallinen aika ja UTC).
+  *A clock in the top bar (local time and UTC).*
+- Ohjelma → Versio ja päivitykset: Mitä uutta? -ikkuna; päivityksen muutokset näkyvät ennen asennusta.
+  *App → Version and updates: a What's new? window; the changes in an update can be read before installing.*
+- Lähiverkko: IPv6-osoitteet; Windowsin palomuurisääntö kattaa salatun portin ja päivittyy portin vaihtuessa.
+  *Local network: IPv6 addresses; the Windows firewall rule covers the encrypted port and is updated when the port changes.*
+- APRS-radiot: TNC-2-tekstitila vanhemmille Kenwoodeille (kokeellinen, vain vastaanotto).
+  *APRS radios: TNC-2 text mode for older Kenwoods (experimental, receive only).*
 
-*Activations tab: POTA and WWFF activations on the air (time, callsign, reference, frequency, mode, distance) and planned activations for the next two days. Filters: area (home country, within 500 km, within 1500 km or the whole world – the home country comes from your home location, so it works in any country), programs, bands and modes; friends are always shown. Alerts: a friend starts an activation, a new activation matching your filters, or a planned activation a day ahead – desktop, phone and optionally your radio. New Propagation map layer Activations (POTA, WWFF). Log: clicking a row opens a log entry with callsign, band, frequency, mode and reference filled in; the reference is also filled in while typing a callsign; new fields activation reference (POTA/WWFF/SOTA) and event; ADIF export and import of POTA_REF, WWFF_REF, SOTA_REF and CONTEST_ID. Spot your own activation: a form sends an APRS message to the APSPOT service, which posts it to POTA, WWFF and SOTA spots; a test spot publishes nothing; APSPOT commands in the APRS Services menu. JOTA-JOTI: the Scouts' radio weekend dates, reminders a week ahead and at the start, and tagging that weekend's contacts in the log (CONTEST_ID=JOTA). APRS messages: "Show all heard traffic" (messages to others, bulletins and acks, dimmed); the message log moved from the Feeds tab to the APRS tab below the map. Maps: collapsible layer control (APRS map, Propagation); the repeater map's choice and view restore correctly at start-up and when switching tabs. Linux: the program adds a Monitor for Amateur Radio launcher with its icon to the application menu (can be pinned to the dock). Security: a CodeQL finding fixed (the log ID in a URL is numeric only); the bot never replies to APRS services. SOTA is not included: the SOTA API terms require prior approval.*
+### Korjattu / Fixed
+
+- macOS: ohjelma ei enää kaadu suljettaessa eikä päivitettäessä.
+  *macOS: the program no longer crashes when it is closed or updated.*
+- Toistinkartta säilyttää näkymänsä välilehtiä vaihdettaessa ja ikkunan kokoa muutettaessa.
+  *The repeater map keeps its view when switching tabs and resizing the window.*
+- Laivat (AIS) näkyvät kartalla heti haun jälkeen.
+  *Ships (AIS) appear on the map right after they are fetched.*
+- Ohjelma-välilehden uutta-merkki on nyt sininen piste.
+  *The new-features marker on the App tab is now a blue dot.*
 
 ### Lataa / Download
 

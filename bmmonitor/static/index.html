@@ -325,6 +325,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   nav.tabs .tabsep { flex: none; width: 1px; align-self: center; height: 18px; background: var(--line); margin: 0 6px; }
   nav.tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
   nav.tabs .badge { background: var(--bad); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; margin-left: 5px; }
+  nav.tabs .newdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: 2px; }
   .clk { cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
   .clk:hover { color: var(--accent); }
   .tiles { display: flex; gap: 12px; flex-wrap: wrap; padding: 14px 14px 0; }
@@ -702,7 +703,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <button data-tab="radiosaa">Radiosää</button>
   <button data-tab="aktivoinnit">Aktivoinnit<span class="badge" id="actBadge" style="display:none"></span></button>
   <span class="tabsep" aria-hidden="true"></span>
-  <button data-tab="asetukset">Ohjelma<span class="badge" id="chgBadge" style="display:none" title="Uusia ominaisuuksia: Versio ja päivitykset → Mitä uutta?">!</span></button>
+  <button data-tab="asetukset">Ohjelma<span class="newdot" id="chgBadge" style="display:none" title="Uusia ominaisuuksia: Versio ja päivitykset → Mitä uutta?"></span></button>
   <a href="#" class="tabhint" id="tabHiddenHint" style="display:none" title="Ohjelma → Ulkoasu">Valitse näkyvät välilehdet</a>
   <span class="foldall"><button id="foldOpen" title="Avaa kaikki tämän välilehden osiot">Avaa kaikki</button><button id="foldClose" title="Pienennä kaikki tämän välilehden osiot otsikoiksi">Pienennä kaikki</button></span>
 </nav>

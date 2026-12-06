@@ -2,6 +2,71 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.26.0",
+      "date": "2026-12-06",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Aktivoinnit: oman POTA-aktivoinnin voi ilmoittaa suoraan POTAan (kohde tarkistetaan ennen lähetystä); WWFF ja SOTA APSPOTin kautta.",
+          "en": "Activations: spot your own POTA activation directly to POTA (the reference is checked before sending); WWFF and SOTA through APSPOT."
+        },
+        {
+          "fi": "Aktivoinnit: oma säde kilometreinä, etäisyys ja suunta kotoa myös suunnitelluille, välilehden merkki uusista aktivoinneista (★ kaverit).",
+          "en": "Activations: a radius of your choice in kilometres, distance and bearing from home also for planned activations, a tab badge for new activations (★ friends)."
+        },
+        {
+          "fi": "APRS-kartan taso Aktivoijat: aktivointia tekevä asema kartalla APRS-sijainnin mukaan, valinnainen hälytys kohteeseen saapumisesta.",
+          "en": "APRS map layer Activators: a station on an activation is shown by its APRS position, with an optional alert when it arrives at the reference."
+        },
+        {
+          "fi": "Loki: yhteydet voi ilmoittaa PSK Reporteriin; 👂 kertoo, kun toinen asema on raportoinut kuulleensa sinut.",
+          "en": "Log: contacts can be reported to PSK Reporter; 👂 shows when the other station reported hearing you."
+        },
+        {
+          "fi": "Kartat koko ruudulle (APRS, Radiosää, toistinkartta, satelliitit) ja karttojen sekä lokin valinnat muistetaan.",
+          "en": "Full-screen maps (APRS, Propagation, repeater map, satellites), and map and log choices are remembered."
+        },
+        {
+          "fi": "APRS-viestien Palvelut-valikkoon APRS Thursday (K HOTG, U HOTG, APRSPH-kirjautuminen) ja EMAIL-2:n GET.",
+          "en": "APRS message Services menu: APRS Thursday (K HOTG, U HOTG, APRSPH check-in) and EMAIL-2 GET."
+        },
+        {
+          "fi": "Yläpalkissa kello (paikallinen aika ja UTC).",
+          "en": "A clock in the top bar (local time and UTC)."
+        },
+        {
+          "fi": "Ohjelma → Versio ja päivitykset: Mitä uutta? -ikkuna; päivityksen muutokset näkyvät ennen asennusta.",
+          "en": "App → Version and updates: a What's new? window; the changes in an update can be read before installing."
+        },
+        {
+          "fi": "Lähiverkko: IPv6-osoitteet; Windowsin palomuurisääntö kattaa salatun portin ja päivittyy portin vaihtuessa.",
+          "en": "Local network: IPv6 addresses; the Windows firewall rule covers the encrypted port and is updated when the port changes."
+        },
+        {
+          "fi": "APRS-radiot: TNC-2-tekstitila vanhemmille Kenwoodeille (kokeellinen, vain vastaanotto).",
+          "en": "APRS radios: TNC-2 text mode for older Kenwoods (experimental, receive only)."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "macOS: ohjelma ei enää kaadu suljettaessa eikä päivitettäessä.",
+          "en": "macOS: the program no longer crashes when it is closed or updated."
+        },
+        {
+          "fi": "Toistinkartta säilyttää näkymänsä välilehtiä vaihdettaessa ja ikkunan kokoa muutettaessa.",
+          "en": "The repeater map keeps its view when switching tabs and resizing the window."
+        },
+        {
+          "fi": "Laivat (AIS) näkyvät kartalla heti haun jälkeen.",
+          "en": "Ships (AIS) appear on the map right after they are fetched."
+        },
+        {
+          "fi": "Ohjelma-välilehden uutta-merkki on nyt sininen piste.",
+          "en": "The new-features marker on the App tab is now a blue dot."
+        }
+      ]
+    },
+    {
       "v": "0.26.0b5",
       "date": "2026-12-06",
       "new": [
