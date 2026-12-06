@@ -94,9 +94,26 @@ class Desktop:
         self.ready.set()
 
     def server_stopped(self) -> None:
-        """Palvelin sammui (Sulje ohjelma -painike, päivitys): suljetaan ikkuna ja kuvake."""
+        """Palvelin sammui (Sulje ohjelma -painike, päivitys): suljetaan ikkuna ja kuvake.
+        Kutsutaan palvelimen säikeestä. macOS:ssä AppKit-oliot (valikkorivin kuvake, ikkuna) saa purkaa vain
+        pääsäikeessä – muuten macOS kaataa ohjelman lopetettaessa ("lopetti odottamatta")."""
         self.quitting = True
-        self._stop_tray()
+        if sys.platform == "darwin" and threading.current_thread() is not threading.main_thread():
+            try:
+                from PyObjCTools import AppHelper
+                done = threading.Event()
+
+                def on_main():
+                    try:
+                        self._stop_tray()
+                    finally:
+                        done.set()
+                AppHelper.callAfter(on_main)
+                done.wait(5)
+            except Exception:  # noqa: BLE001
+                log.debug("macOS: valikkorivin kuvakkeen poisto", exc_info=True)
+        else:
+            self._stop_tray()
         if self.window is not None:
             try:
                 self.window.destroy()
@@ -257,9 +274,13 @@ class Desktop:
         if self._mac_refs:
             try:
                 import AppKit
-                AppKit.NSStatusBar.systemStatusBar().removeStatusItem_(self._mac_refs[0])
+                item = self._mac_refs[0]
+                item.setMenu_(None)
+                AppKit.NSStatusBar.systemStatusBar().removeStatusItem_(item)
             except Exception:  # noqa: BLE001
                 pass
+            # viitteet pidetään prosessin loppuun: olioiden vapautus Pythonin lopetuksessa (ei pääsäikeessä) kaataa AppKitin
+            _KEEP.extend(self._mac_refs)
             self._mac_refs = []
 
     # --- macOS: valikkorivi ja Dock ---
@@ -340,6 +361,7 @@ def _win_log_unhandled():
 
 
 _MacTarget = None
+_KEEP: list = []        # macOS: AppKit-oliot, joita ei vapauteta ennen prosessin loppua
 
 
 def _mac_target_class():

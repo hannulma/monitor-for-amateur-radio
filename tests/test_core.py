@@ -3241,6 +3241,7 @@ def test_changes_json_and_whats_new():
     assert vs == sorted(vs, key=U.parse_version, reverse=True)
     sel = U.changes_between(ch, "0.25.0", "0.26.0b4")
     assert [e["v"] for e in sel] == ["0.26.0b4", "0.26.0b3", "0.26.0b2", "0.26.0b1"]
+    assert [e["v"] for e in U.changes_between(ch, "0.26.0b2", "0.26.0b4")] == ["0.26.0b4", "0.26.0b3"]
     fake = [{"v": "0.27.0", "date": "", "stable": True, "new": [{"fi": "a", "en": "a"}], "fixed": []}] + ch
     assert [e["v"] for e in U.changes_between(fake, "0.26.0b4", "0.27.0")] == ["0.27.0"]
     assert U.load_changes({"versions": [{"v": "x"}, {"v": "1.0", "new": [{"fi": 1, "en": "ok"}]}]})[0]["new"] == [{"en": "ok"}]
@@ -3249,7 +3250,8 @@ def test_changes_json_and_whats_new():
     import json
     data = json.loads((Path(U.__file__).parent / "static" / "changes.json").read_text("utf-8"))
     out = md.render(__version__, data)
-    assert "### Uutta" in out and "### *New*" in out and md.render("9.9.9", data) == ""
+    assert ("### Uutta" in out or "### Korjattu" in out) and "### *" in out and md.render("9.9.9", data) == ""
+    assert "### Uutta" in md.render("0.26.0b4", data) and "### *New*" in md.render("0.26.0b4", data)
 
 
 def test_activations_radius_bearing_and_aprs(tmp_path):

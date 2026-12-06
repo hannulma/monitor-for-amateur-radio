@@ -2507,8 +2507,11 @@ def main():
         backend = secret_store._backend.get_keyring() if secret_store._backend else None
         Path(args.check_secrets).write_text(f"secrets {'OK' if ok else 'UNAVAILABLE'} {backend}\n", encoding="utf-8")
         return
-    # Ilman komentoikkunaa (Windows .exe / macOS .app) tulosteet ja loki menevät tiedostoon.
-    if sys.stdout is None or sys.stderr is None:
+    # Ilman komentoikkunaa (Windows .exe / macOS .app) tulosteet ja loki menevät tiedostoon. macOS:n .app saa
+    # Finderistä käynnistettynä tulosteen /dev/nulliin (ei None), joten pakettiversiossa aina tiedostoon:
+    # muuten lopetuksen tai päivityksen aikainen kaatuminen ei jää mihinkään talteen.
+    mac_app = sys.platform == "darwin" and getattr(sys, "frozen", False) and not sys.stderr.isatty() if sys.stderr else False
+    if sys.stdout is None or sys.stderr is None or mac_app:
         logf = config_dir() / "monitor.log"
         try:
             if logf.exists() and logf.stat().st_size > 2_000_000:
@@ -2516,8 +2519,8 @@ def main():
         except OSError:
             pass
         stream = open(logf, "a", encoding="utf-8", buffering=1)  # noqa: SIM115
-        sys.stdout = sys.stdout or stream
-        sys.stderr = sys.stderr or stream
+        sys.stdout = stream if mac_app else (sys.stdout or stream)
+        sys.stderr = stream if mac_app else (sys.stderr or stream)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S",
                         stream=sys.stderr)
@@ -2592,6 +2595,17 @@ def run_windowed(args) -> None:
     if t.is_alive() and ui.on_quit:
         ui.on_quit()
     t.join(30)
+    if sys.platform == "darwin":
+        # Pythonin lopetus purkaisi WKWebView- ja AppKit-olioita väärässä järjestyksessä ja väärästä säikeestä,
+        # mikä näkyy macOS:ssä kaatumisena ("lopetti odottamatta"). Palvelin on jo tallentanut tilansa.
+        log.info("Ohjelma suljettu")
+        logging.shutdown()
+        for f in (sys.stdout, sys.stderr):
+            try:
+                f.flush()
+            except Exception:  # noqa: BLE001
+                pass
+        os._exit(0)
 
 
 if __name__ == "__main__":
