@@ -370,4 +370,7 @@ IT: dict[str, str] = {
     "Your callsign is missing (Logs → Settings)": "Manca il tuo nominativo (Log → Impostazioni)",
     "{c} arrived at the reference": "{c} è arrivato alla referenza",
     "Radio {n} is receive only (TNC-2 text mode)": "La radio {n} è solo in ricezione (modalità testo TNC-2)",
+    "Wait {n} s before the next spot": "Attendi {n} s prima del prossimo spot",
+    "Reference {x} was not found in POTA": "Referenza {x} non trovata su POTA",
+    "POTA did not accept the spot: {e}": "POTA non ha accettato lo spot: {e}",
 }

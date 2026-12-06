@@ -3339,3 +3339,79 @@ def test_lan_ipv6_and_firewall_ports():
     assert lan.host_url("2001:db8::7") == "[2001:db8::7]" and lan.host_url("192.168.1.5") == "192.168.1.5"
     assert lan.host_allowed("[2001:db8::7]:8766")
     assert lan.fw_ports(8766) == "8766,8767"
+
+
+def test_pota_self_spot(tmp_path):
+    """Oma ilmoitus POTAan: viestin muoto kuten pota.app:n lomakkeessa, kohteen tarkistus, minuutin raja,
+    virhe palautetaan selkokielisenä eikä lähetystä yritetä uudelleen."""
+    import asyncio
+    from types import SimpleNamespace
+    from collections import deque
+    from aiohttp import web
+    from bmmonitor import activations as A
+    b = A.pota_spot_body("oh2bea-4", "fi-0012", "7,144", "ssb", "  CQ  POTA ")
+    assert b == {"activator": "OH2BEA", "spotter": "OH2BEA", "frequency": "7144", "reference": "FI-0012", "mode": "SSB",
+                 "source": "Monitor for Amateur Radio", "comments": "CQ POTA"}
+    assert A.pota_spot_body("OH2BEA", "FI-0012", "145.5125", "FM")["frequency"] == "145512.5"
+    for bad in (("", "FI-0012", "7.1", "SSB"), ("OH2BEA", "FI12", "7.1", "SSB"), ("OH2BEA", "FI-0012", "0.5", "SSB"),
+                ("OH2BEA", "FI-0012", "7.1", "XYZ")):
+        try:
+            A.pota_spot_body(*bad)
+            assert False, bad
+        except ValueError:
+            pass
+    got, fail = [], {"on": False}
+
+    async def park(request):
+        ref = request.match_info["ref"]
+        return web.json_response({"reference": ref, "name": "Nuuksio", "latitude": 60.3, "longitude": 24.5,
+                                  "locationDesc": "FI-ES"} if ref == "FI-0012" else None)
+
+    async def spot(request):
+        if fail["on"]:
+            return web.Response(status=400, text="Invalid spot")
+        got.append(await request.json())
+        return web.json_response({"ok": 1})
+
+    async def main():
+        app = web.Application()
+        app.router.add_get("/park/{ref}", park)
+        app.router.add_post("/spot", spot)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        A.POTA_PARK, A.POTA_SPOT_POST = f"http://127.0.0.1:{port}/park/{{ref}}", f"http://127.0.0.1:{port}/spot"
+        mon = SimpleNamespace(cfg={"activations": {**A.DEFAULT_ACT}, "services": {"location": {"lat": None, "lon": None}},
+                                   "watch": {"list": []}}, watcher=SimpleNamespace(seq=0, alerts=deque()),
+                              hub=SimpleNamespace(announce=lambda *a, **k: None), touch=lambda: None, dirty=False)
+        act = A.Activations(mon, Path(A.__file__).parent / "static" / "countries.json", tmp_path / "st.json")
+        try:
+            res = await act.self_spot("OH2BEA", "FI-0012", "7.144", "SSB", "test")
+            assert res["park"]["name"] == "Nuuksio" and got[-1]["reference"] == "FI-0012" and got[-1]["frequency"] == "7144"
+            assert act.ref_pos("pota", "FI-0012") == (60.3, 24.5)
+            try:                                             # minuutin raja
+                await act.self_spot("OH2BEA", "FI-0012", "7.144", "SSB")
+                assert False
+            except ValueError as e:
+                assert "Odota" in str(e)
+            act._self_spot_at = 0
+            try:                                             # tuntematon kohde: ei lähetetä
+                await act.self_spot("OH2BEA", "FI-9999", "7.144", "SSB")
+                assert False
+            except ValueError as e:
+                assert "FI-9999" in str(e)
+            act._self_spot_at, fail["on"] = 0, True
+            try:                                             # POTA hylkää: selkokielinen virhe, yksi yritys
+                await act.self_spot("OH2BEA", "FI-0012", "7.144", "SSB")
+                assert False
+            except RuntimeError as e:
+                assert "400" in str(e) and len(got) == 1
+        finally:
+            await runner.cleanup()
+    old = (A.POTA_PARK, A.POTA_SPOT_POST)
+    try:
+        asyncio.run(main())
+    finally:
+        A.POTA_PARK, A.POTA_SPOT_POST = old

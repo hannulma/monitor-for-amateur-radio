@@ -1412,6 +1412,18 @@
     "TNC-2-tekstitilassa vain vastaanotto": "TNC-2 text mode is receive only",
     "Aktivoija (POTA)": "Activator (POTA)",
     "Aktivoija (WWFF)": "Activator (WWFF)",
+    "Lähetystapa": "Send via",
+    "Suoraan POTAan": "Directly to POTA",
+    "APSPOTin kautta (APRS)": "Through APSPOT (APRS)",
+    "POTA-ilmoitus lähtee suoraan POTAn ilmoituslistaan (pota.app) omalla kutsullasi (Lokit → Asetukset → oma kutsu, ilman SSID:tä). Ohjelma tarkistaa kohteen POTAsta ennen lähetystä. Ilmoituksen voi lähettää enintään kerran minuutissa; koeilmoitusta ei ole, joten tarkista tiedot. Jos POTA ei vastaa, valitse lähetystavaksi APSPOT.": "The POTA spot goes directly to the POTA spot list (pota.app) under your own callsign (Logs → Settings → your callsign, without SSID). The program checks the reference with POTA before sending. You can send a spot at most once a minute; there is no test spot, so check the details. If POTA does not respond, choose APSPOT as the way to send.",
+    "Lähetä POTAan": "Send to POTA",
+    "Tarkistetaan kohde…": "Checking the reference…",
+    "Kohdetta ei voitu tarkistaa: {e}": "The reference could not be checked: {e}",
+    "Kohdetta {x} ei löydy POTAsta": "Reference {x} was not found in POTA",
+    "Ilmoitus POTAan: {t}": "Spot to POTA: {t}",
+    "Demotila: ilmoitusta ei lähetetty ({t})": "Demo mode: the spot was not sent ({t})",
+    "Lähetetty POTAan: {t}. Ilmoitus näkyy Aktivoinnit-listassa seuraavalla haulla.": "Sent to POTA: {t}. The spot appears in the Activations list at the next update.",
+    "Voit lähettää ilmoituksen myös APSPOTin kautta (Lähetystapa).": "You can also send the spot through APSPOT (Send via).",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

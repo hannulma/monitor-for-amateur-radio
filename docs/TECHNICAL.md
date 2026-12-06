@@ -152,6 +152,12 @@ contact's station on the same band within ±30 min of the contact.
   connection when it changes (at most once a minute). Positions come from `aprsrx.handle_frame` (RF) and
   `AprsClient._act_line` (APRS-IS, third-party unwrapped) via `handle_aprs`; kept 6 h; snapshot `act.aprs`. Arrival
   alert (`alert_arrive`) when within 2 km of the reference point, once per 12 h per (call, reference).
+- **POTA self-spot** (`POST /api/activations/selfspot {ref, mhz, mode, comment}`; view-only mode rejects it): body as
+  pota.app's Add Spot form, `POST https://api.pota.app/spot` JSON `{activator, spotter, frequency (kHz string), reference,
+  mode, source: "Monitor for Amateur Radio", comments}`, activator = spotter = the log's own base callsign. The reference
+  is checked first at `api.pota.app/park/<ref>` (`GET /api/activations/park?ref=` for the form); at most one spot per
+  60 s; one attempt only, errors are shown to the user (POTA asked for graceful failure); the spot list is refreshed
+  right after. In demo mode nothing is sent.
 - SOTA is not used: its API terms require prior approval for AI-assisted applications.
 - **Self-spot**: the form builds `! <POTA|WWFF|SOTA> <ref> <MHz> <mode> [comment] [test]` (≤ 67 characters, one APRS
   message) and sends it with `/api/aprs/send` to `APSPOT`; replies from APSPOT are listed under the form. The command

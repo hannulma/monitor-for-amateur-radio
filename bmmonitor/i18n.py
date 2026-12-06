@@ -447,4 +447,7 @@ EN: dict[str, str] = {
     "Oma kutsu puuttuu (Lokit → Asetukset)": "Your callsign is missing (Logs → Settings)",
     "{c} saapui kohteeseen": "{c} arrived at the reference",
     "Radio {n} on vain vastaanottoon (TNC-2-tekstitila)": "Radio {n} is receive only (TNC-2 text mode)",
+    "Odota {n} s ennen seuraavaa ilmoitusta": "Wait {n} s before the next spot",
+    "Kohdetta {x} ei löydy POTAsta": "Reference {x} was not found in POTA",
+    "POTA ei ottanut ilmoitusta vastaan: {e}": "POTA did not accept the spot: {e}",
 }

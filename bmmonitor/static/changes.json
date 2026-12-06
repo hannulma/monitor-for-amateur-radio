@@ -4,7 +4,12 @@
     {
       "v": "0.26.0b5",
       "date": "2026-12-06",
-      "new": [],
+      "new": [
+        {
+          "fi": "Aktivoinnit: oman POTA-aktivoinnin voi ilmoittaa suoraan POTAan (POTAn lupa). Ohjelma tarkistaa kohteen ja näyttää puiston nimen ennen lähetystä; APSPOT on edelleen valittavissa.",
+          "en": "Activations: your own POTA activation can be spotted directly to POTA (with POTA's permission). The program checks the reference and shows the park name before sending; APSPOT remains available."
+        }
+      ],
       "fixed": [
         {
           "fi": "macOS: ohjelma ei enää kaadu (\"lopetti odottamatta\") suljettaessa tai päivityksen yhteydessä. Ohjelman loki tallentuu macOS:ssä nyt aina tiedostoon, jotta mahdolliset virheet saadaan palautteen mukaan.",

@@ -840,6 +840,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow">
         <div class="fld"><label for="spProg">Ohjelma</label><select id="spProg" autocomplete="off">
           <option value="POTA">POTA</option><option value="WWFF">WWFF</option><option value="SOTA">SOTA</option></select></div>
+        <div class="fld" id="spViaBox"><label for="spVia">Lähetystapa</label><select id="spVia" autocomplete="off">
+          <option value="pota">Suoraan POTAan</option><option value="apspot">APSPOTin kautta (APRS)</option></select></div>
         <div class="fld"><label for="spRef">Kohde</label><input id="spRef" type="text" placeholder="FI-0012" style="width:140px;text-transform:uppercase" autocomplete="off"></div>
         <div class="fld"><label for="spFreq">Taajuus (MHz)</label><input id="spFreq" type="text" inputmode="decimal" placeholder="145.500" style="width:110px" autocomplete="off"></div>
         <div class="fld"><label for="spMode">Moodi</label><select id="spMode" autocomplete="off">
@@ -847,12 +849,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="fld" style="flex:1;min-width:160px"><label for="spCmt">Kommentti</label><input id="spCmt" type="text" maxlength="40" style="width:100%" autocomplete="off"></div>
       </div>
       <div class="frow" style="align-items:center">
-        <label style="margin:0"><input type="checkbox" id="spTest"> Koeilmoitus (ei julkaista)</label>
+        <label style="margin:0" id="spTestLbl"><input type="checkbox" id="spTest"> Koeilmoitus (ei julkaista)</label>
         <button class="primary" id="spSend">Lähetä ilmoitus</button>
         <span class="hint" id="spPreview"></span>
       </div>
+      <div class="hint" id="spPark"></div>
       <div id="spMsg"></div>
-      <div class="hint">Ilmoitus lähtee APRS-viestinä APSPOT-palvelulle, joka julkaisee sen POTA-, WWFF- ja SOTA-ilmoituksiin (pota.app, parksnpeaks.org, SOTAwatch).
+      <div class="hint" id="spHintPota">POTA-ilmoitus lähtee suoraan POTAn ilmoituslistaan (pota.app) omalla kutsullasi (Lokit → Asetukset → oma kutsu, ilman SSID:tä).
+        Ohjelma tarkistaa kohteen POTAsta ennen lähetystä. Ilmoituksen voi lähettää enintään kerran minuutissa; koeilmoitusta ei ole, joten tarkista tiedot.
+        Jos POTA ei vastaa, valitse lähetystavaksi APSPOT.</div>
+      <div class="hint" id="spHintApspot">Ilmoitus lähtee APRS-viestinä APSPOT-palvelulle, joka julkaisee sen POTA-, WWFF- ja SOTA-ilmoituksiin (pota.app, parksnpeaks.org, SOTAwatch).
         Ilmoitus koskee APRS-tunnuksesi kutsua ilman SSID:tä. APSPOT tarkistaa, että olet rekisteröitynyt kohdepalveluun (WWFF ja SOTA: parksnpeaks.org, POTA: pota.app), ja vastaa onnistumisesta APRS-viestillä.
         Kun olet itse kohteessa, voit lähettää saman viestin myös radiosta: APSPOT, viesti alkaen huutomerkillä.</div>
       <div class="hint"><a href="https://apspot.radio/getting-started/" target="_blank" rel="noopener">apspot.radio</a></div>
@@ -6250,26 +6256,66 @@ function spText() {
   let text = `! ${p} ${ref} ${f} ${mode}${cmt ? " " + cmt.trim() : ""}`;
   return {text, err: err || (text.length > 67 ? T("Viesti on liian pitkä ({n}/67 merkkiä) – lyhennä kommenttia", {n: text.length}) : "")};
 }
+const spDirect = () => $("spProg").value === "POTA" && $("spVia").value === "pota";
+let spParkT = null, spParkRef = "";
+function spParkCheck() {
+  clearTimeout(spParkT);
+  const ref = $("spRef").value.trim().toUpperCase();
+  if ($("spProg").value !== "POTA" || !SP_REF.POTA.test(ref)) { $("spPark").textContent = ""; spParkRef = ""; return; }
+  if (ref === spParkRef) return;
+  spParkT = setTimeout(async () => {
+    spParkRef = ref; $("spPark").textContent = T("Tarkistetaan kohde…");
+    try {
+      const j = await (await fetchT("/api/activations/park?ref=" + encodeURIComponent(ref), 20000)).json();
+      if ($("spRef").value.trim().toUpperCase() !== ref) return;
+      $("spPark").innerHTML = !j.ok ? `<span class="muted">${esc(T("Kohdetta ei voitu tarkistaa: {e}", {e: j.error || ""}))}</span>`
+        : j.park ? `<span class="ok">✓ ${esc(j.park.ref)} ${esc(j.park.name)}${j.park.location ? " · " + esc(j.park.location) : ""}</span>`
+        : `<span class="bad">${esc(T("Kohdetta {x} ei löydy POTAsta", {x: ref}))}</span>`;
+    } catch (e) { $("spPark").textContent = ""; spParkRef = ""; }
+  }, 600);
+}
 function spUpdate() {
   $("spRef").placeholder = SP_PH[$("spProg").value];
+  const pota = $("spProg").value === "POTA", direct = spDirect();
+  $("spViaBox").style.display = pota ? "" : "none";
+  $("spTestLbl").style.display = direct ? "none" : "";
+  $("spHintPota").style.display = direct ? "" : "none";
+  $("spHintApspot").style.display = direct ? "none" : "";
+  $("spSend").textContent = T(direct ? "Lähetä POTAan" : "Lähetä ilmoitus");
+  spParkCheck();
   [...$("spMode").options].forEach(o => { if (o.value === "FT8") o.disabled = $("spProg").value !== "POTA"; });
   if ($("spMode").value === "FT8" && $("spProg").value !== "POTA") $("spMode").value = "DATA";
   const t = spText();
-  $("spPreview").textContent = T("Viesti APSPOTille: {t}", {t: t.text});
+  if (direct) {
+    const call = (S && S.log && S.log.my_call) || "?", f = $("spFreq").value.trim().replace(",", ".");
+    const khz = +f > 0 ? String(+(+f * 1000).toFixed(2)) : "?";
+    $("spPreview").textContent = T("Ilmoitus POTAan: {t}", {t: `${call} ${$("spRef").value.trim().toUpperCase()} ${khz} kHz ${$("spMode").value}`});
+  } else $("spPreview").textContent = T("Viesti APSPOTille: {t}", {t: t.text});
 }
 try {
   const o = JSON.parse(localStorage.getItem(SP_KEY) || "{}");
   if (o.prog) $("spProg").value = o.prog; if (o.ref) $("spRef").value = o.ref; if (o.freq) $("spFreq").value = o.freq; if (o.mode) $("spMode").value = o.mode;
+  if (o.via) $("spVia").value = o.via;
 } catch (e) { /* ei tallennettua */ }
 ["spProg", "spRef", "spFreq", "spMode", "spCmt", "spTest"].forEach(id => $(id).addEventListener("input", spUpdate));
-["spProg", "spMode", "spTest"].forEach(id => $(id).addEventListener("change", spUpdate));
+["spProg", "spMode", "spTest", "spVia"].forEach(id => $(id).addEventListener("change", spUpdate));
 spUpdate();
 $("spSend").onclick = async () => {
   const t = spText();
   if (t.err) { $("spMsg").innerHTML = `<span class="bad">${esc(t.err)}</span>`; return; }
   try { localStorage.setItem(SP_KEY, JSON.stringify({prog: $("spProg").value, ref: $("spRef").value.trim().toUpperCase(),
-    freq: $("spFreq").value.trim(), mode: $("spMode").value})); } catch (e) { /* */ }
+    freq: $("spFreq").value.trim(), mode: $("spMode").value, via: $("spVia").value})); } catch (e) { /* */ }
   $("spMsg").textContent = T("Lähetetään…"); $("spSend").disabled = true;
+  if (spDirect()) {
+    const j = await api("/api/activations/selfspot", {ref: $("spRef").value.trim().toUpperCase(),
+      mhz: $("spFreq").value.trim().replace(",", "."), mode: $("spMode").value, comment: $("spCmt").value.trim()});
+    setTimeout(() => { $("spSend").disabled = false; }, 3000);
+    $("spMsg").innerHTML = j.ok ? `<span class="ok">${esc(j.demo ? T("Demotila: ilmoitusta ei lähetetty ({t})", {t: `${j.spot.activator} ${j.spot.reference} ${j.spot.frequency} kHz ${j.spot.mode}`})
+        : T("Lähetetty POTAan: {t}. Ilmoitus näkyy Aktivoinnit-listassa seuraavalla haulla.", {t: `${j.spot.reference} ${(j.park && j.park.name) || ""} ${j.spot.frequency} kHz ${j.spot.mode}`.replace(/\s+/g, " ")}))}</span>`
+      : `<span class="bad">${esc(j.error || "")}</span>` + (j.error ? `<br><span class="muted">${esc(T("Voit lähettää ilmoituksen myös APSPOTin kautta (Lähetystapa)."))}</span>` : "");
+    if (j.ok) { $("spCmt").value = ""; spUpdate(); }
+    return;
+  }
   const j = await api("/api/aprs/send", {to: "APSPOT", text: t.text});
   $("spSend").disabled = false;
   $("spMsg").innerHTML = j.ok ? `<span class="ok">${esc(T("Lähetetty APSPOTille. Vahvistus näkyy alla, kun palvelu vastaa (yleensä alle minuutissa)."))}</span>`

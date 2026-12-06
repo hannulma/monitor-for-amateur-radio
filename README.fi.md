@@ -277,7 +277,9 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   oleva tai 12 tunnin sisällä alkava aktivointi ja jonka APRS-sijainti on kuultu radiolla tai APRS-IS:stä (ohjelma lisää
   kutsut APRS-IS-suodattimeen). Katkoviiva näyttää matkan kohteeseen. Valinnainen hälytys, kun aktivoija saapuu
   kohteeseen (alle 2 km kohteen pisteestä).
-- **Ilmoita oma aktivointi** – lomake (ohjelma, kohde, taajuus, moodi, kommentti) lähettää APRS-viestin
+- **Ilmoita oma aktivointi** – POTA-aktivoinnin voi ilmoittaa **suoraan POTAan** (POTAn lupa): ohjelma tarkistaa kohteen
+  POTAsta, näyttää puiston nimen ja lähettää ilmoituksen omalla kutsullasi (enintään kerran minuutissa). Vaihtoehtona ja
+  WWFF- ja SOTA-aktivoinneille lomake (ohjelma, kohde, taajuus, moodi, kommentti) lähettää APRS-viestin
   [APSPOT](https://apspot.radio/)-palvelulle, joka julkaisee ilmoituksen POTA-, WWFF- ja SOTA-ilmoituksiin
   (pota.app, parksnpeaks.org, SOTAwatch). Vaatii rekisteröitymisen kohdepalveluun; APSPOTin vastaukset näkyvät
   lomakkeen alla. Koeilmoitus ei julkaise mitään. APRS-viestien Palvelut-valikossa on samat APSPOT-komennot.

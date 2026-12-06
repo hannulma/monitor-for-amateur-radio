@@ -238,7 +238,9 @@ and undocumented; the integration follows Pat 1.0.
   running activation or one starting within 12 hours and whose APRS position was heard by radio or from APRS-IS (the
   program adds the callsigns to your APRS-IS filter). A dashed line shows the distance to the reference. Optional alert
   when the activator arrives at the reference (within 2 km of its point).
-- **Spot your own activation** – a form (program, reference, frequency, mode, comment) sends an APRS message to the
+- **Spot your own activation** – a POTA activation can be spotted **directly to POTA** (with POTA's permission): the
+  program checks the reference with POTA, shows the park name and posts the spot under your own callsign (at most once a
+  minute). Alternatively, and for WWFF and SOTA, a form (program, reference, frequency, mode, comment) sends an APRS message to the
   [APSPOT](https://apspot.radio/) service, which posts it to POTA, WWFF and SOTA spots (pota.app, parksnpeaks.org,
   SOTAwatch). Requires registration with the destination service; APSPOT's replies are shown below the form. A test
   spot publishes nothing. The APRS message Services menu has the same APSPOT commands.

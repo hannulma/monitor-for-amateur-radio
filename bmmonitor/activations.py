@@ -33,6 +33,10 @@ POTA_PLANNED = "https://api.pota.app/activation"
 WWFF_SPOTS = "https://spots.wwff.co/static/spots.json"
 WWFF_AGENDA = "https://spots.wwff.co/static/agendas.json"
 POTA_PARK = "https://api.pota.app/park/{ref}"
+POTA_SPOT_POST = "https://api.pota.app/spot"      # sama kuin pota.app:n Add Spot -lomake (POTAn lupa 6.12.2026)
+SELF_SPOT_GAP = 60          # oma ilmoitus enintään kerran minuutissa
+POTA_MODES = ("SSB", "CW", "FM", "AM", "FT8", "FT4", "RTTY", "PSK31", "JS8", "DATA")
+POTA_REF_RE = re.compile(r"^[A-Z0-9]{1,4}-\d{4,5}$")
 REF_FETCH_MAX = 25          # uusia puistohakuja yhdellä suunniteltujen kierroksella
 REF_KEEP = 60 * 24 * 3600
 AREA_KM_MIN, AREA_KM_MAX = 5, 5000
@@ -128,6 +132,29 @@ def bearing(a, b) -> int:
     y = math.sin(lo2 - lo1) * math.cos(la2)
     x = math.cos(la1) * math.sin(la2) - math.sin(la1) * math.cos(la2) * math.cos(lo2 - lo1)
     return round(math.degrees(math.atan2(y, x))) % 360
+
+
+def pota_spot_body(call: str, ref: str, mhz, mode: str, comment: str = "") -> dict:
+    """POTAn spottirajapinnan viesti (kuten pota.app:n lomake): taajuus kHz:nä merkkijonona, nollat pois."""
+    call = base_call(str(call or "").split("-")[0])
+    ref = str(ref or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3,10}", call or ""):
+        raise ValueError(tr("Oma kutsu puuttuu (Lokit → Asetukset)"))
+    if not POTA_REF_RE.match(ref):
+        raise ValueError(tr("Virheellinen kohde: {x}", x=ref))
+    try:
+        khz = float(str(mhz).replace(",", ".")) * 1000
+    except (TypeError, ValueError):
+        raise ValueError(tr("Virheellinen taajuus: {x}", x=mhz)) from None
+    if not 1800 <= khz <= 1300000:
+        raise ValueError(tr("Virheellinen taajuus: {x}", x=mhz))
+    mode = str(mode or "").upper()
+    if mode not in POTA_MODES:
+        raise ValueError(tr("Virheellinen arvo: {x}", x=mode))
+    f = f"{khz:.2f}".rstrip("0").rstrip(".")
+    cm = re.sub(r"\s+", " ", str(comment or "")).strip()[:80]
+    return {"activator": call, "spotter": call, "frequency": f, "reference": ref, "mode": mode,
+            "source": "Monitor for Amateur Radio", "comments": cm}
 
 
 def parse_park(data) -> tuple[float, float] | None:
@@ -344,6 +371,7 @@ class Activations:
         except (OSError, ValueError, AttributeError):
             pass
         self._refs_dirty = False
+        self._self_spot_at = 0.0
         self.aprs_watch: dict[str, dict] = {}   # peruskutsu -> aktivointi (spotti tai suunniteltu), APRS-seurannassa
         self.aprs_pos: dict[str, dict] = {}     # peruskutsu -> viimeisin APRS-sijainti
         self.spots: list[dict] = []
@@ -400,6 +428,51 @@ class Activations:
         if s.get("lat") is None or s.get("lon") is None:
             return bool(hcc) and s.get("cc") == hcc       # ilman koordinaatteja: oma maa
         return dist_km(home, (s["lat"], s["lon"])) <= lim
+
+    # ---------- oma ilmoitus POTAan ----------
+    async def park_info(self, ref: str) -> dict | None:
+        """Puiston nimi ja sijainti POTAsta (kohteen tarkistus ennen omaa ilmoitusta). None = ei löydy."""
+        from .messaging import http_session
+        ref = str(ref or "").strip().upper()
+        if not POTA_REF_RE.match(ref):
+            return None
+        async with http_session(timeout=15) as sess:
+            data = await self._get_json(sess, POTA_PARK.format(ref=ref))
+        if not isinstance(data, dict) or not data.get("reference"):
+            return None
+        pos = parse_park(data)
+        if pos:
+            self.refs[f"pota|{ref}"] = [pos[0], pos[1], time.time()]
+            self._refs_dirty = True
+            self._save_refs()
+        return {"ref": ref, "name": str(data.get("name") or "")[:80], "location": str(data.get("locationDesc") or "")[:20],
+                "active": bool(data.get("active", 1))}
+
+    async def self_spot(self, call: str, ref: str, mhz, mode: str, comment: str = "") -> dict:
+        """Käyttäjän oma aktivointi-ilmoitus POTAan (vain käsin, enintään kerran minuutissa). Ei uudelleenyrityksiä:
+        virhe palautetaan käyttäjälle, joka voi lähettää APSPOTin kautta (POTAn toive: hallittu epäonnistuminen)."""
+        from .messaging import friendly_error, http_session
+        body = pota_spot_body(call, ref, mhz, mode, comment)
+        wait = SELF_SPOT_GAP - (time.time() - self._self_spot_at)
+        if wait > 0:
+            raise ValueError(tr("Odota {n} s ennen seuraavaa ilmoitusta", n=int(wait) + 1))
+        park = await self.park_info(body["reference"])
+        if not park:
+            raise ValueError(tr("Kohdetta {x} ei löydy POTAsta", x=body["reference"]))
+        self._self_spot_at = time.time()
+        try:
+            async with http_session(timeout=20) as sess:
+                async with sess.post(POTA_SPOT_POST, json=body, headers={
+                        "User-Agent": f"MonitorForAmateurRadio/{__version__}", "Accept": "application/json"}) as r:
+                    text = (await r.text())[:300]
+                    if r.status >= 400:
+                        raise RuntimeError(f"HTTP {r.status}: {text.strip() or r.reason}")
+        except Exception as e:  # noqa: BLE001
+            log.warning("Oma ilmoitus POTAan epäonnistui: %s", e)
+            raise RuntimeError(tr("POTA ei ottanut ilmoitusta vastaan: {e}", e=friendly_error(e))) from None
+        log.info("Oma ilmoitus POTAan: %s %s %s kHz %s", body["activator"], body["reference"], body["frequency"], body["mode"])
+        self._wake.set()                        # haetaan spotit heti: ilmoitus näkyy listassa
+        return {"spot": body, "park": park}
 
     # ---------- aktivoijat APRS:ssä ----------
     def _update_aprs_watch(self):

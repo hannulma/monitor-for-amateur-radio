@@ -1387,6 +1387,35 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "ref": mon.act.find_ref(call, band) if call else None,
                                   "jota": in_jota(time.time()) and bool(mon.cfg["activations"].get("jota_log"))})
 
+    async def act_selfspot(request):
+        """Oma aktivointi-ilmoitus suoraan POTAan (käyttäjän lähettämä; Vain katselu -tila estää)."""
+        try:
+            body = await request.json()
+        except (ValueError, TypeError):
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        try:
+            if mon.demo:            # demossa ei lähetetä mitään: tarkistus ja esikatselu
+                from .activations import pota_spot_body
+                spot = pota_spot_body(mon.qso.my_call() or "OH0DEMO", body.get("ref"), body.get("mhz"), body.get("mode"),
+                                      body.get("comment") or "")
+                return web.json_response({"ok": True, "demo": True, "spot": spot, "park": {"ref": spot["reference"], "name": "Demo"}})
+            res = await mon.act.self_spot(mon.qso.my_call(), body.get("ref"), body.get("mhz"), body.get("mode"),
+                                          body.get("comment") or "")
+        except (ValueError, RuntimeError) as e:
+            return web.json_response({"ok": False, "error": str(e)})
+        return web.json_response({"ok": True, **res})
+
+    async def act_park(request):
+        """POTA-kohteen nimi lomakkeelle (tarkistus ennen ilmoitusta)."""
+        ref = str(request.query.get("ref", "")).strip().upper()[:12]
+        try:
+            info = await mon.act.park_info(ref)
+        except Exception as e:  # noqa: BLE001
+            from .messaging import friendly_error
+            return web.json_response({"ok": False, "error": friendly_error(e)})
+        return web.json_response({"ok": True, "park": info})
+
     async def snapshot_http(_):
         """Sama tila kuin WebSocketissa – varatie selaimille, joissa WebSocket ei aukea."""
         return web.Response(text=json.dumps(mon.snapshot(), ensure_ascii=False, default=str), content_type="application/json")
@@ -2314,6 +2343,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/ws/hose", hose_relay)
     app.router.add_get("/api/push", push_info)
     app.router.add_post("/api/activations/ref", act_ref)
+    app.router.add_post("/api/activations/selfspot", act_selfspot)
+    app.router.add_get("/api/activations/park", act_park)
     app.router.add_post("/api/push/subscribe", push_subscribe)
     app.router.add_post("/api/push/update", push_update)
     app.router.add_post("/api/push/remove", push_remove)
