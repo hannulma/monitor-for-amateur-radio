@@ -649,6 +649,12 @@ class AprsRx:
         self.db.execute("INSERT INTO packets (ts, src, via, direct, path, lat, lon, sym) VALUES (?,?,?,?,?,?,?,?)",
                         (now, p["src"], via, 1 if direct else 0, path, pos[0] if pos else None, pos[1] if pos else None, sym))
         self.pending += 1
+        act = getattr(self.mon, "act", None)
+        if pos and act is not None and act.aprs_watch:
+            try:
+                act.handle_aprs(p["src"], pos, sym, "rf", now)
+            except Exception:  # noqa: BLE001
+                log.exception("Aktivoija APRS:ssä")
         self.last_heard[via] = now
         if direct:
             self.last_heard[p["src"]] = now

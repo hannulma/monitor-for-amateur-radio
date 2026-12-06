@@ -1,0 +1,75 @@
+{
+  "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
+  "versions": [
+    {
+      "v": "0.26.0b4", "date": "2026-12-06",
+      "new": [
+        {"fi": "Versio ja päivitykset: Mitä uutta? -ikkuna näyttää uudet ominaisuudet ja korjaukset (testiversioissa betoittain edellisen vakaan jälkeen). Saatavilla olevan päivityksen muutokset näkyvät ennen asennusta.",
+         "en": "Version and updates: a What's new? window lists new features and fixes (beta by beta since the last stable release in test versions). The changes in an available update can be read before installing."},
+        {"fi": "Aktivoinnit: alueeksi voi valita oman säteen kilometreinä; listassa etäisyys ja suunta kotoa, myös suunnitelluille aktivoinneille (kohteen sijainti POTAn puistotiedoista tai aiemmista spoteista).",
+         "en": "Activations: the area can be a radius of your choice in kilometres; the list shows distance and bearing from home, also for planned activations (the location comes from POTA park data or earlier spots)."},
+        {"fi": "APRS-kartta: uusi taso Aktivoijat – APRS:ssä näkyvä asema, jolla on käynnissä tai suunniteltu aktivointi, merkitään kartalle kohteen tiedoin. Valinnainen hälytys, kun aktivoija saapuu kohteeseen.",
+         "en": "APRS map: new Activators layer – a station heard on APRS that has a running or planned activation is marked with its reference. Optional alert when the activator arrives at the reference."},
+        {"fi": "Selainkäyttö lähiverkossa: myös IPv6-osoitteet osoitelistassa ja QR-koodeina.",
+         "en": "Browser access on the local network: IPv6 addresses in the address list and as QR codes."},
+        {"fi": "Windows: kun lähiverkon portti vaihtuu, ohjelma tarjoutuu päivittämään palomuurisäännön uudelle portille.",
+         "en": "Windows: when the local network port changes, the program offers to update its firewall rule to the new port."},
+        {"fi": "APRS-radiot: uusi tyyppi TNC-2-tekstitila (kokeellinen, vain vastaanotto) vanhemmille Kenwoodeille, esim. TH-D7, TM-D700 ja TS-2000.",
+         "en": "APRS radios: new type TNC-2 text mode (experimental, receive only) for older Kenwoods such as the TH-D7, TM-D700 and TS-2000."}
+      ],
+      "fixed": []
+    },
+    {
+      "v": "0.26.0b3", "date": "2026-12-06",
+      "new": [],
+      "fixed": [
+        {"fi": "Toistinkartta säilyttää näkymänsä välilehtiä vaihdettaessa, sivun uudelleenlatauksessa ja kun ikkunan kokoa muutetaan kartan ollessa piilossa.",
+         "en": "The repeater map keeps its view when switching tabs, reloading the page and resizing the window while the map is hidden."}
+      ]
+    },
+    {
+      "v": "0.26.0b2", "date": "2026-12-05",
+      "new": [
+        {"fi": "APRS-viestien Palvelut-valikko: APRS Thursday -ryhmään K HOTG (pidä jäsenyys), U HOTG (eroa) ja kirjautuminen APRSPH:lle ilman yleislähetystä; EMAIL-2:lle Hae odottavat viestit (GET) ja ohjeessa lyhenteet.",
+         "en": "APRS message Services menu: APRS Thursday gains K HOTG (keep membership), U HOTG (leave) and check-in to APRSPH without a broadcast; EMAIL-2 gains Get waiting messages (GET), and the help lists shortcuts."},
+        {"fi": "Yläpalkissa kello: paikallinen aika ja UTC (Ohjelma → Ulkoasu: kello ja sekunnit).",
+         "en": "A clock in the top bar: local time and UTC (App → Appearance: clock and seconds)."}
+      ],
+      "fixed": [
+        {"fi": "Laivat (AIS) näkyvät kartalla heti, kun ohjelma on hakenut ne; kartan sivupaneelissa haun tila.",
+         "en": "Ships (AIS) appear on the map as soon as the program has fetched them; the map side panel shows the fetch status."}
+      ]
+    },
+    {
+      "v": "0.26.0b1", "date": "2026-12-05",
+      "new": [
+        {"fi": "Loki: yhteydet voi ilmoittaa PSK Reporteriin (Lokit → Asetukset → PSK Reporter, koelähetys mahdollinen); lokissa 👂, kun toinen asema on raportoinut kuulleensa sinut.",
+         "en": "Log: contacts can be reported to PSK Reporter (Logs → Settings → PSK Reporter, with a test mode); 👂 in the log when the other station reported hearing you."},
+        {"fi": "Kartat koko ruudulle: painike ⛶ APRS-kartassa, Radiosäässä, toistinkartassa ja satelliittikartassa.",
+         "en": "Full-screen maps: a ⛶ button on the APRS map, Propagation, the repeater map and the satellite map."},
+        {"fi": "Karttojen ja lokin alasvetovalikot muistavat valintasi.",
+         "en": "The drop-down menus of the maps and the log remember your choices."},
+        {"fi": "Aktivoinnit-välilehden merkki uusista aktivoinneista (★ kun mukana kaveri).",
+         "en": "The Activations tab shows a badge for new activations (★ when a friend is among them)."}
+      ],
+      "fixed": []
+    },
+    {
+      "v": "0.25.0", "date": "2026-12-05", "stable": true,
+      "new": [
+        {"fi": "Aktivoinnit-välilehti: POTA- ja WWFF-aktivoinnit ja suunnitellut aktivoinnit, suodattimet, hälytykset, Radiosään karttataso ja lokin kohdetunnukset.",
+         "en": "Activations tab: POTA and WWFF activations and planned activations, filters, alerts, a Propagation map layer and log references."},
+        {"fi": "Ilmoita oma aktivointi APSPOT-palvelun kautta; JOTA-JOTI-muistutukset ja lokimerkintä.",
+         "en": "Spot your own activation through APSPOT; JOTA-JOTI reminders and log tagging."},
+        {"fi": "APRS-viestit: Näytä kaikki kuultu liikenne; viestiloki APRS-välilehdellä kartan alla.",
+         "en": "APRS messages: Show all heard traffic; the message log is on the APRS tab below the map."},
+        {"fi": "Linux: sovellusvalikkoon käynnistin kuvakkeineen.",
+         "en": "Linux: a launcher with its icon in the application menu."}
+      ],
+      "fixed": [
+        {"fi": "Toistinkartan valinta ja näkymä käynnistyksessä, kartan tasovalinta pienennettävissä, CodeQL-havainto korjattu, botti ei vastaa APRS-palveluille.",
+         "en": "Repeater map choice and view at start-up, collapsible layer control, a CodeQL finding fixed, the bot never replies to APRS services."}
+      ]
+    }
+  ]
+}

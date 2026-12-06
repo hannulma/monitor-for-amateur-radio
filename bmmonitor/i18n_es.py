@@ -368,4 +368,6 @@ ES: dict[str, str] = {
     "The Scouts' radio weekend starts on Friday {d}.": "El fin de semana de radio de los scouts empieza el viernes {d}.",
     "Invalid reference: {x}": "Referencia no válida: {x}",
     "Your callsign is missing (Logs → Settings)": "Falta tu indicativo (Registros → Ajustes)",
+    "{c} arrived at the reference": "{c} ha llegado a la referencia",
+    "Radio {n} is receive only (TNC-2 text mode)": "La radio {n} es solo de recepción (modo texto TNC-2)",
 }

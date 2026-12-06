@@ -372,6 +372,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .svcstatus { font-size: 12px; color: var(--muted); padding: 8px 14px; border-top: 1px solid var(--line); }
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: center; z-index: 50; padding: 60px 16px; overflow: auto; }
   .modal-bg.open { display: flex; }
+  #chgBody h3 { margin: 14px 0 4px; font-size: 14px; } #chgBody h3:first-child { margin-top: 0; }
+  #chgBody h4 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  #chgBody ul { margin: 2px 0 6px; padding-left: 20px; } #chgBody li { margin: 3px 0; }
+  .chglink { margin-left: 8px; } .chgnew { margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: var(--accent); color: #fff; }
   .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; width: min(720px, 100%); box-shadow: 0 20px 60px var(--shadow); }
   .modal .mh { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   .modal .mh h2 { margin: 0; font-size: 20px; }
@@ -698,7 +702,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <button data-tab="radiosaa">Radiosää</button>
   <button data-tab="aktivoinnit">Aktivoinnit<span class="badge" id="actBadge" style="display:none"></span></button>
   <span class="tabsep" aria-hidden="true"></span>
-  <button data-tab="asetukset">Ohjelma</button>
+  <button data-tab="asetukset">Ohjelma<span class="badge" id="chgBadge" style="display:none" title="Uusia ominaisuuksia: Versio ja päivitykset → Mitä uutta?">!</span></button>
   <a href="#" class="tabhint" id="tabHiddenHint" style="display:none" title="Ohjelma → Ulkoasu">Valitse näkyvät välilehdet</a>
   <span class="foldall"><button id="foldOpen" title="Avaa kaikki tämän välilehden osiot">Avaa kaikki</button><button id="foldClose" title="Pienennä kaikki tämän välilehden osiot otsikoiksi">Pienennä kaikki</button></span>
 </nav>
@@ -812,7 +816,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="actbar">
       <select id="actArea" title="Alue">
         <option value="country">Kotimaa</option><option value="500">Enintään 500 km</option>
-        <option value="1500">Enintään 1500 km</option><option value="world">Koko maailma</option></select>
+        <option value="1500">Enintään 1500 km</option><option value="km">Oma säde</option><option value="world">Koko maailma</option></select>
+      <span id="actKmBox" style="display:none;white-space:nowrap"><input id="actAreaKm" type="number" min="5" max="5000" step="5" style="width:80px" title="Säde" autocomplete="off"> <span class="ukm">km</span></span>
       <span class="chips" id="actProgs"><label><input type="checkbox" value="pota"> POTA</label><label><input type="checkbox" value="wwff"> WWFF</label></span>
       <span class="chips" id="actBands"><label><input type="checkbox" value="HF"> HF</label><label><input type="checkbox" value="6m"> 6 m</label>
         <label><input type="checkbox" value="4m"> 4 m</label><label><input type="checkbox" value="2m"> 2 m</label><label><input type="checkbox" value="70cm"> 70 cm</label></span>
@@ -822,7 +827,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="hint" style="margin:0 14px 6px" id="actWhere"></div>
     <div class="hint" style="margin:0 14px 6px" id="actState"></div>
     <div class="scroll" style="max-height:420px">
-      <table><thead><tr><th>Aika (UTC)</th><th></th><th>Kutsu</th><th>Kohde</th><th class="num">Taajuus</th><th>Moodi</th><th class="num">Etäisyys</th><th></th></tr></thead>
+      <table><thead><tr><th>Aika (UTC)</th><th></th><th>Kutsu</th><th>Kohde</th><th class="num">Taajuus</th><th>Moodi</th><th class="num">Etäisyys</th><th>Suunta</th><th></th></tr></thead>
         <tbody id="actBody"></tbody></table>
       <div class="empty" id="actEmpty"></div>
     </div>
@@ -857,10 +862,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <section data-tab="aktivoinnit" data-fold="act-planned">
     <h2>Suunnitellut aktivoinnit <span class="count" id="actPlanCount"></span></h2>
     <div class="scroll" style="max-height:300px">
-      <table><thead><tr><th>Alkaa</th><th></th><th>Kutsu</th><th>Kohde</th><th>Taajuudet</th></tr></thead><tbody id="actPlanBody"></tbody></table>
+      <table><thead><tr><th>Alkaa</th><th></th><th>Kutsu</th><th>Kohde</th><th>Taajuudet</th><th class="num">Etäisyys</th><th>Suunta</th></tr></thead><tbody id="actPlanBody"></tbody></table>
       <div class="empty" id="actPlanEmpty">Ei suunniteltuja aktivointeja seuraavan kahden vuorokauden aikana.</div>
     </div>
-    <div class="hint" style="margin:6px 14px 10px">POTA- ja WWFF-aktivoijien ennakkoilmoitukset kotimaastasi (Koko maailma: kaikki). SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot vaativat ennakkohyväksynnän.</div>
+    <div class="hint" style="margin:6px 14px 10px">POTA- ja WWFF-aktivoijien ennakkoilmoitukset valitulta alueelta. Kohteen sijainti tulee POTAn puistotiedoista tai aiemmista spoteista; jos sijaintia ei tiedetä, näytetään kotimaan kohteet. SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot vaativat ennakkohyväksynnän.</div>
   </section>
   <section data-tab="aktivoinnit" data-fold="act-jota">
     <h2>JOTA-JOTI</h2>
@@ -877,11 +882,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <label><input type="checkbox" id="actAlFriends"> Hälytä, kun Kaverit-listan asema aloittaa aktivoinnin</label>
         <label><input type="checkbox" id="actAlNew"> Hälytä uudesta aktivoinnista (yllä valitut alue, bandit ja moodit)</label>
         <label><input type="checkbox" id="actAlPlanned"> Hälytä suunnitellusta aktivoinnista vuorokautta ennen</label>
+        <label><input type="checkbox" id="actAlArrive"> Hälytä, kun aktivoija saapuu kohteeseen (APRS-sijainti alle 2 km kohteesta)</label>
         <label><input type="checkbox" id="actSms"> Lähetä hälytys myös radioon</label>
         <label><input type="checkbox" id="actJotaAl"> JOTA-JOTI-muistutus viikkoa ennen ja alkaessa</label>
         <label><input type="checkbox" id="actJotaLog"> Merkitse JOTA-viikonlopun yhteydet lokiin (CONTEST_ID=JOTA)</label></div>
       <div class="hint">Ilmoitukset tulevat työpöydälle ja puhelimeen tai tablettiin kuten muutkin hälytykset. Alue määräytyy kotisijainnista (Ohjelma → Kotisijainti).
 </div>
+      <div class="hint">Aktivoijien sijainnit APRS-kartan Aktivoijat-tasolle ja saapumishälytykseen tulevat radiolta kuulluista paketeista ja APRS-IS-yhteydestä
+        (APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat). Ohjelma lisää käynnissä olevien ja 12 tunnin sisällä alkavien aktivointien kutsut APRS-IS-suodattimeen.</div>
       <div class="hint"><a href="https://pota.app/" target="_blank" rel="noopener">pota.app</a> · <a href="https://wwff.co/" target="_blank" rel="noopener">wwff.co</a></div>
       <span class="err" id="actErr"></span>
     </div>
@@ -2179,6 +2187,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </div>
 </div></div>
 
+<div class="modal-bg" id="chgBg"><div class="modal" style="width:min(640px,100%)">
+  <div class="mh"><h2 id="chgTitle">Mitä uutta?</h2><span class="spacer"></span><button id="chgClose" aria-label="Sulje">✕</button></div>
+  <div class="mb" id="chgBody"></div>
+</div></div>
 <div class="modal-bg" id="shBg"><div class="modal" style="width:min(780px,100%)">
   <div class="mh"><h2>Google-taulukon käyttöönotto</h2><span class="spacer"></span><button id="shClose" aria-label="Sulje">✕</button></div>
   <div class="mb guide">
@@ -4035,17 +4047,20 @@ function initLang() {
 const UPD_KIND = {"windows-setup": "Windows (asennettu)", "windows-portable": "Windows (ilman asennusta)", macos: "macOS", linux: "Linux", pip: "Python (pip)"};
 function renderUpdate() {
   const u = S.update; if (!u) return;
+  chgBadge();
   $("updPill").style.display = u.available ? "" : "none";
   if (u.available) $("updPill").textContent = T("Päivitys {v} saatavilla", {v: u.latest});
   if (TAB !== "asetukset") return;
-  let h = `<div>${esc(T("Asennettu versio: {v}", {v: u.current}))} <span class="muted">· ${esc(T(UPD_KIND[u.kind] || u.kind))}</span></div>`;
+  const chgUnseen = chgSeen() !== u.current;
+  let h = `<div>${esc(T("Asennettu versio: {v}", {v: u.current}))} <span class="muted">· ${esc(T(UPD_KIND[u.kind] || u.kind))}</span>
+    <a href="#" class="chglink" id="chgOpen">${esc(T("Mitä uutta?"))}</a>${chgUnseen ? `<span class="chgnew">${esc(T("uutta"))}</span>` : ""}</div>`;
   if (u.busy) {
     const msg = {download: T("Ladataan päivitystä…"), install: T("Asennetaan…"), restart: T("Käynnistetään uudelleen…")}[u.message] || "…";
     const pct = Math.round((u.progress || 0) * 100);
     h += `<div class="note" style="margin-top:8px">${esc(msg)}${u.message === "download" ? " " + pct + " %" : ""}<div class="prog"><div style="width:${pct}%"></div></div></div>`;
   } else if (u.available) {
     h += `<div class="note" style="margin-top:8px"><b>${esc(T("Uusi versio {v} on saatavilla.", {v: u.latest}))}</b>
-      <a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(T("Mitä uutta"))} ↗</a><div style="margin-top:8px">`;
+      ${u.changes && u.changes.length ? `<a href="#" id="chgOpenNew">${esc(T("Mitä uutta?"))}</a> · ` : ""}<a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(T("Julkaisusivu"))} ↗</a><div style="margin-top:8px">`;
     if (u.auto) {
       h += `<button class="primary" id="btnUpdInstall">${esc(T("Päivitä nyt"))}</button>
         <div class="hint">${esc(T(u.kind === "windows-setup"
@@ -4069,6 +4084,67 @@ function renderUpdate() {
   if (u.error && !u.busy) h += `<div class="bad" style="margin-top:6px">${esc(u.error)}</div>`;
   if ($("updBox").dataset.html !== h) { $("updBox").innerHTML = h; $("updBox").dataset.html = h; }
 }
+// Mitä uutta? – asennetun version muutokset ohjelman mukana tulevasta changes.json:sta,
+// saatavilla olevan päivityksen muutokset palvelimen hakemina (S.update.changes)
+const chgSeen = () => { try { return localStorage.getItem("bmm.chgSeen") || ""; } catch (e) { return ""; } };
+let chgData = null;
+function chgBadge() {
+  const u = S.update; if (!u) return;
+  $("chgBadge").style.display = chgSeen() !== u.current ? "" : "none";
+}
+const chgCmp = (a, b) => {   // versiovertailu kuten updater.parse_version
+  const p = v => { const m = /^(\d+)\.(\d+)(?:\.(\d+))?(?:(a|b|rc)(\d+))?$/.exec(v || ""); if (!m) return null;
+    return [+m[1], +m[2], +(m[3] || 0), {a: 0, b: 1, rc: 2}[m[4]] ?? 3, +(m[5] || 0)]; };
+  const x = p(a), y = p(b); if (!x || !y) return 0;
+  for (let i = 0; i < 5; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+};
+const chgIsBeta = v => /(a|b|rc)\d+$/.test(v || "");
+function chgInstalled(list, cur) {
+  // Vakaa: sen koonti. Testiversio: betat edellisen vakaan jälkeen nykyiseen asti, uusin ensin.
+  list = list.filter(e => chgCmp(e.v, cur) <= 0);
+  if (!chgIsBeta(cur)) { const e = list.find(e => e.v === cur && e.stable); return e ? [e] : list.slice(0, 1); }
+  const st = list.find(e => e.stable && !chgIsBeta(e.v));
+  return list.filter(e => !st || chgCmp(e.v, st.v) > 0);
+}
+function chgHtml(list) {
+  const txt = x => x[LANG] || x.en || x.fi || "";
+  if (!list || !list.length) return `<p class="muted">${esc(T("Tälle versiolle ei ole muutosluetteloa."))}</p>`;
+  return list.map(e => {
+    let h = `<h3>${esc(e.v)}${e.stable ? " · " + esc(T("vakaa")) : ""}${e.date ? ` <span class="muted" style="font-weight:normal">${esc(new Date(e.date + "T12:00:00Z").toLocaleDateString(LOC()))}</span>` : ""}</h3>`;
+    if (e.stable) h += `<div class="hint">${esc(T("Koonti edellisen vakaan version jälkeen"))}</div>`;
+    for (const [k, title] of [["new", "Uutta"], ["fixed", "Korjattu"]]) {
+      if (e[k] && e[k].length) h += `<h4>${esc(T(title))}</h4><ul>${e[k].map(x => `<li>${esc(txt(x))}</li>`).join("")}</ul>`;
+    }
+    return h;
+  }).join("");
+}
+async function chgOpen(which) {
+  const u = S.update || {};
+  let list, title;
+  if (which === "new") { list = u.changes || []; title = T("Mitä uutta versiossa {v}?", {v: u.latest}); }
+  else {
+    if (!chgData) {
+      try { chgData = await (await fetchT(`/static/changes.json?v=${encodeURIComponent(u.current || "")}`, 15000)).json(); }
+      catch (e) { chgData = {versions: []}; }
+    }
+    list = chgInstalled((chgData.versions || []).slice().sort((a, b) => chgCmp(b.v, a.v)), u.current);
+    title = chgIsBeta(u.current) ? T("Mitä uutta? (testiversiot edellisen vakaan jälkeen)") : T("Mitä uutta versiossa {v}?", {v: u.current});
+    try { localStorage.setItem("bmm.chgSeen", u.current); } catch (e) {}
+    chgBadge(); $("updBox").dataset.html = ""; renderUpdate();
+  }
+  $("chgTitle").textContent = title;
+  $("chgBody").innerHTML = chgHtml(list);
+  $("chgBg").classList.add("open"); $("chgBg").scrollTop = 0;
+}
+const chgClose = () => $("chgBg").classList.remove("open");
+$("chgClose").onclick = chgClose;
+$("chgBg").addEventListener("click", e => { if (e.target === $("chgBg")) chgClose(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") chgClose(); });
+$("updBox").addEventListener("click", e => {
+  const a = e.target.closest("#chgOpen, #chgOpenNew"); if (!a) return;
+  e.preventDefault(); chgOpen(a.id === "chgOpenNew" ? "new" : "installed");
+});
 window.bmmStarted = true; window.bmmStage = "yhteys";
 if (window.bmmSplash) bmmSplash.set(bmmSplash.texts[1]);
 let firstSnapshot = true, quitting = false, bootVersion = null;
@@ -6070,22 +6146,27 @@ function fillAct() {
   const c = actCfg();
   $("actEnabled").checked = !!c.enabled; $("actEnabledTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
   $("actArea").value = c.area || "country";
+  $("actAreaKm").value = Math.round(IMPERIAL() ? (c.area_km || 100) / KM_PER_MI : (c.area_km || 100));
+  $("actKmBox").style.display = $("actArea").value === "km" ? "" : "none";
   actChips("actProgs").forEach(cb => { cb.checked = (c.programs || []).includes(cb.value); });
   const bands = c.bands || [];
   actChips("actBands").forEach(cb => { cb.checked = cb.value === "HF" ? ACT_HF.some(b => bands.includes(b)) : bands.includes(cb.value); });
   const modes = c.modes || [];
   actChips("actModes").forEach(cb => { cb.checked = modes.includes(cb.value); });
-  for (const [id, k] of [["actAlFriends", "alert_friends"], ["actAlNew", "alert_new"], ["actAlPlanned", "alert_planned"],
+  for (const [id, k] of [["actAlFriends", "alert_friends"], ["actAlNew", "alert_new"], ["actAlPlanned", "alert_planned"], ["actAlArrive", "alert_arrive"],
     ["actSms", "sms"], ["actJotaAl", "jota"], ["actJotaLog", "jota_log"]]) $(id).checked = !!c[k];
   actFilled = true;
 }
 function actForm() {
   const bands = [];
   actChips("actBands").filter(cb => cb.checked).forEach(cb => { if (cb.value === "HF") bands.push(...ACT_HF); else bands.push(cb.value); });
+  const akm = parseFloat($("actAreaKm").value);
+  $("actKmBox").style.display = $("actArea").value === "km" ? "" : "none";
   return {enabled: $("actEnabled").checked, area: $("actArea").value,
+    ...(akm > 0 ? {area_km: Math.round(IMPERIAL() ? akm * KM_PER_MI : akm)} : {}),
     programs: actChips("actProgs").filter(cb => cb.checked).map(cb => cb.value), bands,
     modes: actChips("actModes").filter(cb => cb.checked).map(cb => cb.value),
-    alert_friends: $("actAlFriends").checked, alert_new: $("actAlNew").checked, alert_planned: $("actAlPlanned").checked,
+    alert_friends: $("actAlFriends").checked, alert_new: $("actAlNew").checked, alert_planned: $("actAlPlanned").checked, alert_arrive: $("actAlArrive").checked,
     sms: $("actSms").checked, jota: $("actJotaAl").checked, jota_log: $("actJotaLog").checked};
 }
 async function actSave() {
@@ -6094,7 +6175,10 @@ async function actSave() {
   if (j && j.ok === false) { $("actErr").textContent = j.error || ""; fillAct(); return; }
   $("actEnabledTxt").textContent = T($("actEnabled").checked ? "Päällä" : "Pois");
 }
-document.querySelectorAll('[data-tab="aktivoinnit"] input, #actArea').forEach(el => { el.addEventListener("change", actSave); });
+document.querySelectorAll('[data-tab="aktivoinnit"] input:not(#spRef):not(#spFreq):not(#spCmt):not(#spTest), #actArea').forEach(el => { el.addEventListener("change", actSave); });
+function actDir(x) {   // etäisyys ja ilmansuunta kotoa
+  return {d: x.km != null ? D(x.km) : "", b: x.brg != null ? DIRS8()[Math.round(x.brg / 45) % 8] : "", deg: x.brg != null ? x.brg + "°" : ""};
+}
 function actWhen(ts) {
   const d = new Date(ts * 1000), n = new Date();
   const day = d.toDateString() === n.toDateString() ? "" : d.toLocaleDateString(LOC(), {weekday: "short", day: "numeric", month: "numeric"}) + " ";
@@ -6111,6 +6195,7 @@ function renderAct() {
   $("actBadge").title = nn ? T("Uusia aktivointeja: {n}", {n}) + (fr ? " · " + T("kavereita: {n}", {n: fr}) : "") : "";
   $("actBadge").textContent = (fr ? "★ " : "") + nn;
   if (propMap && TAB === "radiosaa") propActDraw();
+  if (covMap && TAB === "aprs") covActDraw();
   if (TAB !== "aktivoinnit") return;
   if (!actFilled) fillAct();
   const cc = A.home_cc || "";
@@ -6126,7 +6211,7 @@ function renderAct() {
       <td><b>${esc(x.call)}</b></td>
       <td><b>${esc(x.ref)}</b> <span class="muted">${esc(x.name || "")}</span></td>
       <td class="num">${x.khz ? esc((x.khz / 1000).toFixed(3)) : ""}</td>
-      <td>${esc(x.mode || "")}</td><td class="num">${x.km != null ? esc(x.km) + " km" : ""}</td>
+      <td>${esc(x.mode || "")}</td><td class="num" style="white-space:nowrap">${esc(actDir(x).d)}</td><td title="${esc(actDir(x).deg)}">${esc(actDir(x).b)}</td>
       <td>${x.friend ? `<span class="ok">★ ${esc(T("kaveri"))}</span>` : ""}</td></tr>`).join("");
   if ($("actBody").dataset.html !== h) { $("actBody").innerHTML = h; $("actBody").dataset.html = h; }
   $("actEmpty").style.display = sp.length ? "none" : "";
@@ -6135,7 +6220,8 @@ function renderAct() {
   $("actPlanCount").textContent = pl.length ? `(${pl.length})` : "";
   const ph = pl.map(p => `<tr${p.friend ? ' class="live"' : ""}><td style="white-space:nowrap">${esc(actWhen(p.start))}</td>
       <td><span class="prog ${esc(p.prog)}">${esc(p.prog.toUpperCase())}</span></td><td><b>${esc(p.call)}</b>${p.friend ? " ★" : ""}</td>
-      <td><b>${esc(p.ref)}</b> <span class="muted">${esc(p.name || "")}</span></td><td>${esc(p.freqs || "")}</td></tr>`).join("");
+      <td><b>${esc(p.ref)}</b> <span class="muted">${esc(p.name || "")}</span></td><td>${esc(p.freqs || "")}</td>
+      <td class="num" style="white-space:nowrap">${esc(actDir(p).d)}</td><td title="${esc(actDir(p).deg)}">${esc(actDir(p).b)}</td></tr>`).join("");
   if ($("actPlanBody").dataset.html !== ph) { $("actPlanBody").innerHTML = ph; $("actPlanBody").dataset.html = ph; }
   $("actPlanEmpty").style.display = pl.length ? "none" : "";
   const J = A.jota || {}, fmtD = ts => new Date(ts * 1000).toLocaleDateString(LOC(), {day: "numeric", month: "numeric", year: "numeric"});
@@ -6196,6 +6282,34 @@ function renderSpReplies() {
   const h = ms.length ? `<div class="muted" style="margin-top:8px">${esc(T("Viimeisimmät viestit APSPOTin kanssa"))}</div>` + ms.map(m =>
     `<div style="font-size:13px"><span class="muted">${esc(fmtShort(m.time))}</span> ${m.dir === "in" ? "←" : "→"} ${esc(m.text || "")}</div>`).join("") : "";
   if ($("spReplies").dataset.html !== h) { $("spReplies").innerHTML = h; $("spReplies").dataset.html = h; }
+}
+const covActSvg = (c, fr) => `<svg width="18" height="18" viewBox="0 0 18 18"><path d="M3.5 1.5v15" stroke="${col("--bg")}" stroke-width="3.2"/>`
+  + `<path d="M3.5 1.5v15" stroke="${c}" stroke-width="1.6"/><path d="M4.3 2h11l-3 3.6 3 3.6h-11z" fill="${c}" stroke="${col("--bg")}" stroke-width="${fr ? 2 : 1.1}"/></svg>`;
+// APRS-kartan Aktivoijat-taso: APRS:ssä näkyvät asemat, joilla on käynnissä oleva tai pian alkava aktivointi
+function covActDraw() {
+  if (!covAct) return;
+  const L2 = (S.act && S.act.aprs) || [];
+  const key = L2.map(a => [a.call, a.lat, a.lon, a.ts, a.ref, a.at_ref].join(",")).join("|") + IMPERIAL() + LANG + covLabels;
+  if (key === covActKey) return; covActKey = key;
+  covAct.clearLayers();
+  L2.forEach(a => {
+    const c = a.prog === "pota" ? "#1d9e75" : "#ef9f27";
+    if (a.rlat != null && a.rlon != null && !a.at_ref) {
+      L.polyline([[a.lat, a.lon], [a.rlat, a.rlon]], {color: c, weight: 2, dashArray: "4 5", opacity: 0.8, interactive: false}).addTo(covAct);
+      L.circleMarker([a.rlat, a.rlon], {radius: 5, color: c, weight: 2, fill: false}).bindTooltip(`${esc(a.ref)} ${esc(a.name || "")}`).addTo(covAct);
+    }
+    const what = a.planned ? T("Suunniteltu aktivointi {t}", {t: actWhen(a.start)}) + (a.freqs ? " · " + a.freqs : "")
+      : [a.khz ? (a.khz / 1000).toFixed(3) + " MHz" : "", a.mode || ""].filter(Boolean).join(" ");
+    const where = a.at_ref ? T("Kohteessa") : a.ref_km != null ? T("{d} kohteesta", {d: D(a.ref_km, a.ref_km < 10 ? 1 : 0)}) : "";
+    const html = `<b>${esc(a.call)}</b>${a.friend ? " ★" : ""} <span class="prog ${esc(a.prog)}">${esc(a.prog.toUpperCase())}</span><br>`
+      + `<b>${esc(a.ref)}</b> ${esc(a.name || "")}<br>${esc(what)}<br><span class="muted">${esc(where)}${where ? " · " : ""}`
+      + `${esc(T("APRS-sijainti {a}", {a: ago(a.ts)}))} · ${esc(a.source === "rf" ? T("radiolla") : "APRS-IS")}</span>`;
+    L.marker([a.lat, a.lon], {icon: L.divIcon({className: "stamark", iconSize: [18, 18], iconAnchor: [9, 9],
+      html: covActSvg(c, a.friend)}),
+      keyboard: false, zIndexOffset: 500})
+      .bindTooltip(`${esc(a.call)} · ${esc(a.ref)}`, {permanent: covLabels, direction: "right", offset: [9, 0], className: "covlbl"})
+      .bindPopup(html).addTo(covAct);
+  });
 }
 function propActDraw() {
   if (!propAct) return;
@@ -6459,6 +6573,7 @@ function renderLan(j) {
     + `<figcaption><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.url)}</a>`
     + (a.name ? `<br><span class="muted">${esc(a.mdns ? T("koneen nimi – toimii, jos laite tukee .local-nimiä") : a.tsname ? T("Tailscale-nimi (MagicDNS)") : a.name)}</span>` : "")
     + (a.primary ? ` <span class="ok">${esc(T("suositeltu"))}</span>` : "")
+    + (a.ipv6 ? ` <span class="muted" title="${esc(T("Toimii laitteilla, joilla on IPv6-yhteys samaan verkkoon"))}">· IPv6</span>` : "")
     + (a.tailscale ? ` <span class="ok">· ${esc(T("Tailscale – toimii myös kodin ulkopuolelta"))}</span>`
       : a.virtual ? ` <span class="muted">· ${esc(T("virtuaali- tai VPN-sovitin"))}</span>` : "")
     + `</figcaption></figure>`).join("");
@@ -6508,12 +6623,15 @@ function renderLanTls(j) {
 function renderLanFw(f) {
   const el = $("lanFw");
   if (!f || !f.supported) { el.style.display = "none"; return; }
+  const old = (f.old_ports || []).filter(p => p !== f.port);
   let h = f.rule ? `<span class="ok">● ${esc(T("Windowsin palomuuri: portti sallittu yksityisissä verkoissa"))}</span>`
+    : old.length ? `<span class="bad">● ${esc(T("Windowsin palomuurin sääntö on vanhalle portille {o}, mutta ohjelma käyttää nyt porttia {p}.", {o: old.join(", "), p: f.port}))}</span>`
     : `<span class="bad">● ${esc(T("Windowsin palomuuri: portille ei ole sallintasääntöä"))}</span>`;
+  if (f.rule && old.length) h += `<br><span class="muted">${esc(T("Palomuurissa on myös vanha sääntö portille {o}; päivitys poistaa sen.", {o: old.join(", ")}))}</span>`;
   if (f.blocked) h += `<br><span class="bad">${esc(T("Palomuurissa on ohjelman saapuvat yhteydet estävä sääntö ({n} kpl). Painike poistaa sen käytöstä.", {n: f.blocked}))}</span>`;
   if ((f.public || []).length) h += `<br><span class="bad">${esc(T("Verkkoyhteys {x} on Julkinen-profiilissa: vaihda se Yksityiseksi Windowsin verkkoasetuksista.", {x: f.public.join(", ")}))}</span>`;
   if (f.error) h += `<br><span class="muted">${esc(f.error)}</span>`;
-  if (!f.rule || f.blocked) h += ` <button id="btnLanFw">${esc(T("Salli palomuurissa"))}</button>`;
+  if (!f.rule || f.blocked || old.length) h += ` <button id="btnLanFw">${esc(T(old.length ? "Päivitä palomuurisääntö" : "Salli palomuurissa"))}</button>`;
   el.innerHTML = h; el.style.display = "";
   const b = $("btnLanFw");
   if (b) b.onclick = async () => {
@@ -6552,6 +6670,7 @@ $("btnLanLogoutAll").onclick = async () => { renderLan(await (await fetch("/api/
 // ---------------- APRS-kuuluvuus (radiot) ----------------
 let covMap = null, covTiles = null, covCells = null, covMarks = null, covVia = null, covRes = 0, covTimer = null, covSum = null;
 let covStations = null, covDigis = null, covStaData = null, covLabels = false;
+let covAct = null, covActKey = "";
 let covWx = null, covObj = null, covIs = null, covGateData = [], covWxData = [], covObjData = [], covIsData = [];
 const COV_LAYERS_KEY = "bmm.covLayers";
 // asemien merkit: muoto + väri (ei pelkkä väri): kiinteä ●, liikkuva ▲, iGate ◆, sää ■
@@ -6586,14 +6705,14 @@ async function covInit() {
   } catch (e) { /* ei pohjakarttaa */ }
   covSetTiles();
   covCells = L.layerGroup(); covStations = L.layerGroup(); covDigis = L.layerGroup(); covMarks = L.layerGroup().addTo(covMap);
-  covWx = L.layerGroup(); covObj = L.layerGroup(); covIs = L.layerGroup(); covAis = L.layerGroup();
-  const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs};
+  covWx = L.layerGroup(); covObj = L.layerGroup(); covIs = L.layerGroup(); covAis = L.layerGroup(); covAct = L.layerGroup();
+  const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs, act: covAct};
   Object.entries(layers).forEach(([k, l]) => { if (covLayerOn(k)) l.addTo(covMap); });
   if (aisCfg().enabled) covAis.addTo(covMap);         // laivataso: tila asetuksissa (haku vain kun päällä)
   foldLayers(L.control.layers(null, {"RF-kuuluvuus": covCells, "APRS-asemat": covStations, "Digipiitterit": covDigis,
-    "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Laivat (AIS)": covAis},
+    "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Aktivoijat (POTA, WWFF)": covAct, "Laivat (AIS)": covAis},
     {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
-  aisLayerChanged();
+  aisLayerChanged(); covActKey = ""; covActDraw();
   const remember = () => { const o = {}; Object.entries(layers).forEach(([k, l]) => { o[k] = covMap.hasLayer(l); });
     try { localStorage.setItem(COV_LAYERS_KEY, JSON.stringify(o)); } catch (e) { /* ei tallennusta */ } };
   covMap.on("overlayadd", e => { remember(); if (e.layer === covStations || e.layer === covWx) covLoadStations();
@@ -6720,6 +6839,9 @@ function renderStations() {
   $("covStaLegend").innerHTML = `<span class="stalegend">` + ["fixed", "mobile", "igate", "wx", "obj", ...(covMap && covMap.hasLayer(covIs) ? ["is"] : [])].map(k =>
     `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND[k][2]}" fill="${col(STA_KIND[k][1])}"/></svg>${esc(T(STA_KIND[k][0]))}</span>`).join("")
     + `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND.fixed[2]}" fill="none" stroke="${col("--sta-fixed")}" stroke-width="1.8"/></svg>${esc(T("iGaten kautta"))}</span>`
+    + (covMap && covMap.hasLayer(covAct) && ((S.act && S.act.aprs) || []).length
+      ? `<span>${covActSvg("#1d9e75").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (POTA)"))}</span>`
+        + `<span>${covActSvg("#ef9f27").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (WWFF)"))}</span>` : "")
     + `</span><span class="muted">${esc(T("{n} asemaa kartalla", {n: shown.length + gate.length}))}</span>`;
 }
 async function covLoadSummary() {
@@ -6791,14 +6913,17 @@ $("digiBody").addEventListener("click", e => { const r = e.target.closest("tr[da
 // Radiolista (KISS TCP, KISS sarjaportti, AGWPE, simuloitu). Luonnos säilyy, kunnes tallennetaan.
 const RADIO_TYPES = [["kiss_tcp", "KISS TCP (Graywolf, Direwolf)"], ["kiss_serial", "KISS TNC sarjaportissa (USB, Bluetooth)"],
   ["kenwood", "Kenwood TM-D710 / TH-D72 (kokeellinen)"], ["kpc3", "Kantronics KPC-3+ (kokeellinen)"],
+  ["tnc2", "TNC-2-tekstitila: Kenwood TH-D7, TM-D700, TS-2000 (kokeellinen, vain vastaanotto)"],
   ["agwpe", "AGWPE (Direwolf, soundmodem)"], ["sim", "Simuloitu radio (testaukseen)"]];
 // ryhmät sen mukaan, mitä käyttäjällä on (malli NeoAPRS:stä); jokaiselle lyhyt "mihin sopii" ja "kun toimii"
-const RADIO_GROUPS = [["Radio tai TNC sarjaportissa (USB, Bluetooth)", ["kiss_serial", "kenwood", "kpc3"]],
+const SERIAL_RTYPES = ["kiss_serial", "kenwood", "kpc3", "tnc2"];
+const RADIO_GROUPS = [["Radio tai TNC sarjaportissa (USB, Bluetooth)", SERIAL_RTYPES],
   ["Oma ohjelma verkossa (äänikorttiradio)", ["kiss_tcp", "agwpe"]], ["Ilman radiota", ["sim"]]];
 const RADIO_HELP = {
   kiss_serial: "Radio, jossa on KISS-TNC (Kenwood TH-D74/D75, Mobilinkd, NinoTNC, TNC-Pi) tai erillinen TNC, joka on KISS-tilassa käynnistyessään. NinoTNC: 57600. Kun toimii: tila Yhdistetty; KISS-TNC on hiljaa, kunnes kuulee paketin.",
   kenwood: "Kenwoodin TNC komentotilassa: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
   kpc3: "Kantronics KPC-3+: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
+  tnc2: "Vanhempi Kenwood tai muu TNC, jossa ei ole KISS-tilaa: kytke radion TNC packet-tilaan (1200 bd); ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä. Vain vastaanotto. Kokeellinen: kerro palautteella, toimiiko radiollasi.",
   kiss_tcp: "Ohjelma, joka tekee äänikortista TNC:n ja tarjoaa KISS-portin: Direwolf (8001), Graywolf, NeoAPRS tai soundmodem (8100). Kun toimii: tila Yhdistetty heti, kun ohjelma vastaa.",
   agwpe: "Direwolfin tai soundmodemin AGWPE-portti (8000).",
   sim: "Keksittyjä asemia kodin ympärillä ohjelman kokeiluun; mitään ei lähetetä."};
@@ -6829,7 +6954,7 @@ function renderRadios() {
     if (r.type === "kiss_tcp" || r.type === "agwpe")
       conn = `<div class="fld"><label>${esc(T("Palvelin"))}</label><input type="text" class="addr" data-k="host" value="${esc(r.host || "127.0.0.1")}" style="width:150px"></div>
         <div class="fld"><label>${esc(T("Portti"))}</label><input type="number" class="addr" data-k="port" min="1" max="65535" value="${esc(r.port || RADIO_PORTS[r.type])}" style="width:90px"></div>`;
-    else if (["kiss_serial", "kenwood", "kpc3"].includes(r.type))
+    else if (SERIAL_RTYPES.includes(r.type))
       conn = `<div class="fld"><label>${esc(T("Sarjaportti"))}</label><input type="text" data-k="serial" list="serialList" value="${esc(r.serial || "")}" placeholder="COM5 / /dev/tty.usbmodem…" style="width:200px"></div>
         <div class="fld"><label>${esc(T("Nopeus"))}</label><select data-k="baud">${BAUDS.map(b => `<option${b === (+r.baud || 9600) ? " selected" : ""}>${b}</option>`).join("")}</select></div>
         <div class="fld" style="align-self:end"><button data-act="ports" title="${esc(T("Päivitä porttilista"))}">↻</button></div>`;
@@ -6840,7 +6965,7 @@ function renderRadios() {
         ${conn}
         <div class="fld checks" style="align-self:end">
           <label><input type="checkbox" data-k="enabled"${r.enabled !== false ? " checked" : ""}> ${esc(T("Käytössä"))}</label>
-          <label><input type="checkbox" data-k="tx"${r.tx ? " checked" : ""}> ${esc(T("Lähetys sallittu"))}</label></div>
+          <label${r.type === "tnc2" ? ` title="${esc(T("TNC-2-tekstitilassa vain vastaanotto"))}"` : ""}><input type="checkbox" data-k="tx"${r.tx && r.type !== "tnc2" ? " checked" : ""}${r.type === "tnc2" ? " disabled" : ""}> ${esc(T("Lähetys sallittu"))}</label></div>
         <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista radio"))}">✕</button></div>
       </div>
       ${r.type !== "sim" ? rigFields(r) : ""}
@@ -6850,7 +6975,7 @@ function renderRadios() {
   }).join("") || `<div class="empty">${esc(T("Ei radioita. Lisää radio alta."))}</div>`;
   $("radioList").innerHTML = h;
   radioStates();
-  if (radioDraft.some(r => ["kiss_serial", "kenwood", "kpc3"].includes(r.type)) && serialPorts === null) loadSerialPorts();
+  if (radioDraft.some(r => SERIAL_RTYPES.includes(r.type)) && serialPorts === null) loadSerialPorts();
 }
 async function loadSerialPorts() {
   serialPorts = [];
@@ -6865,7 +6990,7 @@ function radioStates() {
     if (!r) h = `<span class="muted">${esc(T("Tallentamaton"))}</span>`;
     else if (!c.enabled) h = `<span class="muted">${esc(T("Vastaanotto pois päältä"))}</span>`;
     else if (!r.active) h = `<span class="muted">${esc(T("Ei käytössä"))}</span>`;
-    else if (r.connected && !r.count && (S.config.aprsrx.radios || []).some(c => c.id === r.id && ["kiss_serial", "kenwood", "kpc3"].includes(c.type)))
+    else if (r.connected && !r.count && (S.config.aprsrx.radios || []).some(c => c.id === r.id && SERIAL_RTYPES.includes(c.type)))
       h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("ei vielä paketteja – TNC on hiljaa, kunnes se kuulee paketin"))}</span>`;
     else if (r.connected) h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("{n} pakettia", {n: r.count}))}${r.last ? " · " + esc(T("viimeisin {a}", {a: ago(r.last)})) : ""}${r.tx ? " · " + esc(T("lähetetty {n}", {n: r.tx})) : ""}</span>`;
     else h = `<span class="bad">● ${esc(r.error || T("Ei yhteyttä"))}</span>`;

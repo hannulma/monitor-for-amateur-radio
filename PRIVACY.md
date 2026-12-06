@@ -36,7 +36,8 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | PSK Reporter (mqtt.pskreporter.info) | vain kun Radiosää on päällä | tilaukset omaan kutsuusi ja 4-merkkiseen lokaattoriruutuusi; asiakastunnuksessa ohjelman nimi, versio ja kutsu | Radiosää pois |
 | Reverse Beacon Network (telnet.reversebeacon.net) | vain kun Radiosää ja RBN ovat päällä | kirjautuminen omalla kutsullasi; ohjelma lukee koko CW/RTTY-syötteen ja suodattaa sen itse | Radiosää → Asetukset → RBN pois |
 | Open-Meteo (tropoarvio) ja NOAA SWPC OVATION (revontuliovaali) | vain kun Radiosää on päällä, enintään 3 h / 10 min välein | ruudukko kotisijaintisi ympäriltä (0,1° tarkkuus) | Radiosää pois |
-| POTA (api.pota.app) ja WWFF (spots.wwff.co) | vain kun Aktivoinnit-haku on päällä, minuutin välein (suunnitellut 30 min) | ei mitään: ohjelma hakee julkiset listat ja suodattaa ne itse | Aktivoinnit pois |
+| POTA (api.pota.app) ja WWFF (spots.wwff.co) | vain kun Aktivoinnit-haku on päällä, minuutin välein (suunnitellut 30 min; suunniteltujen POTA-kohteiden sijainnit puistorajapinnasta, enintään 25 kerrallaan, välimuisti 60 vrk) | ei mitään: ohjelma hakee julkiset listat ja kohteiden tiedot ja suodattaa ne itse | Aktivoinnit pois |
+| APRS-IS (aktivoijat APRS-kartalle) | kun Aktivoinnit-haku ja APRS-IS-yhteys ovat päällä | APRS-IS-suodattimeen lisätään käynnissä olevien ja 12 h sisällä alkavien aktivointien kutsut (enintään 40), jotta heidän sijaintinsa tulevat kartalle | Aktivoinnit pois |
 | PSK Reporter (report.pskreporter.info, UDP) | vain kun Lokit → PSK Reporter on päällä, noin 5 min välein | kirjattujen suorien radioyhteyksien toisen aseman kutsu, taajuus, moodi, lokaattori ja aika sekä oma kutsusi ja 4/6-merkkinen lokaattorisi – julkaistaan PSK Reporterin kartalla | Lokit → PSK Reporter pois |
 | APSPOT (APRS-viesti APRS-IS:n tai radion kautta) | vain kun lähetät itse oman aktivoinnin ilmoituksen | kutsusi, kohde, taajuus, moodi ja kommentti – julkaistaan julkisissa aktivointi-ilmoituksissa | älä lähetä ilmoitusta |
 | Laivat (AIS): Fintraffic Digitraffic (meri.digitraffic.fi) tai aisstream.io | vain kun Laivat (AIS) -taso on päällä APRS-kartalla, noin minuutin välein | kotisijaintisi noin 10 km tarkkuuteen pyöristettynä ja hakusäde; aisstream.io:lle myös oma API-avaimesi | kytke Laivat (AIS) -taso pois |
@@ -95,7 +96,7 @@ and what is requested, as with any internet connection; their own privacy polici
   Reverse Beacon Network (login with your callsign; the program reads the CW/RTTY feed and filters it itself, can be
   switched off), Open-Meteo (a grid around your home rounded to 0.1°, every 3 h) and NOAA's OVATION aurora oval.
 - **Activations** – only while the Activations lookup is on: the public POTA (api.pota.app) and WWFF (spots.wwff.co)
-  spot lists every minute (planned POTA and WWFF activations every 30 min). Nothing about you is sent; filtering happens locally.
+  spot lists every minute (planned POTA and WWFF activations every 30 min; locations of planned POTA parks from the park API, at most 25 at a time, cached 60 days). Nothing about you is sent; filtering happens locally. When the APRS-IS connection is on, the callsigns of running activations and those starting within 12 h (at most 40) are added to your APRS-IS filter so their positions reach the APRS map.
 - **PSK Reporter reports** – only while Logs → PSK Reporter is on, about every 5 minutes: for your logged direct radio
   contacts the other station's callsign, frequency, mode, locator and time, plus your callsign and 4/6-character
   locator, published on the PSK Reporter map.

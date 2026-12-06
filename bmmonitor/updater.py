@@ -35,6 +35,9 @@ RELEASES_API = os.environ.get("BMM_RELEASES_API") or f"https://api.github.com/re
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 RELEASES_ATOM = f"https://github.com/{REPO}/releases.atom"   # varareitti, jos API:n kyselyraja on täynnä
 DOWNLOAD = f"https://github.com/{REPO}/releases/download"
+# Uuden version muutokset (Mitä uutta?) sen omasta changes.json-tiedostosta
+CHANGES_RAW = os.environ.get("BMM_CHANGES_RAW") or f"https://raw.githubusercontent.com/{REPO}/v{{v}}/bmmonitor/static/changes.json"
+CHANGES_FILE = Path(__file__).with_name("static") / "changes.json"
 CHECK_EVERY = 24 * 3600
 FIRST_DELAY = 15
 
@@ -64,6 +67,37 @@ def parse_version(v: str) -> tuple | None:
     if not m:
         return None
     return (int(m[1]), int(m[2]), int(m[3] or 0), _STAGE[m[4]], int(m[5] or 0))
+
+
+def load_changes(data: dict | None = None) -> list[dict]:
+    """changes.json -> tarkistettu lista [{v, date, stable, new: [{fi, en}], fixed: [...]}], uusin ensin."""
+    if data is None:
+        try:
+            data = json.loads(CHANGES_FILE.read_text("utf-8"))
+        except (OSError, ValueError):
+            return []
+    out = []
+    for e in (data or {}).get("versions", []) if isinstance(data, dict) else []:
+        if not isinstance(e, dict) or not parse_version(str(e.get("v", ""))):
+            continue
+        items = {}
+        for k in ("new", "fixed"):
+            items[k] = [{lang: str(x[lang])[:600] for lang in x if isinstance(lang, str) and len(lang) <= 5 and isinstance(x[lang], str)}
+                        for x in (e.get(k) or [])[:40] if isinstance(x, dict)]
+        out.append({"v": str(e["v"]), "date": str(e.get("date", ""))[:10], "stable": bool(e.get("stable")), **items})
+    out.sort(key=lambda e: parse_version(e["v"]), reverse=True)
+    return out
+
+
+def changes_between(entries: list[dict], after: str, upto: str) -> list[dict]:
+    """Merkinnät, joiden versio on > after ja <= upto. Vakaaseen päivitettäessä vain vakaan koonti."""
+    a, u = parse_version(after), parse_version(upto)
+    sel = [e for e in entries if a and u and a < parse_version(e["v"]) <= u]
+    if not is_prerelease(upto):
+        top = [e for e in sel if e["v"] == upto or parse_version(e["v"]) == u]
+        if top and top[0]["stable"]:
+            return top
+    return sel
 
 
 def is_prerelease(v: str) -> bool:
@@ -175,12 +209,12 @@ class Updater:
         self.kind = install_kind()
         self.state = {"current": __version__, "kind": self.kind, "checked": None, "latest": None, "available": False,
                       "url": RELEASES_PAGE, "notes": "", "published": None, "asset": None,
-                      "auto": False, "error": None, "busy": False, "progress": None, "message": ""}
+                      "auto": False, "error": None, "busy": False, "progress": None, "message": "", "changes": None}
         self._release = None
         try:
             saved = json.loads(self.state_file.read_text("utf-8"))
             if saved.get("current") == __version__:
-                self.state.update({k: saved.get(k) for k in ("checked", "latest", "url", "notes", "published", "asset")})
+                self.state.update({k: saved.get(k) for k in ("checked", "latest", "url", "notes", "published", "asset", "changes")})
                 self._evaluate()
         except Exception:  # noqa: BLE001
             pass
@@ -205,7 +239,7 @@ class Updater:
 
     def _save(self):
         try:
-            keep = {k: self.state.get(k) for k in ("current", "checked", "latest", "url", "notes", "published", "asset")}
+            keep = {k: self.state.get(k) for k in ("current", "checked", "latest", "url", "notes", "published", "asset", "changes")}
             self.state_file.write_text(json.dumps(keep, ensure_ascii=False), encoding="utf-8")
         except OSError:
             pass
@@ -245,6 +279,10 @@ class Updater:
                 self.state.update(latest=None, asset=None)
             self.state.update(checked=time.time(), error=None)
             self._evaluate()
+            if self.state["available"]:
+                self.state["changes"] = await self._fetch_changes(self.state["latest"])
+            else:
+                self.state["changes"] = None
             self._save()
             if self.state["available"]:
                 log.info("Uusi versio saatavilla: %s (nyt %s)", self.state["latest"], __version__)
@@ -253,6 +291,21 @@ class Updater:
             log.warning("%s", self.state["error"])
         self.mon.touch()
         return self.snapshot()
+
+    async def _fetch_changes(self, latest: str) -> list[dict] | None:
+        """Uuden version changes.json julkaisun tagista; None, jos sitä ei ole (vanhat versiot)."""
+        if not parse_version(latest):
+            return None
+        try:
+            async with http_session(20) as s:
+                async with s.get(CHANGES_RAW.format(v=latest)) as r:
+                    if r.status != 200:
+                        return None
+                    raw = await r.content.read(300_000)
+            return changes_between(load_changes(json.loads(raw.decode("utf-8"))), __version__, latest) or None
+        except Exception as e:  # noqa: BLE001
+            log.info("Uuden version muutoksia ei saatu: %s", e)
+            return None
 
     # ---------------- asennus ----------------
     async def install(self):

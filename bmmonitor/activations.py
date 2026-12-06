@@ -6,7 +6,11 @@ Lähteet (avoimet, ei avainta; haku vain, kun Aktivoinnit on kytketty päälle):
 SOTA ei ole mukana: SOTA-rajapinnan käyttöehdot vaativat ennakkohyväksynnän (ks. README).
 
 Alue määräytyy ohjelman kotisijainnista (Ohjelma → Kotisijainti), ei kiinteästi mistään maasta:
-kotimaa (Natural Earth -maarajat, static/countries.json), enintään 500 tai 1500 km, tai koko maailma.
+kotimaa (Natural Earth -maarajat, static/countries.json), enintään 500 tai 1500 km, oma säde tai koko maailma.
+
+Kohteiden sijainnit (suunnitellut aktivoinnit): spottien koordinaatit muistiin ja POTAn puistot
+https://api.pota.app/park/<ref> (enintään REF_FETCH_MAX uutta kerrallaan, välimuisti 60 vrk). WWFF-kohteille
+ei ole yksittäistä hakua (koko luettelo ~25 Mt), joten niille käytetään aiemmista spoteista opittua sijaintia.
 """
 from __future__ import annotations
 
@@ -28,12 +32,19 @@ POTA_SPOTS = "https://api.pota.app/spot/activator"
 POTA_PLANNED = "https://api.pota.app/activation"
 WWFF_SPOTS = "https://spots.wwff.co/static/spots.json"
 WWFF_AGENDA = "https://spots.wwff.co/static/agendas.json"
+POTA_PARK = "https://api.pota.app/park/{ref}"
+REF_FETCH_MAX = 25          # uusia puistohakuja yhdellä suunniteltujen kierroksella
+REF_KEEP = 60 * 24 * 3600
+AREA_KM_MIN, AREA_KM_MAX = 5, 5000
+APRS_WATCH_MAX = 40         # aktivoijia APRS-IS-suodattimessa enintään
+APRS_KEEP = 6 * 3600        # aktivoijan APRS-sijainti näkyy kartalla 6 h
+ARRIVE_KM = 2.0             # "saapui kohteeseen": APRS-sijainti näin lähellä kohteen pistettä
 SPOT_INTERVAL = 60          # s; lähteiden pyytämä vähimmäisväli on minuutin luokkaa
 PLANNED_INTERVAL = 1800
 SPOT_MAX_AGE = 3600         # WWFF-listassa on myös vanhoja spotteja
 ALERT_HOLD = 12 * 3600      # sama aktivoija + kohde hälytetään enintään kerran 12 h:ssa
 PROGRAMS = ("pota", "wwff")
-AREAS = ("country", "500", "1500", "world")
+AREAS = ("country", "500", "1500", "km", "world")
 MODE_GROUPS = ("FM", "SSB", "CW", "DATA", "OTHER")
 BANDS = ("160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "2m", "70cm", "23cm")
 _BAND_KHZ = ((1800, 2000, "160m"), (3500, 4000, "80m"), (5060, 5450, "60m"), (7000, 7300, "40m"),
@@ -44,12 +55,14 @@ _BAND_KHZ = ((1800, 2000, "160m"), (3500, 4000, "80m"), (5060, 5450, "60m"), (70
 DEFAULT_ACT = {
     "enabled": False,       # haku päällä
     "programs": ["pota", "wwff"],
-    "area": "country",      # country / 500 / 1500 / world
+    "area": "country",      # country / 500 / 1500 / km (oma säde) / world
+    "area_km": 100,         # oma säde (km), kun area = km
     "bands": [],            # tyhjä = kaikki
     "modes": [],            # tyhjä = kaikki (FM, SSB, CW, DATA, OTHER)
     "alert_friends": True,  # Kaverit-listan asema aloittaa aktivoinnin (alueesta riippumatta)
     "alert_new": False,     # uusi aktivointi suodattimilla
     "alert_planned": False, # suunniteltu aktivointi alkaa 24 h:n sisällä (suodattimilla)
+    "alert_arrive": False,  # aktivoija saapuu kohteeseen (APRS-sijainti kohteen lähellä)
     "sms": False,           # hälytykset myös radioon
     "jota": True,           # JOTA-JOTI-muistutus (viikkoa ennen ja alkaessa)
     "jota_log": True,       # JOTA-viikonlopun yhteydet merkitään lokiin (CONTEST_ID=JOTA)
@@ -58,7 +71,7 @@ DEFAULT_ACT = {
 
 def normalize_act(new: dict, old: dict) -> dict:
     out = {**DEFAULT_ACT, **(old or {})}
-    for k in ("enabled", "alert_friends", "alert_new", "alert_planned", "sms", "jota", "jota_log"):
+    for k in ("enabled", "alert_friends", "alert_new", "alert_planned", "alert_arrive", "sms", "jota", "jota_log"):
         if k in new:
             out[k] = bool(new[k])
     if "area" in new:
@@ -66,6 +79,12 @@ def normalize_act(new: dict, old: dict) -> dict:
         if a not in AREAS:
             raise ValueError(tr("Virheellinen arvo: {x}", x=a))
         out["area"] = a
+    if "area_km" in new:
+        try:
+            km = int(float(new["area_km"]))
+        except (TypeError, ValueError):
+            raise ValueError(tr("Virheellinen arvo: {x}", x=new["area_km"])) from None
+        out["area_km"] = max(AREA_KM_MIN, min(AREA_KM_MAX, km))
     for k, allowed in (("programs", PROGRAMS), ("bands", BANDS), ("modes", MODE_GROUPS)):
         if k in new:
             v = new[k] if isinstance(new[k], list) else []
@@ -101,6 +120,22 @@ def dist_km(a, b) -> float:
     la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
     return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(h)))
+
+
+def bearing(a, b) -> int:
+    """Suunta a:sta b:hen asteina (0 = pohjoinen)."""
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    y = math.sin(lo2 - lo1) * math.cos(la2)
+    x = math.cos(la1) * math.sin(la2) - math.sin(la1) * math.cos(la2) * math.cos(lo2 - lo1)
+    return round(math.degrees(math.atan2(y, x))) % 360
+
+
+def parse_park(data) -> tuple[float, float] | None:
+    if isinstance(data, dict) and _num(data.get("latitude")) and _num(data.get("longitude")):
+        la, lo = float(data["latitude"]), float(data["longitude"])
+        if -90 <= la <= 90 and -180 <= lo <= 180 and (la, lo) != (0.0, 0.0):
+            return la, lo
+    return None
 
 
 # ---------------------------------------------------------------- maat
@@ -300,6 +335,17 @@ class Activations:
         self.demo = demo
         self.countries = Countries(countries_path)
         self.state_path = Path(state_path)
+        self.refs_path = self.state_path.with_name("activations_refs.json")
+        self.refs: dict[str, list] = {}       # "PROG|REF" -> [lat, lon, aika]
+        try:
+            raw = json.loads(self.refs_path.read_text("utf-8"))
+            now = time.time()
+            self.refs = {k: v for k, v in raw.items() if isinstance(v, list) and len(v) == 3 and now - v[2] < REF_KEEP}
+        except (OSError, ValueError, AttributeError):
+            pass
+        self._refs_dirty = False
+        self.aprs_watch: dict[str, dict] = {}   # peruskutsu -> aktivointi (spotti tai suunniteltu), APRS-seurannassa
+        self.aprs_pos: dict[str, dict] = {}     # peruskutsu -> viimeisin APRS-sijainti
         self.spots: list[dict] = []
         self.planned: list[dict] = []
         self.status = {"ok": None, "error": None, "updated": None, "sources": {}}
@@ -336,17 +382,127 @@ class Activations:
         self.mon.dirty = True
 
     # ---------- suodatus ----------
+    def area_limit_km(self) -> float | None:
+        a = self.cfg.get("area") or "country"
+        if a == "km":
+            return float(self.cfg.get("area_km") or DEFAULT_ACT["area_km"])
+        return float(a) if a in ("500", "1500") else None
+
     def area_ok(self, s: dict, home, hcc: str) -> bool:
         a = self.cfg.get("area") or "country"
         if a == "world" or not home:          # ilman kotisijaintia: koko maailma
             return True
+        lim = self.area_limit_km()
         if a == "country":
             if hcc:
                 return s.get("cc") == hcc
-            a = "500"                          # kodin maata ei tunnistettu (esim. merellä): lähialue
-        if not home or s.get("lat") is None or s.get("lon") is None:
+            lim = 500.0                        # kodin maata ei tunnistettu (esim. merellä): lähialue
+        if s.get("lat") is None or s.get("lon") is None:
             return bool(hcc) and s.get("cc") == hcc       # ilman koordinaatteja: oma maa
-        return dist_km(home, (s["lat"], s["lon"])) <= float(a)
+        return dist_km(home, (s["lat"], s["lon"])) <= lim
+
+    # ---------- aktivoijat APRS:ssä ----------
+    def _update_aprs_watch(self):
+        """Käynnissä olevat (näkyvät) ja 12 h sisällä alkavat suunnitellut aktivoinnit -> APRS-seuranta."""
+        if not self.cfg.get("enabled"):
+            self.aprs_watch = {}
+            return
+        now = time.time()
+        w: dict[str, dict] = {}
+        for s in self.visible():
+            b = base_call(s["call"])
+            if b and b not in w:
+                pos = self.ref_pos(s["prog"], s["ref"])
+                w[b] = {"prog": s["prog"], "ref": s["ref"], "name": s.get("name", ""), "call": s["call"],
+                        "khz": s.get("khz"), "mode": s.get("mode", ""), "planned": False,
+                        "rlat": pos[0] if pos else s.get("lat"), "rlon": pos[1] if pos else s.get("lon")}
+        for p in self.visible_planned():
+            b = base_call(p["call"])
+            if b and b not in w and p["start"] - now < 12 * 3600 and (p.get("end") or p["start"] + 6 * 3600) > now:
+                w[b] = {"prog": p["prog"], "ref": p["ref"], "name": p.get("name", ""), "call": p["call"], "khz": None,
+                        "mode": "", "planned": True, "start": p["start"], "freqs": p.get("freqs", ""),
+                        "rlat": p.get("lat"), "rlon": p.get("lon")}
+            if len(w) >= APRS_WATCH_MAX:
+                break
+        self.aprs_watch = dict(list(w.items())[:APRS_WATCH_MAX])
+        self.aprs_pos = {k: v for k, v in self.aprs_pos.items() if now - v["ts"] < APRS_KEEP}
+
+    def is_filter(self) -> str:
+        """APRS-IS-suodatin aktivoijien kutsuille (b/OH2ABC*/…), jotta heidän sijaintinsa tulevat mistä tahansa."""
+        calls = sorted(c for c in self.aprs_watch if re.fullmatch(r"[A-Z0-9]{3,7}", c))
+        return "b/" + "/".join(f"{c}*" for c in calls) if calls else ""
+
+    def handle_aprs(self, src: str, pos, sym: str | None, source: str, now: float | None = None):
+        """APRS-paketti (radiolta tai APRS-IS:stä): aktivoijan sijainti talteen ja saapumishälytys."""
+        if not pos or not self.aprs_watch:
+            return
+        b = base_call(str(src).split("-")[0])
+        a = self.aprs_watch.get(b)
+        if not a:
+            return
+        now = now or time.time()
+        d = dist_km(pos, (a["rlat"], a["rlon"])) if a.get("rlat") is not None and a.get("rlon") is not None else None
+        self.aprs_pos[b] = {"call": src.upper(), "lat": pos[0], "lon": pos[1], "ts": now, "sym": sym, "source": source,
+                            "ref_km": round(d, 2) if d is not None else None}
+        if d is not None and d <= ARRIVE_KM and self.cfg.get("alert_arrive") and self._once(f"arr|{b}|{a['ref']}"):
+            self._alert(tr("{c} saapui kohteeseen", c=src.upper()),
+                        f"{a['prog'].upper()} {a['ref']} {a.get('name') or ''}".strip(),
+                        f"{a['prog'].upper()} {src.upper()} {a['ref']}")
+        self.mon.dirty = True
+
+    def aprs_snapshot(self) -> list[dict]:
+        now = time.time()
+        out = []
+        for b, p in self.aprs_pos.items():
+            a = self.aprs_watch.get(b)
+            if not a or now - p["ts"] > APRS_KEEP:
+                continue
+            out.append({**p, "prog": a["prog"], "ref": a["ref"], "name": a.get("name", ""), "khz": a.get("khz"),
+                        "mode": a.get("mode", ""), "planned": a["planned"], "start": a.get("start"),
+                        "freqs": a.get("freqs", ""), "rlat": a.get("rlat"), "rlon": a.get("rlon"),
+                        "friend": self.friend(a["call"]), "at_ref": p.get("ref_km") is not None and p["ref_km"] <= ARRIVE_KM})
+        return out
+
+    # ---------- kohteiden sijainnit ----------
+    def ref_pos(self, prog: str, ref: str):
+        v = self.refs.get(f"{prog}|{ref}")
+        return (v[0], v[1]) if v else None
+
+    def _learn_refs(self, spots: list[dict]):
+        now = time.time()
+        for s in spots:
+            if s.get("lat") is None or s.get("lon") is None or not _num(s["lat"]) or not _num(s["lon"]):
+                continue
+            k = f"{s['prog']}|{s['ref']}"
+            old = self.refs.get(k)
+            if not old or now - old[2] > 24 * 3600:
+                self.refs[k] = [round(float(s["lat"]), 4), round(float(s["lon"]), 4), now]
+                self._refs_dirty = True
+
+    def _save_refs(self):
+        if not self._refs_dirty:
+            return
+        self._refs_dirty = False
+        try:
+            self.refs_path.write_text(json.dumps(self.refs), "utf-8")
+        except OSError:
+            pass
+
+    async def _fetch_parks(self, sess):
+        """POTAn suunniteltujen kohteiden sijainnit puistorajapinnasta (vain puuttuvat, rajoitetusti)."""
+        missing = [p["ref"] for p in self.planned if p["prog"] == "pota" and not self.ref_pos("pota", p["ref"])]
+        for ref in list(dict.fromkeys(missing))[:REF_FETCH_MAX]:
+            if not re.fullmatch(r"[A-Z0-9]{1,4}-\d{1,5}", ref):
+                continue
+            try:
+                pos = parse_park(await self._get_json(sess, POTA_PARK.format(ref=ref)))
+            except Exception as e:  # noqa: BLE001
+                log.info("POTA-puisto %s: %s", ref, e)
+                break
+            # puistoa ei löydy -> muistetaan "ei sijaintia" (None-koordinaatit), ettei haeta joka kerta
+            self.refs[f"pota|{ref}"] = [pos[0], pos[1], time.time()] if pos else [None, None, time.time()]
+            self._refs_dirty = True
+            await asyncio.sleep(0.3)
 
     def match(self, s: dict, home=None, hcc=None) -> bool:
         c = self.cfg
@@ -370,18 +526,29 @@ class Activations:
         for s in self.spots:
             fr = self.friend(s["call"])
             if self.match(s, home, hcc) or (fr and s["prog"] in (self.cfg.get("programs") or PROGRAMS)):
-                d = dist_km(home, (s["lat"], s["lon"])) if home and s.get("lat") is not None and s.get("lon") is not None else None
-                out.append({**s, "friend": fr, "km": round(d) if d is not None else None, "mg": mode_group(s.get("mode", ""))})
+                pos = (s["lat"], s["lon"]) if home and s.get("lat") is not None and s.get("lon") is not None else None
+                out.append({**s, "friend": fr, "km": round(dist_km(home, pos)) if pos else None,
+                            "brg": bearing(home, pos) if pos else None, "mg": mode_group(s.get("mode", ""))})
         out.sort(key=lambda x: x["time"], reverse=True)
         return out[:150]
 
     def visible_planned(self) -> list[dict]:
-        a = self.cfg.get("area") or "country"
-        hcc = self.home_cc()
+        home, hcc = self.home(), self.home_cc()
         progs = self.cfg.get("programs") or PROGRAMS
-        out = [p for p in self.planned if p["prog"] in progs and
-               (a == "world" or (hcc and p["cc"] == hcc) or self.friend(p["call"]))]
-        return [{**p, "friend": self.friend(p["call"])} for p in out][:40]
+        out = []
+        for p in self.planned:
+            if p["prog"] not in progs:
+                continue
+            pos = self.ref_pos(p["prog"], p["ref"])
+            pos = pos if pos and pos[0] is not None else None
+            q = {**p, "lat": pos[0] if pos else None, "lon": pos[1] if pos else None}
+            fr = self.friend(p["call"])
+            if not (fr or self.area_ok(q, home, hcc)):
+                continue
+            q.update(friend=fr, km=round(dist_km(home, pos)) if home and pos else None,
+                     brg=bearing(home, pos) if home and pos else None)
+            out.append(q)
+        return out[:40]
 
     def find_ref(self, call: str, band: str = "", at: float | None = None) -> dict | None:
         """Lokikirjaukseen: käynnissä olevan aktivoinnin kohde kutsun (ja bandin) mukaan."""
@@ -440,6 +607,7 @@ class Activations:
                 self.planned = sorted(planned, key=lambda p: p["start"])
                 if ok:
                     self._planned_at = now
+                await self._fetch_parks(sess)
         self._set_spots(spots, sources)
 
     def _set_spots(self, spots: list[dict], sources: dict):
@@ -449,6 +617,9 @@ class Activations:
             if k not in latest or s["time"] > latest[k]["time"]:
                 latest[k] = s
         self.spots = sorted(latest.values(), key=lambda s: s["time"], reverse=True)
+        self._learn_refs(self.spots)
+        self._save_refs()
+        self._update_aprs_watch()
         ok = any(v.get("ok") for v in sources.values()) if sources else True
         errs = [f"{k.upper()}: {v['error']}" for k, v in sources.items() if not v.get("ok")]
         self.status = {"ok": ok, "error": "; ".join(errs) or None, "updated": time.time(), "sources": sources}
@@ -474,6 +645,8 @@ class Activations:
                          "start": now + 18 * 3600, "end": now + 22 * 3600, "cc": hcc, "freqs": "145.500 FM", "comment": ""},
                         {"prog": "wwff", "id": "wwff-1", "call": "OH8DEF/P", "ref": f"{hcc}FF-0456", "name": "",
                          "start": now + 26 * 3600, "end": now + 30 * 3600, "cc": hcc, "freqs": "40m, 2m, SSB, FM", "comment": ""}]
+        for prog, ref, dla, dlo in (("pota", f"{hcc}-0789", 6.8, 2.6), ("wwff", f"{hcc}FF-0456", 0.4, 0.5)):
+            self.refs[f"{prog}|{ref}"] = [home[0] + dla, home[1] + dlo, now]
         return out
 
     async def run(self):
@@ -483,6 +656,10 @@ class Activations:
                 try:
                     if self.demo:
                         self._set_spots(self.demo_spots(), {"pota": {"ok": True}, "wwff": {"ok": True}})
+                        for call, ref_off, kind in (("OH2XYZ-7", (0.25, -0.35), "/["), ("OH6AAA-9", (6.75, 2.5), "/>")):
+                            h = self.home() or (60.17, 24.94)
+                            self.handle_aprs(call, (round(h[0] + ref_off[0] + 0.004, 5), round(h[1] + ref_off[1] + 0.006, 5)),
+                                             kind, "is")
                     else:
                         await self.fetch_once()
                 except asyncio.CancelledError:
@@ -491,8 +668,9 @@ class Activations:
                     from .messaging import friendly_error
                     self.status = {**self.status, "ok": False, "error": friendly_error(e)}
                     self.mon.dirty = True
-            elif self.spots or self.planned:
+            elif self.spots or self.planned or self.aprs_watch:
                 self.spots, self.planned = [], []
+                self.aprs_watch, self.aprs_pos = {}, {}
                 self.mon.dirty = True
             self.check_jota()
             try:
@@ -575,6 +753,7 @@ class Activations:
 
     def snapshot(self) -> dict:
         return {**self.status, "enabled": bool(self.cfg.get("enabled")), "home": bool(self.home()),
-                "home_cc": self.home_cc(), "spots": self.visible() if self.cfg.get("enabled") else [],
+                "home_cc": self.home_cc(), "area_km": self.area_limit_km(), "spots": self.visible() if self.cfg.get("enabled") else [],
                 "planned": self.visible_planned() if self.cfg.get("enabled") else [],
-                "total": len(self.spots), "jota": jota_info()}
+                "total": len(self.spots), "jota": jota_info(),
+                "aprs": self.aprs_snapshot() if self.cfg.get("enabled") else [], "aprs_watch": len(self.aprs_watch)}

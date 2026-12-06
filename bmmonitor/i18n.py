@@ -445,4 +445,6 @@ EN: dict[str, str] = {
     "Partiolaisten radioviikonloppu alkaa perjantaina {d}.": "The Scouts' radio weekend starts on Friday {d}.",
     "Virheellinen kohde: {x}": "Invalid reference: {x}",
     "Oma kutsu puuttuu (Lokit → Asetukset)": "Your callsign is missing (Logs → Settings)",
+    "{c} saapui kohteeseen": "{c} arrived at the reference",
+    "Radio {n} on vain vastaanottoon (TNC-2-tekstitila)": "Radio {n} is receive only (TNC-2 text mode)",
 }

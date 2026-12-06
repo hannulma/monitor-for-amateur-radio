@@ -46,6 +46,11 @@ ADDRESS_FIELDS = (("map_tiles",), ("feedback_url",), ("messaging", "server"), ("
                   ("winlink", "connect"), ("winlink", "radio"))
 
 
+def host_url(ip: str) -> str:
+    """Osoite URL:n isäntäosaksi: IPv6 hakasulkeisiin."""
+    return f"[{ip}]" if ":" in ip else ip
+
+
 def _url(i: dict) -> str:
     u = str(i.get("url") or "").strip()
     return "https://" + u[len("webcal://"):] if u.startswith("webcal://") else u
@@ -230,6 +235,42 @@ def _parse_ip_addr(text: str) -> list[tuple[str, str]]:
     return out
 
 
+def ipv6_ok(ip: str) -> bool:
+    """Lähiverkkokäyttöön kelpaava IPv6-osoite: yleinen tai ULA (fd00::/8); ei linkkiosoitetta (fe80::),
+    silmukkaa, monilähetystä eikä Teredoa."""
+    import ipaddress
+    try:
+        a = ipaddress.IPv6Address(ip.split("%")[0])
+    except ValueError:
+        return False
+    return not (a.is_link_local or a.is_loopback or a.is_multicast or a.is_unspecified or a.teredo
+                or a.ipv4_mapped or a.is_site_local)
+
+
+def _parse_ifconfig6(text: str) -> list[tuple[str, str]]:
+    """macOS/BSD ifconfig → [(sovitin, ipv6)]; tilapäiset (temporary) ja vanhentuneet pois."""
+    out, cur = [], ""
+    for line in text.splitlines():
+        m = re.match(r"^([A-Za-z0-9_.-]+): flags=", line)
+        if m:
+            cur = m.group(1)
+            continue
+        m = re.match(r"^\s+inet6 ([0-9a-fA-F:]+)(%\S+)?\s+prefixlen\s+\d+(.*)$", line)
+        if m and cur and not re.search(r"\b(temporary|deprecated|detached|tentative)\b", m.group(3)) and ipv6_ok(m.group(1)):
+            out.append((cur, m.group(1).lower()))
+    return out
+
+
+def _parse_ip_addr6(text: str) -> list[tuple[str, str]]:
+    """Linuxin `ip -o -6 addr show scope global` → [(sovitin, ipv6)]; tilapäiset ja vanhentuneet pois."""
+    out = []
+    for line in text.splitlines():
+        m = re.match(r"^\d+:\s+([^\s:]+)\s+inet6 ([0-9a-fA-F:]+)/\d+(.*)$", line)
+        if m and not re.search(r"\b(temporary|deprecated|tentative|dadfailed)\b", m.group(3)) and ipv6_ok(m.group(2)):
+            out.append((m.group(1), m.group(2).lower()))
+    return out
+
+
 def _parse_win_json(text: str) -> list[tuple[str, str]]:
     import json
     try:
@@ -295,6 +336,16 @@ def interfaces(max_age: float = 60) -> list[dict]:
         pairs = _parse_ifconfig(_run(["/sbin/ifconfig"]))
     else:
         pairs = _parse_ip_addr(_run(["ip", "-o", "-4", "addr", "show"])) or _parse_ifconfig(_run(["ifconfig"]))
+    if sys.platform == "win32":
+        # pysyvät osoitteet (ei satunnaisia tilapäisiä, SuffixOrigin Random), vain käyttövalmiit (Preferred)
+        pairs6 = [(n, ip.lower()) for n, ip in _parse_win_json(_run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                  "Get-NetIPAddress -AddressFamily IPv6 | Where-Object { $_.AddressState -eq 'Preferred' -and "
+                  "[string]$_.SuffixOrigin -ne 'Random' } | Select-Object IPAddress,InterfaceAlias | ConvertTo-Json -Compress"]))
+                  if ipv6_ok(ip)]
+    elif sys.platform == "darwin":
+        pairs6 = _parse_ifconfig6(_run(["/sbin/ifconfig"]))
+    else:
+        pairs6 = _parse_ip_addr6(_run(["ip", "-o", "-6", "addr", "show", "scope", "global"])) or _parse_ifconfig6(_run(["ifconfig"]))
     prim = set(lan_addresses())
     ts_ips = set(tailscale_info().get("ips") or [])
     seen, out = set(), []
@@ -308,7 +359,13 @@ def interfaces(max_age: float = 60) -> list[dict]:
                     "tailscale": ts})
     for ip in prim - seen:
         out.append({"ip": ip, "name": "", "virtual": False, "primary": True, "tailscale": ip in ts_ips})
-    out.sort(key=lambda i: (not i["primary"], i["virtual"]))
+    for name, ip in pairs6[:8]:
+        if ip in seen:
+            continue
+        seen.add(ip)
+        out.append({"ip": ip, "name": name, "virtual": bool(VIRTUAL_RE.search(name)) or ip.startswith("fd7a:115c:a1e0:"),
+                    "primary": False, "tailscale": ip.startswith("fd7a:115c:a1e0:"), "ipv6": True})
+    out.sort(key=lambda i: (not i["primary"], i.get("ipv6", False), i["virtual"]))
     _IF_CACHE[:] = [time.time(), out]
     return out
 
@@ -324,6 +381,12 @@ def local_hostname() -> str:
 
 # ---- Windowsin palomuuri ----
 FW_RULE = "Monitor for Amateur Radio (LAN {port})"
+FW_PREFIX = "Monitor for Amateur Radio (LAN "
+
+
+def fw_ports(port: int) -> str:
+    """Sääntöön lähiverkon portti ja salattu portti (portti + 1)."""
+    return f"{int(port)},{int(port) + 1}"
 
 
 def _ps_str(x: str) -> str:
@@ -341,10 +404,12 @@ def firewall_status(port: int, exe: str = "") -> dict:
     name = FW_RULE.format(port=int(port))
     ps = ("$fw = New-Object -ComObject HNetCfg.FwPolicy2; $all = @($fw.Rules); "
           f"$r = @($all | Where-Object {{ $_.Name -eq {_ps_str(name)} -and $_.Enabled -and $_.Action -eq 1 }}).Count; "
+          f"$o = @($all | Where-Object {{ $_.Name -like {_ps_str(FW_PREFIX + '*')} -and $_.Name -ne {_ps_str(name)} }} | "
+          "ForEach-Object { $_.Name }); "
           f"$b = @($all | Where-Object {{ $_.ApplicationName -and $_.ApplicationName -eq {_ps_str(exe or '-')} "
           "-and $_.Direction -eq 1 -and $_.Action -eq 0 -and $_.Enabled }).Count; "
           "$p = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | ForEach-Object { @{n=$_.Name; c=[string]$_.NetworkCategory} }); "
-          "@{rule=$r; block=$b; profiles=$p} | ConvertTo-Json -Compress -Depth 3")
+          "@{rule=$r; block=$b; profiles=$p; old=$o} | ConvertTo-Json -Compress -Depth 3")
     raw = _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], 20)
     try:
         j = json.loads(raw or "{}")
@@ -355,8 +420,14 @@ def firewall_status(port: int, exe: str = "") -> dict:
     profs = j.get("profiles") or []
     if isinstance(profs, dict):
         profs = [profs]
+    old = j.get("old") or []
+    if isinstance(old, str):
+        old = [old]
+    # vanhan portin säännöt (portti vaihdettu): "Monitor for Amateur Radio (LAN 8766)" -> 8766
+    old_ports = sorted({int(m[1]) for o in old if (m := re.search(r"\(LAN (\d+)\)", str(o)))})
     return {"supported": True, "rule": bool(j.get("rule")), "blocked": int(j.get("block") or 0),
-            "public": [p.get("n") for p in profs if isinstance(p, dict) and str(p.get("c")) == "Public"]}
+            "public": [p.get("n") for p in profs if isinstance(p, dict) and str(p.get("c")) == "Public"],
+            "old_ports": old_ports, "port": int(port)}
 
 
 def firewall_allow(port: int, exe: str) -> tuple[bool, str]:
@@ -374,9 +445,10 @@ def firewall_allow(port: int, exe: str) -> tuple[bool, str]:
         os.remove(out)
     except OSError:
         pass
-    body = (f"Remove-NetFirewallRule -DisplayName '{name}' -ErrorAction SilentlyContinue; "
+    # vanhat säännöt (myös aiemman portin) pois, uusi sääntö nykyiselle portille ja salatulle portille (+1)
+    body = (f"Remove-NetFirewallRule -DisplayName '{FW_PREFIX}*' -ErrorAction SilentlyContinue; "
             f"$null = New-NetFirewallRule -DisplayName '{name}' -Direction Inbound -Action Allow -Protocol TCP "
-            f"-LocalPort {port} -Profile Private -ErrorAction Stop")
+            f"-LocalPort {fw_ports(port)} -Profile Private -ErrorAction Stop")
     if exe:
         # Windowsin oma kysymys (Peruuta) tekee estosäännön, joka voittaa sallintasäännön: poistetaan se käytöstä
         body += (f" -Program {_ps_str(exe)}; $n = 0; foreach ($x in @((New-Object -ComObject HNetCfg.FwPolicy2).Rules)) {{ "

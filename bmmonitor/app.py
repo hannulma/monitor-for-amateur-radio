@@ -276,9 +276,9 @@ class Monitor:
         if new_gen:                                  # istuntoevästeiden sukupolvi (ks. lan.LanAccess)
             self.cfg["lan"]["gen"] = secrets.token_hex(8)
         self.lan = LanAccess(lambda: f'{self.lan_hash}|{self.cfg["lan"].get("gen", "")}' if self.lan_hash else "")
-        self.lan_site = None
+        self.lan_site = self.lan_site6 = None
         self.lan_state = {"running": False, "error": None, "port": None}
-        self.lan_tls_site = None
+        self.lan_tls_site = self.lan_tls_site6 = None
         self.lan_tls_state = {"running": False, "error": None, "port": None}
         self.runner = None
         self.local_port = None
@@ -304,6 +304,7 @@ class Monitor:
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
         self.act = Activations(self, STATIC_DIR / "countries.json", cfg_path.parent / "activations_state.json", demo=demo)
+        self.hub.act = self.act
         self.tropo = TropoFeed(self, demo=demo)
         self.tile_sem = asyncio.Semaphore(4)
         self.tile_fail, self.tile_down_until = 0, 0.0
@@ -328,11 +329,13 @@ class Monitor:
         c = self.cfg["lan"]
         want = c.get("enabled") and self.lan_hash and self.runner is not None
         if self.lan_site is not None and (not want or self.lan_state.get("port") != c["port"]):
-            try:
-                await self.lan_site.stop()
-            except Exception:  # noqa: BLE001
-                pass
-            self.lan_site = None
+            for st in (self.lan_site, self.lan_site6):
+                try:
+                    if st is not None:
+                        await st.stop()
+                except Exception:  # noqa: BLE001
+                    pass
+            self.lan_site = self.lan_site6 = None
             self.lan_state = {"running": False, "error": None, "port": None}
         if want and self.lan_site is None:
             try:
@@ -341,6 +344,7 @@ class Monitor:
                 self.lan_site = site
                 self.lan_state = {"running": True, "error": None, "port": c["port"]}
                 log.info("Lähiverkkokäyttö: portti %s", c["port"])
+                self.lan_site6 = await self._ipv6_site(c["port"])
             except OSError as e:
                 self.lan_state = {"running": False, "error": tr("Porttia {p} ei voi avata ({e})", p=c["port"], e=e.strerror or e),
                                   "port": None}
@@ -349,6 +353,19 @@ class Monitor:
             self.lan_state = {"running": False, "error": tr("Aseta salasana"), "port": None}
         await self.lan_tls_apply()
         self.dirty = True
+
+    async def _ipv6_site(self, port: int, ssl_context=None):
+        """Sama portti myös IPv6:lla (asyncio asettaa IPV6_V6ONLY:n, joten ei törmää IPv4-kuuntelijaan).
+        Jos koneella ei ole IPv6:ta, jatketaan pelkällä IPv4:llä."""
+        if not socket.has_ipv6:
+            return None
+        try:
+            site = web.TCPSite(self.runner, "::", port, ssl_context=ssl_context)
+            await site.start()
+            return site
+        except OSError as e:
+            log.info("Lähiverkkokäyttö: IPv6-porttia %s ei avattu (%s)", port, e.strerror or e)
+            return None
 
     @property
     def tls_dir(self) -> Path:
@@ -360,11 +377,13 @@ class Monitor:
         want = bool(self.lan_site is not None and c.get("https"))
         port = c["port"] + 1
         if self.lan_tls_site is not None and (not want or force or self.lan_tls_state.get("port") != port):
-            try:
-                await self.lan_tls_site.stop()
-            except Exception:  # noqa: BLE001
-                pass
-            self.lan_tls_site = None
+            for st in (self.lan_tls_site, self.lan_tls_site6):
+                try:
+                    if st is not None:
+                        await st.stop()
+                except Exception:  # noqa: BLE001
+                    pass
+            self.lan_tls_site = self.lan_tls_site6 = None
             self.lan_tls_state = {"running": False, "error": None, "port": None}
         if not want or self.lan_tls_site is not None:
             return
@@ -379,6 +398,7 @@ class Monitor:
             site = web.TCPSite(self.runner, "0.0.0.0", port, ssl_context=ctx)
             await site.start()
             self.lan_tls_site = site
+            self.lan_tls_site6 = await self._ipv6_site(port, ctx)
             self.lan_tls_state = {"running": True, "error": None, "port": port}
             log.info("Lähiverkkokäyttö: HTTPS portti %s", port)
         except ImportError:
@@ -418,8 +438,8 @@ class Monitor:
         ts = await asyncio.to_thread(lanmod.tailscale_info)
         if self.lan_state.get("running"):
             ifs = await asyncio.to_thread(lanmod.interfaces)
-            links = [{"url": f"http://{i['ip']}:{port}/", "name": i["name"], "virtual": i["virtual"],
-                      "primary": i["primary"], "tailscale": i.get("tailscale", False)} for i in ifs]
+            links = [{"url": f"http://{lanmod.host_url(i['ip'])}:{port}/", "name": i["name"], "virtual": i["virtual"],
+                      "primary": i["primary"], "tailscale": i.get("tailscale", False), "ipv6": i.get("ipv6", False)} for i in ifs]
             if ts.get("name") and any(x["tailscale"] for x in links):
                 links.append({"url": f"http://{ts['name']}:{port}/", "name": "Tailscale", "virtual": True, "primary": False,
                               "tailscale": True, "tsname": True})

@@ -20,8 +20,13 @@ from .i18n import tr
 
 log = logging.getLogger("bmmonitor.radios")
 
-TYPES = ("kiss_tcp", "kiss_serial", "kenwood", "kpc3", "agwpe", "sim")
-SERIAL_TYPES = ("kiss_serial", "kenwood", "kpc3")
+TYPES = ("kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "agwpe", "sim")
+SERIAL_TYPES = ("kiss_serial", "kenwood", "kpc3", "tnc2")
+RX_ONLY = ("tnc2",)                                      # vain vastaanotto (lähetys tekstitilassa ei ole tuettu)
+# TNC-2-tekstitila (Kenwood TH-D7, TM-D700, TS-2000 ym.): monitorointi päälle, otsake ja tieto samalle riville.
+# Tuntemattomat käskyt TNC ohittaa virheilmoituksella (?EH), joten mukana on yleisimmät nimet.
+TNC2_INIT = [b"\r", b"\x03", b"\r", b"ECHO OFF\r", b"MONITOR ON\r", b"MRPT ON\r", b"HEADERLN OFF\r",
+             b"MCOM OFF\r", b"MSTAMP OFF\r"]
 # TNC KISS-tilaan käynnistyksessä ja takaisin suljettaessa (kokeellinen: ei testattu oikeilla laitteilla)
 KISS_INIT = {
     "kenwood": [b"\r", b"TC 1\r", b"TN 2,0\r", b"KISS ON\r", b"RESTART\r"],     # TM-D710 / TH-D72: sisäinen TNC
@@ -75,6 +80,63 @@ class KissDecoder:
             if len(self.buf) > 2048:          # roskaa: aloitetaan alusta
                 self.buf.clear()
                 self.in_frame = False
+        return out
+
+
+_TNC2_HEAD = re.compile(r"^([A-Z0-9]{1,6}(?:-\d{1,2})?)>([A-Z0-9]{1,6}(?:-\d{1,2})?)((?:,[A-Z0-9]{1,6}(?:-\d{1,2})?\*?)*)"
+                        r"(?:\s*<[^>]*>)?(?:\s*\[[^\]]*\])?:(.*)$")
+
+
+def tnc2_to_ax25(header: str, info: bytes) -> bytes | None:
+    """TNC-2-monitoririvin otsake (SRC>DEST,DIGI1*,WIDE2-1) ja tieto → AX.25 UI -kehys. Tähti merkitsee
+    viimeisen välittäneen digin: sitä edeltävät on myös käytetty."""
+    from .aprsrx import encode_ax25
+    m = _TNC2_HEAD.match(header + ":")
+    if not m:
+        return None
+    path = [p for p in m[3].split(",") if p]
+    last = max((i for i, p in enumerate(path) if p.endswith("*")), default=-1)
+    path = [p.rstrip("*") + ("*" if i <= last else "") for i, p in enumerate(path)]
+    try:
+        return encode_ax25(m[1], m[2], path, info)
+    except ValueError:
+        return None
+
+
+class Tnc2Decoder:
+    """TNC-2-tekstitilan monitoririvit → AX.25-kehykset. Rivi "SRC>DEST,PATH:tieto"; jos TNC tulostaa otsakkeen
+    omalle rivilleen (HEADERLN ON), tieto luetaan seuraavalta riviltä."""
+
+    def __init__(self):
+        self.buf = b""
+        self.header: str | None = None
+
+    def feed(self, data: bytes) -> list[bytes]:
+        self.buf += data
+        out = []
+        *lines, self.buf = re.split(rb"\r\n|\r|\n", self.buf)
+        if len(self.buf) > 4096:
+            self.buf = b""
+        for raw in lines:
+            if not raw.strip():
+                continue
+            if self.header is not None:
+                fr = tnc2_to_ax25(self.header, raw)
+                self.header = None
+                if fr:
+                    out.append(fr)
+                continue
+            text = raw.decode("latin-1")
+            m = _TNC2_HEAD.match(text)
+            if not m:
+                continue                         # komentokehote, käskyjen vastaukset, yhteystilan tekstit
+            head = text[:len(text) - len(m[4]) - 1]
+            if not m[4]:
+                self.header = head               # tieto seuraavalla rivillä
+                continue
+            fr = tnc2_to_ax25(head, raw[len(head) + 1:])
+            if fr:
+                out.append(fr)
         return out
 
 
@@ -154,7 +216,7 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
         r["id"] = rid
         r["name"] = str(it.get("name") or "").strip()[:NAME_MAX]
         r["enabled"] = bool(it.get("enabled", True))
-        r["tx"] = bool(it.get("tx", kind != "sim"))
+        r["tx"] = bool(it.get("tx", kind != "sim")) and kind not in RX_ONLY
         if kind in ("kiss_tcp", "agwpe"):
             h = str(it.get("host") or "").strip() or "127.0.0.1"
             if not HOST_RE.match(h):
@@ -318,7 +380,7 @@ class RadioLink:
         return (c.get("type"), c.get("host"), c.get("port"), c.get("serial"), c.get("baud"), c.get("enabled"))
 
     def can_tx(self) -> bool:
-        return bool(self.cfg.get("tx")) and bool(self.status["connected"])
+        return bool(self.cfg.get("tx")) and bool(self.status["connected"]) and self.cfg.get("type") not in RX_ONLY
 
     def _set(self, **kw):
         if any(self.status.get(k) != v for k, v in kw.items()):
@@ -469,14 +531,15 @@ class KissSerialLink(RadioLink):
         ser = await asyncio.to_thread(serial.Serial, port, int(self.cfg.get("baud") or 9600), timeout=0.5)
         self.ser = ser
         try:
-            for cmd in KISS_INIT.get(self.cfg.get("type"), []):      # TNC KISS-tilaan
+            text = self.cfg.get("type") == "tnc2"
+            for cmd in TNC2_INIT if text else KISS_INIT.get(self.cfg.get("type"), []):   # TNC KISS-tilaan / monitorointi
                 await asyncio.to_thread(ser.write, cmd)
                 await asyncio.sleep(INIT_DELAY)
-            if self.cfg.get("type") in KISS_INIT:
+            if self.cfg.get("type") in KISS_INIT or text:
                 await asyncio.to_thread(ser.reset_input_buffer)
             log.info("Radio %s yhdistetty (%s)", self.name, describe(self.cfg))
             self._set(connected=True, error=None, since=time.time())
-            dec = KissDecoder()
+            dec = Tnc2Decoder() if text else KissDecoder()
             while True:
                 data = await asyncio.to_thread(ser.read, 4096)
                 for fr in dec.feed(data or b""):
@@ -493,6 +556,8 @@ class KissSerialLink(RadioLink):
     def transmit(self, ax25: bytes):
         if self.ser is None or not self.status["connected"]:
             super().transmit(ax25)
+        if self.cfg.get("type") in RX_ONLY:
+            raise ConnectionError(tr("Radio {n} on vain vastaanottoon (TNC-2-tekstitila)", n=self.name))
         self.ser.write(kiss_frame(ax25))
         self.status["tx"] += 1
         self.status["tx_at"] = time.time()
@@ -571,4 +636,4 @@ class SimLink(RadioLink):
 
 
 LINKS = {"kiss_tcp": KissTcpLink, "agwpe": AgwpeLink, "kiss_serial": KissSerialLink, "kenwood": KissSerialLink,
-         "kpc3": KissSerialLink, "sim": SimLink}
+         "kpc3": KissSerialLink, "tnc2": KissSerialLink, "sim": SimLink}

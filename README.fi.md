@@ -141,7 +141,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radiot ja TNC:t): **KISS TCP** (Graywolf,
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan
-  automaattisesti), **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
+  automaattisesti), **TNC-2-tekstitila** vanhemmille Kenwoodeille ilman KISS-tilaa, esim. TH-D7, TM-D700 ja TS-2000
+  (kokeellinen, vain vastaanotto: ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä), **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
   käytä Graywolfia, Dire Wolfia tai NeoAPRS:ää. Lähetykseen käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
   Tyypit on ryhmitelty sen mukaan, mitä sinulla on (radio tai TNC sarjaportissa · oma ohjelma verkossa · ilman radiota),
   ja jokaisen alla on lyhyt ohje. **Etsi radioni** käy sarjaportit läpi pelkästään kuuntelemalla (ei lähetä mitään, RTS ja
@@ -266,10 +267,16 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 
 ### Aktivoinnit
 - **Äänessä nyt** – POTA- (Parks on the Air) ja WWFF-aktivoinnit (World Wide Flora & Fauna) listana: aika, ohjelma,
-  kutsu, kohde, taajuus, moodi ja etäisyys kotoa. Suodattimet: alue (kotimaa, enintään 500 km, enintään 1500 km tai
-  koko maailma), ohjelmat, bandit ja moodit. Kotimaa päätellään kotisijainnista, joten ohjelma toimii missä maassa
+  kutsu, kohde, taajuus, moodi sekä etäisyys ja suunta kotoa. Suodattimet: alue (kotimaa, enintään 500 km, enintään 1500 km,
+  oma säde kilometreinä tai koko maailma), ohjelmat, bandit ja moodit. Kotimaa päätellään kotisijainnista, joten ohjelma toimii missä maassa
   tahansa. Kaverit-listan asemat näkyvät aina.
-- **Suunnitellut** – POTA- ja WWFF-aktivoijien ennakkoilmoitukset seuraavalle kahdelle vuorokaudelle.
+- **Suunnitellut** – POTA- ja WWFF-aktivoijien ennakkoilmoitukset seuraavalle kahdelle vuorokaudelle valitulta alueelta,
+  etäisyys ja suunta mukana. Kohteen sijainti tulee POTAn puistotiedoista tai aiemmista spoteista; jos sijaintia ei
+  tiedetä, näytetään kotimaan kohteet.
+- **Aktivoijat APRS-kartalla** – APRS-kartan taso *Aktivoijat (POTA, WWFF)* näyttää lipulla aseman, jolla on käynnissä
+  oleva tai 12 tunnin sisällä alkava aktivointi ja jonka APRS-sijainti on kuultu radiolla tai APRS-IS:stä (ohjelma lisää
+  kutsut APRS-IS-suodattimeen). Katkoviiva näyttää matkan kohteeseen. Valinnainen hälytys, kun aktivoija saapuu
+  kohteeseen (alle 2 km kohteen pisteestä).
 - **Ilmoita oma aktivointi** – lomake (ohjelma, kohde, taajuus, moodi, kommentti) lähettää APRS-viestin
   [APSPOT](https://apspot.radio/)-palvelulle, joka julkaisee ilmoituksen POTA-, WWFF- ja SOTA-ilmoituksiin
   (pota.app, parksnpeaks.org, SOTAwatch). Vaatii rekisteröitymisen kohdepalveluun; APSPOTin vastaukset näkyvät
@@ -353,7 +360,8 @@ Toimintojen asetukset ovat kunkin välilehden alimmassa, pienennettävässä **A
 
 **Ohjelma**-välilehdellä ovat **kieli**, **Ulkoasu** (teema: vaalea, tumma tai käyttöjärjestelmän mukaan; kello
 yläpalkissa – paikallinen aika ja UTC, halutessa sekunnit;
-käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet**), **päivitykset** sekä palaute, vikailmoitukset ja
+käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet**), **päivitykset** (*Mitä uutta?* näyttää version uudet ominaisuudet ja korjaukset; testiversioissa jokaisen
+betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset ennen asennusta) sekä palaute, vikailmoitukset ja
 **Sulje ohjelma**. Käyttämättömät välilehdet voi piilottaa; niiden toiminnot jatkavat taustalla, ja Ohjelma-välilehti on aina näkyvissä.
 
 - **Selainkäyttö lähiverkossa** (Ohjelma → Selainkäyttö lähiverkossa, oletus pois) – ohjelmaa voi käyttää puhelimella,
@@ -363,7 +371,9 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
   Sivulla näkyvät kaikki koneen osoitteet sovittimen nimen kanssa (virtuaali- ja VPN-sovittimet merkittyinä, myös
   *koneen-nimi.local*) ja QR-koodi kullekin. Kirjautuminen säilyy ohjelman uudelleenkäynnistyksen ja päivityksen yli
   30 päivää; *Kirjaa etälaitteet ulos* tai salasanan vaihto mitätöi kaikki kirjautumiset. Windowsissa sivu näyttää
-  palomuurin tilan ja painikkeen *Salli palomuurissa* (pyytää järjestelmänvalvojan luvan). Yhteys on salaamaton
+  palomuurin tilan ja painikkeen *Salli palomuurissa* (pyytää järjestelmänvalvojan luvan; sääntö kattaa myös salatun
+  portin). Jos portti vaihdetaan, sivu tarjoaa *Päivitä palomuurisääntö* -painiketta, joka korvaa vanhan säännön.
+  Ohjelma kuuntelee myös IPv6:lla, ja koneen pysyvät IPv6-osoitteet näkyvät listassa merkinnällä IPv6. Yhteys on salaamaton
   HTTP – älä avaa porttia reitittimestä internetiin.
 
   **Sovellukseksi kotiruudulle:** iPadilla ja iPhonella Safarissa *Jaa → Lisää Koti-valikkoon*, Androidilla Chromessa

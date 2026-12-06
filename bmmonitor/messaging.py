@@ -182,6 +182,8 @@ class AprsClient:
         self.pending: dict[str, dict] = {}     # msgid -> lokirivi
         self.queue: asyncio.Queue = asyncio.Queue()
         self._config_version = 0
+        self._filter_sent = ""
+        self._filter_at = 0.0
 
     @property
     def cfg(self):
@@ -217,6 +219,13 @@ class AprsClient:
                 pass
         self.reader = self.writer = None
 
+    def _filter(self) -> str:
+        pats = "/".join(f"{b}*" for b in sorted(self.hub.watch_bases()))
+        f = f"g/{pats} b/{pats}"
+        area = self.hub.rf.is_filter() if self.hub.rf is not None else ""     # APRS-kartan APRS-IS-taso
+        act = self.hub.act.is_filter() if self.hub.act is not None else ""    # aktivoijat APRS-kartalle
+        return " ".join(x for x in (f, area, act) if x)
+
     async def _session(self, ver: int):
         login = self.cfg["login"].upper()
         passcode = str(self.hub.passcode_secret or self.cfg.get("passcode") or aprs_passcode(login))
@@ -225,9 +234,8 @@ class AprsClient:
                                     int(self.cfg.get("port") or 14580)), 20)
         from . import __version__
         pats = "/".join(f"{b}*" for b in sorted(self.hub.watch_bases()))
-        area = self.hub.rf.is_filter() if self.hub.rf is not None else ""     # APRS-kartan APRS-IS-taso
-        self.writer.write(f"user {login} pass {passcode} vers BMMonitor {__version__} filter g/{pats} b/{pats}"
-                          f"{' ' + area if area else ''}\r\n".encode())
+        self._filter_sent = self._filter()
+        self.writer.write(f"user {login} pass {passcode} vers BMMonitor {__version__} filter {self._filter_sent}\r\n".encode())
         await self.writer.drain()
         self.connected = True
         self.error = None
@@ -241,6 +249,13 @@ class AprsClient:
                 try:
                     line = await asyncio.wait_for(self.reader.readline(), 5)
                 except asyncio.TimeoutError:
+                    flt = self._filter()
+                    if flt != self._filter_sent and time.time() - self._filter_at > 60:
+                        # aktivoijalista muuttui: suodatin vaihdetaan yhteyttä katkaisematta (#filter-komento)
+                        self._filter_sent, self._filter_at = flt, time.time()
+                        self.writer.write(f"#filter {flt}\r\n".encode())
+                        await self.writer.drain()
+                        log.info("APRS-IS-suodatin päivitetty")
                     if time.time() > keepalive_at:
                         self.writer.write(b"#keepalive\r\n")
                         await self.writer.drain()
@@ -262,6 +277,11 @@ class AprsClient:
                     self.error = tr("Passcode ei kelpaa (unverified) – viestejä ei välitetä")
                 self.hub.touch()
             return
+        if self.hub.act is not None and self.hub.act.aprs_watch and ":" in line:
+            try:
+                self._act_line(line)
+            except Exception:  # noqa: BLE001
+                log.debug("Aktivoija APRS-IS:ssä", exc_info=True)
         if self.hub.rf is not None and ":" in line and not line.startswith(("#",)):
             try:
                 if self.hub.rf.cfg.get("is_km"):
@@ -272,6 +292,21 @@ class AprsClient:
         m = re.match(r"^([^>]+)>[^:]*::([^:]{9}):(.*)$", line)
         if m:
             self.hub.handle_message(m.group(1).upper(), m.group(2).strip().upper(), m.group(3), "is")
+
+    def _act_line(self, line: str):
+        from .aprsrx import parse_position, parse_symbol, parse_third_party
+        m = re.match(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([A-Z0-9-]{1,9})[^:]*:(.+)$", line)
+        if not m:
+            return
+        src, dest, info = m[1], m[2], m[3].encode("latin-1", "replace")
+        if info[:1] == b"}":
+            tp = parse_third_party(info)
+            if not tp:
+                return
+            src, dest, info = tp["src"], tp["dest"], tp["info"]
+        pos = parse_position(dest, info)
+        if pos:
+            self.hub.act.handle_aprs(src, pos, parse_symbol(dest, info), "is")
 
     async def _sender(self, login: str):
         while True:
@@ -446,6 +481,7 @@ class MessagingHub:
         self.aprs = AprsClient(self)
         self.feeds = FeedWatcher(self)
         self.rf = None                       # AprsRx (radioyhteydet), asetetaan sovelluksessa
+        self.act = None                      # Activations (aktivoijat APRS-kartalle), asetetaan sovelluksessa
         self.rf_queue: asyncio.Queue = asyncio.Queue()
         self.rf_sent: deque[float] = deque()
         self.acked: dict[tuple[str, str], float] = {}   # (viestin lähettäjä, msgid) → kuitattu (aika)

@@ -76,7 +76,8 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
 - **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Radios and TNCs): **KISS TCP** (Graywolf,
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode
-  automatically), **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
+  automatically), **TNC-2 text mode** for older Kenwoods without KISS mode such as the TH-D7, TM-D700 and TS-2000
+  (experimental, receive only: the program turns monitoring on and reads heard packets as text lines), **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
   Graywolf, Dire Wolf or NeoAPRS. Transmitting uses the first connected radio that is allowed to transmit. Types are
   grouped by what you have (radio or TNC on a serial port · your own program on the network · no radio), each with a short
   hint. **Find my radio** goes through the serial ports by listening only (sends nothing, RTS and DTR low) and tells which
@@ -227,10 +228,16 @@ and undocumented; the integration follows Pat 1.0.
 
 ### Activations
 - **On the air now** – POTA (Parks on the Air) and WWFF (World Wide Flora & Fauna) activations as a list: time,
-  program, callsign, reference, frequency, mode and distance from home. Filters: area (home country, within 500 km,
-  within 1500 km or the whole world), programs, bands and modes. The home country is derived from your home location, so
+  program, callsign, reference, frequency, mode, and distance and bearing from home. Filters: area (home country, within
+  500 km, within 1500 km, a radius of your choice or the whole world), programs, bands and modes. The home country is derived from your home location, so
   the feature works in any country. Stations on your Friends list are always shown.
-- **Planned** – advance notices from POTA and WWFF activators for the next two days.
+- **Planned** – advance notices from POTA and WWFF activators for the next two days in the selected area, with distance
+  and bearing. The reference location comes from POTA park data or earlier spots; if it is unknown, references in your
+  home country are shown.
+- **Activators on the APRS map** – the APRS map layer *Activators (POTA, WWFF)* shows with a flag a station that has a
+  running activation or one starting within 12 hours and whose APRS position was heard by radio or from APRS-IS (the
+  program adds the callsigns to your APRS-IS filter). A dashed line shows the distance to the reference. Optional alert
+  when the activator arrives at the reference (within 2 km of its point).
 - **Spot your own activation** – a form (program, reference, frequency, mode, comment) sends an APRS message to the
   [APSPOT](https://apspot.radio/) service, which posts it to POTA, WWFF and SOTA spots (pota.app, parksnpeaks.org,
   SOTAwatch). Requires registration with the destination service; APSPOT's replies are shown below the form. A test
@@ -254,7 +261,9 @@ and undocumented; the integration follows Pat 1.0.
   lists every address of the computer with its adapter name (virtual and VPN adapters marked, plus
   *computer-name.local*) and a QR code for each. A login survives restarts and updates for 30 days; *Log out remote
   devices* or a password change invalidates every login. On Windows the page shows the firewall status and an
-  *Allow in firewall* button (asks for administrator approval). The connection is unencrypted HTTP – never forward the
+  *Allow in firewall* button (asks for administrator approval; the rule also covers the encrypted port). If the port is
+  changed, the page offers *Update firewall rule*, which replaces the old rule. The program also listens on IPv6, and the
+  computer's permanent IPv6 addresses are listed and marked IPv6. The connection is unencrypted HTTP – never forward the
   port to the internet.
 
   **As a home screen app:** on iPad and iPhone, Safari *Share → Add to Home Screen*; on Android, Chrome *⋮ → Install
@@ -333,7 +342,9 @@ keep the computer to yourself. Updating: `~/bmm/bin/pip install -U <new .whl>` a
 - **Automatic updates** – the app checks GitHub for a new version once a day (can be turned off). On Windows
   (installer), macOS and Linux, **Update now** downloads the new version, verifies it against the release's
   `SHA256SUMS.txt`, installs it and restarts the app; the window or browser tab comes back by itself. Test versions (beta) are
-  offered when *Install test versions too (beta)* is selected, otherwise only stable releases.
+  offered when *Install test versions too (beta)* is selected, otherwise only stable releases. *What's new?* in App →
+  Version and updates lists the new features and fixes (in test versions beta by beta since the last stable release), and
+  the changes in an available update can be read before installing.
 
 Several services use Finnish open data and are most useful in Finland; the BrandMeister features work worldwide.
 

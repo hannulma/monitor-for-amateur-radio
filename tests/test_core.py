@@ -3225,3 +3225,115 @@ def test_pskreporter_ipfix_and_queue(tmp_path, monkeypatch):
              {"sc": "OH2BEA", "rc": "OH9ZZZ", "t": now - 400, "b": "40m", "rp": -3, "src": "rbn"}]
     P.heard_me(rows, spots, "OH2BEA")
     assert rows[0]["heard"]["snr"] == -12 and "heard" not in rows[1]
+
+
+def test_changes_json_and_whats_new():
+    """Mitä uutta?: changes.json on kelvollinen, nykyiselle versiolle on merkintä suomeksi ja englanniksi,
+    betat näytetään edellisen vakaan jälkeen ja vakaaseen päivitettäessä vain koonti; julkaisuteksti."""
+    import importlib.util
+    from bmmonitor import __version__, updater as U
+    ch = U.load_changes()
+    assert ch and ch[0]["v"] == __version__                        # uusin ensin = asennettava versio
+    for e in ch:
+        for it in e["new"] + e["fixed"]:
+            assert it.get("fi") and it.get("en"), e["v"]
+    vs = [e["v"] for e in ch]
+    assert vs == sorted(vs, key=U.parse_version, reverse=True)
+    sel = U.changes_between(ch, "0.25.0", "0.26.0b4")
+    assert [e["v"] for e in sel] == ["0.26.0b4", "0.26.0b3", "0.26.0b2", "0.26.0b1"]
+    fake = [{"v": "0.27.0", "date": "", "stable": True, "new": [{"fi": "a", "en": "a"}], "fixed": []}] + ch
+    assert [e["v"] for e in U.changes_between(fake, "0.26.0b4", "0.27.0")] == ["0.27.0"]
+    assert U.load_changes({"versions": [{"v": "x"}, {"v": "1.0", "new": [{"fi": 1, "en": "ok"}]}]})[0]["new"] == [{"en": "ok"}]
+    spec = importlib.util.spec_from_file_location("changes_md", Path(__file__).parents[1] / "tools" / "changes_md.py")
+    md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)
+    import json
+    data = json.loads((Path(U.__file__).parent / "static" / "changes.json").read_text("utf-8"))
+    out = md.render(__version__, data)
+    assert "### Uutta" in out and "### *New*" in out and md.render("9.9.9", data) == ""
+
+
+def test_activations_radius_bearing_and_aprs(tmp_path):
+    """Oma säde, etäisyys ja suunta, suunniteltujen kohteiden sijainti, aktivoijan APRS-sijainti,
+    APRS-IS-suodatin ja saapumishälytys."""
+    from types import SimpleNamespace
+    from collections import deque
+    from bmmonitor import activations as A
+    mon = SimpleNamespace(cfg={"activations": {**A.DEFAULT_ACT, "enabled": True, "area": "km", "area_km": 50},
+                               "services": {"location": {"lat": 60.17, "lon": 24.94}}, "watch": {"list": []}},
+                          watcher=SimpleNamespace(seq=0, alerts=deque()), hub=SimpleNamespace(announce=lambda *a, **k: None),
+                          touch=lambda: None, dirty=False)
+    act = A.Activations(mon, Path(A.__file__).parent / "static" / "countries.json", tmp_path / "st.json")
+    now = time.time()
+    sp = lambda call, ref, lat, lon: {"prog": "pota", "call": call, "ref": ref, "name": "", "khz": 145500.0, "band": "2m",
+                                      "mode": "FM", "time": now - 60, "lat": lat, "lon": lon, "cc": "FI"}
+    act._set_spots([sp("OH2NEAR", "FI-0001", 60.30, 24.60), sp("OH6FAR", "FI-0002", 62.6, 29.7)], {})
+    v = act.visible()
+    assert [x["call"] for x in v] == ["OH2NEAR"] and 20 < v[0]["km"] < 30 and 280 < v[0]["brg"] < 340
+    assert A.bearing((60, 25), (61, 25)) == 0 and A.bearing((60, 25), (60, 26)) in (89, 90)
+    assert A.normalize_act({"area": "km", "area_km": "3"}, {})["area_km"] == A.AREA_KM_MIN
+    assert A.normalize_act({"area_km": 99999}, {})["area_km"] == A.AREA_KM_MAX
+    # spottien sijainnit opitaan ja tallennetaan; suunniteltu aktivointi saa sijainnin kohteesta
+    assert act.ref_pos("pota", "FI-0002") == (62.6, 29.7)
+    assert A.Activations(mon, Path(A.__file__).parent / "static" / "countries.json", tmp_path / "st.json").ref_pos("pota", "FI-0001")
+    act.planned = [{"prog": "pota", "id": 1, "call": "OH2PLAN", "ref": "FI-0001", "name": "", "start": now + 3600,
+                    "end": now + 7200, "cc": "FI", "freqs": "", "comment": ""},
+                   {"prog": "pota", "id": 2, "call": "OH6PLAN", "ref": "FI-0002", "name": "", "start": now + 3600,
+                    "end": now + 7200, "cc": "FI", "freqs": "", "comment": ""},
+                   {"prog": "wwff", "id": "w", "call": "OH1UNK", "ref": "OHFF-9999", "name": "", "start": now + 3600,
+                    "end": now + 7200, "cc": "FI", "freqs": "", "comment": ""}]
+    pl = act.visible_planned()
+    assert {p["call"] for p in pl} == {"OH2PLAN", "OH1UNK"}       # sijainniton: kotimaan kohde näytetään
+    assert next(p for p in pl if p["call"] == "OH2PLAN")["km"] is not None
+    assert A.parse_park({"latitude": 44.31, "longitude": -68.2}) == (44.31, -68.2) and A.parse_park(None) is None
+    # APRS: seurannassa käynnissä oleva ja pian alkava aktivointi; suodatin ja saapumishälytys
+    act._update_aprs_watch()
+    assert set(act.aprs_watch) == {"OH2NEAR", "OH2PLAN", "OH1UNK"}
+    assert act.is_filter() == "b/OH1UNK*/OH2NEAR*/OH2PLAN*"
+    mon.cfg["activations"]["alert_arrive"] = True
+    act.handle_aprs("OH9XX-9", (60.3, 24.6), "/>", "is")              # ei seurannassa
+    act.handle_aprs("OH2NEAR-9", (60.40, 24.60), "/>", "is")          # 11 km kohteesta
+    assert not mon.watcher.alerts and act.aprs_snapshot()[0]["ref_km"] > 10
+    act.handle_aprs("OH2NEAR-9", (60.305, 24.605), "/>", "rf")
+    act.handle_aprs("OH2NEAR-9", (60.301, 24.601), "/>", "rf")
+    assert [a["title"] for a in mon.watcher.alerts] == ["OH2NEAR-9 saapui kohteeseen"]
+    s = act.aprs_snapshot()[0]
+    assert s["at_ref"] and s["source"] == "rf" and s["ref"] == "FI-0001"
+    mon.cfg["activations"]["enabled"] = False
+    act._update_aprs_watch()
+    assert act.is_filter() == ""
+
+
+def test_tnc2_text_mode():
+    """TNC-2-tekstitilan monitoririvit AX.25-kehyksiksi: digin tähti, otsake omalla rivillä, Kantronicsin <UI>,
+    roskarivit ohitetaan; tyyppi on vain vastaanottoon."""
+    from bmmonitor import radios as Rd
+    from bmmonitor.aprsrx import parse_ax25, heard_via, parse_position
+    d = Rd.Tnc2Decoder()
+    frames = d.feed(b"cmd:\r\nOH2ABC-9>APRS,OH2RDK-1*,WIDE2-1:!6010.00N/02456.00E>test\r\nOH3XYZ>APRS,WIDE1-1 <UI R>:\r\n")
+    frames += d.feed(b"=6100.00N/02300.00E-hi\r\n?EH\r\nOH7Q>APZ,DIGA,DIGB*:>status\r")
+    p = [parse_ax25(f) for f in frames]
+    assert [x["src"] for x in p] == ["OH2ABC-9", "OH3XYZ", "OH7Q"]
+    assert heard_via(p[0]["src"], p[0]["path"]) == ("OH2RDK-1", False)
+    assert heard_via(p[1]["src"], p[1]["path"]) == ("OH3XYZ", True)
+    assert p[2]["path"] == [("DIGA", True), ("DIGB", True)]
+    assert parse_position(p[1]["dest"], p[1]["info"]) == (61.0, 23.0)
+    assert Rd.tnc2_to_ax25("bad header", b"x") is None
+    r = Rd.normalize_radios([{"type": "tnc2", "serial": "COM3", "baud": 9600, "tx": True}])[0]
+    assert r["tx"] is False and "tnc2" in Rd.SERIAL_TYPES
+
+
+def test_lan_ipv6_and_firewall_ports():
+    """IPv6-osoitteet: tilapäiset, linkkiosoitteet ja Teredo pois; URL hakasulkeisiin; palomuurisääntö
+    kattaa myös salatun portin."""
+    from bmmonitor import lan
+    ip6 = lan._parse_ip_addr6("2: eth0    inet6 2001:db8::5/64 scope global dynamic mngtmpaddr \\ valid\n"
+                              "2: eth0    inet6 2001:db8::abcd/64 scope global temporary dynamic \\ valid\n"
+                              "3: wlan0    inet6 fd12:3456::1/64 scope global \\ valid")
+    assert ip6 == [("eth0", "2001:db8::5"), ("wlan0", "fd12:3456::1")]
+    mac = lan._parse_ifconfig6("en0: flags=8863<UP> mtu 1500\n\tinet6 fe80::1%en0 prefixlen 64 secured scopeid 0x4\n"
+                               "\tinet6 2001:db8::7 prefixlen 64 autoconf secured\n\tinet6 2001:db8::99 prefixlen 64 autoconf temporary")
+    assert mac == [("en0", "2001:db8::7")]
+    assert not lan.ipv6_ok("fe80::1") and not lan.ipv6_ok("2001:0:4136::1") and not lan.ipv6_ok("::1")
+    assert lan.host_url("2001:db8::7") == "[2001:db8::7]" and lan.host_url("192.168.1.5") == "192.168.1.5"
+    assert lan.host_allowed("[2001:db8::7]:8766")
+    assert lan.fw_ports(8766) == "8766,8767"

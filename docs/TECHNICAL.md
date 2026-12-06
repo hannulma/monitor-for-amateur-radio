@@ -135,13 +135,23 @@ contact's station on the same band within ±30 min of the contact.
   1 h are dropped and duplicates merged by (program, callsign, reference). User agent `MonitorForAmateurRadio/<version>`.
 - **Country**: point-in-polygon on `static/countries.json` (simplified Natural Earth outlines), with a nearest-vertex
   fallback within 0.5° for coastal points. The home country comes from the home location.
-- **Filters**: area `country` (same country code; if home is not in any country, 500 km), `500`, `1500` (great-circle
-  distance) or `world`; programs; bands from the frequency; mode groups FM/SSB/CW/DATA/OTHER. Friends always pass.
+- **Filters**: area `country` (same country code; if home is not in any country, 500 km), `500`, `1500`, `km`
+  (`area_km`, 5–5000; great-circle distance) or `world`; spots and planned activations carry `km` and `brg` (initial
+  bearing from home); programs; bands from the frequency; mode groups FM/SSB/CW/DATA/OTHER. Friends always pass.
 - **Alerts**: the first fetch after start or a settings change only seeds; afterwards each (program, call, reference)
   alerts at most once per 12 h, planned ones once a day ahead. Alert keys persist in `activations_state.json` (14 days).
 - **Log**: `POST /api/activations/ref {call, band}` returns the latest matching spot within 2 h. QSO fields `pota_ref`,
   `wwff_ref`, `sota_ref`, `contest_id` → ADIF `POTA_REF`, `WWFF_REF`, `SOTA_REF`, `CONTEST_ID`. JOTA-JOTI = third
   weekend of October, Friday 00:00 – Sunday 24:00 local time; contacts then get `CONTEST_ID=JOTA` unless set.
+- **Reference locations**: spot coordinates are learned into `activations_refs.json` (`"prog|REF" → [lat, lon, ts]`,
+  60 days); planned POTA references missing from it are looked up at `api.pota.app/park/<ref>` (≤ 25 per planned round,
+  0.3 s apart; "not found" is cached too). WWFF has no per-reference lookup (the directory CSV is ~25 MB), so planned
+  WWFF references without a learned location fall back to the home-country rule.
+- **Activators on APRS**: `aprs_watch` = visible running activations plus visible planned ones starting within 12 h
+  (≤ 40 base calls). `is_filter()` adds `b/CALL*/…` to the APRS-IS filter; `AprsClient` sends `#filter …` on the open
+  connection when it changes (at most once a minute). Positions come from `aprsrx.handle_frame` (RF) and
+  `AprsClient._act_line` (APRS-IS, third-party unwrapped) via `handle_aprs`; kept 6 h; snapshot `act.aprs`. Arrival
+  alert (`alert_arrive`) when within 2 km of the reference point, once per 12 h per (call, reference).
 - SOTA is not used: its API terms require prior approval for AI-assisted applications.
 - **Self-spot**: the form builds `! <POTA|WWFF|SOTA> <ref> <MHz> <mode> [comment] [test]` (≤ 67 characters, one APRS
   message) and sends it with `/api/aprs/send` to `APSPOT`; replies from APSPOT are listed under the form. The command
@@ -163,9 +173,14 @@ disconnecting the check-in sheet, feed preview, firewall endpoints, and any chan
 connects to (map tile URL, APRS-IS server/port, KISS/AGWPE host/port of the receiver and radios, new feed or net
 calendar URLs – enabling, disabling and removing existing ones is allowed), so a remote device can't make the program
 fetch from arbitrary hosts on the LAN. Addresses: `Get-NetIPAddress` (Windows), `ifconfig` (macOS), `ip -o -4 addr`
-(Linux), cached for a minute and run in a thread; adapter names matching virtual/VPN patterns or CGNAT 100.64/10 are
+(Linux); IPv6 likewise (`ip -o -6 addr show scope global`, Windows `AddressState Preferred` and not `SuffixOrigin Random`),
+keeping only global/ULA addresses (no link-local, temporary, deprecated or Teredo), shown as `http://[addr]:port/` and
+added to the TLS SAN. The LAN and HTTPS sites also listen on `::` (asyncio sets IPV6_V6ONLY, so no clash with
+`0.0.0.0`); if IPv6 is unavailable only IPv4 is used, cached for a minute and run in a thread; adapter names matching virtual/VPN patterns or CGNAT 100.64/10 are
 marked. Tailscale: `tailscale status --json` (PATH, `C:\Program Files\Tailscale\tailscale.exe`, the macOS app bundle or Homebrew; cached for a minute) gives the node's IPv4 addresses and MagicDNS name; those addresses are flagged and listed first in the UI, the MagicDNS name is added to the server certificate's SAN and accepted by the Host check (only the node's own name). Windows firewall: `Get-NetFirewallRule`/`Get-NetConnectionProfile` for status; *Allow* runs an elevated
-`New-NetFirewallRule` (TCP port, Private profile, program path) through `Start-Process -Verb RunAs` and disables
+`New-NetFirewallRule` (TCP ports `port,port+1`, Private profile, program path; every older
+`Monitor for Amateur Radio (LAN *)` rule is removed first). The status also reports `old_ports` (rules for a previous
+port), and the page then offers *Update firewall rule* through `Start-Process -Verb RunAs` and disables
 inbound block rules for the program (created when the Windows prompt was cancelled). *View only* additionally rejects every non-GET request except logout.
 **HTTPS** (`lan.https`, `bmmonitor/tlsca.py`): a local CA (EC P-256, 10 years, `tls/lan-ca.*`, key 0600) signs a server
 certificate (397 days, EKU serverAuth, SAN = localhost, host name, name.local, 127.0.0.1 and every interface IP);
@@ -227,6 +242,11 @@ speed → own `RigProcesses` with ports 4551+n). `AprsRx._rig_loop` polls every 
 (last frequency stays, greyed, when the rig is silent); snapshot `radios[].rig`. `POST /api/aprsrx/rig/freq {id, mhz}` →
 `set_freq`: refused within 5 s of the link's own `tx_at`, then `F <hz>` and a re-read (the radio's answer is shown).
 Rig settings are an address list for the LAN rules (`lan._rig`); `rig/test` and `findradio` are REMOTE_DENY.
+**TNC-2 text mode** (`tnc2`, receive only): on connect the program sends `^C`, `ECHO OFF`, `MONITOR ON`, `MRPT ON`,
+`HEADERLN OFF`, `MCOM OFF`, `MSTAMP OFF` (unknown commands are ignored by the TNC) and `Tnc2Decoder` turns monitor lines
+`SRC>DEST,DIGI*,PATH[ <UI R>]:info` (header on its own line also accepted) into AX.25 UI frames; digis up to the last
+starred one get the H bit.
+
 **Find my radio** (`radios.find_radios`): all serial ports in parallel, each opened with RTS/DTR low, listened at
 9600/57600/19200/38400/115200/4800/1200 for 4 s, nothing written; `classify` → kiss / text / noise / silent.
 
@@ -274,7 +294,12 @@ placeholders match between the languages.
 
 `bmmonitor/updater.py` checks `api.github.com/repos/hannulma/monitor-for-amateur-radio/releases` once a day
 (fallback: `releases.atom`, which has no API rate limit). Beta users get pre-releases, stable users only stable
-ones. Installation downloads the platform asset, verifies it against `SHA256SUMS.txt` and then:
+ones. **What's new?**: `bmmonitor/static/changes.json` (newest first; `v`, `date`, `stable`, `new`/`fixed` lists of
+`{fi, en}`) ships with the app; the page shows betas since the last stable entry, or the stable entry's summary. When an
+update is available, the updater fetches the new tag's `changes.json` from `raw.githubusercontent.com` and keeps the
+entries between the installed and new version (`update.changes`; a stable target shows only its summary). The release
+workflow prepends the version's entry to the beta release notes (`tools/changes_md.py`). Installation downloads the
+platform asset, verifies it against `SHA256SUMS.txt` and then:
 
 | Install kind | How it is updated |
 |---|---|
