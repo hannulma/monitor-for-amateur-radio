@@ -3242,8 +3242,8 @@ def test_changes_json_and_whats_new():
     sel = U.changes_between(ch, "0.25.0", "0.26.0b4")
     assert [e["v"] for e in sel] == ["0.26.0b4", "0.26.0b3", "0.26.0b2", "0.26.0b1"]
     assert [e["v"] for e in U.changes_between(ch, "0.26.0b2", "0.26.0b4")] == ["0.26.0b4", "0.26.0b3"]
-    fake = [{"v": "0.27.0", "date": "", "stable": True, "new": [{"fi": "a", "en": "a"}], "fixed": []}] + ch
-    assert [e["v"] for e in U.changes_between(fake, "0.26.0b4", "0.27.0")] == ["0.27.0"]
+    fake = [{"v": "9.0.0", "date": "", "stable": True, "new": [{"fi": "a", "en": "a"}], "fixed": []}] + ch
+    assert [e["v"] for e in U.changes_between(fake, "0.26.0b4", "9.0.0")] == ["9.0.0"]
     assert U.load_changes({"versions": [{"v": "x"}, {"v": "1.0", "new": [{"fi": 1, "en": "ok"}]}]})[0]["new"] == [{"en": "ok"}]
     spec = importlib.util.spec_from_file_location("changes_md", Path(__file__).parents[1] / "tools" / "changes_md.py")
     md = importlib.util.module_from_spec(spec); spec.loader.exec_module(md)

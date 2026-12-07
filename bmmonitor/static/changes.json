@@ -2,6 +2,35 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.27.0",
+      "date": "2026-12-07",
+      "stable": true,
+      "new": [
+        {
+          "fi": "APRS-kartalle taso Lentokoneet (ADS-B): lähteeksi adsb.fi, adsb.lol, Radarcape tai oma vastaanotin, säde 25–450 km; konekortti, koneen seuranta, korkeussuodatin ja kuvakkeet konetyypin mukaan (koko säädettävissä), merkissä korkeus lentopintana.",
+          "en": "APRS map layer Aircraft (ADS-B): source adsb.fi, adsb.lol, Radarcape or your own receiver, radius 25–450 km; aircraft card, follow an aircraft, altitude filter and icons by aircraft type (adjustable size), with the altitude shown as a flight level."
+        },
+        {
+          "fi": "Valinnainen hälytys hätäkoodeista 7700 ja 7500 sekä erikseen 7600; hätäkoodin koneet korostetaan punaisella.",
+          "en": "Optional alert on emergency squawks 7700 and 7500, and separately 7600; aircraft with an emergency code are highlighted in red."
+        },
+        {
+          "fi": "Aktivoinnit: oman WWFF-aktivoinnin voi ilmoittaa suoraan WWFF:ään (kohde tarkistetaan, koeilmoitus tarkistetaan julkaisematta).",
+          "en": "Activations: spot your own WWFF activation directly to WWFF (the reference is checked; a test spot is checked without publishing it)."
+        },
+        {
+          "fi": "Aktivoinnit: suunniteltujen WWFF-aktivointien kohteille sijainti, joten etäisyys, suunta, oma säde ja APRS-kartan Aktivoijat toimivat myös niille.",
+          "en": "Activations: planned WWFF activations get the reference location, so distance, bearing, your own radius and the Activators map layer work for them too."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Lentokoneet: haku ei enää epäonnistu virheeseen \"Unterminated string\", ja lentoasemien maa-ajoneuvot ja esteet eivät näy lentokoneina.",
+          "en": "Aircraft: fetching no longer fails with \"Unterminated string\", and airport ground vehicles and obstacles are not shown as aircraft."
+        }
+      ]
+    },
+    {
       "v": "0.27.0b3",
       "date": "2026-12-07",
       "new": [
