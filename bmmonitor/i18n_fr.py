@@ -382,4 +382,9 @@ FR: dict[str, str] = {
     "Aircraft": "Avions",
     "Verify this: the code may also be set wrongly.": "Vérifiez : le code peut aussi être mal réglé.",
     "The response is too large": "La réponse est trop volumineuse",
+    "WWFF did not accept the app's key": "WWFF n'a pas accepté la clé du programme",
+    "The same spot is already in WWFF": "Le même spot est déjà chez WWFF",
+    "Direct WWFF spotting is not available in this installation – send via APSPOT": "Le spot WWFF direct n'est pas disponible dans cette installation – envoyez via APSPOT",
+    "Reference {x} not found in WWFF": "Référence {x} introuvable chez WWFF",
+    "WWFF did not accept the spot: {e}": "WWFF n'a pas accepté le spot : {e}",
 }

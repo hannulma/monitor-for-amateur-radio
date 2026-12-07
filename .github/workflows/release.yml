@@ -103,9 +103,13 @@ jobs:
           $num = python installer/version_info.py build/version_info.txt
           Write-Host "Numeerinen versio: $num"
           "num=$num" >> $env:GITHUB_OUTPUT
+      - name: Service keys (from GitHub secrets, only into the app packages)
+        env:
+          WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
+        run: python tools/write_build_keys.py
       - name: Build exe
         run: >
-          pyinstaller --noconfirm --clean --onedir --noconsole --name MonitorForBrandMeister --collect-submodules win32ctypes
+          pyinstaller --noconfirm --clean --onedir --noconsole --name MonitorForBrandMeister --collect-submodules win32ctypes --hidden-import bmmonitor._build_keys
           --version-file build\version_info.txt
           --icon installer\icon.ico --hidden-import pystray._win32
           --hidden-import webview.platforms.winforms --hidden-import webview.platforms.edgechromium
@@ -292,9 +296,13 @@ jobs:
           cp wh_pure/*.whl wh_uni/
           venv/bin/pip install --no-index --find-links wh_uni -r deps.txt
           venv/bin/pip install --no-deps .
+      - name: Service keys (from GitHub secrets, only into the app packages)
+        env:
+          WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
+        run: python3 tools/write_build_keys.py
       - name: Build app
         run: >
-          venv/bin/pyinstaller --noconfirm --clean --windowed --target-arch universal2
+          venv/bin/pyinstaller --noconfirm --clean --windowed --target-arch universal2 --hidden-import bmmonitor._build_keys
           --name "Monitor for BrandMeister" --icon installer/icon.icns --hidden-import webview.platforms.cocoa
           --osx-bundle-identifier io.github.hannulma.monitorforbrandmeister
           --add-data "bmmonitor/static:bmmonitor/static"
@@ -378,9 +386,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install . pyinstaller
+      - name: Service keys (from GitHub secrets, only into the app packages)
+        env:
+          WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
+        run: python tools/write_build_keys.py
       - name: Build
         run: >
-          pyinstaller --noconfirm --clean --onefile --name monitor-for-brandmeister
+          pyinstaller --noconfirm --clean --onefile --name monitor-for-brandmeister --hidden-import bmmonitor._build_keys
           --add-data "bmmonitor/static:bmmonitor/static"
           --collect-submodules engineio --collect-submodules socketio --collect-submodules truststore --collect-submodules keyring --collect-submodules sgp4 --collect-data tzdata --collect-data icalendar --collect-submodules icalendar
           --hidden-import websocket --hidden-import certifi

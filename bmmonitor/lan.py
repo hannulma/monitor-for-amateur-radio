@@ -38,7 +38,7 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
 TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/favicon.ico")
 REMOTE_PUBLIC = {"/login", "/api/lan/login", CA_PATH, "/sw.js", *TOUCH_ICONS}
 CONFIG_DENY = ("lan", "ui")          # asetusavaimet, joita ei voi muuttaa etänä
-SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"))
+SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"), ("activations", "wwff_key"))
 # Osoitteet, joihin ohjelma itse ottaa yhteyttä. Etälaite ei saa vaihtaa niitä, jottei lähiverkon
 # laitteella voi ohjata ohjelmaa hakemaan tietoa mielivaltaisista osoitteista (esim. reitittimen hallinta).
 ADDRESS_FIELDS = (("map_tiles",), ("feedback_url",), ("messaging", "server"), ("messaging", "port"),

@@ -1481,6 +1481,16 @@
     "Helikopteri": "Helicopter",
     "Pienkone": "Light aircraft",
     "Purjekone": "Glider",
+    "WWFF-ilmoitus lähtee suoraan WWFF:n ilmoituslistaan (spots.wwff.co) omalla kutsullasi (Lokit → Asetukset → oma kutsu, ilman SSID:tä). Ohjelma tarkistaa kohteen WWFF:stä ennen lähetystä. Koeilmoituksen WWFF tarkistaa julkaisematta sitä. Ilmoituksen voi lähettää enintään kerran minuutissa. Jos WWFF ei vastaa, valitse lähetystavaksi APSPOT.": "The WWFF spot goes straight to the WWFF spot list (spots.wwff.co) with your own callsign (Logs → Settings → own callsign, without SSID). The app checks the reference with WWFF before sending. WWFF checks a test spot without publishing it. You can send a spot at most once a minute. If WWFF does not respond, choose APSPOT as the sending method.",
+    "WWFF Spotline -avain (suora WWFF-ilmoitus)": "WWFF Spotline key (direct WWFF spot)",
+    "Ohjelman valmiissa asennuspaketeissa on oma avain, eikä tätä tarvita. Jos käytät ohjelmaa lähdekoodista tai pip-paketista, voit pyytää oman avaimen WWFF:ltä (": "The app's ready-made installation packages include their own key, so this is not needed. If you run the app from source or the pip package, you can request your own key from WWFF (",
+    "). Avain tallennetaan käyttöjärjestelmän salasanavarastoon. Ilman avainta WWFF-ilmoitukset lähtevät APSPOTin kautta.": "). The key is stored in the operating system's password store. Without a key, WWFF spots are sent via APSPOT.",
+    "Suoraan WWFF:ään": "Directly to WWFF",
+    "Kohdetta {x} ei löydy WWFF:stä": "Reference {x} not found in WWFF",
+    "Lähetä WWFF:ään": "Send to WWFF",
+    "Ilmoitus WWFF:ään: {t}": "Spot to WWFF: {t}",
+    "Koeilmoitus kunnossa: WWFF tarkisti tiedot, mutta ilmoitusta ei julkaistu ({t}).": "Test spot OK: WWFF checked the details but did not publish the spot ({t}).",
+    "Lähetetty WWFF:ään: {t}. Ilmoitus näkyy Aktivoinnit-listassa seuraavalla haulla.": "Sent to WWFF: {t}. The spot appears in the Activations list on the next update.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

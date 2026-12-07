@@ -171,6 +171,18 @@ contact's station on the same band within ±30 min of the contact.
   is checked first at `api.pota.app/park/<ref>` (`GET /api/activations/park?ref=` for the form); at most one spot per
   60 s; one attempt only, errors are shown to the user (POTA asked for graceful failure); the spot list is refreshed
   right after. In demo mode nothing is sent.
+- **WWFF self-spot** (`{prog: "wwff", ref, mhz, mode, comment, test}`): `POST https://spots.wwff.co/api/spots/add` with
+  header `X-API-Key` and JSON `{activator, spotter, frequency_khz (number), reference, mode, remarks[, dryrun]}`; the
+  test checkbox sends `dryrun: true` (validated, not published, does not use the 60 s limit). The reference is checked
+  first with `GET /api/references/validate?reference=` (name, latitude/longitude; also used for planned WWFF references,
+  at most 25 per round). 401 = key rejected, 409 = duplicate; one attempt only. User agent
+  `MonitorForAmateurRadio/<version> (+repo URL)`.
+- **Service keys** (`bmmonitor/keys.py`): the app's own keys are never in the repository. `release.yml` runs
+  `tools/write_build_keys.py` with GitHub secrets (`WWFF_API_KEY`) only in the PyInstaller jobs, writing the masked
+  value to `bmmonitor/_build_keys.py` (git-ignored, not in the pip package). A user's own key (Activations → Settings,
+  shown only when the package has no key; keyring `wwff-api-key`, lan `SECRET_FIELDS`) overrides it. Without a key the
+  WWFF direct route is hidden and APSPOT is used. The mask only stops plain-text searches; a key compiled into a
+  program can always be extracted.
 - SOTA is not used: its API terms require prior approval for AI-assisted applications.
 - **Self-spot**: the form builds `! <POTA|WWFF|SOTA> <ref> <MHz> <mode> [comment] [test]` (≤ 67 characters, one APRS
   message) and sends it with `/api/aprs/send` to `APSPOT`; replies from APSPOT are listed under the form. The command

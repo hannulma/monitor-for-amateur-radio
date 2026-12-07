@@ -13,7 +13,7 @@ Ohjelma ottaa yhteyttä ulkoisiin palveluihin vain niiden toimintojen ollessa k�
 - OpenStreetMap-karttatiilet APRS-kuuluvuuskarttaa katsottaessa
 - PSK Reporter, Reverse Beacon Network ja Open-Meteo, jos kytket Radiosään päälle
 - PSK Reporter (kirjattujen yhteyksien ilmoitus), jos kytket sen päälle Lokit-välilehdellä
-- POTA ja WWFF (julkiset aktivointilistat), jos kytket Aktivoinnit päälle; APSPOT, kun lähetät oman aktivointi-ilmoituksen
+- POTA ja WWFF (julkiset aktivointilistat), jos kytket Aktivoinnit päälle; POTA, WWFF tai APSPOT, kun lähetät oman aktivointi-ilmoituksen
 - Fintraffic Digitraffic tai aisstream.io laivoille, jos kytket Laivat (AIS) -karttatason päälle
 - adsb.fi tai adsb.lol lentokoneille, jos kytket Lentokoneet (ADS-B) -karttatason päälle
 - net-kalenterit (6kw.fi, Google-kalenteri), kun Netit-osio on päällä

@@ -459,4 +459,9 @@ EN: dict[str, str] = {
     "Lentokoneet": "Aircraft",
     "Varmista tieto: koodi voi olla myös väärin asetettu.": "Verify this: the code may also be set wrongly.",
     "Vastaus on liian suuri": "The response is too large",
+    "WWFF ei hyväksynyt ohjelman avainta": "WWFF did not accept the app's key",
+    "Sama ilmoitus on jo WWFF:ssä": "The same spot is already in WWFF",
+    "Suora WWFF-ilmoitus ei ole käytettävissä tässä asennuksessa – lähetä APSPOTin kautta": "Direct WWFF spotting is not available in this installation – send via APSPOT",
+    "Kohdetta {x} ei löydy WWFF:stä": "Reference {x} not found in WWFF",
+    "WWFF ei ottanut ilmoitusta vastaan: {e}": "WWFF did not accept the spot: {e}",
 }

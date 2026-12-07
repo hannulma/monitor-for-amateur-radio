@@ -17,3 +17,5 @@ raw_data_events.jsonl
 feeds_state.json
 tg_names.json
 .DS_Store
+# julkaisun koonnissa luodut palveluavaimet (GitHubin salaisuuksista)
+bmmonitor/_build_keys.py

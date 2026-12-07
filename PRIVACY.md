@@ -40,6 +40,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | APRS-IS (aktivoijat APRS-kartalle) | kun Aktivoinnit-haku ja APRS-IS-yhteys ovat päällä | APRS-IS-suodattimeen lisätään käynnissä olevien ja 12 h sisällä alkavien aktivointien kutsut (enintään 40), jotta heidän sijaintinsa tulevat kartalle | Aktivoinnit pois |
 | PSK Reporter (report.pskreporter.info, UDP) | vain kun Lokit → PSK Reporter on päällä, noin 5 min välein | kirjattujen suorien radioyhteyksien toisen aseman kutsu, taajuus, moodi, lokaattori ja aika sekä oma kutsusi ja 4/6-merkkinen lokaattorisi – julkaistaan PSK Reporterin kartalla | Lokit → PSK Reporter pois |
 | POTA, oma ilmoitus (api.pota.app/spot) | vain kun lähetät itse POTA-aktivointisi ilmoituksen lähetystavalla *Suoraan POTAan* | kutsusi, kohde, taajuus, moodi ja kommentti – julkaistaan POTAn julkisessa ilmoituslistassa (ohjelma tarkistaa kohteen ensin POTAsta) | valitse lähetystavaksi APSPOT tai älä lähetä ilmoitusta |
+| WWFF Spotline, oma ilmoitus ja kohteiden tarkistus (spots.wwff.co/api) | kun lähetät itse WWFF-aktivointisi ilmoituksen lähetystavalla *Suoraan WWFF:ään*; kohteiden sijainnit suunnitelluille WWFF-aktivoinneille, kun Aktivoinnit-haku on päällä | ilmoituksessa kutsusi, kohde, taajuus, moodi ja kommentti – julkaistaan WWFF:n julkisessa ilmoituslistassa (koeilmoitusta ei julkaista); kohdehaussa vain kohteen tunnus. Pyynnöissä ohjelman avain | valitse lähetystavaksi APSPOT tai kytke Aktivoinnit pois |
 | APSPOT (APRS-viesti APRS-IS:n tai radion kautta) | vain kun lähetät itse oman aktivoinnin ilmoituksen | kutsusi, kohde, taajuus, moodi ja kommentti – julkaistaan julkisissa aktivointi-ilmoituksissa | älä lähetä ilmoitusta |
 | Lentokoneet (ADS-B): adsb.fi (opendata.adsb.fi) tai adsb.lol (api.adsb.lol) | vain kun Lentokoneet (ADS-B) -taso on päällä APRS-kartalla ja lähteeksi on valittu verkkopalvelu, 15 s välein | kotisijaintisi noin 10 km tarkkuuteen pyöristettynä ja hakusäde (Radarcape ja oma vastaanotin haetaan vain lähiverkosta) | kytke taso pois tai valitse oma vastaanotin |
 | Laivat (AIS): Fintraffic Digitraffic (meri.digitraffic.fi) tai aisstream.io | vain kun Laivat (AIS) -taso on päällä APRS-kartalla, noin minuutin välein | kotisijaintisi noin 10 km tarkkuuteen pyöristettynä ja hakusäde; aisstream.io:lle myös oma API-avaimesi | kytke Laivat (AIS) -taso pois |
@@ -105,6 +106,10 @@ and what is requested, as with any internet connection; their own privacy polici
 - **PSK Reporter reports** – only while Logs → PSK Reporter is on, about every 5 minutes: for your logged direct radio
   contacts the other station's callsign, frequency, mode, locator and time, plus your callsign and 4/6-character
   locator, published on the PSK Reporter map.
+- **WWFF Spotline** – when you send your own WWFF activation spot with *Directly to WWFF*: your callsign, the reference,
+  frequency, mode and comment are posted to WWFF's public spot list (spots.wwff.co; a test spot is checked but not
+  published). While the Activations lookup is on, the locations of planned WWFF references are looked up there (only the
+  reference is sent). Requests carry the app's API key.
 - **APSPOT** – only when you send a spot of your own activation: an APRS message with your callsign, reference,
   frequency, mode and comment, which APSPOT publishes on public spotting sites.
 - **Aircraft (ADS-B)** – adsb.fi (opendata.adsb.fi) or adsb.lol (api.adsb.lol), only while the Aircraft (ADS-B) layer is on

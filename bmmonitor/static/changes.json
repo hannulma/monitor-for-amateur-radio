@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.27.0b3",
+      "date": "2026-12-07",
+      "new": [
+        {
+          "fi": "Oma WWFF-aktivointi suoraan WWFF:ään (Aktivoinnit → Ilmoita oma aktivointi → Lähetystapa): ohjelma tarkistaa kohteen WWFF:stä, ja koeilmoituksen WWFF tarkistaa julkaisematta.",
+          "en": "Spot your own WWFF activation directly to WWFF (Activations → Spot your own activation → Sending method): the program checks the reference with WWFF, and WWFF checks a test spot without publishing it."
+        },
+        {
+          "fi": "Suunniteltujen WWFF-aktivointien kohteille sijainti WWFF:stä: etäisyys, suunta ja oma säde toimivat, ja aktivoijat näkyvät APRS-kartalla myös ennen ensimmäistä ilmoitusta.",
+          "en": "Planned WWFF activations get the reference location from WWFF: distance, bearing and your own radius work, and activators appear on the APRS map before their first spot."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.27.0b2",
       "date": "2026-12-07",
       "new": [

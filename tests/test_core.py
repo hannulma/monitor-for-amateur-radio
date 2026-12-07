@@ -3532,3 +3532,154 @@ def test_adsb_fetch_large_response_in_chunks():
         finally:
             await runner.cleanup()
     asyncio.run(main())
+
+
+def test_service_keys_masked_and_not_in_repo(tmp_path, monkeypatch):
+    """Ohjelman palveluavaimet: koonnin peitto ja ohjelman purku vastaavat toisiaan, oma avain ohittaa ohjelman
+    avaimen, eikä koonnin avaintiedostoa ole repossa (eikä lähdekoodissa ole WWFF-avaimen näköistä merkkijonoa)."""
+    import importlib.util
+    import os
+    import subprocess
+    import sys
+    import types
+    from bmmonitor import keys, secret_store
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location("wbk", root / "tools" / "write_build_keys.py")
+    out = tmp_path / "_build_keys.py"
+    monkeypatch.setenv("BUILD_KEYS_OUT", str(out))
+    monkeypatch.setenv("WWFF_API_KEY", "WWFFSPOTtestkey123")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    txt = out.read_text("utf-8")
+    assert "WWFFSPOTtestkey123" not in txt                    # ei selväkielisenä
+    ns = {}
+    exec(txt, ns)
+    assert keys.unmask(ns["WWFF"]) == "WWFFSPOTtestkey123" and m.mask("abc") == keys.mask("abc")
+    assert keys.unmask("") == "" and keys.unmask("!!!") == ""
+    fake = types.ModuleType("bmmonitor._build_keys")
+    fake.WWFF = keys.mask("APPKEY")
+    monkeypatch.setitem(sys.modules, "bmmonitor._build_keys", fake)
+    monkeypatch.setattr(secret_store, "get", lambda name: "OWNKEY" if name == keys.WWFF_SECRET else None)
+    assert keys.wwff_key({}) == ("APPKEY", "app")
+    assert keys.wwff_key({"wwff_key": " CFGKEY "}) == ("CFGKEY", "own")
+    assert keys.wwff_key({"wwff_key_store": "keyring"}) == ("OWNKEY", "own")
+    monkeypatch.setitem(sys.modules, "bmmonitor._build_keys", None)    # lähdekoodi / pip: ei avainta
+    assert keys.wwff_key({}) == ("", "")
+    assert "bmmonitor/_build_keys.py" in (root / ".gitignore").read_text("utf-8")
+    if (root / ".git").exists():
+        tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True).stdout.split()
+        assert "bmmonitor/_build_keys.py" not in tracked
+        rx = re.compile(r"WWFFSPOT[A-Za-z0-9]{12,}")
+        for f in tracked:
+            if f.endswith((".py", ".js", ".html", ".md", ".yml", ".json", ".txt")) and os.path.isfile(root / f):
+                assert not rx.search((root / f).read_text("utf-8", errors="ignore")), f
+
+
+def test_wwff_self_spot(tmp_path):
+    """Oma ilmoitus WWFF Spotlineen: viestin muoto, avain otsakkeessa, kohteen tarkistus ja sijainti, koeilmoitus
+    (dryrun) ilman minuutin rajaa, kaksoiskappale ja virheellinen avain selkokielisinä, ilman avainta ei lähetetä."""
+    import asyncio
+    from types import SimpleNamespace
+    from collections import deque
+    from aiohttp import web
+    from bmmonitor import activations as A
+    b = A.wwff_spot_body("oh2bea-7", "ohff-0001", "7,1445", "ssb", "  CQ  WWFF ")
+    assert b == {"activator": "OH2BEA", "spotter": "OH2BEA", "frequency_khz": 7144.5, "reference": "OHFF-0001",
+                 "mode": "SSB", "remarks": "CQ WWFF"}
+    assert A.wwff_spot_body("OH2BEA", "OHFF-0001", "14.074", "FT8", dryrun=True)["dryrun"] is True
+    for bad in (("OH2BEA", "FI-0012", "7.1", "SSB"), ("OH2BEA", "OHFF-0001", "7.1", "XYZ"), ("", "OHFF-0001", "7.1", "SSB")):
+        try:
+            A.wwff_spot_body(*bad)
+            assert False, bad
+        except ValueError:
+            pass
+    assert A.parse_wwff_ref({"valid": False}) is None
+    assert A.parse_wwff_ref({"valid": True, "reference": "OHFF-0001", "name": "X", "region": "-", "latitude": 60.3,
+                             "longitude": 27.1, "is_active": True}) == {"ref": "OHFF-0001", "name": "X", "location": "",
+                                                                        "active": True, "lat": 60.3, "lon": 27.1}
+    got, mode = [], {"v": "ok"}
+
+    async def validate(request):
+        assert request.headers.get("X-API-Key") == "K1" and "MonitorForAmateurRadio" in request.headers.get("User-Agent", "")
+        ref = request.query.get("reference")
+        if ref == "OHFF-0001":
+            return web.json_response({"valid": True, "reference": ref, "name": "Itäisen Suomenlahden kansallispuisto",
+                                      "region": "-", "latitude": 60.30706, "longitude": 27.16578, "is_active": True})
+        return web.json_response({"valid": False, "error": "not found"}, status=404)
+
+    async def add(request):
+        if request.headers.get("X-API-Key") != "K1" or mode["v"] == "badkey":
+            return web.json_response({"error": "Invalid or missing API key"}, status=401)
+        j = await request.json()
+        if mode["v"] == "dup":
+            return web.json_response({"error": "dup", "error_type": "duplicate_error"}, status=409)
+        got.append(j)
+        if j.get("dryrun"):
+            return web.json_response({"success": True, "message": "dry run", "spot_id": "0"})
+        return web.json_response({"success": True, "spot_id": 5}, status=201)
+
+    async def main():
+        app = web.Application()
+        app.router.add_get("/api/references/validate", validate)
+        app.router.add_post("/api/spots/add", add)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        A.WWFF_API = f"http://127.0.0.1:{port}/api"
+        mon = SimpleNamespace(cfg={"activations": {**A.DEFAULT_ACT}, "services": {"location": {"lat": None, "lon": None}},
+                                   "watch": {"list": []}}, watcher=SimpleNamespace(seq=0, alerts=deque()),
+                              hub=SimpleNamespace(announce=lambda *a, **k: None), touch=lambda: None, dirty=False)
+        act = A.Activations(mon, Path(A.__file__).parent / "static" / "countries.json", tmp_path / "st.json")
+        try:
+            act._wk = ("", "")
+            try:                                             # ei avainta: ei lähetetä
+                await act.self_spot("OH2BEA", "OHFF-0001", "7.144", "SSB", prog="wwff")
+                assert False
+            except ValueError as e:
+                assert "APSPOT" in str(e)
+            assert act.snapshot()["wwff_direct"] == ""
+            act._wk = ("K1", "app")
+            info = await act.ref_info("wwff", "OHFF-0001")
+            assert info["name"].startswith("Itäisen") and "lat" not in info
+            assert act.ref_pos("wwff", "OHFF-0001") == (60.30706, 27.16578)
+            assert await act.ref_info("wwff", "OHFF-9999") is None
+            res = await act.self_spot("OH2BEA", "OHFF-0001", "7.144", "SSB", "cq", prog="wwff", test=True)
+            assert res["test"] and got[-1]["dryrun"] is True and act._self_spot_at == 0      # koe ei kuluta minuuttia
+            res = await act.self_spot("OH2BEA", "OHFF-0001", "7.144", "SSB", "cq", prog="wwff")
+            assert not res["test"] and "dryrun" not in got[-1] and got[-1]["frequency_khz"] == 7144 and res["spot"]["frequency"] == "7144"
+            try:
+                await act.self_spot("OH2BEA", "OHFF-0001", "7.144", "SSB", prog="wwff")
+                assert False
+            except ValueError as e:
+                assert "Odota" in str(e)
+            act._self_spot_at = 0
+            try:
+                await act.self_spot("OH2BEA", "OHFF-9999", "7.144", "SSB", prog="wwff")
+                assert False
+            except ValueError as e:
+                assert "OHFF-9999" in str(e)
+            for m, word in (("dup", "jo WWFF"), ("badkey", "avainta")):
+                act._self_spot_at, mode["v"] = 0, m
+                try:
+                    await act.self_spot("OH2BEA", "OHFF-0001", "7.144", "SSB", prog="wwff")
+                    assert False
+                except RuntimeError as e:
+                    assert word in str(e), (m, str(e))
+            n = len(got)
+            # suunnitellun WWFF-aktivoinnin kohteen sijainti haetaan avaimella
+            act.planned = [{"prog": "wwff", "ref": "OHFF-0001"}, {"prog": "wwff", "ref": "OHFF-9999"}]
+            act.refs.pop("wwff|OHFF-0001", None)
+            from bmmonitor.messaging import http_session
+            async with http_session(timeout=10) as sess:
+                await act._fetch_parks(sess)
+            assert act.ref_pos("wwff", "OHFF-0001") and act.ref_pos("wwff", "OHFF-9999") is None and "wwff|OHFF-9999" in act.refs
+            assert len(got) == n
+        finally:
+            await runner.cleanup()
+    old = A.WWFF_API
+    try:
+        asyncio.run(main())
+    finally:
+        A.WWFF_API = old

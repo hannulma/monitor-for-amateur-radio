@@ -323,6 +323,7 @@ class Monitor:
                 "log": {**self.cfg["log"], **{f: "********" if self.qso.secrets.get(svc) else ""
                                                for svc, (f, _) in QSO_SECRETS.items()}},
                 "ais": {**self.cfg["ais"], "key": "********" if self.ais.key else ""},
+                "activations": {**self.cfg["activations"], "wwff_key": "********" if self.act.wwff_key()[1] == "own" else ""},
                 "lan": {**{k: v for k, v in self.cfg["lan"].items() if k != "gen"}, "pw": "********" if self.lan_hash else ""},
                 "checkin": {**(self.cfg.get("checkin") or {}),
                             "sheet": {**((self.cfg.get("checkin") or {}).get("sheet") or {}), "key": "********"}}}
@@ -588,7 +589,13 @@ class Monitor:
                 self.adsb.reconfigure()
             self.dirty = True
         if "activations" in new:
-            self.cfg["activations"] = normalize_act(new["activations"] or {}, self.cfg["activations"])
+            a = dict(new["activations"] or {})
+            wk = a.pop("wwff_key", None)
+            if wk is not None and wk != "********":
+                from .keys import WWFF_SECRET
+                wk = re.sub(r"\s+", "", str(wk))[:80]
+                secret_store.save_field(self.cfg["activations"], "wwff_key", WWFF_SECRET, wk)
+            self.cfg["activations"] = normalize_act(a, self.cfg["activations"])
             self.act.reconfigure()
             self.dirty = True
         elif "services" in new:
@@ -1399,29 +1406,33 @@ def make_app(mon: Monitor) -> web.Application:
                                   "jota": in_jota(time.time()) and bool(mon.cfg["activations"].get("jota_log"))})
 
     async def act_selfspot(request):
-        """Oma aktivointi-ilmoitus suoraan POTAan (käyttäjän lähettämä; Vain katselu -tila estää)."""
+        """Oma aktivointi-ilmoitus suoraan POTAan tai WWFF:ään (käyttäjän lähettämä; Vain katselu -tila estää)."""
         try:
             body = await request.json()
         except (ValueError, TypeError):
             body = {}
         body = body if isinstance(body, dict) else {}
         try:
+            prog = "wwff" if body.get("prog") == "wwff" else "pota"
             if mon.demo:            # demossa ei lähetetä mitään: tarkistus ja esikatselu
-                from .activations import pota_spot_body
-                spot = pota_spot_body(mon.qso.my_call() or "OH0DEMO", body.get("ref"), body.get("mhz"), body.get("mode"),
-                                      body.get("comment") or "")
+                from .activations import pota_spot_body, wwff_spot_body
+                build = wwff_spot_body if prog == "wwff" else pota_spot_body
+                spot = build(mon.qso.my_call() or "OH0DEMO", body.get("ref"), body.get("mhz"), body.get("mode"),
+                             body.get("comment") or "")
+                spot.setdefault("frequency", f"{spot.get('frequency_khz', 0):g}")
                 return web.json_response({"ok": True, "demo": True, "spot": spot, "park": {"ref": spot["reference"], "name": "Demo"}})
             res = await mon.act.self_spot(mon.qso.my_call(), body.get("ref"), body.get("mhz"), body.get("mode"),
-                                          body.get("comment") or "")
+                                          body.get("comment") or "", prog=prog, test=bool(body.get("test")))
         except (ValueError, RuntimeError) as e:
             return web.json_response({"ok": False, "error": str(e)})
         return web.json_response({"ok": True, **res})
 
     async def act_park(request):
-        """POTA-kohteen nimi lomakkeelle (tarkistus ennen ilmoitusta)."""
+        """POTA- tai WWFF-kohteen nimi lomakkeelle (tarkistus ennen ilmoitusta)."""
         ref = str(request.query.get("ref", "")).strip().upper()[:12]
+        prog = "wwff" if request.query.get("prog") == "wwff" else "pota"
         try:
-            info = await mon.act.park_info(ref)
+            info = await mon.act.ref_info(prog, ref)
         except Exception as e:  # noqa: BLE001
             from .messaging import friendly_error
             return web.json_response({"ok": False, "error": friendly_error(e)})

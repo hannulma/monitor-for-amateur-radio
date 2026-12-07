@@ -34,6 +34,10 @@ WWFF_SPOTS = "https://spots.wwff.co/static/spots.json"
 WWFF_AGENDA = "https://spots.wwff.co/static/agendas.json"
 POTA_PARK = "https://api.pota.app/park/{ref}"
 POTA_SPOT_POST = "https://api.pota.app/spot"      # sama kuin pota.app:n Add Spot -lomake (POTAn lupa 6.12.2026)
+WWFF_API = "https://spots.wwff.co/api"            # WWFF Spotline, avain X-API-Key-otsakkeessa (avain saatu 7.12.2026)
+WWFF_REF_RE = re.compile(r"^[A-Z0-9]{1,4}FF-\d{4}$")
+WWFF_MODES = ("SSB", "CW", "FM", "AM", "FT8", "FT4", "RTTY", "PSK31", "JS8", "DATA")
+UA = f"MonitorForAmateurRadio/{__version__} (+https://github.com/hannulma/monitor-for-amateur-radio)"
 SELF_SPOT_GAP = 60          # oma ilmoitus enintään kerran minuutissa
 POTA_MODES = ("SSB", "CW", "FM", "AM", "FT8", "FT4", "RTTY", "PSK31", "JS8", "DATA")
 POTA_REF_RE = re.compile(r"^[A-Z0-9]{1,4}-\d{4,5}$")
@@ -134,13 +138,12 @@ def bearing(a, b) -> int:
     return round(math.degrees(math.atan2(y, x))) % 360
 
 
-def pota_spot_body(call: str, ref: str, mhz, mode: str, comment: str = "") -> dict:
-    """POTAn spottirajapinnan viesti (kuten pota.app:n lomake): taajuus kHz:nä merkkijonona, nollat pois."""
+def _spot_fields(call: str, ref: str, mhz, mode: str, ref_re, modes) -> tuple[str, str, float, str]:
     call = base_call(str(call or "").split("-")[0])
     ref = str(ref or "").strip().upper()
     if not re.fullmatch(r"[A-Z0-9]{3,10}", call or ""):
         raise ValueError(tr("Oma kutsu puuttuu (Lokit → Asetukset)"))
-    if not POTA_REF_RE.match(ref):
+    if not ref_re.match(ref):
         raise ValueError(tr("Virheellinen kohde: {x}", x=ref))
     try:
         khz = float(str(mhz).replace(",", ".")) * 1000
@@ -149,12 +152,55 @@ def pota_spot_body(call: str, ref: str, mhz, mode: str, comment: str = "") -> di
     if not 1800 <= khz <= 1300000:
         raise ValueError(tr("Virheellinen taajuus: {x}", x=mhz))
     mode = str(mode or "").upper()
-    if mode not in POTA_MODES:
+    if mode not in modes:
         raise ValueError(tr("Virheellinen arvo: {x}", x=mode))
+    return call, ref, khz, mode
+
+
+def pota_spot_body(call: str, ref: str, mhz, mode: str, comment: str = "") -> dict:
+    """POTAn spottirajapinnan viesti (kuten pota.app:n lomake): taajuus kHz:nä merkkijonona, nollat pois."""
+    call, ref, khz, mode = _spot_fields(call, ref, mhz, mode, POTA_REF_RE, POTA_MODES)
     f = f"{khz:.2f}".rstrip("0").rstrip(".")
     cm = re.sub(r"\s+", " ", str(comment or "")).strip()[:80]
     return {"activator": call, "spotter": call, "frequency": f, "reference": ref, "mode": mode,
             "source": "Monitor for Amateur Radio", "comments": cm}
+
+
+def wwff_spot_body(call: str, ref: str, mhz, mode: str, comment: str = "", dryrun: bool = False) -> dict:
+    """WWFF Spotlinen /api/spots/add -viesti: taajuus kHz:nä lukuna; dryrun = tarkistus julkaisematta."""
+    call, ref, khz, mode = _spot_fields(call, ref, mhz, mode, WWFF_REF_RE, WWFF_MODES)
+    cm = re.sub(r"\s+", " ", str(comment or "")).strip()[:80]
+    body = {"activator": call, "spotter": call, "frequency_khz": round(khz, 2), "reference": ref, "mode": mode,
+            "remarks": cm}
+    if dryrun:
+        body["dryrun"] = True
+    return body
+
+
+def parse_wwff_ref(data) -> dict | None:
+    """/api/references/validate: {"valid", "reference", "name", "latitude", "longitude", "is_active"}."""
+    if not isinstance(data, dict) or not data.get("valid") or not data.get("reference"):
+        return None
+    pos = parse_park(data)
+    return {"ref": str(data["reference"]).upper()[:12], "name": str(data.get("name") or "")[:80],
+            "location": str(data.get("region") or "").strip("- ")[:20], "active": bool(data.get("is_active", True)),
+            "lat": pos[0] if pos else None, "lon": pos[1] if pos else None}
+
+
+def wwff_error(status: int, data) -> str:
+    """WWFF Spotlinen virhevastaus selkokielisenä."""
+    msg = ""
+    if isinstance(data, dict):
+        msg = str(data.get("message") or data.get("error") or "")
+        errs = data.get("errors")
+        if isinstance(errs, dict):
+            msg = (msg + " " + "; ".join(f"{k}: {v[0] if isinstance(v, list) and v else v}" for k, v in errs.items())).strip()
+        msg = re.sub(r"^Error:\s*", "", msg)[:200]
+    if status == 401:
+        return tr("WWFF ei hyväksynyt ohjelman avainta")
+    if status == 409:
+        return tr("Sama ilmoitus on jo WWFF:ssä")
+    return msg or f"HTTP {status}"
 
 
 def parse_park(data) -> tuple[float, float] | None:
@@ -372,6 +418,7 @@ class Activations:
             pass
         self._refs_dirty = False
         self._self_spot_at = 0.0
+        self._wk: tuple[str, str] | None = None
         self.aprs_watch: dict[str, dict] = {}   # peruskutsu -> aktivointi (spotti tai suunniteltu), APRS-seurannassa
         self.aprs_pos: dict[str, dict] = {}     # peruskutsu -> viimeisin APRS-sijainti
         self.spots: list[dict] = []
@@ -404,6 +451,7 @@ class Activations:
         return self._home_cc
 
     def reconfigure(self):
+        self._wk = None
         self._seeded = False
         self._planned_at = 0.0
         self._wake.set()
@@ -429,7 +477,16 @@ class Activations:
             return bool(hcc) and s.get("cc") == hcc       # ilman koordinaatteja: oma maa
         return dist_km(home, (s["lat"], s["lon"])) <= lim
 
-    # ---------- oma ilmoitus POTAan ----------
+    # ---------- oma ilmoitus POTAan / WWFF:ään ----------
+    def wwff_key(self) -> tuple[str, str]:
+        """Välimuistissa: salasanavarastoa ei lueta jokaisella tilapäivityksellä (nollataan reconfigure()ssa)."""
+        if self._wk is None:
+            from .keys import wwff_key
+            self._wk = wwff_key(self.cfg)
+            if self.demo and not self._wk[0]:
+                self._wk = ("", "demo")          # demossa lomake näyttää suoran reitin (mitään ei lähetetä)
+        return self._wk
+
     async def park_info(self, ref: str) -> dict | None:
         """Puiston nimi ja sijainti POTAsta (kohteen tarkistus ennen omaa ilmoitusta). None = ei löydy."""
         from .messaging import http_session
@@ -448,22 +505,55 @@ class Activations:
         return {"ref": ref, "name": str(data.get("name") or "")[:80], "location": str(data.get("locationDesc") or "")[:20],
                 "active": bool(data.get("active", 1))}
 
-    async def self_spot(self, call: str, ref: str, mhz, mode: str, comment: str = "") -> dict:
-        """Käyttäjän oma aktivointi-ilmoitus POTAan (vain käsin, enintään kerran minuutissa). Ei uudelleenyrityksiä:
-        virhe palautetaan käyttäjälle, joka voi lähettää APSPOTin kautta (POTAn toive: hallittu epäonnistuminen)."""
-        from .messaging import friendly_error, http_session
-        body = pota_spot_body(call, ref, mhz, mode, comment)
+    async def _wwff_ref(self, sess, ref: str, key: str) -> dict | None:
+        from urllib.parse import quote
+        data = await self._get_json(sess, f"{WWFF_API}/references/validate?reference={quote(ref)}", key=key, ok=(200, 404, 400))
+        info = parse_wwff_ref(data)
+        if info and info["lat"] is not None:
+            self.refs[f"wwff|{ref}"] = [info["lat"], info["lon"], time.time()]
+            self._refs_dirty = True
+        return info
+
+    async def wwff_ref_info(self, ref: str) -> dict | None:
+        """WWFF-kohteen nimi ja sijainti Spotlinesta (vaatii avaimen). None = ei löydy."""
+        from .messaging import http_session
+        ref = str(ref or "").strip().upper()
+        key = self.wwff_key()[0]
+        if self.demo and not key and WWFF_REF_RE.match(ref):
+            return {"ref": ref, "name": "Demo", "location": "", "active": True}
+        if not WWFF_REF_RE.match(ref) or not key:
+            return None
+        async with http_session(timeout=15) as sess:
+            info = await self._wwff_ref(sess, ref, key)
+        self._save_refs()
+        if info:
+            info = {k: v for k, v in info.items() if k not in ("lat", "lon")}
+        return info
+
+    async def ref_info(self, prog: str, ref: str) -> dict | None:
+        return await (self.wwff_ref_info(ref) if prog == "wwff" else self.park_info(ref))
+
+    def _spot_gap(self):
         wait = SELF_SPOT_GAP - (time.time() - self._self_spot_at)
         if wait > 0:
             raise ValueError(tr("Odota {n} s ennen seuraavaa ilmoitusta", n=int(wait) + 1))
+
+    async def self_spot(self, call: str, ref: str, mhz, mode: str, comment: str = "", prog: str = "pota",
+                        test: bool = False) -> dict:
+        """Käyttäjän oma aktivointi-ilmoitus POTAan tai WWFF:ään (vain käsin, enintään kerran minuutissa).
+        Ei uudelleenyrityksiä: virhe palautetaan käyttäjälle, joka voi lähettää APSPOTin kautta (hallittu epäonnistuminen)."""
+        if prog == "wwff":
+            return await self._self_spot_wwff(call, ref, mhz, mode, comment, test)
+        from .messaging import friendly_error, http_session
+        body = pota_spot_body(call, ref, mhz, mode, comment)
+        self._spot_gap()
         park = await self.park_info(body["reference"])
         if not park:
             raise ValueError(tr("Kohdetta {x} ei löydy POTAsta", x=body["reference"]))
         self._self_spot_at = time.time()
         try:
             async with http_session(timeout=20) as sess:
-                async with sess.post(POTA_SPOT_POST, json=body, headers={
-                        "User-Agent": f"MonitorForAmateurRadio/{__version__}", "Accept": "application/json"}) as r:
+                async with sess.post(POTA_SPOT_POST, json=body, headers={"User-Agent": UA, "Accept": "application/json"}) as r:
                     text = (await r.text())[:300]
                     if r.status >= 400:
                         raise RuntimeError(f"HTTP {r.status}: {text.strip() or r.reason}")
@@ -473,6 +563,42 @@ class Activations:
         log.info("Oma ilmoitus POTAan: %s %s %s kHz %s", body["activator"], body["reference"], body["frequency"], body["mode"])
         self._wake.set()                        # haetaan spotit heti: ilmoitus näkyy listassa
         return {"spot": body, "park": park}
+
+    async def _self_spot_wwff(self, call, ref, mhz, mode, comment, test) -> dict:
+        from .messaging import friendly_error, http_session
+        body = wwff_spot_body(call, ref, mhz, mode, comment, dryrun=test)
+        key = self.wwff_key()[0]
+        if not key:
+            raise ValueError(tr("Suora WWFF-ilmoitus ei ole käytettävissä tässä asennuksessa – lähetä APSPOTin kautta"))
+        if not test:
+            self._spot_gap()
+        try:
+            async with http_session(timeout=20) as sess:
+                park = await self._wwff_ref(sess, body["reference"], key)
+                if not park:
+                    raise ValueError(tr("Kohdetta {x} ei löydy WWFF:stä", x=body["reference"]))
+                if not test:
+                    self._self_spot_at = time.time()
+                async with sess.post(f"{WWFF_API}/spots/add", json=body, headers={
+                        "User-Agent": UA, "Accept": "application/json", "X-API-Key": key}) as r:
+                    try:
+                        data = json.loads((await r.text())[:4000] or "null")
+                    except ValueError:
+                        data = None
+                    if r.status >= 400 or not (isinstance(data, dict) and data.get("success")):
+                        raise RuntimeError(wwff_error(r.status, data))
+        except ValueError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.warning("Oma ilmoitus WWFF:ään epäonnistui: %s", e)
+            raise RuntimeError(tr("WWFF ei ottanut ilmoitusta vastaan: {e}", e=friendly_error(e))) from None
+        self._save_refs()
+        log.info("Oma ilmoitus WWFF:ään%s: %s %s %s kHz %s", " (koe)" if test else "", body["activator"], body["reference"],
+                 body["frequency_khz"], body["mode"])
+        if not test:
+            self._wake.set()
+        park = {k: v for k, v in park.items() if k not in ("lat", "lon")}
+        return {"spot": {**body, "frequency": f"{body['frequency_khz']:g}"}, "park": park, "test": bool(test)}
 
     # ---------- aktivoijat APRS:ssä ----------
     def _update_aprs_watch(self):
@@ -539,7 +665,7 @@ class Activations:
     # ---------- kohteiden sijainnit ----------
     def ref_pos(self, prog: str, ref: str):
         v = self.refs.get(f"{prog}|{ref}")
-        return (v[0], v[1]) if v else None
+        return (v[0], v[1]) if v and v[0] is not None else None      # [None, None, t] = haettu, ei sijaintia
 
     def _learn_refs(self, spots: list[dict]):
         now = time.time()
@@ -563,7 +689,7 @@ class Activations:
 
     async def _fetch_parks(self, sess):
         """POTAn suunniteltujen kohteiden sijainnit puistorajapinnasta (vain puuttuvat, rajoitetusti)."""
-        missing = [p["ref"] for p in self.planned if p["prog"] == "pota" and not self.ref_pos("pota", p["ref"])]
+        missing = [p["ref"] for p in self.planned if p["prog"] == "pota" and f"pota|{p['ref']}" not in self.refs]
         for ref in list(dict.fromkeys(missing))[:REF_FETCH_MAX]:
             if not re.fullmatch(r"[A-Z0-9]{1,4}-\d{1,5}", ref):
                 continue
@@ -575,6 +701,23 @@ class Activations:
             # puistoa ei löydy -> muistetaan "ei sijaintia" (None-koordinaatit), ettei haeta joka kerta
             self.refs[f"pota|{ref}"] = [pos[0], pos[1], time.time()] if pos else [None, None, time.time()]
             self._refs_dirty = True
+            await asyncio.sleep(0.3)
+        # WWFF: kohteen sijainti Spotlinesta (vain ohjelman tai käyttäjän avaimella)
+        key = self.wwff_key()[0]
+        if not key:
+            return
+        missing = [p["ref"] for p in self.planned if p["prog"] == "wwff" and f"wwff|{p['ref']}" not in self.refs]
+        for ref in list(dict.fromkeys(missing))[:REF_FETCH_MAX]:
+            if not WWFF_REF_RE.match(ref):
+                continue
+            try:
+                info = await self._wwff_ref(sess, ref, key)
+            except Exception as e:  # noqa: BLE001
+                log.info("WWFF-kohde %s: %s", ref, e)
+                break
+            if not info or info["lat"] is None:
+                self.refs[f"wwff|{ref}"] = [None, None, time.time()]
+                self._refs_dirty = True
             await asyncio.sleep(0.3)
 
     def match(self, s: dict, home=None, hcc=None) -> bool:
@@ -639,10 +782,12 @@ class Activations:
         return {"prog": best["prog"], "ref": best["ref"], "name": best["name"]} if best else None
 
     # ---------- haku ----------
-    async def _get_json(self, sess, url: str):
-        async with sess.get(url, headers={"User-Agent": f"MonitorForAmateurRadio/{__version__}",
-                                          "Accept": "application/json"}) as r:
-            if r.status != 200:
+    async def _get_json(self, sess, url: str, key: str = "", ok: tuple = (200,)):
+        h = {"User-Agent": UA, "Accept": "application/json"}
+        if key:
+            h["X-API-Key"] = key
+        async with sess.get(url, headers=h) as r:
+            if r.status not in ok:
                 raise RuntimeError(f"HTTP {r.status}")
             return await r.json(content_type=None)
 
@@ -829,4 +974,5 @@ class Activations:
                 "home_cc": self.home_cc(), "area_km": self.area_limit_km(), "spots": self.visible() if self.cfg.get("enabled") else [],
                 "planned": self.visible_planned() if self.cfg.get("enabled") else [],
                 "total": len(self.spots), "jota": jota_info(),
-                "aprs": self.aprs_snapshot() if self.cfg.get("enabled") else [], "aprs_watch": len(self.aprs_watch)}
+                "aprs": self.aprs_snapshot() if self.cfg.get("enabled") else [], "aprs_watch": len(self.aprs_watch),
+                "wwff_direct": self.wwff_key()[1]}
