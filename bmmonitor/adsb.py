@@ -46,6 +46,7 @@ DEFAULT_ADSB = {
     "alt": "all",            # korkeussuodatin
     "hide_ground": True,
     "labels": True,          # tunnus, tyyppi ja korkeus symbolin vieressä (zoomilla)
+    "icon": "normal",        # kuvakkeiden koko: small / normal / large
     "alert": False,          # hälytys squawk 7700 / 7500
     "alert_7600": False,
     "sms": False,            # hälytys myös radioon
@@ -61,6 +62,10 @@ def normalize_adsb(new: dict, old: dict) -> dict:
         if new["source"] not in SOURCES:
             raise ValueError(tr("Virheellinen valinta"))
         out["source"] = new["source"]
+    if "icon" in new:
+        if new["icon"] not in ("small", "normal", "large"):
+            raise ValueError(tr("Virheellinen valinta"))
+        out["icon"] = new["icon"]
     if "alt" in new:
         if new["alt"] not in ALT_FILTERS:
             raise ValueError(tr("Virheellinen valinta"))
@@ -120,6 +125,31 @@ def _s(v, n=12) -> str:
     return re.sub(r"[^\w\- ]", "", str(v or "")).strip()[:n]
 
 
+# Konetyypit kuvakkeita varten: ensisijaisesti ADS-B:n emitter category, muuten ICAO-tyyppitunnus.
+HEAVY_RE = re.compile(r"^(A3[3-5]\d|A3[3-5]N|A388|A3ST|B74\w|B76\w|B77\w|B78\w|IL96|IL76|A124|A225|MD11|DC10|L101|C5M?|C17|K35R|A400|B52)$")
+TURBOPROP_RE = re.compile(r"^(AT[4-7]\d|DH8[A-D]|DHC[67]|ATP|SF34|SB20|F50|JS3[12]|JS41|D328|E120|C130|C30J|AN2[46]|AN32|L410|BE20|BE30|BE35|BE9L|BE99|B190|B350|PC12|PC6T|PC21|C208|TBM\d|P180|SW4|C212|CN35|M28|DO28)$")
+HELI_RE = re.compile(r"^(EC\d\d|H1[2-7]\d|H160|AS3[25]\d?|AS50|AS55|AS65|R22|R44|R66|B06|B407|B412|B429|B505|A109|A119|A139|A149|A169|A189|AW\d+|S76|S92|UH\d+|NH90|MI8|MI17|K32|BK17|EXPL|H500|MD52|MD60|G2CA|CABR)$")
+LIGHT_RE = re.compile(r"^(C1\d\d|C2\d\d|C3\d\d|PA\d\d|P28\w|P32\w|DA\d\d|DV20|SR2\d|M20\w|BE3[36]|BE23|BE24|BE76|RV\d+|PK23|TB\d\d|AA5|C42|WT9|ULAC|GLID|PIVI|EV97|SIRA|ZLIN|Z\d\d\d|SAVG|ECHO|ATEC|TOBA|D2\d\d|J3|CH\d\d|DR\d\d\d?|ROBI)$")
+
+
+def aircraft_kind(cat: str, typ: str) -> str:
+    """heavy / jet / turboprop / heli / light / glider / other (kuvakkeen muoto ja koko)."""
+    t = (typ or "").upper()
+    if cat == "A7" or HELI_RE.match(t):
+        return "heli"
+    if cat in ("B1", "B4") or t in ("GLID",):
+        return "glider" if cat == "B1" or t == "GLID" else "light"
+    if HEAVY_RE.match(t) or cat == "A5":
+        return "heavy"
+    if TURBOPROP_RE.match(t):
+        return "turboprop"
+    if cat == "A1" or LIGHT_RE.match(t):
+        return "light"
+    if cat in ("A2", "A3", "A4", "A6") or t:
+        return "jet"
+    return "other"
+
+
 def parse_aircraft(a: dict, now: float) -> dict | None:
     """Yksi kone ADSBexchange v2- / readsb- / dump1090-muodosta tai Radarcapen aircraftlist.json-muodosta →
     yhtenäinen tietue (korkeus metreinä, nopeus km/h, nousu m/s)."""
@@ -128,6 +158,9 @@ def parse_aircraft(a: dict, now: float) -> dict | None:
     hx = _s(a.get("hex") or a.get("icao"), 7).lower().lstrip("~")
     lat, lon = _f(a.get("lat")), _f(a.get("lon"))
     if not re.fullmatch(r"[0-9a-f]{6}", hx) or lat is None or lon is None or abs(lat) > 90 or abs(lon) > 180:
+        return None
+    cat = _s(a.get("category") or a.get("cat"), 2).upper()
+    if cat.startswith("C"):                 # maa-ajoneuvot ja esteet (C0–C7, esim. "TWR"), eivät lentokoneita
         return None
     alt = a.get("alt_baro", a.get("alt"))
     ground = alt == "ground" or bool(a.get("gda") == "G") or a.get("ground") is True
@@ -139,7 +172,8 @@ def parse_aircraft(a: dict, now: float) -> dict | None:
     sq = sq if re.fullmatch(r"[0-7]{4}", sq) else ""
     return {"hex": hx, "lat": round(lat, 5), "lon": round(lon, 5),
             "call": _s(a.get("flight", a.get("fli")), 8).replace(" ", ""),
-            "reg": _s(a.get("r", a.get("reg")), 10), "type": _s(a.get("t", a.get("typ")), 4).upper(),
+            "reg": _s(a.get("r", a.get("reg")), 10), "type": _s(a.get("t", a.get("typ")), 4).upper(), "cat": cat,
+            "kind": aircraft_kind(cat, _s(a.get("t", a.get("typ")), 4)),
             "desc": _s(a.get("desc"), 40), "ground": ground,
             "alt_m": round(alt_ft * FT) if alt_ft is not None else None,
             "fl": round(alt_ft / 100) if alt_ft is not None else None,

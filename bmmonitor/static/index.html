@@ -1117,6 +1117,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <label><input type="radio" name="adsbAlt" value="lt3000"> Alle 3 000 m (pienkoneet, lähestyvät)</label>
           <label><input type="radio" name="adsbAlt" value="lt1000"> Alle 1 000 m (helikopterit, matalalla)</label>
           <label><input type="radio" name="adsbAlt" value="gt6000"> Yli 6 000 m (reittilennot)</label>
+          <hr><div class="muted" style="font-size:12px;margin-bottom:2px">Kuvakkeiden koko</div>
+          <label><input type="radio" name="adsbIcon" value="small"> Pieni</label>
+          <label><input type="radio" name="adsbIcon" value="normal"> Normaali</label>
+          <label><input type="radio" name="adsbIcon" value="large"> Suuri</label>
           <hr><label><input type="checkbox" id="adsbGround"> Piilota maassa olevat</label>
           <label><input type="checkbox" id="adsbLabels"> Näytä tunnukset kartalla</label>
         </div></span>
@@ -7405,16 +7409,33 @@ function adsbAlt(a, short) {          // korkeus käyttäjän yksiköillä
   return a.alt_m >= 1000 && short ? dec((a.alt_m / 1000).toFixed(1)) + " km" : a.alt_m.toLocaleString(LOC()) + " m";
 }
 function adsbColor(a) { return a.emergency ? "#c62828" : a.ground ? "#9e9e9e" : "#0277bd"; }
+// Kuvakkeet konetyypin mukaan (ylöspäin = pohjoinen, käännetään lentosuunnan mukaan) ja peruskoko pikseleinä
+const AC_JET = "M12 2c.8 0 1.3.7 1.3 1.6v5.6l7.7 4.6v2l-7.7-2.3v4.6l2.3 1.7v1.6L12 20.4l-3.6 1v-1.6l2.3-1.7v-4.6L3 15.8v-2l7.7-4.6V3.6C10.7 2.7 11.2 2 12 2z";
+const AC_SHAPE = {
+  heavy: [AC_JET + "M6.6 12.6h1.6v2.6H6.6zM15.8 12.6h1.6v2.6h-1.6z", 30],
+  jet: [AC_JET, 22],
+  turboprop: ["M12 2c.7 0 1.2.6 1.2 1.4V9h8.3v2.2l-8.3 1.3v5l2.6 1.6v1.5L12 20l-3.8.6v-1.5l2.6-1.6v-5L2.5 11.2V9h8.3V3.4C10.8 2.6 11.3 2 12 2zM5.6 6.6h1.8v3.6H5.6zM16.6 6.6h1.8v3.6h-1.8z", 22],
+  heli: ["M12 6.5a3.6 4.6 0 1 1 0 9.2a3.6 4.6 0 1 1 0-9.2zM11.2 15h1.6v6h2.6v1.4H8.6V21h2.6zM2.6 3.6l1-1 17.8 17.8-1 1zM20.4 2.6l1 1L3.6 21.4l-1-1z", 22],
+  light: ["M12 3c.6 0 1 .5 1 1.2V8h8v2.2h-8v6.3l3 1.2V19.4H8v-1.7l3-1.2v-6.3H3V8h8V4.2C11 3.5 11.4 3 12 3z", 17],
+  glider: ["M12 4c.5 0 .8.4.8 1V10H23v1.4l-10.2.6v6.5l2.4.8V20H8.8v-.7l2.4-.8V12L1 11.4V10h10.2V5c0-.6.3-1 .8-1z", 18],
+  other: ["M12 5l7 7-7 7-7-7z", 14],
+};
+const AC_SCALE = {small: 0.8, normal: 1, large: 1.3};
+const acSvg = (kind, c, px, rot) => `<svg width="${px}" height="${px}" viewBox="0 0 24 24"${rot != null ? ` style="transform:rotate(${Math.round(rot)}deg)"` : ""}>`
+  + `<path d="${(AC_SHAPE[kind] || AC_SHAPE.other)[0]}" fill="${c}" stroke="${col("--bg")}" stroke-width="1.1" fill-rule="nonzero"/></svg>`;
 function adsbIcon(a) {
-  const c = adsbColor(a), r = a.track != null ? a.track : 0;
-  return L.divIcon({className: "stamark", iconSize: [22, 22], iconAnchor: [11, 11],
-    html: `<svg width="22" height="22" viewBox="0 0 24 24" style="transform:rotate(${Math.round(r)}deg)"><path d="M12 2c.8 0 1.3.7 1.3 1.6v5.6l7.7 4.6v2l-7.7-2.3v4.6l2.3 1.7v1.6L12 20.4l-3.6 1v-1.6l2.3-1.7v-4.6L3 15.8v-2l7.7-4.6V3.6C10.7 2.7 11.2 2 12 2z" fill="${c}" stroke="${col("--bg")}" stroke-width="1.1"/></svg>`});
+  const k = AC_SHAPE[a.kind] ? a.kind : "other";
+  const px = Math.round(AC_SHAPE[k][1] * (AC_SCALE[adsbCfg().icon] || 1));
+  return L.divIcon({className: "stamark", iconSize: [px, px], iconAnchor: [px / 2, px / 2],
+    html: acSvg(k, adsbColor(a), px, k === "other" ? null : (a.track != null ? a.track : 0))});
 }
 function adsbLabel(a) {
   const id = a.call || a.reg || a.hex.toUpperCase();
   if (a.emergency) return `${a.squawk} ${T(ADSB_EMG[a.emergency]).toUpperCase()} · ${id}`;
   const arrow = a.vr_ms > 1 ? " ↑" : a.vr_ms < -1 ? " ↓" : "";
-  return [id, a.type].filter(Boolean).join(" ") + (adsbAlt(a, true) ? " · " + adsbAlt(a, true) + arrow : "");
+  // merkissä korkeus aina lentopintana (ilmailun tapa), kortissa käyttäjän yksiköillä
+  const fl = a.ground ? "GND" : a.fl != null ? "FL" + String(Math.max(0, a.fl)).padStart(3, "0") : "";
+  return [id, a.type].filter(Boolean).join(" ") + (fl ? " · " + fl + arrow : "");
 }
 function adsbPopup(a) {
   const id = a.call || a.reg || a.hex.toUpperCase();
@@ -7426,7 +7447,7 @@ function adsbPopup(a) {
   const rows = [["Nousu / lasku", vr], ["Squawk", a.squawk], ["Etäisyys kotoa", `${D(a.km, a.km < 10 ? 1 : 0)} · ${DIRS8()[Math.round(a.brg / 45) % 8]}`],
     ["ICAO-tunnus", a.hex.toUpperCase()], ["Havaittu", T("{a} · {s}", {a: ago(a.ts), s: ({adsbfi: "adsb.fi", adsblol: "adsb.lol", radarcape: "Radarcape", local: T("oma vastaanotin")})[adsbCfg().source] || ""})]]
     .filter(r => r[1]);
-  return `<div class="accard"><div class="h"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2c.8 0 1.3.7 1.3 1.6v5.6l7.7 4.6v2l-7.7-2.3v4.6l2.3 1.7v1.6L12 20.4l-3.6 1v-1.6l2.3-1.7v-4.6L3 15.8v-2l7.7-4.6V3.6C10.7 2.7 11.2 2 12 2z" fill="${adsbColor(a)}"/></svg>`
+  return `<div class="accard"><div class="h">${acSvg(AC_SHAPE[a.kind] ? a.kind : "other", adsbColor(a), 24)}`
     + `<div><b>${esc(id)}</b><br><span class="muted">${esc([a.reg !== id ? a.reg : "", a.desc || a.type].filter(Boolean).join(" · "))}</span></div></div>`
     + (a.emergency ? `<div class="emg">⚠ Squawk ${esc(a.squawk)} · ${esc(T(ADSB_EMG[a.emergency]))}</div>` : "")
     + `<div class="tiles">${tile("Korkeus", adsbAlt(a) + (a.vr_ms > 1 ? " ↑" : a.vr_ms < -1 ? " ↓" : ""), altSub)}`
@@ -7467,8 +7488,10 @@ function renderAdsb() {
   }
   const on = covMap && covMap.hasLayer(covAdsb);
   const sw = cc => `<svg width="12" height="12" viewBox="0 0 24 24"><path d="M12 2c.8 0 1.3.7 1.3 1.6v5.6l7.7 4.6v2l-7.7-2.3v4.6l2.3 1.7v1.6L12 20.4l-3.6 1v-1.6l2.3-1.7v-4.6L3 15.8v-2l7.7-4.6V3.6C10.7 2.7 11.2 2 12 2z" fill="${cc}"/></svg>`;
-  $("covAdsbLegend").innerHTML = on ? `<span class="stalegend"><span>${sw("#0277bd")} ${esc(T("Lentokone"))}</span><span>${sw("#9e9e9e")} ${esc(T("Maassa"))}</span>`
-    + `<span>${sw("#c62828")} ${esc(T("Hätäkoodi (7500, 7600, 7700)"))}</span></span>` : "";
+  const lk = (k, t) => `<span>${acSvg(k, "#0277bd", 14)} ${esc(T(t))}</span>`;
+  $("covAdsbLegend").innerHTML = on ? `<span class="stalegend">${lk("heavy", "Laajarunko")}${lk("jet", "Suihkukone")}${lk("turboprop", "Potkuriturbiini")}`
+    + `${lk("heli", "Helikopteri")}${lk("light", "Pienkone")}${lk("glider", "Purjekone")}`
+    + `<span>${sw("#9e9e9e")} ${esc(T("Maassa"))}</span><span>${sw("#c62828")} ${esc(T("Hätäkoodi (7500, 7600, 7700)"))}</span></span>` : "";
   adsbStatus();
 }
 document.addEventListener("click", e => {
@@ -7499,14 +7522,16 @@ function adsbLayerChanged() {
 function fillAdsbFilter() {
   const c = adsbCfg();
   document.querySelectorAll('[name="adsbAlt"]').forEach(r => { r.checked = r.value === (c.alt || "all"); });
+  document.querySelectorAll('[name="adsbIcon"]').forEach(r => { r.checked = r.value === (c.icon || "normal"); });
   $("adsbGround").checked = c.hide_ground !== false; $("adsbLabels").checked = c.labels !== false;
 }
 async function saveAdsbFilter() {
   const alt = (document.querySelector('[name="adsbAlt"]:checked') || {}).value || "all";
-  const j = await saveCfg({adsb: {alt, hide_ground: $("adsbGround").checked, labels: $("adsbLabels").checked}});
-  if (j.ok) { S.config = j.config; adsbLoad(); }
+  const icon = (document.querySelector('[name="adsbIcon"]:checked') || {}).value || "normal";
+  const j = await saveCfg({adsb: {alt, icon, hide_ground: $("adsbGround").checked, labels: $("adsbLabels").checked}});
+  if (j.ok) { S.config = j.config; adsbMarkers.forEach(m => covAdsb.removeLayer(m)); adsbMarkers.clear(); adsbLoad(); }
 }
-document.querySelectorAll('[name="adsbAlt"]').forEach(r => { r.onchange = saveAdsbFilter; });
+document.querySelectorAll('[name="adsbAlt"], [name="adsbIcon"]').forEach(r => { r.onchange = saveAdsbFilter; });
 $("adsbGround").onchange = saveAdsbFilter; $("adsbLabels").onchange = saveAdsbFilter;
 $("adsbFiltBtn").onclick = e => { e.stopPropagation(); fillAdsbFilter(); $("adsbPanel").hidden = !$("adsbPanel").hidden;
   $("adsbFiltBtn").setAttribute("aria-expanded", String(!$("adsbPanel").hidden)); };

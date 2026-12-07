@@ -102,7 +102,8 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   ships around your home from Fintraffic Digitraffic (Finland and the Baltic Sea, no key) or aisstream.io (worldwide, free key);
   the ship types are chosen from the *Ships* menu above the map, and moored/anchored ships can be hidden.
   **Aircraft (ADS-B)** – optional, aircraft around your home (25–450 km) from adsb.fi or adsb.lol (worldwide, no key) or from your
-  own receiver on the local network (Radarcape, dump1090, readsb, tar1090). Each symbol shows the callsign, aircraft type and altitude;
+  own receiver on the local network (Radarcape, dump1090, readsb, tar1090). The icon follows the aircraft type (wide-body, jet, turboprop,
+  helicopter, light aircraft, glider; adjustable size), with the callsign, type and flight level (e.g. FL370) next to it;
   clicking opens a card (altitude, speed, track, climb, squawk, distance, *Follow aircraft*). The *Aircraft* menu has an altitude filter
   and hides aircraft on the ground. Optional alert on emergency squawks 7700 (emergency) and 7500 (hijack), and separately 7600 (radio failure). Tables of digipeater shares and the most
   common paths, and an alert when a known digipeater or a station you choose (e.g. an iGate) goes silent –

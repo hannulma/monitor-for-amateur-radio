@@ -3484,6 +3484,13 @@ def test_adsb_aircraft():
     mon.cfg["adsb"]["km"] = 450
     assert f._url((60.17, 24.94)).endswith("/dist/243")
     assert len(f._demo_rows((60.17, 24.94), now)) == 10
+    # konetyypit kuvakkeille; maa-ajoneuvot ja esteet (C-luokka) pois
+    assert [A.aircraft_kind(c, t) for c, t in (("A5", ""), ("A3", "B788"), ("A3", "A320"), ("A2", "AT75"), ("A1", "DA40"),
+            ("A7", "EC35"), ("B1", ""), ("", "C172"), ("", "DH8D"), ("", ""), ("A2", "CRJ9"))] == \
+        ["heavy", "heavy", "jet", "turboprop", "light", "heli", "glider", "light", "turboprop", "other", "jet"]
+    assert A.parse_list({"ac": [{"hex": "111111", "lat": 60, "lon": 25, "t": "TWR", "category": "C0"},
+                               {"hex": "222222", "lat": 60, "lon": 25, "t": "A359", "category": "A5"}]}, now)[0]["kind"] == "heavy"
+    assert A.normalize_adsb({"icon": "large"}, {})["icon"] == "large"
 
 
 def test_adsb_fetch_large_response_in_chunks():

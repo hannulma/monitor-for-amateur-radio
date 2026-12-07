@@ -88,7 +88,9 @@ shown in the map), a Radarcape (`http://<device>/aircraftlist.json`) or your own
 (`fli`, `spd`, `trk`, `vrt`, `squ`, `typ`, `reg`). The radius (25/50/100/200/450 km) is applied locally; positions older
 than 120 s are dropped. `GET /api/adsb` returns the filtered list (altitude filter `all`/`lt3000`/`lt1000`/`gt6000`,
 hide ground; emergencies always shown). Alerts (`kind: palvelu`, `service: adsb`, level `bad`) for squawk 7700/7500
-(`alert`) and 7600 (`alert_7600`), once per aircraft and code per hour; optionally to radio. The receiver address is
+(`alert`) and 7600 (`alert_7600`), once per aircraft and code per hour; optionally to radio. Icons follow `kind` (`aircraft_kind`: ADS-B emitter category A1–A7/B1/B4 first, then ICAO type lists for wide-body,
+turboprop, helicopter and light aircraft); category C* (ground vehicles, obstacles such as `TWR`) is dropped. The map
+label always shows the flight level (`FLxxx`, `GND`); the card uses the user's units. The receiver address is
 an address field that LAN devices cannot change. The page updates markers in place, so an open card stays open.
 
 `bmmonitor/ais.py` runs only while the *Ships (AIS)* map layer is on and a home location is set.

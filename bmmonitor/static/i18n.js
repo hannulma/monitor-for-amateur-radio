@@ -1471,6 +1471,16 @@
     "Radarcape lähiverkossa: anna laitteen nimi tai IP-osoite (ohjelma lisää polun /aircraftlist.json). Kokeellinen.": "Radarcape on the local network: enter the device name or IP address (the program adds the path /aircraftlist.json). Experimental.",
     "Oma vastaanotin: dump1090-fa, readsb tai tar1090 lähiverkossa, esim. http://192.168.1.20:8080/data/aircraft.json tai http://piaware.local/skyaware/data/aircraft.json.": "Own receiver: dump1090-fa, readsb or tar1090 on the local network, e.g. http://192.168.1.20:8080/data/aircraft.json or http://piaware.local/skyaware/data/aircraft.json.",
     "tasalento": "level flight",
+    "Kuvakkeiden koko": "Icon size",
+    "Pieni": "Small",
+    "Normaali": "Normal",
+    "Suuri": "Large",
+    "Laajarunko": "Wide-body",
+    "Suihkukone": "Jet",
+    "Potkuriturbiini": "Turboprop",
+    "Helikopteri": "Helicopter",
+    "Pienkone": "Light aircraft",
+    "Purjekone": "Glider",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

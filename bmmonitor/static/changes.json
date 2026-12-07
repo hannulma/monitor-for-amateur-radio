@@ -3,12 +3,25 @@
   "versions": [
     {
       "v": "0.27.0b2",
-      "date": "2026-12-06",
-      "new": [],
+      "date": "2026-12-07",
+      "new": [
+        {
+          "fi": "Lentokoneiden kuvakkeet konetyypin mukaan: laajarunko (isompi), suihkukone, potkuriturbiini, helikopteri, pienkone ja purjekone. Kuvakkeiden koko säädettävissä (Lentokoneet ▾: pieni, normaali, suuri).",
+          "en": "Aircraft icons by type: wide-body (larger), jet, turboprop, helicopter, light aircraft and glider. The icon size can be adjusted (Aircraft ▾: small, normal, large)."
+        },
+        {
+          "fi": "Kartan merkissä korkeus aina lentopintana (esim. FL370, maassa GND); metrit tai jalat näkyvät konekortissa.",
+          "en": "The map label always shows the altitude as a flight level (e.g. FL370, GND on the ground); metres or feet are shown in the aircraft card."
+        }
+      ],
       "fixed": [
         {
           "fi": "Lentokoneet: haku ei enää epäonnistu virheeseen \"Unterminated string\", kun palvelu lähettää vastauksen useassa osassa (esim. adsb.lol tai iso säde).",
           "en": "Aircraft: fetching no longer fails with \"Unterminated string\" when the service sends its response in several parts (e.g. adsb.lol or a large radius)."
+        },
+        {
+          "fi": "Lentoasemien maa-ajoneuvot ja esteet (esim. tornit) eivät enää näy lentokoneina.",
+          "en": "Airport ground vehicles and obstacles (e.g. towers) are no longer shown as aircraft."
         }
       ]
     },
