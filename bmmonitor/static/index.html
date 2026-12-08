@@ -579,6 +579,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .radtab tr.over td { color: var(--bad); font-weight: 600; }
   .radtab tr.over .hbar div { background: var(--bad); }
   .ok { color: var(--live); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .msgcount { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; text-transform: none; }
+  .msgcount.warn { color: var(--warn); } .msgcount.bad { color: var(--bad); font-weight: 600; }
   /* check-in */
   .cibar { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
   .cibar label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
@@ -856,11 +858,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <option value="POTA">POTA</option><option value="WWFF">WWFF</option><option value="SOTA">SOTA</option></select></div>
         <div class="fld" id="spViaBox"><label for="spVia">Lähetystapa</label><select id="spVia" autocomplete="off">
           <option value="direct" id="spViaDirect">Suoraan POTAan</option><option value="apspot">APSPOTin kautta (APRS)</option></select></div>
+        <div class="fld" id="spWhenBox"><label for="spWhen">Ajankohta</label><select id="spWhen" autocomplete="off">
+          <option value="now">Nyt (äänessä)</option><option value="plan">Suunniteltu</option></select></div>
         <div class="fld"><label for="spRef">Kohde</label><input id="spRef" type="text" placeholder="FI-0012" style="width:140px;text-transform:uppercase" autocomplete="off"></div>
-        <div class="fld"><label for="spFreq">Taajuus (MHz)</label><input id="spFreq" type="text" inputmode="decimal" placeholder="145.500" style="width:110px" autocomplete="off"></div>
+        <div class="fld" id="spFreqBox"><label for="spFreq">Taajuus (MHz)</label><input id="spFreq" type="text" inputmode="decimal" placeholder="145.500" style="width:110px" autocomplete="off"></div>
         <div class="fld"><label for="spMode">Moodi</label><select id="spMode" autocomplete="off">
           <option>SSB</option><option>CW</option><option>FM</option><option>AM</option><option value="DATA">Data</option><option value="FT8">FT8</option></select></div>
         <div class="fld" style="flex:1;min-width:160px"><label for="spCmt">Kommentti</label><input id="spCmt" type="text" maxlength="40" style="width:100%" autocomplete="off"></div>
+      </div>
+      <div class="frow" id="spPlanRow" style="display:none">
+        <div class="fld"><label for="spDate">Alkaa (paikallista aikaa)</label>
+          <span style="display:inline-flex;gap:6px"><input id="spDate" type="date" autocomplete="off"><input id="spTime" type="time" step="900" autocomplete="off"></span></div>
+        <div class="fld"><label for="spDur">Kesto</label><select id="spDur" autocomplete="off">
+          <option value="1">1 h</option><option value="2" selected>2 h</option><option value="3">3 h</option><option value="4">4 h</option>
+          <option value="6">6 h</option><option value="8">8 h</option><option value="12">12 h</option><option value="24">24 h</option><option value="48">48 h</option></select></div>
+        <div class="fld"><label for="spBand">Bandi</label><select id="spBand" autocomplete="off"></select></div>
+        <div class="fld"><label for="spPin">PIN-koodi</label><input id="spPin" type="text" maxlength="12" style="width:90px" autocomplete="off"></div>
+        <div class="hint" id="spPlanUtc" style="align-self:flex-end"></div>
       </div>
       <div class="frow" style="align-items:center">
         <label style="margin:0" id="spTestLbl"><input type="checkbox" id="spTest"> Koeilmoitus (ei julkaista)</label>
@@ -875,6 +889,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="spHintWwff">WWFF-ilmoitus lähtee suoraan WWFF:n ilmoituslistaan (spots.wwff.co) omalla kutsullasi (Lokit → Asetukset → oma kutsu, ilman SSID:tä).
         Ohjelma tarkistaa kohteen WWFF:stä ennen lähetystä. Koeilmoituksen WWFF tarkistaa julkaisematta sitä. Ilmoituksen voi lähettää enintään kerran minuutissa.
         Jos WWFF ei vastaa, valitse lähetystavaksi APSPOT.</div>
+      <div class="hint" id="spHintPlan">Suunniteltu aktivointi lisätään WWFF:n agendaan (spots.wwff.co), ja se näkyy muille Suunnitellut-listoissa.
+        Aika annetaan paikallisena aikana; ohjelma muuntaa sen UTC-ajaksi. PIN-koodilla voit muokata tai poistaa ilmoituksen WWFF:n sivuilla – ohjelma ehdottaa koodia ja muistaa sen.</div>
       <div class="hint" id="spHintApspot">Ilmoitus lähtee APRS-viestinä APSPOT-palvelulle, joka julkaisee sen POTA-, WWFF- ja SOTA-ilmoituksiin (pota.app, parksnpeaks.org, SOTAwatch).
         Ilmoitus koskee APRS-tunnuksesi kutsua ilman SSID:tä. APSPOT tarkistaa, että olet rekisteröitynyt kohdepalveluun (WWFF ja SOTA: parksnpeaks.org, POTA: pota.app), ja vastaa onnistumisesta APRS-viestillä.
         Kun olet itse kohteessa, voit lähettää saman viestin myös radiosta: APSPOT, viesti alkaen huutomerkillä.</div>
@@ -1094,8 +1110,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div><label for="rSvc">Palvelut</label><select id="rSvc" style="width:170px"></select></div>
         <div><label for="rFrom">Lähettäjä</label><select id="rFrom" style="width:130px"></select></div>
         <div><label for="rTo">Vastaanottaja</label><input type="text" id="rTo" placeholder="OH2ABC-7" style="width:120px"></div>
-        <div style="flex:1;min-width:200px"><label for="rText">Viesti <span class="muted" id="rCount"></span></label>
-          <input type="text" id="rText" maxlength="200" placeholder="Klikkaa viestiä vastataksesi tai kirjoita uusi" style="width:100%"></div>
+        <div style="flex:1;min-width:200px"><label for="rText" style="display:flex;gap:8px">Viesti <span class="msgcount" id="rCount" aria-live="polite"></span></label>
+          <input type="text" id="rText" maxlength="400" placeholder="Klikkaa viestiä vastataksesi tai kirjoita uusi" style="width:100%"></div>
         <div id="rRouteFld" style="display:none"><label for="rRoute">Reitti</label>
           <select id="rRoute"><option value="auto">Automaattinen</option><option value="is">APRS-IS</option><option value="rf">Radio (RF)</option><option value="both">Radio (RF) ja APRS-IS</option></select></div>
         <div><button class="primary" id="rSend">Lähetä</button></div>
@@ -5520,13 +5536,38 @@ $("rSvc").addEventListener("change", () => {
   if (!$("rText").value.trim() || APRS_SVC.some(s => s.text && $("rText").value === s.text)) $("rText").value = x.text;
   $("rText").focus(); const n = $("rText").value.length; $("rText").setSelectionRange(n, n); updateCount();
 });
-function updateCount() {
-  const n = $("rText").value.length, parts = Math.max(1, Math.ceil(n / 64));
-  $("rCount").textContent = n ? T("{n} merkkiä", {n}) + (n > 67 ? T(" · {p} viestiä", {p: parts}) : "") : "";
+// merkkilaskuri: palvelin laskee lähetettävän tekstin (samat muunnokset kuin lähetyksessä) ja sen jaon viesteihin
+let cntT = null, cntSeq = 0, cntState = {truncated: false, chars: 0};
+function cntShow(j, email) {
+  const el = $("rCount");
+  cntState = {truncated: !!j.truncated && !email, chars: j.chars, over: email && j.chars > j.max};
+  el.className = "msgcount" + (cntState.truncated || cntState.over ? " bad" : j.chars > j.max ? " warn" : "");
+  if (!j.chars) { el.textContent = ""; el.title = ""; return; }
+  if (email) el.textContent = `${j.chars}/${j.max}` + (j.chars > j.max ? " · " + T("liian pitkä sähköpostiksi") : "");
+  else if (j.chars <= j.max) el.textContent = `${j.chars}/${j.max}`;
+  else el.textContent = T("{n} merkkiä · {p} viestiä", {n: j.chars, p: j.parts.length})
+    + (j.truncated ? " · " + T("loppu ei mahdu (enintään {m} viestiä)", {m: j.max_parts}) : "");
+  el.title = j.parts.length > 1 ? j.parts.map((p, i) => `${i + 1}/${j.parts.length}: ${p}`).join("\n") : "";
 }
-$("rText").addEventListener("input", updateCount);
+function updateCount() {
+  clearTimeout(cntT);
+  const text = $("rText").value, email = /^EMAIL-2$/i.test($("rTo").value.trim()), seq = ++cntSeq;
+  if (!text.trim()) { cntShow({chars: 0, max: 67, parts: []}, email); return; }
+  cntT = setTimeout(async () => {
+    try {
+      const j = await (await fetchT("/api/aprs/preview", 8000, {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text})})).json();
+      if (seq === cntSeq && j.ok) cntShow(j, email);
+    } catch (e) { /* laskuri ei ole välttämätön */ }
+  }, 120);
+}
+$("rText").addEventListener("input", () => { if ($("rMsg").querySelector(".bad")) $("rMsg").textContent = ""; updateCount(); });
+$("rTo").addEventListener("input", updateCount);
 $("rText").addEventListener("keydown", e => { if (e.key === "Enter") $("rSend").click(); });
 $("rSend").onclick = async () => {
+  if (cntState.truncated && $("rText").value.trim()) {
+    $("rMsg").innerHTML = `<span class="bad">${esc(T("Viesti on liian pitkä: lyhennä sitä, jotta se mahtuu enintään {m} viestiin.", {m: 3}))}</span>`; return;
+  }
   if (/^EMAIL-2$/i.test($("rTo").value.trim()) && $("rText").value.length > 67) {
     $("rMsg").innerHTML = `<span class="bad">${esc(T("Sähköpostiviesti saa olla enintään 67 merkkiä osoite mukaan lukien"))}</span>`; return;
   }
@@ -6326,7 +6367,7 @@ function spText() {
   let mode = $("spMode").value; if (mode === "FT8" && p !== "POTA" && !spDirect()) mode = "DATA";
   const cmt = $("spCmt").value.replace(/\s+/g, " ").trim() + ($("spTest").checked && !spDirect() ? " test" : "");
   const err = !SP_REF[p].test(ref) ? T("Tarkista kohteen tunnus (esim. {x})", {x: SP_PH[p]})
-    : !/^\d{1,5}(\.\d{1,4})?$/.test(f) || !(+f > 1) ? T("Anna taajuus megahertseinä, esim. 7.144 tai 145.500") : "";
+    : !spPlan() && (!/^\d{1,5}(\.\d{1,4})?$/.test(f) || !(+f > 1)) ? T("Anna taajuus megahertseinä, esim. 7.144 tai 145.500") : "";
   let text = `! ${p} ${ref} ${f} ${mode}${cmt ? " " + cmt.trim() : ""}`;
   return {text, err: err || (text.length > 67 ? T("Viesti on liian pitkä ({n}/67 merkkiä) – lyhennä kommenttia", {n: text.length}) : "")};
 }
@@ -6351,36 +6392,70 @@ function spParkCheck() {
     } catch (e) { $("spPark").textContent = ""; spParkRef = ""; }
   }, 600);
 }
+const spPlan = () => spDirect() && $("spProg").value === "WWFF" && $("spWhen").value === "plan";
+const SP_BANDS = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "2m", "70cm", "23cm"];
+const SP_PIN_KEY = "bmm.wwffPin";
+let spPlanReady = false;
+function spPlanInit() {
+  if (spPlanReady) return; spPlanReady = true;
+  $("spBand").innerHTML = `<option value="">${esc(T("(ei valittu)"))}</option>` + SP_BANDS.map(b => `<option>${b}</option>`).join("");
+  let pin = ""; try { pin = localStorage.getItem(SP_PIN_KEY) || ""; } catch (e) { /* */ }
+  if (!/^[A-Za-z0-9]{4,12}$/.test(pin)) { const a = new Uint32Array(1); crypto.getRandomValues(a); pin = String(a[0] % 900000 + 100000); }
+  $("spPin").value = pin;
+  if (!$("spDate").value) {                    // oletus: huomenna klo 10
+    const d = new Date(Date.now() + 86400000), z = n => String(n).padStart(2, "0");
+    $("spDate").value = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; $("spTime").value = "10:00";
+  }
+}
+function spPlanRange() {
+  const d = $("spDate").value, tm = $("spTime").value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}/.test(tm)) return null;
+  const a = new Date(`${d}T${tm.slice(0, 5)}:00`); if (isNaN(a)) return null;
+  const b = new Date(a.getTime() + (+$("spDur").value || 2) * 3600000);
+  const u = x => x.toISOString().slice(0, 16).replace("T", " ");
+  const lt = x => x.toLocaleString(LOC(), {weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"});
+  return {a, b, utcA: u(a), utcB: u(b).slice(11), loc: `${lt(a)}–${b.toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit"})}`};
+}
 function spUpdate() {
   const p = $("spProg").value;
   $("spRef").placeholder = SP_PH[p];
-  const direct = spDirect(), dp = direct && p === "POTA", dw = direct && p === "WWFF";
+  const direct = spDirect(), dp = direct && p === "POTA", dw = direct && p === "WWFF", plan = spPlan();
   $("spViaBox").style.display = spCanDirect() ? "" : "none";
+  $("spWhenBox").style.display = dw ? "" : "none";
+  $("spPlanRow").style.display = plan ? "" : "none";
+  $("spFreqBox").style.display = plan ? "none" : "";
+  $("spHintPlan").style.display = plan ? "" : "none";
+  if (plan) spPlanInit();
   $("spViaDirect").textContent = T(p === "WWFF" ? "Suoraan WWFF:ään" : "Suoraan POTAan");
   $("spTestLbl").style.display = dp ? "none" : "";
   $("spHintPota").style.display = dp ? "" : "none";
-  $("spHintWwff").style.display = dw ? "" : "none";
+  $("spHintWwff").style.display = dw && !plan ? "" : "none";
   $("spHintApspot").style.display = direct ? "none" : "";
-  $("spSend").textContent = T(dp ? "Lähetä POTAan" : dw ? "Lähetä WWFF:ään" : "Lähetä ilmoitus");
+  $("spSend").textContent = T(dp ? "Lähetä POTAan" : plan ? "Lisää WWFF:n agendaan" : dw ? "Lähetä WWFF:ään" : "Lähetä ilmoitus");
   spParkCheck();
   const ft8 = p === "POTA" || dw;
   [...$("spMode").options].forEach(o => { if (o.value === "FT8") o.disabled = !ft8; });
   if ($("spMode").value === "FT8" && !ft8) $("spMode").value = "DATA";
   const t = spText();
-  if (direct) {
+  if (plan) {
+    const r = spPlanRange();
+    $("spPlanUtc").textContent = r ? T("UTC: {a}–{b}", {a: r.utcA, b: r.utcB}) : "";
+    $("spPreview").textContent = r ? T("Suunniteltu WWFF:ään: {t}", {t: `${(S && S.log && S.log.my_call) || "?"} ${$("spRef").value.trim().toUpperCase()} ${r.loc} ${$("spBand").value} ${$("spMode").value}`.replace(/\s+/g, " ")}) : "";
+  } else if (direct) {
     const call = (S && S.log && S.log.my_call) || "?", f = $("spFreq").value.trim().replace(",", ".");
     const khz = +f > 0 ? String(+(+f * 1000).toFixed(2)) : "?";
     const tt = `${call} ${$("spRef").value.trim().toUpperCase()} ${khz} kHz ${$("spMode").value}`;
     $("spPreview").textContent = dw ? T("Ilmoitus WWFF:ään: {t}", {t: tt}) : T("Ilmoitus POTAan: {t}", {t: tt});
-  } else $("spPreview").textContent = T("Viesti APSPOTille: {t}", {t: t.text});
+  } else $("spPreview").textContent = T("Viesti APSPOTille: {t}", {t: t.text}) + ` (${t.text.length}/67)`;
 }
 try {
   const o = JSON.parse(localStorage.getItem(SP_KEY) || "{}");
   if (o.prog) $("spProg").value = o.prog; if (o.ref) $("spRef").value = o.ref; if (o.freq) $("spFreq").value = o.freq; if (o.mode) $("spMode").value = o.mode;
   if (o.via) $("spVia").value = o.via === "pota" ? "direct" : o.via;
+  if (o.when) $("spWhen").value = o.when;
 } catch (e) { /* ei tallennettua */ }
 ["spProg", "spRef", "spFreq", "spMode", "spCmt", "spTest"].forEach(id => $(id).addEventListener("input", spUpdate));
-["spProg", "spMode", "spTest", "spVia"].forEach(id => $(id).addEventListener("change", spUpdate));
+["spProg", "spMode", "spTest", "spVia", "spWhen", "spDate", "spTime", "spDur", "spBand"].forEach(id => $(id).addEventListener("change", spUpdate));
 spUpdate();
 let spWwffSeen = null;
 function spMaybeUpdate() { const w = spWwffDirect(); if (w !== spWwffSeen) { spWwffSeen = w; spUpdate(); } }
@@ -6388,8 +6463,24 @@ $("spSend").onclick = async () => {
   const t = spText();
   if (t.err) { $("spMsg").innerHTML = `<span class="bad">${esc(t.err)}</span>`; return; }
   try { localStorage.setItem(SP_KEY, JSON.stringify({prog: $("spProg").value, ref: $("spRef").value.trim().toUpperCase(),
-    freq: $("spFreq").value.trim(), mode: $("spMode").value, via: $("spVia").value})); } catch (e) { /* */ }
+    freq: $("spFreq").value.trim(), mode: $("spMode").value, via: $("spVia").value, when: $("spWhen").value})); } catch (e) { /* */ }
   $("spMsg").textContent = T("Lähetetään…"); $("spSend").disabled = true;
+  if (spPlan()) {
+    const r = spPlanRange(), pin = $("spPin").value.trim(), test = $("spTest").checked;
+    if (!r) { $("spSend").disabled = false; $("spMsg").innerHTML = `<span class="bad">${esc(T("Anna alkamispäivä ja -aika"))}</span>`; return; }
+    try { localStorage.setItem(SP_PIN_KEY, pin); } catch (e) { /* */ }
+    const j = await api("/api/activations/selfspot", {kind: "agenda", ref: $("spRef").value.trim().toUpperCase(),
+      start: r.a.toISOString(), end: r.b.toISOString(), band: $("spBand").value, mode: $("spMode").value,
+      comment: $("spCmt").value.trim(), pin, test});
+    setTimeout(() => { $("spSend").disabled = false; }, 3000);
+    const what = j.ok ? `${j.agenda.reference} ${(j.park && j.park.name) || ""} ${r.loc} (${r.utcA}–${r.utcB} UTC)`.replace(/\s+/g, " ") : "";
+    $("spMsg").innerHTML = j.ok ? `<span class="ok">${esc(j.demo ? T("Demotila: ilmoitusta ei lähetetty ({t})", {t: what})
+        : j.test ? T("Koeilmoitus kunnossa: WWFF tarkisti tiedot, mutta ilmoitusta ei julkaistu ({t}).", {t: what})
+        : T("Lisätty WWFF:n agendaan: {t}. Muokkaus ja poisto WWFF:n sivuilla PIN-koodilla {p}.", {t: what, p: pin}))}</span>`
+      : `<span class="bad">${esc(j.error || "")}</span>`;
+    if (j.ok && !j.test) { $("spTest").checked = false; spUpdate(); }
+    return;
+  }
   if (spDirect()) {
     const wwff = $("spProg").value === "WWFF", test = wwff && $("spTest").checked;
     const j = await api("/api/activations/selfspot", {prog: wwff ? "wwff" : "pota", ref: $("spRef").value.trim().toUpperCase(),

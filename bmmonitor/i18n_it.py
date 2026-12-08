@@ -387,4 +387,8 @@ IT: dict[str, str] = {
     "Direct WWFF spotting is not available in this installation – send via APSPOT": "La segnalazione WWFF diretta non è disponibile in questa installazione: invia tramite APSPOT",
     "Reference {x} not found in WWFF": "Riferimento {x} non trovato in WWFF",
     "WWFF did not accept the spot: {e}": "WWFF non ha accettato la segnalazione: {e}",
+    "The start time must be in the future": "L'ora di inizio deve essere nel futuro",
+    "The start time is too far ahead (at most one year)": "L'ora di inizio è troppo lontana (al massimo un anno)",
+    "The end time must be after the start (at most 7 days)": "La fine deve essere dopo l'inizio (al massimo 7 giorni)",
+    "The PIN code must have 4–12 letters or digits": "Il codice PIN deve avere 4–12 lettere o cifre",
 }

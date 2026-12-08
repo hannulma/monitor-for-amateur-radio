@@ -177,6 +177,60 @@ def wwff_spot_body(call: str, ref: str, mhz, mode: str, comment: str = "", dryru
     return body
 
 
+WWFF_BANDS = ("160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "2m", "70cm", "23cm")
+AGENDA_MAX_AHEAD = 366 * 86400
+AGENDA_MAX_LEN = 7 * 86400
+
+
+def _utc(value) -> dt.datetime:
+    try:
+        t = dt.datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError(tr("Virheellinen aika: {x}", x=value)) from None
+    if t.tzinfo is None:
+        raise ValueError(tr("Virheellinen aika: {x}", x=value))
+    return t.astimezone(dt.timezone.utc).replace(microsecond=0)
+
+
+def wwff_agenda_body(call: str, ref: str, start, end, band: str = "", mode: str = "", comment: str = "",
+                     pin: str = "", dryrun: bool = False, now: float | None = None) -> dict:
+    """WWFF Spotlinen /api/agendas/add -viesti (suunniteltu aktivointi). Ajat UTC:nä ISO 8601 -muodossa;
+    PIN (≥ 4 merkkiä) tarvitaan ilmoituksen muokkaukseen WWFF:n sivuilla."""
+    call = base_call(str(call or "").split("-")[0])
+    ref = str(ref or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3,10}", call or ""):
+        raise ValueError(tr("Oma kutsu puuttuu (Lokit → Asetukset)"))
+    if not WWFF_REF_RE.match(ref):
+        raise ValueError(tr("Virheellinen kohde: {x}", x=ref))
+    t0, t1 = _utc(start), _utc(end)
+    now = time.time() if now is None else now
+    if t0.timestamp() < now - 300:
+        raise ValueError(tr("Alkamisajan pitää olla tulevaisuudessa"))
+    if t0.timestamp() > now + AGENDA_MAX_AHEAD:
+        raise ValueError(tr("Alkamisaika on liian kaukana (enintään vuoden päähän)"))
+    if not 0 < (t1 - t0).total_seconds() <= AGENDA_MAX_LEN:
+        raise ValueError(tr("Päättymisajan pitää olla alkamisen jälkeen (enintään 7 vrk)"))
+    band = str(band or "").strip().lower()
+    if band and band not in WWFF_BANDS:
+        raise ValueError(tr("Virheellinen arvo: {x}", x=band))
+    mode = str(mode or "").strip().upper()
+    if mode and mode not in WWFF_MODES:
+        raise ValueError(tr("Virheellinen arvo: {x}", x=mode))
+    pin = str(pin or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9]{4,12}", pin):
+        raise ValueError(tr("PIN-koodissa pitää olla 4–12 kirjainta tai numeroa"))
+    z = "%Y-%m-%dT%H:%M:%SZ"
+    body = {"activator_call": call, "reference": ref, "utc_start": t0.strftime(z), "utc_end": t1.strftime(z),
+            "pin": pin, "poster": call, "remarks": re.sub(r"\s+", " ", str(comment or "")).strip()[:80]}
+    if band:
+        body["band"] = band
+    if mode:
+        body["mode"] = mode
+    if dryrun:
+        body["dryrun"] = True
+    return body
+
+
 def parse_wwff_ref(data) -> dict | None:
     """/api/references/validate: {"valid", "reference", "name", "latitude", "longitude", "is_active"}."""
     if not isinstance(data, dict) or not data.get("valid") or not data.get("reference"):
@@ -599,6 +653,45 @@ class Activations:
             self._wake.set()
         park = {k: v for k, v in park.items() if k not in ("lat", "lon")}
         return {"spot": {**body, "frequency": f"{body['frequency_khz']:g}"}, "park": park, "test": bool(test)}
+
+    async def wwff_agenda(self, call, ref, start, end, band="", mode="", comment="", pin="", test=False) -> dict:
+        """Oma suunniteltu WWFF-aktivointi Spotlinen agendaan (vain käsin, enintään kerran minuutissa)."""
+        from .messaging import friendly_error, http_session
+        body = wwff_agenda_body(call, ref, start, end, band, mode, comment, pin, dryrun=test)
+        key = self.wwff_key()[0]
+        if not key:
+            raise ValueError(tr("Suora WWFF-ilmoitus ei ole käytettävissä tässä asennuksessa – lähetä APSPOTin kautta"))
+        if not test:
+            self._spot_gap()
+        try:
+            async with http_session(timeout=20) as sess:
+                park = await self._wwff_ref(sess, body["reference"], key)
+                if not park:
+                    raise ValueError(tr("Kohdetta {x} ei löydy WWFF:stä", x=body["reference"]))
+                if not test:
+                    self._self_spot_at = time.time()
+                async with sess.post(f"{WWFF_API}/agendas/add", json=body, headers={
+                        "User-Agent": UA, "Accept": "application/json", "X-API-Key": key}) as r:
+                    try:
+                        data = json.loads((await r.text())[:4000] or "null")
+                    except ValueError:
+                        data = None
+                    if r.status >= 400 or not (isinstance(data, dict) and data.get("success")):
+                        raise RuntimeError(wwff_error(r.status, data))
+        except ValueError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.warning("Suunniteltu aktivointi WWFF:ään epäonnistui: %s", e)
+            raise RuntimeError(tr("WWFF ei ottanut ilmoitusta vastaan: {e}", e=friendly_error(e))) from None
+        self._save_refs()
+        log.info("Suunniteltu aktivointi WWFF:ään%s: %s %s %s–%s", " (koe)" if test else "", body["activator_call"],
+                 body["reference"], body["utc_start"], body["utc_end"])
+        if not test:
+            self._planned_at = 0.0              # suunnitellut haetaan heti uudelleen
+            self._wake.set()
+        park = {k: v for k, v in park.items() if k not in ("lat", "lon")}
+        out = {k: v for k, v in body.items() if k != "dryrun"}
+        return {"agenda": out, "park": park, "test": bool(test)}
 
     # ---------- aktivoijat APRS:ssä ----------
     def _update_aprs_watch(self):

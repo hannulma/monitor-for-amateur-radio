@@ -27,6 +27,7 @@ from .i18n import get_lang, tr
 log = logging.getLogger("bmmonitor.msg")
 
 APRS_MSG_MAX = 67
+SEND_PARTS = 3              # käsin kirjoitettu viesti jaetaan enintään näin moneen APRS-viestiin
 TOCALL = "APZBMM"
 RETRY_INTERVAL = 45
 MAX_TRIES = 3
@@ -146,8 +147,14 @@ def clean_text(text: str, ascii_only: bool) -> str:
 
 
 def split_message(text: str, max_parts: int) -> list[str]:
+    return split_info(text, max_parts)[0]
+
+
+def split_info(text: str, max_parts: int) -> tuple[list[str], bool]:
+    """Viesti APRS-viesteiksi (≤ 67 merkkiä, jatko " >>"); toinen arvo kertoo, katkaistiinko loppu ("...")."""
     if len(text) <= APRS_MSG_MAX:
-        return [text]
+        return [text], False
+    cut_off = False
     parts: list[str] = []
     rest = text
     while rest and len(parts) < max_parts:
@@ -164,10 +171,11 @@ def split_message(text: str, max_parts: int) -> list[str]:
         if last:
             parts.append(chunk + "...")
             rest = ""
+            cut_off = True
         else:
             parts.append(chunk + " >>")
             rest = rest[cut:].lstrip()
-    return parts
+    return parts, cut_off
 
 
 def validate_call(c: str) -> str:

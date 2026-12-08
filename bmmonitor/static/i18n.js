@@ -1491,6 +1491,22 @@
     "Ilmoitus WWFF:ään: {t}": "Spot to WWFF: {t}",
     "Koeilmoitus kunnossa: WWFF tarkisti tiedot, mutta ilmoitusta ei julkaistu ({t}).": "Test spot OK: WWFF checked the details but did not publish the spot ({t}).",
     "Lähetetty WWFF:ään: {t}. Ilmoitus näkyy Aktivoinnit-listassa seuraavalla haulla.": "Sent to WWFF: {t}. The spot appears in the Activations list on the next update.",
+    "Ajankohta": "When",
+    "Nyt (äänessä)": "Now (on the air)",
+    "Suunniteltu": "Planned",
+    "Alkaa (paikallista aikaa)": "Starts (local time)",
+    "PIN-koodi": "PIN code",
+    "Suunniteltu aktivointi lisätään WWFF:n agendaan (spots.wwff.co), ja se näkyy muille Suunnitellut-listoissa. Aika annetaan paikallisena aikana; ohjelma muuntaa sen UTC-ajaksi. PIN-koodilla voit muokata tai poistaa ilmoituksen WWFF:n sivuilla – ohjelma ehdottaa koodia ja muistaa sen.": "A planned activation is added to the WWFF agenda (spots.wwff.co) and shows up for others in planned-activation lists. Enter the time in local time; the program converts it to UTC. With the PIN code you can edit or delete the entry on the WWFF website – the program suggests a code and remembers it.",
+    "liian pitkä sähköpostiksi": "too long for e-mail",
+    "{n} merkkiä · {p} viestiä": "{n} characters · {p} messages",
+    "loppu ei mahdu (enintään {m} viestiä)": "the end does not fit (at most {m} messages)",
+    "Viesti on liian pitkä: lyhennä sitä, jotta se mahtuu enintään {m} viestiin.": "The message is too long: shorten it so that it fits in at most {m} messages.",
+    "Lisää WWFF:n agendaan": "Add to WWFF agenda",
+    "UTC: {a}–{b}": "UTC: {a}–{b}",
+    "Suunniteltu WWFF:ään: {t}": "Planned to WWFF: {t}",
+    "(ei valittu)": "(none)",
+    "Anna alkamispäivä ja -aika": "Enter the start date and time",
+    "Lisätty WWFF:n agendaan: {t}. Muokkaus ja poisto WWFF:n sivuilla PIN-koodilla {p}.": "Added to the WWFF agenda: {t}. Edit or delete it on the WWFF website with PIN code {p}.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

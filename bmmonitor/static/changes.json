@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.27.1b1",
+      "date": "2026-12-08",
+      "new": [
+        {
+          "fi": "APRS-viestien merkkilaskuri: viestikentän yläpuolella näkyy pituus (enintään 67 merkkiä yhdessä viestissä), pidemmän viestin osien määrä ja varoitus, jos loppu ei mahtuisi.",
+          "en": "APRS message character counter: above the message field you see the length (at most 67 characters in one message), how many messages a longer one needs, and a warning if the end would not fit."
+        },
+        {
+          "fi": "Aktivoinnit: oman WWFF-aktivoinnin voi lisätä suunniteltuna WWFF:n agendaan (Ajankohta: Suunniteltu) – alku paikallisena aikana, kesto, bandi ja PIN-koodi muokkausta varten.",
+          "en": "Activations: your own WWFF activation can be added as planned to the WWFF agenda (When: Planned) – start in local time, duration, band and a PIN code for editing."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.27.0",
       "date": "2026-12-07",
       "stable": true,

@@ -93,6 +93,9 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   to APRSPH `HOTG`), an ANSRVR group message, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), APSPOT (own activation,
   activations now), email through EMAIL-2 (at most 67 characters including the address; shortcuts; `GET` fetches messages
   that were not acknowledged) and a pointer to BM Monitor's own bot from the radio.
+- **Character counter** – above the message field you see the length of the text that will be sent (one APRS message is at
+  most 67 characters). A longer message is split into at most three messages; the counter shows how many (the parts as a
+  tooltip) and warns if the end would not fit.
 - **APRS map** – built from the packets your radios hear.
   Map layers (24 h / 7 days / 30 days): **RF coverage** – a heat map of where your station hears packets
   directly and via digipeaters; **APRS stations** – the latest position of stations heard on the radio (stations an iGate relays to RF are shown
@@ -246,7 +249,8 @@ and undocumented; the integration follows Pat 1.0.
 - **Spot your own activation** – a POTA activation can be spotted **directly to POTA** (with POTA's permission) and a
   WWFF activation **directly to WWFF** (WWFF Spotline; the ready-made installation packages include the app's own key):
   the program checks the reference, shows its name and posts the spot under your own callsign (at most once a minute).
-  WWFF checks a test spot without publishing it. Alternatively, and for SOTA, a form (program, reference, frequency, mode, comment) sends an APRS message to the
+  WWFF checks a test spot without publishing it. A WWFF activation can also be added **as planned** to the WWFF agenda
+  (When: Planned; start in local time, duration, band, mode and a PIN code for editing it on the WWFF website). Alternatively, and for SOTA, a form (program, reference, frequency, mode, comment) sends an APRS message to the
   [APSPOT](https://apspot.radio/) service, which posts it to POTA, WWFF and SOTA spots (pota.app, parksnpeaks.org,
   SOTAwatch). Requires registration with the destination service; APSPOT's replies are shown below the form. A test
   spot publishes nothing. The APRS message Services menu has the same APSPOT commands.

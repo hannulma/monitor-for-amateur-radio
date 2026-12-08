@@ -159,6 +159,9 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   yleislähetystä APRSPH:lle `HOTG`), ANSRVR-ryhmäviesti, APRS OTA (aprsota.org: `CQ`, `CHASE`, `HOST`), APSPOT (oma
   aktivointi, aktivoinnit nyt), sähköposti EMAIL-2:n kautta (enintään 67 merkkiä osoite mukaan lukien; lyhenteet; `GET` hakee
   kuittaamatta jääneet viestit) ja ohje BM Monitorin omaan bottiin radiosta.
+- **Merkkilaskuri:** viestikentän yläpuolella näkyy lähetettävän tekstin pituus (yksi APRS-viesti on enintään 67 merkkiä).
+  Pidempi viesti jaetaan enintään kolmeen viestiin; laskuri kertoo osien määrän (osat näkyvät vihjeenä) ja varoittaa, jos
+  loppu ei mahtuisi.
 - **APRS-kartta:** radioiden kuulemista paketeista.
   Kartan tasot (24 h / 7 vrk / 30 vrk): **RF-kuuluvuus** – lämpökartta siitä, mistä asemasi kuulee paketteja
   suoraan ja mistä digipiitterien kautta; **APRS-asemat** – radiolla kuultujen asemien viimeisin sijainti (iGaten radioon välittämät asemat näkyvät onttoina
@@ -285,7 +288,8 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 - **Ilmoita oma aktivointi** – POTA-aktivoinnin voi ilmoittaa **suoraan POTAan** (POTAn lupa) ja WWFF-aktivoinnin
   **suoraan WWFF:ään** (WWFF Spotline, ohjelman oma avain valmiissa asennuspaketeissa): ohjelma tarkistaa kohteen,
   näyttää sen nimen ja lähettää ilmoituksen omalla kutsullasi (enintään kerran minuutissa). WWFF:n koeilmoituksen WWFF
-  tarkistaa julkaisematta. Vaihtoehtona ja SOTA-aktivoinneille lomake (ohjelma, kohde, taajuus, moodi, kommentti) lähettää APRS-viestin
+  tarkistaa julkaisematta. WWFF-aktivoinnin voi lisätä myös **suunniteltuna** WWFF:n agendaan (Ajankohta: Suunniteltu;
+  alku paikallisena aikana, kesto, bandi, moodi ja PIN-koodi, jolla ilmoitusta voi muokata WWFF:n sivuilla). Vaihtoehtona ja SOTA-aktivoinneille lomake (ohjelma, kohde, taajuus, moodi, kommentti) lähettää APRS-viestin
   [APSPOT](https://apspot.radio/)-palvelulle, joka julkaisee ilmoituksen POTA-, WWFF- ja SOTA-ilmoituksiin
   (pota.app, parksnpeaks.org, SOTAwatch). Vaatii rekisteröitymisen kohdepalveluun; APSPOTin vastaukset näkyvät
   lomakkeen alla. Koeilmoitus ei julkaise mitään. APRS-viestien Palvelut-valikossa on samat APSPOT-komennot.

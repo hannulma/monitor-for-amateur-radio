@@ -3622,6 +3622,14 @@ def test_wwff_self_spot(tmp_path):
         app = web.Application()
         app.router.add_get("/api/references/validate", validate)
         app.router.add_post("/api/spots/add", add)
+
+        async def agenda(request):
+            if request.headers.get("X-API-Key") != "K1":
+                return web.json_response({"error": "Invalid or missing API key"}, status=401)
+            j = await request.json()
+            got.append(j)
+            return web.json_response({"success": True, "agenda_id": 0 if j.get("dryrun") else 456}, status=201)
+        app.router.add_post("/api/agendas/add", agenda)
         runner = web.AppRunner(app)
         await runner.setup()
         site = web.TCPSite(runner, "127.0.0.1", 0)
@@ -3667,6 +3675,17 @@ def test_wwff_self_spot(tmp_path):
                     assert False
                 except RuntimeError as e:
                     assert word in str(e), (m, str(e))
+            # suunniteltu aktivointi agendaan: koe ei kuluta minuuttia, oikea pakottaa suunniteltujen haun
+            import datetime as _dt
+            st = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=1)).replace(microsecond=0)
+            act._self_spot_at, mode["v"], act._planned_at = 0, "ok", 123.0
+            res = await act.wwff_agenda("OH2BEA", "OHFF-0001", st.isoformat(), (st + _dt.timedelta(hours=2)).isoformat(),
+                                        "40m", "CW", "x", "4321", test=True)
+            assert res["test"] and got[-1]["dryrun"] is True and got[-1]["pin"] == "4321" and act._self_spot_at == 0
+            res = await act.wwff_agenda("OH2BEA", "OHFF-0001", st.isoformat(), (st + _dt.timedelta(hours=2)).isoformat(),
+                                        pin="4321")
+            assert not res["test"] and "dryrun" not in got[-1] and act._planned_at == 0.0 and "pin" in res["agenda"]
+            act._self_spot_at = 0
             n = len(got)
             # suunnitellun WWFF-aktivoinnin kohteen sijainti haetaan avaimella
             act.planned = [{"prog": "wwff", "ref": "OHFF-0001"}, {"prog": "wwff", "ref": "OHFF-9999"}]
@@ -3683,3 +3702,48 @@ def test_wwff_self_spot(tmp_path):
         asyncio.run(main())
     finally:
         A.WWFF_API = old
+
+
+def test_aprs_split_info_and_preview_counter():
+    """Merkkilaskuri: split_info kertoo osat ja katkaisun; käsin kirjoitettu viesti enintään SEND_PARTS osaan."""
+    from bmmonitor.messaging import APRS_MSG_MAX, SEND_PARTS, split_info, split_message
+    assert split_info("a" * 67, 3) == (["a" * 67], False)
+    parts, cut = split_info("sana " * 30, SEND_PARTS)           # 150 merkkiä → 3 osaa, ei katkaisua
+    assert len(parts) <= SEND_PARTS and not cut and all(len(p) <= APRS_MSG_MAX for p in parts)
+    assert parts[0].endswith(" >>")
+    parts, cut = split_info("x" * 400, SEND_PARTS)
+    assert cut and len(parts) == SEND_PARTS and parts[-1].endswith("...")
+    assert split_message("x" * 400, 2) == split_info("x" * 400, 2)[0]
+
+
+def test_wwff_agenda_body():
+    """Suunniteltu WWFF-aktivointi: UTC-muunnos, rajat, PIN ja valinnaiset kentät."""
+    from bmmonitor import activations as A
+    now = 1_800_000_000          # 2027-01-15
+    b = A.wwff_agenda_body("oh2bea-7", "ohff-0001", "2027-01-16T10:00:00+02:00", "2027-01-16T12:30:00+02:00",
+                           "20M", "ssb", "  WWFF  weekend ", "1234", now=now)
+    assert b == {"activator_call": "OH2BEA", "reference": "OHFF-0001", "utc_start": "2027-01-16T08:00:00Z",
+                 "utc_end": "2027-01-16T10:30:00Z", "pin": "1234", "poster": "OH2BEA", "remarks": "WWFF weekend",
+                 "band": "20m", "mode": "SSB"}
+    b = A.wwff_agenda_body("OH2BEA", "OHFF-0001", "2027-01-16T08:00:00Z", "2027-01-16T09:00:00Z", pin="abcd",
+                           dryrun=True, now=now)
+    assert "band" not in b and "mode" not in b and b["dryrun"] is True
+    bad = [("2026-01-01T08:00:00Z", "2026-01-01T09:00:00Z", "1234"),        # menneisyydessä
+           ("2029-01-01T08:00:00Z", "2029-01-01T09:00:00Z", "1234"),        # yli vuoden päässä
+           ("2027-01-16T08:00:00Z", "2027-01-16T08:00:00Z", "1234"),        # loppu = alku
+           ("2027-01-16T08:00:00Z", "2027-01-26T08:00:00Z", "1234"),        # yli 7 vrk
+           ("2027-01-16T08:00:00", "2027-01-16T09:00:00Z", "1234"),         # ei aikavyöhykettä
+           ("2027-01-16T08:00:00Z", "2027-01-16T09:00:00Z", "12")]          # liian lyhyt PIN
+    for start, end, pin in bad:
+        try:
+            A.wwff_agenda_body("OH2BEA", "OHFF-0001", start, end, pin=pin, now=now)
+            assert False, (start, end, pin)
+        except ValueError:
+            pass
+    for band, mode in (("11m", ""), ("", "XYZ")):
+        try:
+            A.wwff_agenda_body("OH2BEA", "OHFF-0001", "2027-01-16T08:00:00Z", "2027-01-16T09:00:00Z", band, mode,
+                               pin="1234", now=now)
+            assert False
+        except ValueError:
+            pass

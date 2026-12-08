@@ -1245,7 +1245,7 @@ def make_app(mon: Monitor) -> web.Application:
         deny = (path, method) in lanmod.REMOTE_DENY or \
             (mon.cfg["lan"]["mode"] == "view" and method not in ("GET", "HEAD") and path != "/api/lan/logout"
              and not path.startswith("/api/push/")       # oman laitteen ilmoitukset myös Vain katselu -tilassa
-             and path != "/api/activations/ref")         # vain luku (kutsu ja bandi viestin rungossa)
+             and path not in ("/api/activations/ref", "/api/aprs/preview"))   # vain luku (tiedot viestin rungossa)
         if deny:
             return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")},
                                      status=403)
@@ -1413,6 +1413,16 @@ def make_app(mon: Monitor) -> web.Application:
             body = {}
         body = body if isinstance(body, dict) else {}
         try:
+            if body.get("kind") == "agenda":        # suunniteltu WWFF-aktivointi
+                from .activations import wwff_agenda_body
+                args = (mon.qso.my_call() or ("OH0DEMO" if mon.demo else ""), body.get("ref"), body.get("start"), body.get("end"),
+                        body.get("band") or "", body.get("mode") or "", body.get("comment") or "", body.get("pin") or "")
+                if mon.demo:
+                    ag = wwff_agenda_body(*args)
+                    ag.pop("dryrun", None)
+                    return web.json_response({"ok": True, "demo": True, "agenda": ag, "park": {"ref": ag["reference"], "name": "Demo"}})
+                res = await mon.act.wwff_agenda(*args, test=bool(body.get("test")))
+                return web.json_response({"ok": True, **res})
             prog = "wwff" if body.get("prog") == "wwff" else "pota"
             if mon.demo:            # demossa ei lähetetä mitään: tarkistus ja esikatselu
                 from .activations import pota_spot_body, wwff_spot_body
@@ -2203,7 +2213,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/devices/lookup", device_lookup)
     app.router.add_post("/api/alerts/test", test_alert)
     async def aprs_send(request):
-        from .messaging import clean_text, split_message, validate_call
+        from .messaging import SEND_PARTS, clean_text, split_message, validate_call
         try:
             body = await request.json()
             m = mon.cfg["messaging"]
@@ -2226,14 +2236,27 @@ def make_app(mon: Monitor) -> web.Application:
             text = clean_text(str(body.get("text", "")), bool(m.get("ascii")))
             if not text:
                 raise ValueError(tr("Kirjoita viesti"))
-            parts = split_message(text, 3)
+            parts = split_message(text, SEND_PARTS)
             for part in parts:
                 a.send(to, part, source="vastaus", src=frm, route=route)
             return web.json_response({"ok": True, "parts": len(parts), "route": route})
         except Exception as e:  # noqa: BLE001
             return web.json_response({"ok": False, "error": str(e)}, status=400)
 
+    async def aprs_preview(request):
+        """Merkkilaskuri: lähetettävä teksti (sama muunnos kuin lähetyksessä) ja sen jako APRS-viesteihin."""
+        from .messaging import APRS_MSG_MAX, SEND_PARTS, clean_text, split_info
+        try:
+            body = await request.json()
+        except ValueError:
+            body = {}
+        text = clean_text(str(body.get("text", ""))[:2000], bool(mon.cfg["messaging"].get("ascii")))
+        parts, cut = split_info(text, SEND_PARTS) if text else ([], False)
+        return web.json_response({"ok": True, "chars": len(text), "max": APRS_MSG_MAX, "max_parts": SEND_PARTS,
+                                  "parts": parts, "truncated": cut})
+
     app.router.add_post("/api/aprs/send", aprs_send)
+    app.router.add_post("/api/aprs/preview", aprs_preview)
     app.router.add_post("/api/test_message", test_message)
     app.router.add_post("/api/feeds/check", check_feeds)
     app.router.add_get("/api/feeds/preview", preview_feed)

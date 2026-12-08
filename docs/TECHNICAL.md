@@ -177,6 +177,12 @@ contact's station on the same band within ±30 min of the contact.
   first with `GET /api/references/validate?reference=` (name, latitude/longitude; also used for planned WWFF references,
   at most 25 per round). 401 = key rejected, 409 = duplicate; one attempt only. User agent
   `MonitorForAmateurRadio/<version> (+repo URL)`.
+- **WWFF planned activation** (`{kind: "agenda", ref, start, end (ISO 8601 with offset), band, mode, comment, pin, test}`):
+  `POST /api/agendas/add` with `{activator_call, reference, utc_start, utc_end (UTC, Z), pin (4–12), poster, band, mode,
+  remarks[, dryrun]}`; start in the future (≤ 1 year), length ≤ 7 days; same 60 s limit; on success the planned list is
+  fetched again. The API has no edit/delete – the WWFF website with the PIN.
+- **APRS message counter**: `POST /api/aprs/preview {text}` returns the cleaned text length and `split_info()` parts
+  (`SEND_PARTS` = 3) and whether the end would be cut; the page refuses to send a message that would be cut.
 - **Service keys** (`bmmonitor/keys.py`): the app's own keys are never in the repository. `release.yml` runs
   `tools/write_build_keys.py` with GitHub secrets (`WWFF_API_KEY`) only in the PyInstaller jobs, writing the masked
   value to `bmmonitor/_build_keys.py` (git-ignored, not in the pip package). A user's own key (Activations → Settings,

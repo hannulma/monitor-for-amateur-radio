@@ -464,4 +464,9 @@ EN: dict[str, str] = {
     "Suora WWFF-ilmoitus ei ole käytettävissä tässä asennuksessa – lähetä APSPOTin kautta": "Direct WWFF spotting is not available in this installation – send via APSPOT",
     "Kohdetta {x} ei löydy WWFF:stä": "Reference {x} not found in WWFF",
     "WWFF ei ottanut ilmoitusta vastaan: {e}": "WWFF did not accept the spot: {e}",
+    "Virheellinen aika: {x}": "Invalid time: {x}",
+    "Alkamisajan pitää olla tulevaisuudessa": "The start time must be in the future",
+    "Alkamisaika on liian kaukana (enintään vuoden päähän)": "The start time is too far ahead (at most one year)",
+    "Päättymisajan pitää olla alkamisen jälkeen (enintään 7 vrk)": "The end time must be after the start (at most 7 days)",
+    "PIN-koodissa pitää olla 4–12 kirjainta tai numeroa": "The PIN code must have 4–12 letters or digits",
 }
