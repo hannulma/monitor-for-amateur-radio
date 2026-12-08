@@ -75,7 +75,7 @@ git fetch -q --depth 1 origin "$DW_REF" && git checkout -q FETCH_HEAD
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
 EXTRA_LIBS=""
 [ "$OS" = "Windows" ] && EXTRA_LIBS="-lws2_32 -lwinmm -liphlpapi -lsetupapi -lhid"
-[ "$OS" = "Darwin" ] && EXTRA_LIBS="-framework CoreAudio -framework AudioToolbox -framework AudioUnit -framework CoreServices -framework Carbon -framework IOKit -framework CoreFoundation"
+[ "$OS" = "Darwin" ] && EXTRA_LIBS="-framework CoreAudio -framework AudioToolbox -framework AudioUnit -framework CoreServices -framework Carbon -framework IOKit -framework CoreFoundation -framework AppKit"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PREFIX" \
   -DHAMLIB_INCLUDE_DIR="$PREFIX/include" -DHAMLIB_LIBRARY="$PREFIX/lib/libhamlib.a" \
   -DCMAKE_C_STANDARD_LIBRARIES="$EXTRA_LIBS -lpthread -lm $([ "$OS" = Linux ] && echo -ldl)" "${CMAKE_EXTRA[@]}" > "$WORK/dw-cmake.log"
