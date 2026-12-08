@@ -106,6 +106,8 @@ and what is requested, as with any internet connection; their own privacy polici
 - **PSK Reporter reports** – only while Logs → PSK Reporter is on, about every 5 minutes: for your logged direct radio
   contacts the other station's callsign, frequency, mode, locator and time, plus your callsign and 4/6-character
   locator, published on the PSK Reporter map.
+- **Built-in Direwolf (sound-card radio)** – runs only on your computer and talks to the app over 127.0.0.1; it opens
+  the sound card you choose (on macOS this is asked as microphone permission) and makes no network connections.
 - **WWFF Spotline** – when you send your own WWFF activation spot with *Directly to WWFF*: your callsign, the reference,
   frequency, mode and comment are posted to WWFF's public spot list (spots.wwff.co; a test spot is checked but not
   published). A planned activation sends your callsign, the reference, time, band, mode and comment to the public WWFF

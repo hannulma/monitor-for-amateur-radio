@@ -183,6 +183,15 @@ contact's station on the same band within ±30 min of the contact.
   fetched again. The API has no edit/delete – the WWFF website with the PIN.
 - **APRS message counter**: `POST /api/aprs/preview {text}` returns the cleaned text length and `split_info()` parts
   (`SEND_PARTS` = 3) and whether the end would be cut; the page refuses to send a message that would be cut.
+- **Built-in Direwolf** (`bmmonitor/direwolf.py`, radio type `dw_audio`): `tools/build_direwolf.sh` builds Dire Wolf
+  (pinned commit, 1.8.2) with a static Hamlib (and on macOS static universal PortAudio and hidapi; Windows in MSYS2 UCRT64,
+  fully static) in every PyInstaller job; the folder `direwolf/` (binary, tocalls.yaml, symbols, GPL licence, SOURCES.txt)
+  is added as data. `DirewolfLink` writes `direwolf.conf` (ADEVICE, MODEM 1200/300, PTT RIG 2 host:port via the radio's
+  rigctld / serial RTS/DTR / CM108 / none, TXDELAY, `AGWPORT 0`, `KISSPORT 0` + a free 127.0.0.1 port), starts Direwolf
+  with `-t 0 -a 30`, parses its output (audio level, KISS ready, errors) and connects with KISS TCP. Sound cards: Linux
+  `/proc/asound/cards` (plughw:CARD=…,DEV=0), Windows/macOS by starting Direwolf briefly and parsing its device list
+  (`GET /api/aprsrx/audiodevices`, local only). The dw settings are address-like (`lan.ADDRESS_LISTS`): remote devices
+  cannot change them. macOS: `NSMicrophoneUsageDescription` in Info.plist.
 - **Service keys** (`bmmonitor/keys.py`): the app's own keys are never in the repository. `release.yml` runs
   `tools/write_build_keys.py` with GitHub secrets (`WWFF_API_KEY`) only in the PyInstaller jobs, writing the masked
   value to `bmmonitor/_build_keys.py` (git-ignored, not in the pip package). A user's own key (Activations → Settings,

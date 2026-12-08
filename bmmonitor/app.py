@@ -1940,6 +1940,12 @@ def make_app(mon: Monitor) -> web.Application:
         skip |= {r.get("port") for r in wr.get("rigs") or [] if r.get("port")}
         return web.json_response({"ok": True, "ports": await in_thread(find_radios, skip)})
 
+    async def aprsrx_audiodevices(request):
+        """Äänikortit Direwolf-radiolle (Windows/macOS: Direwolf listaa laitteensa; vain omalta koneelta)."""
+        from .direwolf import list_devices
+        res = await in_thread(list_devices, request.query.get("force") == "1")
+        return web.json_response({"ok": True, **res})
+
     async def aprsrx_rig_freq(request):
         b = await request.json()
         try:
@@ -2169,6 +2175,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/aprsrx/stations", aprsrx_stations)
     app.router.add_get("/api/aprsrx/serialports", aprsrx_serialports)
     app.router.add_post("/api/aprsrx/findradio", aprsrx_findradio)
+    app.router.add_get("/api/aprsrx/audiodevices", aprsrx_audiodevices)
     app.router.add_post("/api/aprsrx/rig/freq", aprsrx_rig_freq)
     app.router.add_post("/api/aprsrx/rig/test", aprsrx_rig_test)
     app.router.add_get("/api/aprsrx/extra", aprsrx_extra)

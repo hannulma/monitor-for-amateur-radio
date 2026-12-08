@@ -96,6 +96,19 @@ jobs:
           Pop-Location
           pip install $dir.FullName
           pip install .
+      - name: MSYS2 (Direwolf build)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            make git tar diffutils
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-pkgconf
+      - name: Direwolf (GPL, separate program bundled with the app)
+        shell: msys2 {0}
+        run: |
+          tools/build_direwolf.sh build/direwolf
+          rm -f build/direwolf/gen_packets.exe build/direwolf/atest.exe
       - name: Version info
         id: ver
         shell: pwsh
@@ -113,7 +126,7 @@ jobs:
           --version-file build\version_info.txt
           --icon installer\icon.ico --hidden-import pystray._win32
           --hidden-import webview.platforms.winforms --hidden-import webview.platforms.edgechromium
-          --add-data "bmmonitor/static;bmmonitor/static"
+          --add-data "bmmonitor/static;bmmonitor/static" --add-data "build/direwolf;direwolf"
           --collect-submodules engineio --collect-submodules socketio --collect-submodules truststore --collect-submodules keyring --collect-submodules sgp4 --collect-data tzdata --collect-data icalendar --collect-submodules icalendar
           --hidden-import websocket --hidden-import certifi
           run_bmmonitor.py
@@ -296,6 +309,11 @@ jobs:
           cp wh_pure/*.whl wh_uni/
           venv/bin/pip install --no-index --find-links wh_uni -r deps.txt
           venv/bin/pip install --no-deps .
+      - name: Direwolf (GPL, separate program bundled with the app; universal2)
+        run: |
+          tools/build_direwolf.sh build/direwolf
+          rm -f build/direwolf/gen_packets build/direwolf/atest
+          lipo -archs build/direwolf/direwolf | grep -q "x86_64 arm64\|arm64 x86_64"
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
@@ -305,7 +323,7 @@ jobs:
           venv/bin/pyinstaller --noconfirm --clean --windowed --target-arch universal2 --hidden-import bmmonitor._build_keys
           --name "Monitor for BrandMeister" --icon installer/icon.icns --hidden-import webview.platforms.cocoa
           --osx-bundle-identifier io.github.hannulma.monitorforbrandmeister
-          --add-data "bmmonitor/static:bmmonitor/static"
+          --add-data "bmmonitor/static:bmmonitor/static" --add-data "build/direwolf:direwolf"
           --collect-submodules engineio --collect-submodules socketio --collect-submodules truststore --collect-submodules keyring --collect-submodules sgp4 --collect-data tzdata --collect-data icalendar --collect-submodules icalendar
           --hidden-import websocket --hidden-import certifi
           run_bmmonitor.py
@@ -324,6 +342,10 @@ jobs:
           APP="dist/Monitor for BrandMeister.app"
           plutil -replace CFBundleName -string "Monitor for Amateur Radio" "$APP/Contents/Info.plist"
           plutil -replace CFBundleDisplayName -string "Monitor for Amateur Radio" "$APP/Contents/Info.plist"
+          # Direwolf lukee radion äänen äänikortilta: macOS kysyy mikrofoniluvan ohjelman nimissä
+          plutil -replace NSMicrophoneUsageDescription -string "Monitor for Amateur Radio listens to your radio through the sound card (packet radio / APRS with the built-in Direwolf)." "$APP/Contents/Info.plist"
+          find "$APP" -type f -name direwolf -exec chmod 755 {} \; -exec codesign --force --sign - {} \;
+          find "$APP" -type f -name direwolf -exec lipo -archs {} \;
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict "$APP"
           plutil -p "$APP/Contents/Info.plist" | grep -E "CFBundle(Name|DisplayName|Identifier|Executable)"
@@ -386,6 +408,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install . pyinstaller
+      - name: Direwolf (GPL, separate program bundled with the app)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libudev-dev
+          tools/build_direwolf.sh build/direwolf
+          rm -f build/direwolf/gen_packets build/direwolf/atest
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
@@ -393,7 +420,7 @@ jobs:
       - name: Build
         run: >
           pyinstaller --noconfirm --clean --onefile --name monitor-for-brandmeister --hidden-import bmmonitor._build_keys
-          --add-data "bmmonitor/static:bmmonitor/static"
+          --add-data "bmmonitor/static:bmmonitor/static" --add-data "build/direwolf:direwolf"
           --collect-submodules engineio --collect-submodules socketio --collect-submodules truststore --collect-submodules keyring --collect-submodules sgp4 --collect-data tzdata --collect-data icalendar --collect-submodules icalendar
           --hidden-import websocket --hidden-import certifi
           run_bmmonitor.py

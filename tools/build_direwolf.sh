@@ -72,10 +72,17 @@ cd "$WORK"
 mkdir dw && cd dw
 git init -q && git remote add origin "$DW_REPO"
 git fetch -q --depth 1 origin "$DW_REF" && git checkout -q FETCH_HEAD
+# Muutos (GPL: merkitty SOURCES.txt:hen): KISS TCP -portti vain paikalliseen osoitteeseen 127.0.0.1. Alkuperäinen
+# kuuntelee kaikkia verkkoliitäntöjä ilman tunnistautumista – lähiverkon laite voisi lähettää käyttäjän radiolla.
+sed -i.orig -e 's/getaddrinfo(NULL, tcp_port_str/getaddrinfo("127.0.0.1", tcp_port_str/' \
+  -e 's/sockaddr.sin_addr.s_addr = INADDR_ANY;/sockaddr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);/' src/kissnet.c
+grep -q 'getaddrinfo("127.0.0.1", tcp_port_str' src/kissnet.c && grep -q 'htonl(INADDR_LOOPBACK)' src/kissnet.c \
+  || { echo "kissnet.c-muutos epäonnistui"; exit 1; }
+rm -f src/kissnet.c.orig
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
 EXTRA_LIBS=""
 [ "$OS" = "Windows" ] && EXTRA_LIBS="-lws2_32 -lwinmm -liphlpapi -lsetupapi -lhid"
-[ "$OS" = "Darwin" ] && EXTRA_LIBS="-framework CoreAudio -framework AudioToolbox -framework AudioUnit -framework CoreServices -framework Carbon -framework IOKit -framework CoreFoundation"
+[ "$OS" = "Darwin" ] && EXTRA_LIBS="-framework CoreAudio -framework AudioToolbox -framework AudioUnit -framework CoreServices -framework Carbon -framework IOKit -framework CoreFoundation -framework AppKit"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PREFIX" \
   -DHAMLIB_INCLUDE_DIR="$PREFIX/include" -DHAMLIB_LIBRARY="$PREFIX/lib/libhamlib.a" \
   -DCMAKE_C_STANDARD_LIBRARIES="$EXTRA_LIBS -lpthread -lm $([ "$OS" = Linux ] && echo -ldl)" "${CMAKE_EXTRA[@]}" > "$WORK/dw-cmake.log"
@@ -87,6 +94,7 @@ cp "build/src/direwolf$EXE" "build/src/gen_packets$EXE" "build/src/atest$EXE" "$
 cp data/tocalls.yaml data/symbols-new.txt data/symbolsX.txt "$OUT/"
 cp LICENSE "$OUT/LICENSE-direwolf.txt"
 { echo "Dire Wolf – https://github.com/wb2osz/direwolf (GPL-2.0)"; echo "Lähdekoodi / source: $DW_REPO/tree/$DW_REF";
+  echo "Muutettu / modified: src/kissnet.c – KISS TCP kuuntelee vain 127.0.0.1 / listens on localhost only (tools/build_direwolf.sh)";
   echo "Hamlib $HAMLIB_VER – https://github.com/Hamlib/Hamlib (LGPL-2.1)";
   [ "$OS" = "Darwin" ] && echo "PortAudio $PORTAUDIO_TAG – https://github.com/PortAudio/portaudio (MIT)" &&
     echo "hidapi $HIDAPI_TAG – https://github.com/libusb/hidapi (BSD)"; true; } > "$OUT/SOURCES.txt"

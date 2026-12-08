@@ -138,12 +138,20 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   (APRS → Asetukset → APRS-viestit radiolla; reitti automaattinen / APRS-IS / radio / radio ja APRS-IS, oletuksena pois).
   Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
   ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
+- **Äänikorttiradio ilman muita ohjelmia:** radiotyyppi *Äänikortti, packet 1200 (ohjelman oma Direwolf)* radiolle, jonka
+  ääni on kytketty tietokoneen äänikorttiin (esim. Yaesu HRI-200, SignaLink, Digirig tai radion USB-ääni). Ohjelma
+  käynnistää mukana tulevan [Dire Wolfin](https://github.com/wb2osz/direwolf) taustalle ja kirjoittaa sen asetukset itse:
+  valitset äänikortin (tulo ja lähtö), nopeuden (1200 VHF/UHF, 300 HF) ja lähettimen avauksen – radion ohjauksella
+  (rigctld, esim. HRI-200), sarjaportin RTS- tai DTR-linjalla, äänikortin CM108-GPIO:lla (Digirig, AllScan) tai VOX.
+  Tilarivillä näkyy äänitaso (hyvä noin 30–70) ja virheet selkokielisinä (esim. äänikortti toisen ohjelman käytössä).
+  Äänikorttia voi käyttää vain yksi ohjelma kerrallaan: sulje NeoAPRS tai Graywolf, jos ne käyttävät samaa korttia.
+  macOS kysyy ensimmäisellä kerralla luvan mikrofoniin (äänikortin tulo).
 - **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radiot ja TNC:t): **KISS TCP** (Graywolf,
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan
   automaattisesti), **TNC-2-tekstitila** vanhemmille Kenwoodeille ilman KISS-tilaa, esim. TH-D7, TM-D700 ja TS-2000
   (kokeellinen, vain vastaanotto: ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä), **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
-  käytä Graywolfia, Dire Wolfia tai NeoAPRS:ää. Lähetykseen käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
+  käy ohjelman oma Direwolf (yllä) tai erillinen Graywolf, Dire Wolf tai NeoAPRS. Lähetykseen käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
   Tyypit on ryhmitelty sen mukaan, mitä sinulla on (radio tai TNC sarjaportissa · oma ohjelma verkossa · ilman radiota),
   ja jokaisen alla on lyhyt ohje. **Etsi radioni** käy sarjaportit läpi pelkästään kuuntelemalla (ei lähetä mitään, RTS ja
   DTR alhaalla) ja kertoo, mistä portista ja millä nopeudella tulee KISS-paketteja tai tekstiä; löydetyn voi lisätä radioksi.
@@ -567,3 +575,8 @@ ja radioamatööriluvan mukaisesti.
 ## Lisenssi
 
 [MIT](LICENSE) © 2026 hannulma
+
+Asennuspaketeissa on mukana erillisenä ohjelmana [Dire Wolf](https://github.com/wb2osz/direwolf) (© John Langner WB2OSZ,
+GPL-2.0) sekä sen käyttämät [Hamlib](https://github.com/Hamlib/Hamlib) (LGPL-2.1) ja macOS:ssä PortAudio (MIT) ja hidapi
+(BSD). Niiden lisenssit ja lähdekoodin tarkka versio ovat paketin direwolf-kansiossa (LICENSE-direwolf.txt, SOURCES.txt);
+käännösohje on tiedostossa tools/build_direwolf.sh.

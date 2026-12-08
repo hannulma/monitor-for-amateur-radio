@@ -33,7 +33,8 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
                ("/api/lan/firewall", "GET"), ("/api/lan/firewall", "POST"),
                ("/api/winlink/start", "POST"), ("/api/winlink/detect", "POST"),
                ("/api/winlink/radio/apply", "POST"), ("/api/winlink/radio/rigtest", "POST"),
-               ("/api/winlink/radio/modemtest", "POST"), ("/api/aprsrx/findradio", "POST"), ("/api/aprsrx/rig/test", "POST")}
+               ("/api/winlink/radio/modemtest", "POST"), ("/api/aprsrx/findradio", "POST"), ("/api/aprsrx/rig/test", "POST"),
+               ("/api/aprsrx/audiodevices", "GET")}
 # iOS hakee kotiruudun kuvakkeen myös juuresta (ilman kirjautumista) → kuvakkeet julkisia
 TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/favicon.ico")
 REMOTE_PUBLIC = {"/login", "/api/lan/login", CA_PATH, "/sw.js", *TOUCH_ICONS}
@@ -71,9 +72,18 @@ def _rig(i: dict) -> str:
     return json.dumps({k: r.get(k) for k in ("kind", "addr", "model", "port", "speed") if r.get(k) not in (None, "")}, sort_keys=True)
 
 
+def _dw(i: dict) -> str:
+    """Äänikorttiradio (Direwolf: äänikortti, lähettimen avaus, sarjaportti) – muutos vain omalta koneelta."""
+    if i.get("type") != "dw_audio":
+        return ""
+    import json
+    d = i.get("dw") if isinstance(i.get("dw"), dict) else {}
+    return json.dumps({"type": "dw_audio", **{k: d.get(k) for k in sorted(d)}}, sort_keys=True)
+
+
 # listat: polku ja funktio, joka antaa alkion osoitteen ("" = ei osoitetta)
 ADDRESS_LISTS = ((("messaging", "feeds"), _url), (("nets", "sources"), _url), (("aprsrx", "radios"), _tcp),
-                 (("aprsrx", "radios"), _rig))
+                 (("aprsrx", "radios"), _rig), (("aprsrx", "radios"), _dw))
 
 
 def normalize_lan(new: dict, old: dict) -> dict:

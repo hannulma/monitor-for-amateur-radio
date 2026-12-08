@@ -73,12 +73,20 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   (APRS → Settings → APRS messages on the radio; route automatic / APRS-IS / radio / radio and APRS-IS, off by default).
   *Show all heard traffic* also lists messages to other stations, bulletins (BLN) and their acks heard on the radio,
   dimmed; they are never acknowledged and raise no alerts.
+- **Sound-card radio without other programs** – radio type *Sound card, packet 1200 (the app's own Direwolf)* for a radio
+  whose audio is connected to the computer's sound card (e.g. Yaesu HRI-200, SignaLink, Digirig or the radio's USB audio).
+  The app starts the bundled [Dire Wolf](https://github.com/wb2osz/direwolf) in the background and writes its settings:
+  you choose the sound card (input and output), the speed (1200 VHF/UHF, 300 HF) and how the transmitter is keyed – with
+  radio control (rigctld, e.g. HRI-200), a serial port RTS or DTR line, the sound card's CM108 GPIO (Digirig, AllScan) or
+  VOX. The status shows the audio level (good is about 30–70) and errors in plain language (e.g. the sound card is used
+  by another program). Only one program can use a sound card at a time: close NeoAPRS or Graywolf if they use the same
+  card. macOS asks for microphone permission the first time (the sound card input).
 - **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Radios and TNCs): **KISS TCP** (Graywolf,
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode
   automatically), **TNC-2 text mode** for older Kenwoods without KISS mode such as the TH-D7, TM-D700 and TS-2000
   (experimental, receive only: the program turns monitoring on and reads heard packets as text lines), **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
-  Graywolf, Dire Wolf or NeoAPRS. Transmitting uses the first connected radio that is allowed to transmit. Types are
+  the app's own Direwolf (above) or a separate Graywolf, Dire Wolf or NeoAPRS. Transmitting uses the first connected radio that is allowed to transmit. Types are
   grouped by what you have (radio or TNC on a serial port · your own program on the network · no radio), each with a short
   hint. **Find my radio** goes through the serial ports by listening only (sends nothing, RTS and DTR low) and tells which
   port and speed gives KISS packets or text; a found port can be added as a radio. **Radio control** (Hamlib) per radio:
@@ -499,3 +507,8 @@ your amateur radio licence.
 ## License
 
 [MIT](LICENSE) © 2026 hannulma
+
+The installation packages include, as a separate program, [Dire Wolf](https://github.com/wb2osz/direwolf) (© John
+Langner WB2OSZ, GPL-2.0) and the libraries it uses: [Hamlib](https://github.com/Hamlib/Hamlib) (LGPL-2.1) and on macOS
+PortAudio (MIT) and hidapi (BSD). Their licences and the exact source version are in the package's direwolf folder
+(LICENSE-direwolf.txt, SOURCES.txt); the build recipe is tools/build_direwolf.sh.

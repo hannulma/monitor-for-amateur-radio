@@ -14,13 +14,14 @@ import re
 import struct
 import time
 import uuid
+from pathlib import Path
 from typing import Callable
 
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.radios")
 
-TYPES = ("kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "agwpe", "sim")
+TYPES = ("dw_audio", "kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "agwpe", "sim")
 SERIAL_TYPES = ("kiss_serial", "kenwood", "kpc3", "tnc2")
 RX_ONLY = ("tnc2",)                                      # vain vastaanotto (lähetys tekstitilassa ei ole tuettu)
 # TNC-2-tekstitila (Kenwood TH-D7, TM-D700, TS-2000 ym.): monitorointi päälle, otsake ja tieto samalle riville.
@@ -228,6 +229,9 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
             if not 1 <= p <= 65535:
                 raise ValueError(tr("Arvon pitää olla {a}–{b}", a=1, b=65535))
             r["host"], r["port"] = h, p
+        elif kind == "dw_audio":
+            from . import direwolf
+            r["dw"] = direwolf.normalize(it.get("dw") or {}, prev.get(rid, {}).get("dw"))
         elif kind in SERIAL_TYPES:
             s = str(it.get("serial") or "").strip()
             if s and not SERIAL_RE.match(s):
@@ -255,6 +259,9 @@ def describe(r: dict) -> str:
         return f"{r.get('host')}:{r.get('port')}"
     if k in SERIAL_TYPES:
         return f"{r.get('serial')} {r.get('baud')} bit/s" if r.get("serial") else tr("sarjaportti valitsematta")
+    if k == "dw_audio":
+        dw = r.get("dw") or {}
+        return f"Direwolf {dw.get('modem') or 1200} · {dw.get('adev_in') or tr('äänikortti valitsematta')}"
     return tr("simuloitu")
 
 
@@ -635,5 +642,53 @@ class SimLink(RadioLink):
         self.status["tx_at"] = time.time()
 
 
-LINKS = {"kiss_tcp": KissTcpLink, "agwpe": AgwpeLink, "kiss_serial": KissSerialLink, "kenwood": KissSerialLink,
+class DirewolfLink(KissTcpLink):
+    """Äänikortti Direwolfin kautta: ohjelma käynnistää Direwolfin ja puhuu sille KISS TCP:llä (127.0.0.1)."""
+    retry = 20
+
+    def __init__(self, *a, rig_addr: Callable[[], str] = None, workdir: Path | None = None, **kw):
+        super().__init__(*a, **kw)
+        from .direwolf import DirewolfProcess
+        self.rig_addr = rig_addr or (lambda: "")
+        self.dwp = DirewolfProcess(workdir or Path("."), self.name)
+        self.status["level"] = None
+
+    def signature(self) -> tuple:
+        c = self.cfg
+        return (c.get("type"), c.get("enabled"), tuple(sorted((c.get("dw") or {}).items())),
+                tuple(sorted((c.get("rig") or {}).items())))
+
+    def explain(self, e):
+        if self.dwp.state.get("error"):
+            return self.dwp.state["error"]
+        if isinstance(e, (ValueError, RuntimeError, LinkError)):
+            return str(e)
+        return super().explain(e)
+
+    async def session(self):
+        from .direwolf import build_conf
+        dw = self.cfg.get("dw") or {}
+        rig = self.rig_addr() if dw.get("ptt") == "rig" else ""
+        build_conf(dw, 1, rig)                      # tarkistus ennen käynnistystä (selkokielinen virhe)
+        self.dwp.stop()
+        await self.dwp.start(lambda port: build_conf(dw, port, rig))
+        try:
+            if not await self.dwp.wait_ready():
+                raise LinkError(self.dwp.state.get("error") or tr("Direwolf ei käynnistynyt"))
+            self.cfg["host"], self.cfg["port"] = "127.0.0.1", self.dwp.port
+            await asyncio.sleep(0.3)
+            await super().session()
+        finally:
+            self.dwp.stop()
+
+    def _got(self, frame: bytes):
+        self.status["level"] = self.dwp.state.get("level")
+        super()._got(frame)
+
+    def close(self):
+        super().close()
+        self.dwp.stop()
+
+
+LINKS = {"dw_audio": DirewolfLink, "kiss_tcp": KissTcpLink, "agwpe": AgwpeLink, "kiss_serial": KissSerialLink, "kenwood": KissSerialLink,
          "kpc3": KissSerialLink, "tnc2": KissSerialLink, "sim": SimLink}

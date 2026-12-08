@@ -3747,3 +3747,110 @@ def test_wwff_agenda_body():
             assert False
         except ValueError:
             pass
+
+
+def test_direwolf_conf_and_parsing():
+    """Direwolf: asetusten tarkistus, asetustiedosto (vain paikallinen KISS, ei AGW-porttia), laitelistojen ja
+    tulosterivien tulkinta."""
+    from bmmonitor import direwolf as D
+    from bmmonitor.radios import normalize_radios, describe
+    d = D.normalize({"adev_in": "plughw:CARD=Device,DEV=0", "ptt": "rig", "txdelay": 5000})
+    assert d["txdelay"] == 1000 and d["modem"] == 1200 and d["adev_out"] == ""
+    conf = D.build_conf(d, 18011, "localhost:4599")
+    assert 'ADEVICE "plughw:CARD=Device,DEV=0" "plughw:CARD=Device,DEV=0"' in conf
+    assert "PTT RIG 2 localhost:4599" in conf and "AGWPORT 0" in conf and "KISSPORT 0\nKISSPORT 18011 0" in conf
+    assert "TXDELAY 100" in conf and "IGLOGIN" not in conf and "IGSERVER" not in conf
+    assert 'ADEVICE "USB ""Audio""" "Speakers"' in D.build_conf({**d, "adev_in": 'USB "Audio"', "adev_out": "Speakers", "ptt": "none"}, 1)
+    assert "PTT COM3 RTS" in D.build_conf({**d, "ptt": "rts", "ptt_dev": "COM3"}, 1)
+    assert "PTT CM108" in D.build_conf({**d, "ptt": "cm108"}, 1)
+    for bad in ({**d, "ptt": "rig"}, {**d, "adev_in": ""}, {**d, "ptt": "dtr", "ptt_dev": ""}):
+        try:
+            D.build_conf(bad, 1, "")
+            assert False, bad
+        except ValueError:
+            pass
+    for bad in ({"adev_in": 'a"\nKISSPORT 1'}, {"modem": 9600}, {"ptt": "gpio"}, {"ptt_dev": "COM1\nX"}):
+        try:
+            D.normalize(bad)
+            assert False, bad
+        except ValueError:
+            pass
+    r = normalize_radios([{"type": "dw_audio", "name": "FTM-100", "dw": {"adev_in": "default", "ptt": "rig"},
+                           "rig": {"kind": "rigctld", "addr": "localhost:4599"}}])[0]
+    assert r["dw"]["adev_in"] == "default" and r["rig"]["kind"] == "rigctld" and "Direwolf 1200" in describe(r)
+    cards = "0 [PCH            ]: HDA-Intel - HDA Intel PCH\n                      HDA Intel PCH at 0xf7f10000 irq 32\n" \
+            " 1 [Device         ]: USB-Audio - USB Audio Device\n                      C-Media USB Audio Device at usb-0000:00:14.0-2\n"
+    lc = D.linux_cards(cards)
+    assert [c["id"] for c in lc] == ["plughw:CARD=PCH,DEV=0", "plughw:CARD=Device,DEV=0"] and "C-Media" in lc[1]["name"]
+    win = ("Available audio input devices for receive (*=selected):\n *  0: Microphone (Realtek(R) Audio)   (channel 0)\n"
+           "    1: Microphone (USB Audio CODEC )\nAvailable audio output devices for transmit (*=selected):\n"
+           " *  0: Speakers (Realtek(R) Audio)   (channel 0)\n    1: Speakers (USB Audio CODEC )\nChannel 0: 1200 baud\n")
+    w = {x["name"]: x for x in D.parse_devices(win)}
+    assert w["Microphone (USB Audio CODEC )"]["in"] and not w["Microphone (USB Audio CODEC )"]["out"]
+    assert w["Speakers (USB Audio CODEC )"]["out"] and "Channel 0: 1200 baud" not in w
+    mac = ('Number of devices = 2\n--------------------------------------- device #0\n[ Default Input ]\nName        = "USB Audio CODEC"\n'
+           'Host API    = Core Audio\nMax inputs  = 1\nMax outputs = 2\n--------------------------------------- device #1\n'
+           'Name        = "MacBook Pro Speakers"\nMax inputs  = 0\nMax outputs = 2\n')
+    m = {x["name"]: x for x in D.parse_devices(mac)}
+    assert m["USB Audio CODEC"]["in"] and m["USB Audio CODEC"]["out"] and not m["MacBook Pro Speakers"]["in"]
+    assert D.interpret("ADEVICE0: Sample rate approx. 44.1 k, 0 errors, receive audio level CH0 37") == {"level": 37}
+    assert D.interpret("OH2BEA-9 audio level = 50(14/14)    _||||||__") == {"level": 50}
+    assert D.interpret("Ready to accept KISS TCP client application 0 on port 18011 ...") == {"ready": True}
+    assert "toisen ohjelman" in D.interpret("Could not open audio device plughw:1,0 for input\nDevice or resource busy")["error"] \
+        or D.interpret("Device or resource busy")["error"]
+
+
+def test_direwolf_receives_audio(tmp_path, monkeypatch):
+    """Oikea Direwolf (jos saatavilla): gen_packetsin AFSK-ääni Direwolfille, ohjelma saa kehykset KISS-yhteydellä
+    DirewolfLinkin kautta. Ohitetaan, jos Direwolfia tai gen_packetsia ei ole (esim. CI ilman Direwolfia)."""
+    import asyncio
+    import os
+    import shutil
+    import subprocess
+    import sys
+    import wave
+    import pytest
+    from bmmonitor import direwolf as D
+    from bmmonitor.radios import DirewolfLink, normalize_radios
+    exe = D.find_binary() or shutil.which("direwolf") or ""
+    gen = shutil.which("gen_packets") or (str(Path(exe).parent / "gen_packets") if exe else "")
+    if not exe or not gen or not os.path.isfile(gen):
+        pytest.skip("Direwolf tai gen_packets puuttuu")
+    msgs = tmp_path / "m.txt"
+    msgs.write_text("OH2BEA-9>APDW18,WIDE1-1:!6010.00N/02456.00E>Testi\nOH0TST>APRS::OH2BEA-7 :moi{12\n")
+    wav = tmp_path / "t.wav"
+    subprocess.run([gen, "-r", "44100", "-o", str(wav), str(msgs)], capture_output=True, check=True)
+    raw = tmp_path / "t.raw"
+    with wave.open(str(wav)) as w:
+        raw.write_bytes(b"\0" * 88200 * 3 + w.readframes(w.getnframes()))
+    pace = tmp_path / "pace.py"                   # ääni reaaliajassa (Direwolf lukee stdinin muuten heti loppuun)
+    pace.write_text("import sys, time\nd = open(sys.argv[1], 'rb').read()\nfor i in range(0, len(d), 8820):\n"
+                    "    sys.stdout.buffer.write(d[i:i + 8820]); sys.stdout.buffer.flush(); time.sleep(0.1)\n")
+    wrapper = tmp_path / "dw.sh"                  # Direwolf lukee äänen tiedostosta (ADEVICE stdin)
+    wrapper.write_text(f'#!/bin/sh\n"{sys.executable}" "{pace}" "{raw}" | "{exe}" "$@" -r 44100 -\n')
+    wrapper.chmod(0o755)
+    monkeypatch.setenv("BMM_DIREWOLF", str(wrapper))
+    r = normalize_radios([{"type": "dw_audio", "name": "dw", "dw": {"adev_in": "stdin", "adev_out": "null"}}])[0]
+    got = []
+
+    async def main():
+        ln = DirewolfLink(r, lambda f, l: got.append(f), lambda: None, workdir=tmp_path / "w")
+        t = asyncio.create_task(ln.run())
+        for _ in range(100):
+            await asyncio.sleep(0.2)
+            if len(got) >= 2:
+                break
+        t.cancel()
+        ln.close()
+        await asyncio.sleep(0.5)
+        return ln
+    ln = asyncio.run(main())
+    conf = (tmp_path / "w" / "direwolf.conf").read_text()
+    assert "AGWPORT 0" in conf
+    assert len(got) >= 2, (ln.dwp.state, list(ln.dwp.lines)[:25])
+    assert b"Testi" in got[0] or b"Testi" in got[1]
+
+
+def test_direwolf_free_port_range():
+    from bmmonitor.direwolf import free_port
+    assert all(20000 <= free_port() <= 49151 for _ in range(50))

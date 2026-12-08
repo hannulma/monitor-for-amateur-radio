@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.28.0b1",
+      "date": "2026-12-09",
+      "new": [
+        {
+          "fi": "Äänikorttiradio ilman muita ohjelmia: uusi radiotyyppi \"Äänikortti, packet 1200 (ohjelman oma Direwolf)\". Valitse äänikortti ja lähettimen avaus (radion ohjaus, sarjaportin RTS/DTR, CM108-GPIO tai VOX); äänitaso ja virheet näkyvät radion tilassa.",
+          "en": "Sound-card radio without other programs: new radio type \"Sound card, packet 1200 (the app's own Direwolf)\". Choose the sound card and how the transmitter is keyed (radio control, serial RTS/DTR, CM108 GPIO or VOX); the audio level and errors are shown in the radio status."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.27.1b1",
       "date": "2026-12-08",
       "new": [

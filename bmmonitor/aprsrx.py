@@ -502,6 +502,9 @@ class AprsRx:
     def _make_link(self, rcfg: dict):
         cls = LINKS[rcfg["type"]]
         kw = {"home": self._home} if rcfg["type"] == "sim" else {}
+        if rcfg["type"] == "dw_audio":
+            rid = rcfg["id"]
+            kw = {"rig_addr": lambda: self.rig_addr(rid), "workdir": self.db_path.parent / "direwolf" / rid}
         return cls(rcfg, self._on_frame, self._update_status, **kw)
 
     def _home(self):
@@ -847,7 +850,7 @@ class AprsRx:
             radios.append({"id": r["id"], "name": r.get("name") or describe(r), "type": r["type"],
                            "connected": bool(st.get("connected")), "error": st.get("error"),
                            "count": st.get("count", 0), "last": st.get("last"), "tx": st.get("tx", 0),
-                           "active": ln is not None, "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
+                           "active": ln is not None, "level": (ln.dwp.state.get("level") if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
                 "can_tx": self.can_transmit()}

@@ -7139,15 +7139,17 @@ $("covMode").onchange = () => { covLoadCells(); covLoadStations(); };
 rememberSel("covPeriod", "bmm.covPeriod"); rememberSel("covMode", "bmm.covMode");
 $("digiBody").addEventListener("click", e => { const r = e.target.closest("tr[data-via]"); if (r) covPick(r.dataset.via); });
 // Radiolista (KISS TCP, KISS sarjaportti, AGWPE, simuloitu). Luonnos säilyy, kunnes tallennetaan.
-const RADIO_TYPES = [["kiss_tcp", "KISS TCP (Graywolf, Direwolf)"], ["kiss_serial", "KISS TNC sarjaportissa (USB, Bluetooth)"],
+const RADIO_TYPES = [["dw_audio", "Äänikortti, packet 1200 (ohjelman oma Direwolf)"], ["kiss_tcp", "KISS TCP (Graywolf, Direwolf)"], ["kiss_serial", "KISS TNC sarjaportissa (USB, Bluetooth)"],
   ["kenwood", "Kenwood TM-D710 / TH-D72 (kokeellinen)"], ["kpc3", "Kantronics KPC-3+ (kokeellinen)"],
   ["tnc2", "TNC-2-tekstitila: Kenwood TH-D7, TM-D700, TS-2000 (kokeellinen, vain vastaanotto)"],
   ["agwpe", "AGWPE (Direwolf, soundmodem)"], ["sim", "Simuloitu radio (testaukseen)"]];
 // ryhmät sen mukaan, mitä käyttäjällä on (malli NeoAPRS:stä); jokaiselle lyhyt "mihin sopii" ja "kun toimii"
 const SERIAL_RTYPES = ["kiss_serial", "kenwood", "kpc3", "tnc2"];
-const RADIO_GROUPS = [["Radio tai TNC sarjaportissa (USB, Bluetooth)", SERIAL_RTYPES],
+const RADIO_GROUPS = [["Radio äänikortin kautta (esim. Yaesu HRI-200, SignaLink, Digirig)", ["dw_audio"]],
+  ["Radio tai TNC sarjaportissa (USB, Bluetooth)", SERIAL_RTYPES],
   ["Oma ohjelma verkossa (äänikorttiradio)", ["kiss_tcp", "agwpe"]], ["Ilman radiota", ["sim"]]];
 const RADIO_HELP = {
+  dw_audio: "Radio, jonka ääni on kytketty tietokoneen äänikorttiin (esim. Yaesu HRI-200, SignaLink, Digirig tai radion USB-ääni). Ohjelma käynnistää oman Direwolfinsa: valitse äänikortti ja tapa avata lähetin. Äänikorttia voi käyttää vain yksi ohjelma kerrallaan – sulje NeoAPRS tai Graywolf, jos ne käyttävät samaa korttia. Kun toimii: tila Yhdistetty ja äänitaso näkyy, kun kanavalla on liikennettä (hyvä taso noin 30–70).",
   kiss_serial: "Radio, jossa on KISS-TNC (Kenwood TH-D74/D75, Mobilinkd, NinoTNC, TNC-Pi) tai erillinen TNC, joka on KISS-tilassa käynnistyessään. NinoTNC: 57600. Kun toimii: tila Yhdistetty; KISS-TNC on hiljaa, kunnes kuulee paketin.",
   kenwood: "Kenwoodin TNC komentotilassa: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
   kpc3: "Kantronics KPC-3+: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
@@ -7164,6 +7166,8 @@ function collectRadios() {
     const r = {id: el.dataset.id, type: g("type").value, name: g("name").value, enabled: g("enabled").checked, tx: g("tx").checked};
     if (g("host")) { r.host = g("host").value; r.port = g("port").value; }
     if (g("serial")) { r.serial = g("serial").value; r.baud = g("baud").value; }
+    if (g("adev_in")) r.dw = {adev_in: g("adev_in").value, adev_out: g("adev_out").value, modem: +g("modem").value,
+      ptt: g("ptt").value, ptt_dev: g("ptt_dev") ? g("ptt_dev").value.trim() : "", txdelay: +g("txdelay").value || 300};
     if (g("rigkind")) {
       const k = g("rigkind").value, prev = (radioDraft.find(x => x.id === r.id) || {}).rig || {};
       r.rig = k === "rigctld" ? {kind: k, addr: g("rigaddr") ? g("rigaddr").value.trim() : (prev.addr || "localhost:4532")}
@@ -7182,6 +7186,7 @@ function renderRadios() {
     if (r.type === "kiss_tcp" || r.type === "agwpe")
       conn = `<div class="fld"><label>${esc(T("Palvelin"))}</label><input type="text" class="addr" data-k="host" value="${esc(r.host || "127.0.0.1")}" style="width:150px"></div>
         <div class="fld"><label>${esc(T("Portti"))}</label><input type="number" class="addr" data-k="port" min="1" max="65535" value="${esc(r.port || RADIO_PORTS[r.type])}" style="width:90px"></div>`;
+    else if (r.type === "dw_audio") conn = dwFields(r);
     else if (SERIAL_RTYPES.includes(r.type))
       conn = `<div class="fld"><label>${esc(T("Sarjaportti"))}</label><input type="text" data-k="serial" list="serialList" value="${esc(r.serial || "")}" placeholder="COM5 / /dev/tty.usbmodem…" style="width:200px"></div>
         <div class="fld"><label>${esc(T("Nopeus"))}</label><select data-k="baud">${BAUDS.map(b => `<option${b === (+r.baud || 9600) ? " selected" : ""}>${b}</option>`).join("")}</select></div>
@@ -7196,6 +7201,7 @@ function renderRadios() {
           <label${r.type === "tnc2" ? ` title="${esc(T("TNC-2-tekstitilassa vain vastaanotto"))}"` : ""}><input type="checkbox" data-k="tx"${r.tx && r.type !== "tnc2" ? " checked" : ""}${r.type === "tnc2" ? " disabled" : ""}> ${esc(T("Lähetys sallittu"))}</label></div>
         <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista radio"))}">✕</button></div>
       </div>
+      ${r.type === "dw_audio" ? dwPttFields(r) : ""}
       ${r.type !== "sim" ? rigFields(r) : ""}
       <div class="hint" style="margin:4px 0 0">${esc(T(RADIO_HELP[r.type] || ""))}</div>
       <div class="radiostate" data-st="${esc(r.id || "")}"></div>
@@ -7203,7 +7209,45 @@ function renderRadios() {
   }).join("") || `<div class="empty">${esc(T("Ei radioita. Lisää radio alta."))}</div>`;
   $("radioList").innerHTML = h;
   radioStates();
-  if (radioDraft.some(r => SERIAL_RTYPES.includes(r.type)) && serialPorts === null) loadSerialPorts();
+  if (radioDraft.some(r => SERIAL_RTYPES.includes(r.type) || (r.type === "dw_audio" && r.dw && ["rts", "dtr"].includes(r.dw.ptt))) && serialPorts === null) loadSerialPorts();
+  if (radioDraft.some(r => r.type === "dw_audio") && audioDevs === null) loadAudioDevs(false);
+}
+// Äänikorttiradio (Direwolf): äänikortit palvelimelta (Windows/macOS: Direwolfin oma lista, samat nimet kuin se avaa)
+let audioDevs = null, audioBinary = true;
+async function loadAudioDevs(force) {
+  audioDevs = audioDevs || [];
+  try {
+    const j = await (await fetchT("/api/aprsrx/audiodevices" + (force ? "?force=1" : ""), 20000)).json();
+    if (j.ok) { audioDevs = j.devices || []; audioBinary = j.binary !== false; }
+  } catch (e) { /* lista ei ole välttämätön */ }
+  radioDraft = collectRadios(); renderRadios();
+}
+function dwFields(r) {
+  const d = r.dw || {}, devs = audioDevs || [];
+  const opt = (dir, cur) => {
+    const list = devs.filter(x => x[dir]);
+    const has = list.some(x => x.id === cur);
+    return (dir === "out" ? `<option value="">${esc(T("sama kuin tulo"))}</option>` : `<option value="">${esc(T(audioDevs === null ? "Ladataan…" : "Valitse äänikortti"))}</option>`)
+      + list.map(x => `<option value="${esc(x.id)}"${x.id === cur ? " selected" : ""}>${esc(x.name)}${x.name !== x.id && !/^plughw/.test(x.id) ? "" : x.id !== x.name ? " – " + esc(x.id) : ""}</option>`).join("")
+      + (cur && !has ? `<option value="${esc(cur)}" selected>${esc(cur)} (${esc(T("ei löydy nyt"))})</option>` : "");
+  };
+  return `<div class="fld"><label>${esc(T("Äänikortti (tulo)"))}</label><select data-k="adev_in" style="max-width:260px">${opt("in", d.adev_in || "")}</select></div>
+    <div class="fld"><label>${esc(T("Lähtö"))}</label><select data-k="adev_out" style="max-width:220px">${opt("out", d.adev_out || "")}</select></div>
+    <div class="fld" style="align-self:end"><button data-act="audio" title="${esc(T("Päivitä äänikorttilista"))}">↻</button></div>
+    <div class="fld"><label>${esc(T("Nopeus"))}</label><select data-k="modem"><option value="1200"${+d.modem !== 300 ? " selected" : ""}>1200 (VHF/UHF)</option><option value="300"${+d.modem === 300 ? " selected" : ""}>300 (HF)</option></select></div>
+    ${audioBinary ? "" : `<div class="fld" style="align-self:end"><span class="bad">${esc(T("Direwolf puuttuu tästä asennuksesta"))}</span></div>`}`;
+}
+const PTT_KINDS = [["rig", "Radion ohjauksella (rigctld)"], ["rts", "Sarjaportin RTS-linjalla"], ["dtr", "Sarjaportin DTR-linjalla"],
+  ["cm108", "Äänikortin GPIO (CM108/CM119, esim. Digirig, AllScan)"], ["none", "VOX / ei avausta (vain kuuntelu tai radion VOX)"]];
+function dwPttFields(r) {
+  const d = r.dw || {}, p = d.ptt || "none", rigOn = r.rig && r.rig.kind && r.rig.kind !== "none";
+  return `<div class="frow" style="margin-top:6px">
+    <div class="fld"><label>${esc(T("Lähettimen avaus (PTT)"))}</label><select data-k="ptt">${PTT_KINDS.map(([v, n]) => `<option value="${v}"${v === p ? " selected" : ""}>${esc(T(n))}</option>`).join("")}</select></div>
+    ${["rts", "dtr"].includes(p) ? `<div class="fld"><label>${esc(T("Sarjaportti"))}</label><input type="text" data-k="ptt_dev" list="serialList" value="${esc(d.ptt_dev || "")}" placeholder="COM5 / /dev/ttyUSB0" style="width:180px"></div>`
+      : p === "cm108" ? `<div class="fld"><label>${esc(T("CM108-laite (tyhjä = automaattinen)"))}</label><input type="text" data-k="ptt_dev" value="${esc(d.ptt_dev || "")}" style="width:180px"></div>` : ""}
+    <div class="fld"><label>${esc(T("Lähetysviive (ms)"))}</label><input type="number" data-k="txdelay" min="50" max="1000" step="10" value="${esc(d.txdelay || 300)}" style="width:90px"></div>
+    ${p === "rig" && !rigOn ? `<div class="fld" style="align-self:end"><span class="warn">${esc(T("Valitse alta radion ohjaus (rigctld), jolla lähetin avataan"))}</span></div>` : ""}
+  </div>`;
 }
 async function loadSerialPorts() {
   serialPorts = [];
@@ -7220,7 +7264,7 @@ function radioStates() {
     else if (!r.active) h = `<span class="muted">${esc(T("Ei käytössä"))}</span>`;
     else if (r.connected && !r.count && (S.config.aprsrx.radios || []).some(c => c.id === r.id && SERIAL_RTYPES.includes(c.type)))
       h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("ei vielä paketteja – TNC on hiljaa, kunnes se kuulee paketin"))}</span>`;
-    else if (r.connected) h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("{n} pakettia", {n: r.count}))}${r.last ? " · " + esc(T("viimeisin {a}", {a: ago(r.last)})) : ""}${r.tx ? " · " + esc(T("lähetetty {n}", {n: r.tx})) : ""}</span>`;
+    else if (r.connected) h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("{n} pakettia", {n: r.count}))}${r.level != null ? " · " + esc(T("äänitaso {n}", {n: r.level})) + (r.level > 90 ? " " + esc(T("(liian suuri – pienennä)")) : r.level < 10 ? " " + esc(T("(pieni – suurenna)")) : "") : ""}${r.last ? " · " + esc(T("viimeisin {a}", {a: ago(r.last)})) : ""}${r.tx ? " · " + esc(T("lähetetty {n}", {n: r.tx})) : ""}</span>`;
     else h = `<span class="bad">● ${esc(r.error || T("Ei yhteyttä"))}</span>`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
   });
@@ -7228,11 +7272,12 @@ function radioStates() {
 $("radioList").addEventListener("input", () => { radioDirty = true; });
 $("radioList").addEventListener("change", e => {
   radioDirty = true;
+  if (e.target.dataset.k === "ptt") { radioDraft = collectRadios(); renderRadios(); return; }
   if (e.target.dataset.k === "rigkind") { radioDraft = collectRadios(); renderRadios(); if (radioDraft.some(r => r.rig && r.rig.kind === "start") && serialPorts === null) loadSerialPorts(); return; }
   if (e.target.dataset.k === "type") {
     radioDraft = collectRadios();
     const r = radioDraft.find(x => x.id === e.target.closest(".radio").dataset.id);
-    if (r) { r.port = RADIO_PORTS[r.type] || r.port; r.tx = r.type !== "sim"; }
+    if (r) { r.port = RADIO_PORTS[r.type] || r.port; r.tx = r.type !== "sim"; if (r.type === "dw_audio" && !r.dw) r.dw = {ptt: "rig", modem: 1200, txdelay: 300}; }
     renderRadios();
   }
 });
@@ -7240,6 +7285,7 @@ $("radioList").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
   e.preventDefault();
   if (b.dataset.act === "ports") { loadSerialPorts(); return; }
+  if (b.dataset.act === "audio") { loadAudioDevs(true); return; }
   if (b.dataset.act === "rigtest") {
     const el = b.closest(".radio"), res = el.querySelector("[data-rigres]");
     if (radioDirty) { res.innerHTML = `<span class="warn">${esc(T("Tallenna ensin muutokset"))}</span>`; return; }
