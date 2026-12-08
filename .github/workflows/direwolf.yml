@@ -33,7 +33,7 @@ jobs:
           msystem: UCRT64
           update: false
           install: >-
-            make git tar
+            make git tar diffutils
             mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-pkgconf
       - name: Linux build deps
         if: runner.os == 'Linux'

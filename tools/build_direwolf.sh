@@ -7,6 +7,7 @@
 # Käyttö: tools/build_direwolf.sh <kohdekansio>   → <kohde>/direwolf, gen_packets, data-tiedostot ja LICENSE
 set -euo pipefail
 
+mkdir -p "$(dirname "${1:-build/direwolf}")"
 OUT="$(cd "$(dirname "${1:-build/direwolf}")" && pwd)/$(basename "${1:-build/direwolf}")"
 DW_REPO=https://github.com/wb2osz/direwolf
 DW_REF=eda1383f5fa9d8ba3cb27f99db1d2c79494404c9      # 1.8.2 (toukokuu 2026, sisältää KISS- ja MIC-E-tietoturvakorjaukset)
@@ -23,7 +24,11 @@ EXE=""
 if [ "$OS" = "Windows" ]; then
   EXE=".exe"
   CMAKE_EXTRA+=(-G "MSYS Makefiles" -DCMAKE_EXE_LINKER_FLAGS="-static")
+  WINFLAGS="-include assert.h -Wno-error=implicit-function-declaration"     # Hamlib 4.6.5 + GCC 15 (precise_time.c)
+else
+  WINFLAGS=""
 fi
+CMAKE_EXTRA+=(-DCMAKE_POLICY_VERSION_MINIMUM=3.5)        # CMake 4: vanhat cmake_minimum_required-rivit
 if [ "$OS" = "Darwin" ]; then
   export MACOSX_DEPLOYMENT_TARGET=11.0
   ARCHS="-arch arm64 -arch x86_64"
@@ -37,7 +42,7 @@ cd "$WORK"
 curl -fsSL -o hamlib.tgz "https://github.com/Hamlib/Hamlib/releases/download/$HAMLIB_VER/hamlib-$HAMLIB_VER.tar.gz"
 tar xzf hamlib.tgz
 cd "hamlib-$HAMLIB_VER"
-CFLAGS="-O2 $ARCHS" CXXFLAGS="-O2 $ARCHS" LDFLAGS="$ARCHS" ./configure --prefix="$PREFIX" --enable-static --disable-shared \
+CFLAGS="-O2 $ARCHS $WINFLAGS" CXXFLAGS="-O2 $ARCHS" LDFLAGS="$ARCHS" ./configure --prefix="$PREFIX" --enable-static --disable-shared \
   --disable-dependency-tracking --without-libusb --without-cxx-binding --without-perl-binding --without-tcl-binding \
   --without-python-binding --without-lua-binding --without-readline --without-xml-support --without-indi \
   --disable-winradio >/dev/null
