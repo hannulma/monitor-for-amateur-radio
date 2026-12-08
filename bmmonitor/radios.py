@@ -651,7 +651,6 @@ class DirewolfLink(KissTcpLink):
         from .direwolf import DirewolfProcess
         self.rig_addr = rig_addr or (lambda: "")
         self.dwp = DirewolfProcess(workdir or Path("."), self.name)
-        self.status["level"] = None
 
     def signature(self) -> tuple:
         c = self.cfg
@@ -681,9 +680,6 @@ class DirewolfLink(KissTcpLink):
         finally:
             self.dwp.stop()
 
-    def _got(self, frame: bytes):
-        self.status["level"] = self.dwp.state.get("level")
-        super()._got(frame)
 
     def close(self):
         super().close()

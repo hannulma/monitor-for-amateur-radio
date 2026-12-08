@@ -3793,7 +3793,7 @@ def test_direwolf_conf_and_parsing():
            'Name        = "MacBook Pro Speakers"\nMax inputs  = 0\nMax outputs = 2\n')
     m = {x["name"]: x for x in D.parse_devices(mac)}
     assert m["USB Audio CODEC"]["in"] and m["USB Audio CODEC"]["out"] and not m["MacBook Pro Speakers"]["in"]
-    assert D.interpret("ADEVICE0: Sample rate approx. 44.1 k, 0 errors, receive audio level CH0 37") == {"level": 37}
+    assert D.interpret("ADEVICE0: Sample rate approx. 44.1 k, 0 errors, receive audio level CH0 37") == {"avg": 37}
     assert D.interpret("OH2BEA-9 audio level = 50(14/14)    _||||||__") == {"level": 50}
     assert D.interpret("Ready to accept KISS TCP client application 0 on port 18011 ...") == {"ready": True}
     assert "toisen ohjelman" in D.interpret("Could not open audio device plughw:1,0 for input\nDevice or resource busy")["error"] \
@@ -3854,3 +3854,95 @@ def test_direwolf_receives_audio(tmp_path, monkeypatch):
 def test_direwolf_free_port_range():
     from bmmonitor.direwolf import free_port
     assert all(20000 <= free_port() <= 49151 for _ in range(50))
+
+
+def test_direwolf_kill_stale(tmp_path):
+    """Orpo oma Direwolf (pid-tiedosto + oma asetustiedosto komentorivillä) lopetetaan; vieras prosessi jätetään."""
+    import subprocess
+    import sys
+    import time
+    import pytest
+    from bmmonitor import direwolf as D
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux /proc")
+    conf = tmp_path / "direwolf.conf"
+    conf.write_text("x")
+    fake = tmp_path / "direwolf"
+    fake.write_text("#!/bin/sh\nsleep 60\n")
+    fake.chmod(0o755)
+    p = subprocess.Popen([str(fake), "-c", str(conf)])
+    other = subprocess.Popen(["sleep", "60"])
+    try:
+        time.sleep(0.2)
+        (tmp_path / "direwolf.pid").write_text(str(other.pid))
+        assert D.kill_stale(tmp_path) is False and other.poll() is None      # vieras: ei kosketa
+        (tmp_path / "direwolf.pid").write_text(str(p.pid))
+        assert D.kill_stale(tmp_path) is True
+        p.wait(timeout=5)
+        assert not (tmp_path / "direwolf.pid").exists()
+    finally:
+        for x in (p, other):
+            if x.poll() is None:
+                x.kill()
+
+
+def test_station_beacon_and_igate():
+    """Majakan sijaintirivi (epätarkkuus), asetusten tarkistus ja iGaten suodatus (qAR, NOGATE, kolmas osapuoli…)."""
+    from types import SimpleNamespace
+    from bmmonitor import station as S
+    assert S.position_info(60.1702, 24.9402, "/-", "QTH") == "=6010.21N/02456.41E-QTH"
+    assert S.position_info(60.1702, 24.9402, "I&", "", "2km") == "=601 .  NI0245 .  E&"
+    assert S.position_info(-33.5, -70.25, "/-") == "=3330.00S/07015.00W-"
+    b = S.normalize_beacon({"enabled": True, "call": "oh2bea-10", "symbol": "I&", "comment": "iGate|x", "interval": 20,
+                            "path": "WIDE1-1", "route": "both", "precision": "200m"})
+    assert b["call"] == "OH2BEA-10" and b["comment"] == "iGatex" and b["route"] == "both"
+    for bad in ({"interval": 5}, {"path": "WIDE7-7"}, {"symbol": "xx\n"}, {"call": "OH2BEA-16"}, {"route": "x"}):
+        try:
+            S.normalize_beacon(bad)
+            assert False, bad
+        except ValueError:
+            pass
+    p = {"src": "OH2ABC-9", "dest": "APRS", "path": [("OH2RDK", True), ("WIDE2", False)], "info": b"!6010.00N/02456.00E>hi\r"}
+    assert S.gate_line(p, "OH2BEA-3") == "OH2ABC-9>APRS,OH2RDK*,WIDE2,qAR,OH2BEA-3:!6010.00N/02456.00E>hi"
+    assert S.gate_line({**p, "path": [("RFONLY", False)]}, "OH2BEA-3") is None
+    assert S.gate_line({**p, "path": [("TCPIP", True)]}, "OH2BEA-3") is None
+    assert S.gate_line({**p, "info": b"}OH0X>APRS,TCPIP,OH2Y*:!..."}, "OH2BEA-3") is None
+    assert S.gate_line({**p, "info": b"?APRS?"}, "OH2BEA-3") is None
+    assert S.gate_line({**p, "src": "OH2BEA-3"}, "OH2BEA-3") is None
+    assert S.gate_line({**p, "path": []}, "OH2BEA-3").startswith("OH2ABC-9>APRS,qAR,OH2BEA-3:")
+    # gate(): vain APRS-IS-yhteyden ollessa auki ja passcode hyväksytty, kaksoiskappaleet 30 s
+    q = []
+    aprs = SimpleNamespace(connected=True, verified=True, queue=SimpleNamespace(put_nowait=q.append))
+    mon = SimpleNamespace(cfg={"aprsrx": {"igate": {"enabled": True}}, "messaging": {"login": "OH2BEA-3"}},
+                          hub=SimpleNamespace(aprs=aprs))
+    st = S.Station.__new__(S.Station)
+    st.mon, st.recent = mon, {}
+    st.status = {"gated": 0, "skipped": 0, "gate_at": None, "gate_error": None}
+    st.gate(p, 1000)
+    st.gate(p, 1010)
+    st.gate(p, 1040)
+    assert [x[0] for x in q] == ["gate", "gate"] and st.status["gated"] == 2 and st.status["skipped"] == 1
+    aprs.verified = None
+    st.gate({**p, "info": b"!other"}, 2000)
+    assert len(q) == 2 and st.status["gate_error"]
+
+
+def test_station_send_beacon():
+    from types import SimpleNamespace
+    from bmmonitor import station as S
+    sent, q = [], []
+    mon = SimpleNamespace(cfg={"aprsrx": {"beacon": {**S.DEFAULT_BEACON, "route": "both", "path": "WIDE1-1,WIDE2-1"}},
+                               "messaging": {"login": "OH2BEA-3"}, "services": {"location": {"lat": 60.17, "lon": 24.94}}},
+                          aprsrx=SimpleNamespace(transmit=lambda *a: sent.append(a)),
+                          hub=SimpleNamespace(aprs=SimpleNamespace(connected=True, verified=True, queue=SimpleNamespace(put_nowait=q.append))),
+                          touch=lambda: None)
+    st = S.Station(mon)
+    assert "APRS-IS" in st.send_beacon()
+    assert sent[0][0] == "OH2BEA-3" and sent[0][2] == ["WIDE1-1", "WIDE2-1"] and sent[0][3].startswith(b"=6010.20N/02456.40E-")
+    assert q[0] == ("raw", "OH2BEA-3>APZBMM,TCPIP*:=6010.20N/02456.40E-")
+    mon.cfg["services"]["location"]["lat"] = None
+    try:
+        st.send_beacon()
+        assert False
+    except ValueError:
+        pass

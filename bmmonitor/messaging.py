@@ -330,6 +330,11 @@ class AprsClient:
     async def _sender(self, login: str):
         while True:
             item = await self.queue.get()
+            if item[0] == "gate":                   # iGate: radiolla kuultu paketti APRS-IS:ään heti (ei 2 s taukoa)
+                self.writer.write((item[1] + "\r\n").encode("utf-8", errors="replace"))
+                await self.writer.drain()
+                log.debug("iGate > %s", item[1])
+                continue
             if item[0] == "raw":
                 line = item[1]
             else:

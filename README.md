@@ -80,7 +80,16 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   radio control (rigctld, e.g. HRI-200), a serial port RTS or DTR line, the sound card's CM108 GPIO (Digirig, AllScan) or
   VOX. The status shows the audio level (good is about 30–70) and errors in plain language (e.g. the sound card is used
   by another program). Only one program can use a sound card at a time: close NeoAPRS or Graywolf if they use the same
-  card. macOS asks for microphone permission the first time (the sound card input).
+  card. macOS asks for microphone permission the first time (the sound card input). The radio status shows the audio
+  level of heard packets (last and average). *Audio levels…* adjusts the sound card's input and output level directly on
+  Linux (ALSA mixer); on Windows and macOS it opens the system sound settings. *Test transmit* sends a short status packet
+  without a digi path to check keying and output level.
+- **Own station: beacon and iGate** (APRS → Settings) – the app can replace NeoAPRS or Graywolf entirely. The *position
+  beacon* sends your home position with the chosen callsign (empty = APRS-IS login), symbol and comment every 10–240
+  minutes on the radio, to APRS-IS or both; path and position precision (exact / ~200 m / ~2 km / ~20 km) can be chosen,
+  *Send now*. The *iGate* passes packets heard on the radio to APRS-IS over the app's own APRS-IS connection (qAR; login
+  and passcode needed). Not gated: NOGATE and RFONLY packets, packets from the internet, third-party packets, your own,
+  or the same packet again within 30 s; nothing is gated from APRS-IS to the radio.
 - **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Radios and TNCs): **KISS TCP** (Graywolf,
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode

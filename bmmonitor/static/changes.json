@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.28.0b2",
+      "date": "2026-12-09",
+      "new": [
+        {
+          "fi": "Oma asema: sijaintimajakka (kutsu, symboli, kommentti, väli, polku, reitti radio/APRS-IS ja sijainnin tarkkuus) ja iGate, joka välittää radiolla kuullut paketit APRS-IS:ään – ohjelma toimii ilman NeoAPRS:ää tai Graywolfia.",
+          "en": "Own station: position beacon (callsign, symbol, comment, interval, path, route radio/APRS-IS and position precision) and an iGate that passes packets heard on the radio to APRS-IS – the app works without NeoAPRS or Graywolf."
+        },
+        {
+          "fi": "Äänikorttiradio: äänitasojen säätö (Linuxissa suoraan ohjelmasta, muissa järjestelmän ääniasetukset) ja Testaa lähetys -painike.",
+          "en": "Sound-card radio: audio level adjustment (directly in the app on Linux, system sound settings elsewhere) and a Test transmit button."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Äänitaso näytetään kuulluista paketeista (viimeisin ja keskiarvo); aiempi luku sisälsi hiljaisuuden ja näytti aiheettomasti liian pienen tason.",
+          "en": "The audio level is shown from heard packets (last and average); the earlier value included silence and wrongly showed a too low level."
+        },
+        {
+          "fi": "Ohjelman aiemmin käynnistämä Direwolf ei enää jää varaamaan äänikorttia, jos ohjelma kaatuu tai käynnistetään uudelleen.",
+          "en": "A Direwolf started earlier by the app no longer keeps the sound card busy if the app crashes or is restarted."
+        }
+      ]
+    },
+    {
       "v": "0.28.0b1",
       "date": "2026-12-09",
       "new": [

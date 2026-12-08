@@ -1208,7 +1208,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="frow" style="align-items:center;margin-top:6px">
           <button id="btnRadioAdd" class="localonly">+ Lisää radio</button>
           <button id="btnRadioFind" class="localonly" title="Käy sarjaportit läpi kuuntelemalla – ei lähetä mitään">Etsi radioni</button>
-          <span class="hint" style="margin:0">Äänikortin kautta liitetylle radiolle käytä Graywolfia, Direwolfia tai NeoAPRS:ää ja valitse ryhmästä Oma ohjelma verkossa.</span>
+          <span class="hint" style="margin:0">Äänikortin kautta liitetylle radiolle valitse tyypiksi Äänikortti (ohjelman oma Direwolf) – tai käytä Graywolfia, Direwolfia tai NeoAPRS:ää ryhmästä Oma ohjelma verkossa.</span>
         </div>
         <div id="radioFind"></div>
         <h3>Hiljentyneet digit ja iGatet</h3>
@@ -1225,6 +1225,45 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="hint">Hälytys tulee vain, kun oma vastaanotto toimii: muuta liikennettä on kuultu hiljaisuuden aikana.</div></div>
         </div>
         <div class="frow svcsave"><button class="primary" id="btnRxSave">Tallenna</button><span class="err" id="rxErr"></span></div>
+      </div>
+    </section>
+    <section class="msgp form" data-tab="aprs" data-fold="aprs-station">
+      <h2>Oma asema: majakka ja iGate</h2>
+      <div class="inner form msgform">
+        <div class="note">Näillä ohjelma toimii itsenäisenä APRS-asemana ilman NeoAPRS:ää tai Graywolfia: majakka lähettää kotisijaintisi
+          (Palvelut → Sijainti), ja iGate välittää radiolla kuullut paketit APRS-IS:ään (aprs.fi). Älä käytä näitä yhtä aikaa toisen
+          ohjelman majakan tai iGaten kanssa samalla kutsulla.</div>
+        <h3>Sijaintimajakka</h3>
+        <div class="frow">
+          <div class="fld checks"><label><input type="checkbox" id="bcEnabled"> Lähetä majakkaa</label></div>
+          <div class="fld"><label for="bcCall">Kutsu</label><input type="text" id="bcCall" placeholder="OH2ABC-10" style="width:120px;text-transform:uppercase">
+            <div class="hint">tyhjä = APRS-IS-tunnus</div></div>
+          <div class="fld"><label for="bcSymbol">Symboli</label><select id="bcSymbol">
+            <option value="/-">Koti (/-)</option><option value="I&amp;">iGate (I&amp;)</option><option value="/&amp;">Yhdyskäytävä (/&amp;)</option>
+            <option value="/y">Antenni (/y)</option><option value="/r">Toistin (/r)</option><option value="/_">Sääasema (/_)</option></select></div>
+          <div class="fld" style="flex:1;min-width:180px"><label for="bcComment">Kommentti</label><input type="text" id="bcComment" maxlength="40" placeholder="esim. iGate 144.800" style="width:100%"></div>
+        </div>
+        <div class="frow">
+          <div class="fld"><label for="bcInterval">Väli (min)</label><input type="number" id="bcInterval" min="10" max="240" style="width:90px">
+            <div class="hint">vähintään 10; kiinteälle asemalle 20–30</div></div>
+          <div class="fld"><label for="bcPath">Polku (radio)</label><select id="bcPath">
+            <option value="">ei polkua (vain lähiasemat)</option><option value="WIDE1-1">WIDE1-1</option><option value="WIDE2-1">WIDE2-1</option><option value="WIDE1-1,WIDE2-1">WIDE1-1,WIDE2-1</option></select></div>
+          <div class="fld"><label for="bcRoute">Reitti</label><select id="bcRoute">
+            <option value="rf">Radio (RF)</option><option value="is">APRS-IS</option><option value="both">Radio ja APRS-IS</option></select></div>
+          <div class="fld"><label for="bcPrecision">Sijainnin tarkkuus</label><select id="bcPrecision">
+            <option value="exact">tarkka</option><option value="200m">noin 200 m</option><option value="2km">noin 2 km</option><option value="20km">noin 20 km</option></select></div>
+          <div class="fld" style="align-self:end"><button id="btnBeaconNow">Lähetä nyt</button></div>
+        </div>
+        <div class="hint" id="bcState"></div>
+        <h3>iGate (radio → APRS-IS)</h3>
+        <div class="frow">
+          <div class="fld checks"><label><input type="checkbox" id="igEnabled"> Välitä radiolla kuullut paketit APRS-IS:ään</label></div>
+        </div>
+        <div class="hint">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → APRS-IS-yhteys: tunnus ja passcode). Ei välitetä: NOGATE- ja RFONLY-paketteja,
+          internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä. APRS-IS:stä radioon ei välitetä mitään.
+          Majakan symboliksi sopii iGate (I&amp;).</div>
+        <div class="hint" id="igState"></div>
+        <div class="frow svcsave"><button class="primary" id="btnStationSave">Tallenna</button><span class="err" id="stErr"></span></div>
       </div>
     </section>
     <section class="msgp form" data-tab="aprs" data-fold="aprs-map">
@@ -5463,7 +5502,7 @@ function renderAprs() {
   if ($("rFrom").dataset.opts !== opts) { const cur = $("rFrom").value; $("rFrom").innerHTML = opts; $("rFrom").dataset.opts = opts; if (cur && own.has(cur)) $("rFrom").value = cur; }
   $("aprsReply").style.display = login ? "" : "none";
   fillSvc();
-  if (TAB === "aprs") { rfState(); radioStates(); }
+  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); }
   const rf = M.rf || {};
   if ($("rRouteFld").dataset.on !== String(!!rf.enabled)) {
     $("rRouteFld").dataset.on = String(!!rf.enabled); $("rRouteFld").style.display = rf.enabled ? "" : "none";
@@ -7222,6 +7261,36 @@ async function loadAudioDevs(force) {
   } catch (e) { /* lista ei ole välttämätön */ }
   radioDraft = collectRadios(); renderRadios();
 }
+async function mixerLoad(el) {
+  const box = el.querySelector("[data-mixer]"), res = el.querySelector("[data-mixres]");
+  res.textContent = T("Luetaan äänikortin säätimiä…");
+  let j; try { j = await (await fetchT("/api/aprsrx/mixer?id=" + encodeURIComponent(el.dataset.id), 15000)).json(); } catch (e) { j = {ok: false, error: String(e)}; }
+  res.textContent = "";
+  if (!j.ok) { box.innerHTML = `<div class="err">${esc(j.error || "")}</div>`; return; }
+  if (!j.supported) {
+    box.innerHTML = j.system ? `<div class="hint">${esc(T("Säädä äänikortin tallennus- (tulo) ja toistotasoa (lähtö) järjestelmän ääniasetuksista. Hyvä vastaanottotaso on noin 30–70; lähtötaso niin, että toinen asema purkaa paketit (kokeile Testaa lähetys)."))}</div>
+      <button data-act="syssound">${esc(T("Avaa järjestelmän ääniasetukset"))}</button>` : `<div class="hint">${esc(j.reason || "")}</div>`;
+    return;
+  }
+  const row = (c, dir) => `<div class="fld"><label>${esc(c.name)} <span class="muted" data-pctv>${c.pct}%</span></label>
+    <input type="range" min="0" max="100" value="${c.pct}" data-mix="${esc(c.name)}" data-dir="${dir}" style="width:200px"></div>`;
+  box.innerHTML = `<div class="frow" style="margin-top:4px">
+    <div class="fld"><b>${esc(T("Tulo (vastaanotto)"))}</b>${j.input.map(c => row(c, "capture")).join("") || `<div class="muted">–</div>`}</div>
+    <div class="fld"><b>${esc(T("Lähtö (lähetys)"))}</b>${j.output.map(c => row(c, "playback")).join("") || `<div class="muted">–</div>`}</div>
+  </div><div class="hint">${esc(T("Vastaanotto: hyvä taso noin 30–70 (näkyy radion tilassa, kun paketteja kuuluu). Lähtö: säädä niin, että toinen asema purkaa paketit – liian suuri taso säröttää."))}</div>`;
+}
+$("radioList").addEventListener("change", async e => {
+  const t = e.target; if (!t.dataset || !t.dataset.mix) return;
+  e.stopPropagation();
+  const el = t.closest(".radio");
+  const j = await api("/api/aprsrx/mixer", {id: el.dataset.id, name: t.dataset.mix, dir: t.dataset.dir, pct: +t.value});
+  const v = t.closest(".fld").querySelector("[data-pctv]");
+  if (v) v.textContent = j.ok ? `${t.value}%` : "!";
+  if (!j.ok) el.querySelector("[data-mixres]").innerHTML = `<span class="bad">${esc(j.error)}</span>`;
+}, true);
+$("radioList").addEventListener("input", e => {
+  const t = e.target; if (t.dataset && t.dataset.mix) { e.stopPropagation(); const v = t.closest(".fld").querySelector("[data-pctv]"); if (v) v.textContent = `${t.value}%`; }
+}, true);
 function dwFields(r) {
   const d = r.dw || {}, devs = audioDevs || [];
   const opt = (dir, cur) => {
@@ -7247,7 +7316,13 @@ function dwPttFields(r) {
       : p === "cm108" ? `<div class="fld"><label>${esc(T("CM108-laite (tyhjä = automaattinen)"))}</label><input type="text" data-k="ptt_dev" value="${esc(d.ptt_dev || "")}" style="width:180px"></div>` : ""}
     <div class="fld"><label>${esc(T("Lähetysviive (ms)"))}</label><input type="number" data-k="txdelay" min="50" max="1000" step="10" value="${esc(d.txdelay || 300)}" style="width:90px"></div>
     ${p === "rig" && !rigOn ? `<div class="fld" style="align-self:end"><span class="warn">${esc(T("Valitse alta radion ohjaus (rigctld), jolla lähetin avataan"))}</span></div>` : ""}
-  </div>`;
+  </div>
+  <div class="frow" style="margin-top:6px;align-items:center">
+    <button data-act="mixer">${esc(T("Äänitasot…"))}</button>
+    <button data-act="txtest" title="${esc(T("Lähettää lyhyen tilaviestin radiolla (ilman digipolkua), jotta voit tarkistaa lähettimen avauksen ja lähtötason"))}">${esc(T("Testaa lähetys"))}</button>
+    <span class="hint" data-mixres style="margin:0"></span>
+  </div>
+  <div data-mixer></div>`;
 }
 async function loadSerialPorts() {
   serialPorts = [];
@@ -7264,7 +7339,7 @@ function radioStates() {
     else if (!r.active) h = `<span class="muted">${esc(T("Ei käytössä"))}</span>`;
     else if (r.connected && !r.count && (S.config.aprsrx.radios || []).some(c => c.id === r.id && SERIAL_RTYPES.includes(c.type)))
       h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("ei vielä paketteja – TNC on hiljaa, kunnes se kuulee paketin"))}</span>`;
-    else if (r.connected) h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("{n} pakettia", {n: r.count}))}${r.level != null ? " · " + esc(T("äänitaso {n}", {n: r.level})) + (r.level > 90 ? " " + esc(T("(liian suuri – pienennä)")) : r.level < 10 ? " " + esc(T("(pieni – suurenna)")) : "") : ""}${r.last ? " · " + esc(T("viimeisin {a}", {a: ago(r.last)})) : ""}${r.tx ? " · " + esc(T("lähetetty {n}", {n: r.tx})) : ""}</span>`;
+    else if (r.connected) h = `<span class="ok">● ${esc(T("Yhdistetty"))}</span> <span class="muted">· ${esc(T("{n} pakettia", {n: r.count}))}${r.level ? " · " + esc(T("äänitaso {n}", {n: r.level.last})) + (r.level.n > 1 ? " " + esc(T("(ka. {a}, {k} pakettia)", {a: r.level.avg, k: r.level.n})) : "") + (r.level.n >= 3 && r.level.avg > 90 ? " " + esc(T("(liian suuri – pienennä)")) : r.level.n >= 3 && r.level.avg < 15 ? " " + esc(T("(pieni – suurenna)")) : "") : ""}${r.last ? " · " + esc(T("viimeisin {a}", {a: ago(r.last)})) : ""}${r.tx ? " · " + esc(T("lähetetty {n}", {n: r.tx})) : ""}</span>`;
     else h = `<span class="bad">● ${esc(r.error || T("Ei yhteyttä"))}</span>`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
   });
@@ -7286,6 +7361,18 @@ $("radioList").addEventListener("click", e => {
   e.preventDefault();
   if (b.dataset.act === "ports") { loadSerialPorts(); return; }
   if (b.dataset.act === "audio") { loadAudioDevs(true); return; }
+  if (b.dataset.act === "mixer" || b.dataset.act === "txtest") {
+    const el = b.closest(".radio"), res = el.querySelector("[data-mixres]");
+    if (radioDirty) { res.innerHTML = `<span class="warn">${esc(T("Tallenna ensin muutokset"))}</span>`; return; }
+    if (b.dataset.act === "txtest") {
+      res.textContent = T("Lähetetään…");
+      api("/api/aprsrx/txtest", {id: el.dataset.id}).then(j => { res.innerHTML = j.ok ? `<span class="ok">${esc(T("Testipaketti lähetetty – kuuntele toisella radiolla tai katso aprs.fi:stä"))}</span>` : `<span class="bad">${esc(j.error)}</span>`; });
+      return;
+    }
+    mixerLoad(el);
+    return;
+  }
+  if (b.dataset.act === "syssound") { api("/api/aprsrx/mixer", {id: b.closest(".radio").dataset.id, system: true}); return; }
   if (b.dataset.act === "rigtest") {
     const el = b.closest(".radio"), res = el.querySelector("[data-rigres]");
     if (radioDirty) { res.innerHTML = `<span class="warn">${esc(T("Tallenna ensin muutokset"))}</span>`; return; }
@@ -7410,7 +7497,41 @@ function fillRx() {
   $("rxAlerts").checked = !!c.alerts; $("rxAuto").checked = !!c.auto_digis; $("rxSms").checked = !!c.sms;
   $("rxSilence").value = c.silence_min; $("rxIsKm").value = c.is_km || 0; $("rxMinHeard").value = c.min_heard; $("rxWatch").value = (c.watch || []).join(" ");
   $("rxTiles").value = S.config.map_tiles || ""; $("rxTilesAttr").value = S.config.map_tiles_attr || "";
+  fillStation();
 }
+function fillStation() {
+  const b = (S.config.aprsrx || {}).beacon || {}, g = (S.config.aprsrx || {}).igate || {};
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="aprs-station"]')) return;
+  $("bcEnabled").checked = !!b.enabled; $("bcCall").value = b.call || ""; $("bcSymbol").value = b.symbol || "/-";
+  $("bcComment").value = b.comment || ""; $("bcInterval").value = b.interval || 30; $("bcPath").value = b.path ?? "WIDE2-1";
+  $("bcRoute").value = b.route || "rf"; $("bcPrecision").value = b.precision || "exact"; $("igEnabled").checked = !!g.enabled;
+  $("bcCall").placeholder = (S.config.messaging && S.config.messaging.login) || "OH2ABC-10";
+}
+function renderStation() {
+  const st = S.station; if (!st) return;
+  const b = (S.config.aprsrx || {}).beacon || {}, g = (S.config.aprsrx || {}).igate || {};
+  const bh = !b.enabled ? T("Majakka pois päältä")
+    : [st.beacon_at ? T("Viimeksi lähetetty {a} ({c})", {a: ago(st.beacon_at), c: st.beacon_call}) : T("Ei vielä lähetetty"),
+       st.beacon_next ? T("seuraava {t}", {t: new Date(st.beacon_next * 1000).toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit"})}) : ""].filter(Boolean).join(" · ");
+  const bhtml = esc(bh) + (st.beacon_error ? ` <span class="bad">${esc(st.beacon_error)}</span>` : "");
+  if ($("bcState").dataset.h !== bhtml) { $("bcState").innerHTML = bhtml; $("bcState").dataset.h = bhtml; }
+  const ih = !g.enabled ? esc(T("iGate pois päältä")) : st.gate_error ? `<span class="bad">${esc(st.gate_error)}</span>`
+    : esc(T("Välitetty {n} pakettia, ohitettu {k}", {n: st.gated, k: st.skipped}) + (st.gate_at ? " · " + T("viimeisin {a}", {a: ago(st.gate_at)}) : "") + ` · ${st.igate_login}`);
+  if ($("igState").dataset.h !== ih) { $("igState").innerHTML = ih; $("igState").dataset.h = ih; }
+}
+$("btnStationSave").onclick = async () => {
+  $("stErr").textContent = "";
+  const j = await saveCfg({aprsrx: {beacon: {enabled: $("bcEnabled").checked, call: $("bcCall").value.trim(), symbol: $("bcSymbol").value,
+    comment: $("bcComment").value, interval: +$("bcInterval").value, path: $("bcPath").value, route: $("bcRoute").value, precision: $("bcPrecision").value},
+    igate: {enabled: $("igEnabled").checked}}});
+  if (!j.ok) { $("stErr").textContent = j.error; return; }
+  S.config = j.config; fillStation(); $("stErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+$("btnBeaconNow").onclick = async () => {
+  $("stErr").textContent = T("Lähetetään…");
+  const j = await api("/api/station/beacon", {});
+  $("stErr").innerHTML = j.ok ? `<span class="ok">${esc(T("Majakka lähetetty: {r}", {r: j.route}))}</span>` : `<span class="bad">${esc(j.error)}</span>`;
+};
 function collectRx() {
   return {aprsrx: {enabled: $("rxEnabled").checked, radios: collectRadios(), alerts: $("rxAlerts").checked,
     auto_digis: $("rxAuto").checked, sms: $("rxSms").checked, silence_min: $("rxSilence").value, is_km: $("rxIsKm").value, min_heard: $("rxMinHeard").value,

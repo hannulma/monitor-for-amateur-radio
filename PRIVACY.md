@@ -108,6 +108,9 @@ and what is requested, as with any internet connection; their own privacy polici
   locator, published on the PSK Reporter map.
 - **Built-in Direwolf (sound-card radio)** – runs only on your computer and talks to the app over 127.0.0.1; it opens
   the sound card you choose (on macOS this is asked as microphone permission) and makes no network connections.
+- **Position beacon and iGate** (only if you turn them on) – the beacon publishes your home position (at the precision
+  you choose) with your callsign on the radio and/or APRS-IS, where it is public (e.g. aprs.fi). The iGate forwards
+  packets that your radio hears to APRS-IS, where they are public.
 - **WWFF Spotline** – when you send your own WWFF activation spot with *Directly to WWFF*: your callsign, the reference,
   frequency, mode and comment are posted to WWFF's public spot list (spots.wwff.co; a test spot is checked but not
   published). A planned activation sends your callsign, the reference, time, band, mode and comment to the public WWFF

@@ -192,6 +192,17 @@ contact's station on the same band within ±30 min of the contact.
   `/proc/asound/cards` (plughw:CARD=…,DEV=0), Windows/macOS by starting Direwolf briefly and parsing its device list
   (`GET /api/aprsrx/audiodevices`, local only). The dw settings are address-like (`lan.ADDRESS_LISTS`): remote devices
   cannot change them. macOS: `NSMicrophoneUsageDescription` in Info.plist.
+- **Own station** (`bmmonitor/station.py`): `aprsrx.beacon` (enabled, call, symbol, comment ≤ 40, interval 10–240 min,
+  path, route rf/is/both, precision → APRS position ambiguity 0/2/3/4) sends `=DDMM.mmN/DDDMM.mmE<sym>comment` with
+  tocall APZBMM via `aprsrx.transmit` and/or `CALL>APZBMM,TCPIP*:` on APRS-IS; `POST /api/station/beacon` sends now.
+  `aprsrx.igate.enabled`: every RF frame goes through `Station.gate` → `gate_line` (`SRC>DEST,PATH,qAR,LOGIN:info`;
+  skipped: NOGATE/RFONLY/TCPIP/TCPXX in path, `}` third party, `?` queries, own login, CR/LF/NUL; duplicates 30 s) and is
+  written to the APRS-IS socket at once (queue item `gate`, no 2 s spacing); only with a verified passcode. No IS→RF.
+- **Direwolf extras**: per-packet audio level ("audio level = N"; the periodic `-a` average is not shown), last 10 kept;
+  `direwolf.pid` + command-line check kills our own stale Direwolf before a start, and on Linux `PR_SET_PDEATHSIG`
+  stops it if the app dies. Levels: `bmmonitor/mixer.py` (`amixer -c CARD scontents/sset NAME capture|playback N%`;
+  `GET/POST /api/aprsrx/mixer`, local only), Windows/macOS open the system sound settings; `POST /api/aprsrx/txtest`
+  sends `>Monitor for Amateur Radio TX test` without a path (≤ 1 / 10 s).
 - **Service keys** (`bmmonitor/keys.py`): the app's own keys are never in the repository. `release.yml` runs
   `tools/write_build_keys.py` with GitHub secrets (`WWFF_API_KEY`) only in the PyInstaller jobs, writing the masked
   value to `bmmonitor/_build_keys.py` (git-ignored, not in the pip package). A user's own key (Activations → Settings,

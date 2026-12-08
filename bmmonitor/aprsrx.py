@@ -407,6 +407,9 @@ def normalize_aprsrx(new: dict, old: dict) -> dict:
             if not lo <= v <= hi:
                 raise ValueError(tr("Arvon pitää olla {a}–{b}", a=lo, b=hi))
             out[k] = v
+    from .station import normalize_beacon, normalize_igate
+    out["beacon"] = normalize_beacon(new.get("beacon") or {}, out.get("beacon"))
+    out["igate"] = normalize_igate(new.get("igate") or {}, out.get("igate"))
     if "radios" in new:
         out["radios"] = normalize_radios(new["radios"], out.get("radios"))
     elif not isinstance(out.get("radios"), list):
@@ -662,6 +665,12 @@ class AprsRx:
         if direct:
             self.last_heard[p["src"]] = now
         self.heard_src[p["src"]] = now
+        st = getattr(self.mon, "station", None)
+        if st is not None:
+            try:
+                st.gate(p, now)
+            except Exception:  # noqa: BLE001
+                log.exception("iGate")
         info = p["info"]
         try:
             tp = parse_third_party(info)
@@ -850,7 +859,7 @@ class AprsRx:
             radios.append({"id": r["id"], "name": r.get("name") or describe(r), "type": r["type"],
                            "connected": bool(st.get("connected")), "error": st.get("error"),
                            "count": st.get("count", 0), "last": st.get("last"), "tx": st.get("tx", 0),
-                           "active": ln is not None, "level": (ln.dwp.state.get("level") if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
+                           "active": ln is not None, "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
                 "can_tx": self.can_transmit()}

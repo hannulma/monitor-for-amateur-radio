@@ -297,6 +297,8 @@ class Monitor:
         self.checkin = CheckIn(self, self.api)
         self.aprsrx = AprsRx(self, cfg_path.parent / "aprs_rx.sqlite")
         self.hub.rf = self.aprsrx              # APRS-viestit myös radiolla (jos sallittu)
+        from .station import Station
+        self.station = Station(self)           # oma majakka ja iGate
         self.nets = NetCalendar(self, cfg_path.parent / "nets_cache")
         self.qso = QsoLog(self, cfg_path.parent / "qso_log.sqlite")
         from .pskr import PskReporter
@@ -612,6 +614,7 @@ class Monitor:
             old_km = self.cfg["aprsrx"].get("is_km")
             self.cfg["aprsrx"] = normalize_aprsrx(new["aprsrx"] or {}, self.cfg["aprsrx"])
             self.aprsrx.reconfigure()
+            self.station.reconfigure()
             if self.cfg["aprsrx"].get("is_km") != old_km:
                 self.hub.reconfigure(self.cfg["messaging"])      # APRS-IS-suodatin muuttuu → uusi yhteys
         if "map_tiles" in new:
@@ -924,6 +927,7 @@ class Monitor:
             "version": __version__, "date": __date__,
             "ui": {"window": self.ui is not None, "available": desktop.available()},
             "aprsrx": self.aprsrx.snapshot(),
+            "station": self.station.snapshot(),
             "ais": self.ais.snapshot(),
             "adsb": self.adsb.snapshot(),
             "winlink": self.winlink.snapshot(),
@@ -1946,6 +1950,58 @@ def make_app(mon: Monitor) -> web.Application:
         res = await in_thread(list_devices, request.query.get("force") == "1")
         return web.json_response({"ok": True, **res})
 
+    async def station_beacon_now(_):
+        """Majakka heti (Lähetä nyt -painike); vain Täysi käyttö -tilassa (POST)."""
+        try:
+            how = mon.station.send_beacon()
+            return web.json_response({"ok": True, "route": how, "station": mon.station.snapshot()})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
+    async def aprsrx_mixer(request):
+        """Äänikorttiradion tulo- ja lähtötaso (Linux: ALSA-mikseri). GET lukee, POST asettaa; vain omalta koneelta."""
+        from . import mixer
+        if request.method == "POST":
+            b = await request.json()
+            rid = str(b.get("id") or "")
+        else:
+            b, rid = {}, request.query.get("id", "")
+        r = next((x for x in mon.cfg["aprsrx"].get("radios") or [] if x.get("id") == rid and x.get("type") == "dw_audio"), None)
+        if not r:
+            return web.json_response({"ok": False, "error": tr("Tallenna ensin muutokset")}, status=400)
+        card = mixer.card_of((r.get("dw") or {}).get("adev_in", ""))
+        try:
+            if request.method == "POST":
+                if b.get("system"):
+                    return web.json_response({"ok": mixer.open_system_settings()})
+                res = await in_thread(mixer.set_level, card, str(b.get("name") or ""), str(b.get("dir") or ""), int(b.get("pct") or 0))
+            else:
+                res = await in_thread(mixer.levels, card)
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+        return web.json_response({"ok": True, **res})
+
+    async def aprsrx_txtest(request):
+        """Lähetystesti äänikorttiradiolle: lyhyt tilaviesti (>), jotta lähtötason ja avauksen voi tarkistaa."""
+        from .messaging import TOCALL
+        b = await request.json()
+        rid = str(b.get("id") or "")
+        ln = mon.aprsrx.links.get(rid)
+        call = mon.station.beacon_call()
+        if not ln or not ln.can_tx():
+            return web.json_response({"ok": False, "error": tr("Radio ei ole yhteydessä tai lähetys ei ole sallittu")}, status=400)
+        if not call:
+            return web.json_response({"ok": False, "error": tr("Aseta majakan kutsu tai APRS-IS-tunnus")}, status=400)
+        if time.time() - getattr(mon, "_txtest_at", 0) < 10:
+            return web.json_response({"ok": False, "error": tr("Odota {n} s ennen seuraavaa ilmoitusta", n=10)}, status=400)
+        mon._txtest_at = time.time()
+        from .aprsrx import encode_ax25
+        try:
+            ln.transmit(encode_ax25(call, TOCALL, [], b">Monitor for Amateur Radio TX test"))
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+        return web.json_response({"ok": True})
+
     async def aprsrx_rig_freq(request):
         b = await request.json()
         try:
@@ -2176,6 +2232,10 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/aprsrx/serialports", aprsrx_serialports)
     app.router.add_post("/api/aprsrx/findradio", aprsrx_findradio)
     app.router.add_get("/api/aprsrx/audiodevices", aprsrx_audiodevices)
+    app.router.add_get("/api/aprsrx/mixer", aprsrx_mixer)
+    app.router.add_post("/api/aprsrx/mixer", aprsrx_mixer)
+    app.router.add_post("/api/aprsrx/txtest", aprsrx_txtest)
+    app.router.add_post("/api/station/beacon", station_beacon_now)
     app.router.add_post("/api/aprsrx/rig/freq", aprsrx_rig_freq)
     app.router.add_post("/api/aprsrx/rig/test", aprsrx_rig_test)
     app.router.add_get("/api/aprsrx/extra", aprsrx_extra)
@@ -2538,6 +2598,7 @@ async def _run(args, mon, cfg_path, ui):
              asyncio.create_task(mon.services.run())]
     tasks.append(asyncio.create_task(mon.checkin.run()))
     tasks.append(asyncio.create_task(mon.aprsrx.run()))
+    tasks.append(asyncio.create_task(mon.station.run()))
     tasks.append(asyncio.create_task(mon.nets.run()))
     tasks.append(asyncio.create_task(mon.qso.run()))
     tasks.append(asyncio.create_task(mon.pskr.run()))

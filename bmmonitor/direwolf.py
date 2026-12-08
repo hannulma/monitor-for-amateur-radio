@@ -242,21 +242,90 @@ ERRORS = [
     (re.compile(r"CM108.*(not found|Could not|failed)|Could not find.*CM108", re.I), "CM108-äänikorttia lähettimen avaukseen ei löydy"),
     (re.compile(r"Address already in use|Unable to bind", re.I), "KISS-portti on varattu"),
 ]
-LEVEL_RE = re.compile(r"receive audio level CH\d+ (\d+)|audio level = (\d+)\(")
+PKT_LEVEL_RE = re.compile(r"audio level = (\d+)\(")             # kuullun paketin taso (Direwolfin ohje: noin 50)
+AVG_LEVEL_RE = re.compile(r"receive audio level CH\d+ (\d+)")    # jakson keskiarvo (sisältää hiljaisuuden)
 HEARD_RE = re.compile(r"^\[\d+(?:\.\d)?\]\s")
 
 
 def interpret(line: str) -> dict:
-    """Yksi tulosterivi → {"level": n} / {"error": teksti} / {"ready": True} / {}."""
-    m = LEVEL_RE.search(line)
+    """Yksi tulosterivi → {"level": n} (kuullun paketin taso) / {"avg": n} / {"error": teksti} / {"ready": True} / {}."""
+    m = PKT_LEVEL_RE.search(line)
     if m:
-        return {"level": int(m.group(1) or m.group(2))}
+        return {"level": int(m.group(1))}
+    m = AVG_LEVEL_RE.search(line)
+    if m:
+        return {"avg": int(m.group(1))}
     if "Ready to accept KISS TCP client" in line:
         return {"ready": True}
     for rx, msg in ERRORS:
         if rx.search(line):
             return {"error": tr(msg)}
     return {}
+
+
+def _cmdline(pid: int) -> str:
+    """Prosessin komentorivi (tyhjä, jos prosessia ei ole) – oma vanha Direwolf tunnistetaan asetustiedostosta."""
+    try:
+        if sys.platform.startswith("linux"):
+            return Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "replace")
+        if sys.platform == "win32":
+            r = subprocess.run(["wmic", "process", "where", f"ProcessId={int(pid)}", "get", "CommandLine", "/value"],
+                               capture_output=True, text=True, timeout=10, creationflags=NO_WINDOW)
+            if "CommandLine=" in r.stdout:
+                return r.stdout
+            r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                                f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}').CommandLine"],
+                               capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW)
+            return r.stdout
+        r = subprocess.run(["ps", "-p", str(int(pid)), "-o", "command="], capture_output=True, text=True, timeout=5)
+        return r.stdout
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return ""
+
+
+def kill_stale(workdir: Path) -> bool:
+    """Lopettaa edellisen kerran käynnistetyn Direwolfin, jos se on yhä käynnissä (esim. ohjelma kaatui):
+    pid-tiedosto ja tarkistus, että prosessin komentorivillä on tämän radion asetustiedosto."""
+    pidf = workdir / "direwolf.pid"
+    try:
+        pid = int(pidf.read_text().strip())
+    except (OSError, ValueError):
+        return False
+    conf = str(workdir / "direwolf.conf")
+    cmd = _cmdline(pid)
+    killed = False
+    if pid > 1 and "direwolf" in cmd.lower() and conf in cmd:
+        log.info("Lopetetaan aiempi Direwolf (pid %d)", pid)
+        try:
+            if sys.platform == "win32":
+                subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, timeout=10, creationflags=NO_WINDOW)
+            else:
+                import signal
+                os.kill(pid, signal.SIGTERM)
+                for _ in range(20):
+                    time.sleep(0.1)
+                    if not _cmdline(pid):
+                        break
+                else:
+                    os.kill(pid, signal.SIGKILL)
+            killed = True
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        pidf.unlink()
+    except OSError:
+        pass
+    return killed
+
+
+def _die_with_parent():
+    """Linux: Direwolf saa SIGTERMin, jos ohjelma kaatuu tai suljetaan (ei orpoja, jotka varaavat äänikortin)."""
+    try:
+        import ctypes
+        import signal
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)     # PR_SET_PDEATHSIG
+    except Exception:  # noqa: BLE001
+        pass
 
 
 class DirewolfProcess:
@@ -269,6 +338,7 @@ class DirewolfProcess:
         self.port = 0
         self.lines: collections.deque[str] = collections.deque(maxlen=200)
         self.state = {"running": False, "ready": False, "level": None, "error": None, "started": None}
+        self.levels: collections.deque[int] = collections.deque(maxlen=10)
 
     async def start(self, conf_text_for_port, exe: str = ""):
         exe = exe or find_binary()
@@ -277,13 +347,20 @@ class DirewolfProcess:
         self.port = free_port()
         text = conf_text_for_port(self.port)
         self.workdir.mkdir(parents=True, exist_ok=True)
+        await asyncio.get_running_loop().run_in_executor(None, kill_stale, self.workdir)
         conf = self.workdir / "direwolf.conf"
         conf.write_text(text, "utf-8")
         kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
+        if sys.platform.startswith("linux"):
+            kw["preexec_fn"] = _die_with_parent
         self.state.update(running=True, ready=False, error=None, level=None, started=time.time())
         self.proc = await asyncio.create_subprocess_exec(
             exe, "-c", str(conf), "-t", "0", "-a", "30", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
             stdin=asyncio.subprocess.DEVNULL, cwd=str(Path(exe).parent), **kw)
+        try:
+            (self.workdir / "direwolf.pid").write_text(str(self.proc.pid))
+        except OSError:
+            pass
         log.info("Direwolf käynnistetty (%s, KISS 127.0.0.1:%d)", self.name, self.port)
         asyncio.get_running_loop().create_task(self._read(self.proc))
 
@@ -302,6 +379,7 @@ class DirewolfProcess:
                 self.state["error"] = info["error"]
                 log.warning("Direwolf (%s): %s", self.name, line)
             elif "level" in info:
+                self.levels.append(info["level"])
                 self.state["level"] = info["level"]
             elif info.get("ready"):
                 self.state["ready"] = True
@@ -323,6 +401,12 @@ class DirewolfProcess:
                 return False
             await asyncio.sleep(0.2)
         return self.state["ready"]
+
+    def level_info(self) -> dict | None:
+        """Kuultujen pakettien tasot: viimeisin, keskiarvo ja määrä (enintään 10 viimeisintä)."""
+        if not self.levels:
+            return None
+        return {"last": self.levels[-1], "avg": round(sum(self.levels) / len(self.levels)), "n": len(self.levels)}
 
     def stop(self):
         p, self.proc = self.proc, None
