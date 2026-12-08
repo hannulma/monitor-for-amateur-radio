@@ -407,7 +407,9 @@ def normalize_aprsrx(new: dict, old: dict) -> dict:
             if not lo <= v <= hi:
                 raise ValueError(tr("Arvon pitää olla {a}–{b}", a=lo, b=hi))
             out[k] = v
+    from .kissserver import normalize_kiss_server
     from .station import normalize_beacon, normalize_igate
+    out["kiss_server"] = normalize_kiss_server(new.get("kiss_server") or {}, out.get("kiss_server"))
     out["beacon"] = normalize_beacon(new.get("beacon") or {}, out.get("beacon"))
     out["igate"] = normalize_igate(new.get("igate") or {}, out.get("igate"))
     if "radios" in new:
@@ -460,6 +462,8 @@ class AprsRx:
         self.silent: set[str] = set()              # hälytetty hiljaisuudesta, odottaa paluuta
         from .rigctl import APRS_RIG_PORT_BASE, RigProcesses
         self.rigprocs = RigProcesses(db_path.parent, APRS_RIG_PORT_BASE)
+        from .kissserver import KissServer
+        self.kiss = KissServer(self)          # KISS TCP -palvelin muille ohjelmille (esim. NeoAPRS)
         self.rig_state: dict[str, dict] = {}       # radio-id → {"hz", "mode", "ok", "at"} (radion ohjaus)
         self.rig_busy: set[str] = set()
         self._load_last_heard()
@@ -496,7 +500,9 @@ class AprsRx:
         ln = self.tx_link()
         if ln is None:
             raise ConnectionError(tr("Ei radiota, jolla voi lähettää"))
-        ln.transmit(encode_ax25(src.upper(), dest, path, info))
+        frame = encode_ax25(src.upper(), dest, path, info)
+        ln.transmit(frame)
+        self.kiss.feed(frame)
 
     def reconfigure(self):
         self.wake.set()
@@ -559,6 +565,7 @@ class AprsRx:
                 self.recent = {k: v for k, v in self.recent.items() if now - v < 10}
             if t is not None and now - t < 10:
                 return                      # sama kehys kuultiin jo toisella radiolla
+        self.kiss.feed(frame)
         self.handle_frame(frame, now)
 
     async def run(self):
@@ -567,8 +574,14 @@ class AprsRx:
         try:
             while True:
                 self._sync_links()
+                try:
+                    await self.kiss.sync()
+                except Exception:  # noqa: BLE001
+                    log.exception("KISS-palvelin")
                 await self._sleep(5)
         finally:
+            if self.kiss.server:
+                self.kiss.server.close()
             for t in [*dec_tasks, *self.tasks.values()]:
                 t.cancel()
             for ln in self.links.values():
@@ -862,7 +875,7 @@ class AprsRx:
                            "active": ln is not None, "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
-                "can_tx": self.can_transmit()}
+                "can_tx": self.can_transmit(), "kiss": self.kiss.snapshot()}
 
     def _since(self, period: str) -> float:
         return time.time() - PERIODS.get(period, PERIODS["24h"])
@@ -982,7 +995,7 @@ class AprsRx:
                  for i, j, n, st, d in self._query(sql, args)]
         return {"dlat": dlat, "dlon": dlon, "cells": cells}
 
-    def stations(self, period: str, mode: str, via: str | None, home) -> dict:
+    def stations(self, period: str, mode: str, via: str | None, home, trail_min: int = 0) -> dict:
         """APRS-asemat-taso: radiolla kuultujen asemien viimeisin oma sijainti jaksolla."""
         since = self._since(period)
         cond, args = "ts > ?", [since]
@@ -1002,6 +1015,13 @@ class AprsRx:
             # symboli voi puuttua uusimmasta paketista (vanhat rivit): viimeisin tunnettu symboli
             syms = {src: sym for src, sym, _ in db.execute(
                 "SELECT src, sym, MAX(ts) FROM packets WHERE ts > ? AND sym IS NOT NULL GROUP BY src", (since,))}
+            trails: dict[str, list] = {}
+            if trail_min:                       # jälki: aseman omat sijainnit valitulta ajalta (aikajärjestyksessä)
+                for src, lat, lon in db.execute("SELECT src, lat, lon FROM packets WHERE ts > ? AND lat IS NOT NULL "
+                                                "ORDER BY ts LIMIT 100000", (time.time() - trail_min * 60,)):
+                    t = trails.setdefault(src, [])
+                    if not t or t[-1] != [lat, lon]:
+                        t.append([lat, lon])
         finally:
             db.close()
         out = []
@@ -1010,7 +1030,8 @@ class AprsRx:
             sym = sym or syms.get(src)
             out.append({"call": src, "lat": lat, "lon": lon, "sym": sym, "kind": symbol_kind(sym), "pos_time": ts,
                         "last": last, "packets": n, "direct": nd, "via": v, "via_direct": bool(direct), "path": path or "",
-                        "km": round(km(home[0], home[1], lat, lon), 1) if home else None})
+                        "km": round(km(home[0], home[1], lat, lon), 1) if home else None,
+                        **({"trail": trails[src][-500:]} if trail_min and len(trails.get(src, [])) > 1 else {})})
         out.sort(key=lambda x: -x["last"])
         return {"stations": out[:2000]}
 

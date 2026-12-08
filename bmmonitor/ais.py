@@ -32,6 +32,8 @@ GROUPS = ("cargo", "tanker", "passenger", "special", "fishing", "pleasure", "oth
 DEFAULT_TYPES = ["cargo", "tanker", "passenger", "special", "fishing"]
 LOC_INTERVAL = 60          # s: Digitraffic-sijaintien haku
 META_INTERVAL = 6 * 3600   # s: Digitraffic-alustietojen haku
+TRAIL_MAX = 6 * 3600                 # jäljen enimmäispituus (s)
+TRAIL_POINTS = 720
 MAX_AGE = 3600             # s: tätä vanhempi sijainti ei näy
 DEFAULT_AIS = {
     "enabled": False,       # laivataso päällä (kartan tasovalinta)
@@ -114,6 +116,7 @@ class AisFeed:
         self.mon = mon
         self.demo = demo
         self.ships: dict[int, dict] = {}
+        self.trails: dict[int, list[tuple[float, float, float]]] = {}      # MMSI → [(ts, lat, lon)] jälkeä varten
         self.meta: dict[int, dict] = {}
         self.meta_time = 0.0
         self.state = {"ok": None, "error": None, "updated": None}
@@ -191,6 +194,7 @@ class AisFeed:
             if s["ts"] and now - s["ts"] > MAX_AGE:
                 continue
             fresh[s["mmsi"]] = {**self.meta.get(s["mmsi"], {}), **s}
+            self._trail_add(fresh[s["mmsi"]])
         self.ships = fresh
         self.state = {"ok": True, "error": None, "updated": now}
         self.mon.dirty = True
@@ -221,6 +225,7 @@ class AisFeed:
                 return False
             s.update(lat=float(lat), lon=float(lon), sog=_num(body.get("Sog"), bad=102.3), cog=_num(body.get("Cog"), bad=360),
                      heading=_num(body.get("TrueHeading"), bad=360), ts=time.time())
+            self._trail_add(s)
             if "NavigationalStatus" in body:
                 s["nav"] = body["NavigationalStatus"]
             if kind == "ExtendedClassBPositionReport" and body.get("Type"):
@@ -299,11 +304,30 @@ class AisFeed:
                 s["lat"] += math.cos(math.radians(s["cog"])) * d / 111.0
                 s["lon"] += math.sin(math.radians(s["cog"])) * d / (111.0 * math.cos(math.radians(s["lat"])))
             s["ts"] = now
+            self._trail_add(s)
         self.state = {"ok": True, "error": None, "updated": now}
         self.mon.dirty = True
 
+    def _trail_add(self, s: dict):
+        if s.get("lat") is None or s.get("lon") is None:
+            return
+        ts = s.get("ts") or time.time()
+        tr = self.trails.setdefault(s["mmsi"], [])
+        if tr and (tr[-1][1], tr[-1][2]) == (s["lat"], s["lon"]):
+            return                                   # paikallaan: ei uutta pistettä
+        tr.append((ts, s["lat"], s["lon"]))
+        cut = time.time() - TRAIL_MAX
+        while tr and tr[0][0] < cut:
+            tr.pop(0)
+        del tr[:-TRAIL_POINTS]
+
+    def trail_for(self, mmsi: int, minutes: int) -> list[list[float]]:
+        cut = time.time() - minutes * 60
+        return [[la, lo] for t, la, lo in self.trails.get(mmsi, []) if t >= cut]
+
     def prune(self):
         now = time.time()
+        self.trails = {k: v for k, v in self.trails.items() if v and now - v[-1][0] < TRAIL_MAX}
         for k in [k for k, s in self.ships.items() if now - (s.get("ts") or 0) > MAX_AGE]:
             del self.ships[k]
 
@@ -343,10 +367,13 @@ class AisFeed:
         return {**self.state, "enabled": bool(self.cfg.get("enabled")), "source": self.cfg.get("source"),
                 "key": bool(self.key), "count": len(self.ships), "home": bool(self.home())}
 
-    def ship_list(self) -> list[dict]:
+    def ship_list(self, trail_min: int = 0) -> list[dict]:
         out = []
         for s in self.ships.values():
             if s.get("lat") is None:
                 continue
-            out.append({**s, "group": ship_group(s.get("type"))})
+            item = {**s, "group": ship_group(s.get("type"))}
+            if trail_min:
+                item["trail"] = self.trail_for(s["mmsi"], trail_min)
+            out.append(item)
         return out

@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.28.0b3",
+      "date": "2026-12-09",
+      "new": [
+        {
+          "fi": "KISS-palvelin muille ohjelmille (oletusportti 8002): esim. NeoAPRS voi käyttää BM Monitorin radiota. Oletuksena vain tältä koneelta; lähiverkko ja vain vastaanotto valittavissa.",
+          "en": "KISS server for other programs (default port 8002): e.g. NeoAPRS can use BM Monitor's radio. By default only from this computer; local network and receive only can be chosen."
+        },
+        {
+          "fi": "Kartan jäljet erikseen laivoille, lentokoneille ja APRS-asemille (5 min – 6 h).",
+          "en": "Map trails separately for ships, aircraft and APRS stations (5 min – 6 h)."
+        },
+        {
+          "fi": "Lentokoneet liikkuvat kartalla sujuvasti viimeisimmän nopeuden ja suunnan mukaan.",
+          "en": "Aircraft move smoothly on the map from their last speed and track."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Maassa olevan lentokoneen kuvake osoittaa nokan suuntaan.",
+          "en": "The icon of an aircraft on the ground points the way of its heading."
+        }
+      ]
+    },
+    {
       "v": "0.28.0b2",
       "date": "2026-12-09",
       "new": [

@@ -149,12 +149,19 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   äänitaso (viimeisin ja keskiarvo). *Äänitasot…* säätää Linuxissa äänikortin tulo- ja lähtötasoa suoraan (ALSA-mikseri);
   Windowsissa ja macOS:ssä se avaa järjestelmän ääniasetukset. *Testaa lähetys* lähettää lyhyen tilaviestin ilman
   digipolkua lähettimen avauksen ja lähtötason tarkistamiseen.
+- **KISS-palvelin muille ohjelmille** (APRS → Asetukset → Radiot ja TNC:t): kun BM Monitor omistaa radion, muut
+  ohjelmat (esim. NeoAPRS) voivat käyttää sitä KISS TCP:llä, oletusportti 8002. Kaikki kuullut paketit ja ohjelman omat
+  lähetykset välitetään asiakkaille, ja niiden kehykset lähetetään radiolla (enintään yksi 2 s välein; valinnaisesti
+  vain vastaanotto). Oletuksena vain tältä koneelta (127.0.0.1); lähiverkon voi sallia erikseen varoituksen kera.
 - **Oma asema: majakka ja iGate** (APRS → Asetukset): ohjelma voi korvata NeoAPRS:n tai Graywolfin kokonaan.
   *Sijaintimajakka* lähettää kotisijainnin valitulla kutsulla (tyhjä = APRS-IS-tunnus), symbolilla ja kommentilla
   10–240 min välein radiolla, APRS-IS:ään tai molempiin; polku ja sijainnin tarkkuus (tarkka / ~200 m / ~2 km / ~20 km)
   valittavissa, *Lähetä nyt*. *iGate* välittää radiolla kuullut paketit APRS-IS:ään ohjelman omalla APRS-IS-yhteydellä
   (qAR; tunnus ja passcode tarvitaan). Ei välitetä NOGATE- ja RFONLY-paketteja, internetistä tulleita, kolmannen
   osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 s sisällä; APRS-IS:stä radioon ei välitetä mitään.
+- **Kartan jäljet ja sujuva liike:** laivoille (Laivat ▾), lentokoneille (Lentokoneet ▾) ja APRS-asemille (otsikon valikko)
+  erikseen valittava jälki 5 min – 6 h. Lentokoneet liikkuvat kartalla sujuvasti viimeisimmän nopeuden ja suunnan
+  mukaan (enintään 60 s havainnosta; valinnan voi ottaa pois), ja maassa olevan koneen kuvake kääntyy nokan suunnan mukaan.
 - **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radiot ja TNC:t): **KISS TCP** (Graywolf,
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan

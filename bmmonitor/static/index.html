@@ -1124,6 +1124,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <select class="filter" id="covPeriod" title="Tarkastelujakso"><option value="24h">24 h</option><option value="7d">7 vrk</option><option value="30d">30 vrk</option></select>
       <select class="filter" id="covMode" style="margin-left:6px" title="Mitkä paketit kartalla">
         <option value="all">Kaikki paketit</option><option value="direct">Suoraan kuullut</option><option value="digi">Digin kautta kuullut</option></select>
+      <select class="filter" data-trail="stations" style="margin-left:6px" title="APRS-asemien jälki (liikkuvat asemat)" autocomplete="off"><option value="0">asemat: ei jälkeä</option><option value="5">asemat: 5 min</option><option value="15">asemat: 15 min</option><option value="30">asemat: 30 min</option><option value="60">asemat: 1 h</option><option value="180">asemat: 3 h</option><option value="360">asemat: 6 h</option></select>
       <span class="aisfilt" id="aisFilt" style="display:none"><button class="filter" id="aisFiltBtn" aria-expanded="false">Laivat ▾</button>
         <div class="aispanel" id="aisPanel" hidden>
           <label><input type="checkbox" data-aisg="cargo"> Rahtialukset</label>
@@ -1134,6 +1135,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <label><input type="checkbox" data-aisg="pleasure"> Huviveneet ja purjeveneet</label>
           <label><input type="checkbox" data-aisg="other"> Muut ja tuntemattomat</label>
           <hr><label><input type="checkbox" id="aisMoored"> Piilota laiturissa ja ankkurissa olevat</label>
+          <hr><label>Jälki <select class="filter" data-trail="ships" autocomplete="off"><option value="0">ei jälkeä</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="180">3 h</option><option value="360">6 h</option></select></label>
         </div></span>
       <span class="aisfilt" id="adsbFilt" style="display:none"><button class="filter" id="adsbFiltBtn" aria-expanded="false">Lentokoneet ▾</button>
         <div class="aispanel" id="adsbPanel" hidden>
@@ -1148,6 +1150,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <label><input type="radio" name="adsbIcon" value="large"> Suuri</label>
           <hr><label><input type="checkbox" id="adsbGround"> Piilota maassa olevat</label>
           <label><input type="checkbox" id="adsbLabels"> Näytä tunnukset kartalla</label>
+          <hr><label>Jälki <select class="filter" data-trail="planes" autocomplete="off"><option value="0">ei jälkeä</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="180">3 h</option><option value="360">6 h</option></select></label>
+          <label><input type="checkbox" id="adsbPredict" autocomplete="off"> Liikuta koneita sujuvasti (ennuste nopeudesta ja suunnasta)</label>
         </div></span>
     </h2>
     <div class="covwrap">
@@ -1211,6 +1215,21 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <span class="hint" style="margin:0">Äänikortin kautta liitetylle radiolle valitse tyypiksi Äänikortti (ohjelman oma Direwolf) – tai käytä Graywolfia, Direwolfia tai NeoAPRS:ää ryhmästä Oma ohjelma verkossa.</span>
         </div>
         <div id="radioFind"></div>
+        <h3>KISS-palvelin muille ohjelmille</h3>
+        <div class="frow">
+          <div class="fld checks">
+            <label><input type="checkbox" id="ksEnabled"> Jaa radio muille ohjelmille (esim. NeoAPRS)</label>
+            <label><input type="checkbox" id="ksRxOnly"> Vain vastaanotto (muiden ohjelmien kehyksiä ei lähetetä)</label>
+            <label><input type="checkbox" id="ksLan"> Salli yhteydet lähiverkosta</label></div>
+          <div class="fld"><label for="ksPort">Portti</label><input type="number" id="ksPort" min="1024" max="65535" style="width:100px">
+            <div class="hint">oletus 8002</div></div>
+        </div>
+        <div class="hint">Ohjelma välittää kaikki radioiden kuulemat paketit ja omat lähetyksensä KISS TCP -asiakkaille ja lähettää niiden
+          kehykset radiolla (enintään yksi kahdessa sekunnissa). Valitse toisessa ohjelmassa radioksi KISS TCP, osoite 127.0.0.1 ja tämä portti.
+          Jos toinen ohjelma lähettää majakkaa tai toimii iGatena samalla kutsulla, ota sama toiminto pois toisesta ohjelmasta.</div>
+        <div class="hint" id="ksLanWarn" style="display:none"><span class="warn">KISS:ssä ei ole salasanaa: lähiverkon laitteet voivat lähettää radiollasi.
+          Salli vain luotetussa verkossa.</span></div>
+        <div class="hint" id="ksState"></div>
         <h3>Hiljentyneet digit ja iGatet</h3>
         <div class="frow">
           <div class="fld checks">
@@ -5502,7 +5521,7 @@ function renderAprs() {
   if ($("rFrom").dataset.opts !== opts) { const cur = $("rFrom").value; $("rFrom").innerHTML = opts; $("rFrom").dataset.opts = opts; if (cur && own.has(cur)) $("rFrom").value = cur; }
   $("aprsReply").style.display = login ? "" : "none";
   fillSvc();
-  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); }
+  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderKissState(); }
   const rf = M.rf || {};
   if ($("rRouteFld").dataset.on !== String(!!rf.enabled)) {
     $("rRouteFld").dataset.on = String(!!rf.enabled); $("rRouteFld").style.display = rf.enabled ? "" : "none";
@@ -7007,9 +7026,21 @@ async function covExtra(layer) {
   try { return (await (await fetchT(`/api/aprsrx/extra?layer=${layer}&period=${$("covPeriod").value}`, 30000)).json()).items || []; }
   catch (e) { return null; }
 }
+// Jäljet: laivat, lentokoneet ja APRS-asemat erikseen (pituus minuutteina, 0 = pois), muistetaan selaimessa
+const trailMin = k => { try { return +(localStorage.getItem("bmm.trail." + k) || 0) || 0; } catch (e) { return 0; } };
+document.querySelectorAll("[data-trail]").forEach(sel => {
+  sel.value = String(trailMin(sel.dataset.trail));
+  sel.addEventListener("change", () => {
+    try { localStorage.setItem("bmm.trail." + sel.dataset.trail, sel.value); } catch (e) { /* */ }
+    ({ships: () => aisLoad(), planes: () => adsbLoad(), stations: () => covLoadStations()})[sel.dataset.trail]();
+  });
+  sel.addEventListener("click", e => e.stopPropagation());
+});
+const trailLine = (pts, color, layer) => pts && pts.length > 1
+  ? L.polyline(pts, {color, weight: 2, opacity: 0.55, interactive: false}).addTo(layer) : null;
 async function covLoadStations() {
   if (!covMap || !(covMap.hasLayer(covStations) || covMap.hasLayer(covWx))) return;
-  const q = new URLSearchParams({period: $("covPeriod").value, mode: $("covMode").value, via: covVia || ""});
+  const q = new URLSearchParams({period: $("covPeriod").value, mode: $("covMode").value, via: covVia || "", trail: trailMin("stations")});
   let j; try { j = await (await fetchT("/api/aprsrx/stations?" + q, 30000)).json(); } catch (e) { return; }
   covStaData = j.stations || [];
   // iGaten radioon välittämät asemat vain, kun suodattimena on "Kaikki paketit" eikä digiä ole valittu
@@ -7090,6 +7121,7 @@ function renderStations() {
   const digiCalls = new Set(((covSum && covSum.digis) || []).filter(d => d.lat != null).map(d => d.call));
   const shown = (covStaData || []).filter(st => !digiCalls.has(st.call) && st.kind !== "wx");
   shown.forEach(st => {
+    if (st.trail) trailLine(st.trail, "#7e57c2", covStations);
     L.marker([st.lat, st.lon], {icon: staIcon(st.kind), keyboard: false})
       .bindTooltip(st.call, {permanent: covLabels, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(staPopup(st)).addTo(covStations);
@@ -7497,7 +7529,18 @@ function fillRx() {
   $("rxAlerts").checked = !!c.alerts; $("rxAuto").checked = !!c.auto_digis; $("rxSms").checked = !!c.sms;
   $("rxSilence").value = c.silence_min; $("rxIsKm").value = c.is_km || 0; $("rxMinHeard").value = c.min_heard; $("rxWatch").value = (c.watch || []).join(" ");
   $("rxTiles").value = S.config.map_tiles || ""; $("rxTilesAttr").value = S.config.map_tiles_attr || "";
+  const ks = c.kiss_server || {};
+  $("ksEnabled").checked = !!ks.enabled; $("ksRxOnly").checked = !!ks.rx_only; $("ksLan").checked = !!ks.lan; $("ksPort").value = ks.port || 8002;
+  $("ksLanWarn").style.display = ks.lan ? "" : "none";
   fillStation();
+}
+$("ksLan").addEventListener("change", () => { $("ksLanWarn").style.display = $("ksLan").checked ? "" : "none"; });
+function renderKissState() {
+  const k = (S.aprsrx && S.aprsrx.kiss) || {}, c = ((S.config.aprsrx || {}).kiss_server) || {};
+  const h = !c.enabled ? esc(T("Pois päältä")) : k.error ? `<span class="bad">${esc(k.error)}</span>`
+    : k.listening ? `<span class="ok">● ${esc(T("Kuuntelee {a}", {a: k.addr}))}</span> <span class="muted">· ${esc(T("asiakkaita {n}", {n: k.clients}))} · ${esc(T("lähetetty radiolla {n}, hylätty {d}", {n: k.tx, d: k.dropped}))}</span>`
+    : esc(T("Käynnistyy, kun vastaanotto on päällä"));
+  if ($("ksState").dataset.h !== h) { $("ksState").innerHTML = h; $("ksState").dataset.h = h; }
 }
 function fillStation() {
   const b = (S.config.aprsrx || {}).beacon || {}, g = (S.config.aprsrx || {}).igate || {};
@@ -7535,7 +7578,8 @@ $("btnBeaconNow").onclick = async () => {
 function collectRx() {
   return {aprsrx: {enabled: $("rxEnabled").checked, radios: collectRadios(), alerts: $("rxAlerts").checked,
     auto_digis: $("rxAuto").checked, sms: $("rxSms").checked, silence_min: $("rxSilence").value, is_km: $("rxIsKm").value, min_heard: $("rxMinHeard").value,
-    watch: $("rxWatch").value}, map_tiles: $("rxTiles").value, map_tiles_attr: $("rxTilesAttr").value};
+    watch: $("rxWatch").value,
+    kiss_server: {enabled: $("ksEnabled").checked, rx_only: $("ksRxOnly").checked, lan: $("ksLan").checked, port: +$("ksPort").value || 8002}}, map_tiles: $("rxTiles").value, map_tiles_attr: $("rxTilesAttr").value};
 }
 async function saveRx() {
   $("rxErr").textContent = "";
@@ -7604,6 +7648,7 @@ function renderAis() {
   covAis.clearLayers();
   const c = aisCfg(), types = new Set(c.types || []);
   aisData.filter(s => types.has(s.group) && !(c.hide_moored && (s.nav === 1 || s.nav === 5))).forEach(s => {
+    if (s.trail) trailLine([...s.trail, [s.lat, s.lon]], (AIS_GROUPS[s.group] || AIS_GROUPS.other)[1], covAis);
     L.marker([s.lat, s.lon], {icon: aisIcon(s), keyboard: false})
       .bindTooltip(s.name || String(s.mmsi), {permanent: covLabels, direction: "right", offset: [8, 0], className: "covlbl"})
       .bindPopup(aisPopup(s)).addTo(covAis);
@@ -7616,7 +7661,7 @@ function renderAis() {
 async function aisLoad() {
   if (!covMap || !covMap.hasLayer(covAis)) return;
   aisBusy = true;
-  let j; try { j = await (await fetchT("/api/ais", 20000)).json(); } catch (e) { aisBusy = false; return; } finally { aisBusy = false; }
+  let j; try { j = await (await fetchT("/api/ais" + (trailMin("ships") ? "?trail=" + trailMin("ships") : ""), 20000)).json(); } catch (e) { aisBusy = false; return; } finally { aisBusy = false; }
   aisData = j.ships || [];
   aisLoadedFor = (j.state && j.state.updated) || aisLoadedFor;
   renderAis(); aisStatus();
@@ -7673,8 +7718,9 @@ function adsbMaybeLoad() {
 async function adsbLoad() {
   if (!covMap || !covMap.hasLayer(covAdsb)) return;
   adsbBusy = true;
-  let j; try { j = await (await fetchT("/api/adsb", 20000)).json(); } catch (e) { adsbBusy = false; return; } finally { adsbBusy = false; }
+  let j; try { j = await (await fetchT("/api/adsb" + (trailMin("planes") ? "?trail=" + trailMin("planes") : ""), 20000)).json(); } catch (e) { adsbBusy = false; return; } finally { adsbBusy = false; }
   adsbData = j.planes || [];
+  if (j.now) adsbSkew = Date.now() / 1000 - j.now;
   adsbLoadedFor = (j.state && j.state.updated) || adsbLoadedFor;
   renderAdsb();
 }
@@ -7745,13 +7791,48 @@ function adsbPopup(a) {
     + `<a href="#" data-follow="${esc(a.hex)}">${esc(T(adsbFollow === a.hex ? "Lopeta seuranta" : "Seuraa konetta"))}</a></div></div>`;
 }
 const adsbMarkers = new Map();     // hex -> marker: päivitetään paikallaan, jotta avoin kortti ei sulkeudu
-function renderAdsb() {
-  if (!covAdsb) return;
-  const c = adsbCfg(), lbl = c.labels !== false && covMap.getZoom() >= 8;
-  const seen = new Set();
+// Sujuva liike: kone siirtyy viimeisimmän nopeuden ja suunnan mukaan havainnon iästä laskien (enintään 60 s);
+// uusi havainto korjaa sijainnin pehmeästi 2 s:ssa. Ei maassa oleville eikä alle 50 kn nopeuksilla.
+let adsbSkew = 0, adsbTick = null;
+const adsbOff = new Map(), adsbTrails = new Map();
+const adsbPredictOn = () => { try { return localStorage.getItem("bmm.adsbPredict") !== "0"; } catch (e) { return true; } };
+function adsbPredict(a, nowS) {
+  if (!adsbPredictOn() || a.ground || a.track == null || !(a.kt >= 50)) return [a.lat, a.lon];
+  const age = Math.max(0, Math.min(60, nowS - adsbSkew - a.ts));
+  const d = a.kt * 1.852 / 3600 * age, r = a.track * Math.PI / 180;
+  return [a.lat + Math.cos(r) * d / 111.0, a.lon + Math.sin(r) * d / (111.0 * Math.max(0.2, Math.cos(a.lat * Math.PI / 180)))];
+}
+function adsbPos(a, nowMs) {
+  const p = adsbPredict(a, nowMs / 1000), o = adsbOff.get(a.hex);
+  if (!o) return p;
+  const f = Math.max(0, 1 - (nowMs - o.t0) / 2000);
+  if (!f) { adsbOff.delete(a.hex); return p; }
+  return [p[0] + o.dlat * f, p[1] + o.dlon * f];
+}
+function adsbStep() {
+  if (!covMap || !covMap.hasLayer(covAdsb) || !adsbPredictOn()) return;
+  const now = Date.now();
   let follow = null;
   adsbData.forEach(a => {
+    const m = adsbMarkers.get(a.hex); if (!m) return;
+    const p = adsbPos(a, now);
+    m.setLatLng(p);
+    const tl = adsbTrails.get(a.hex); if (tl && a.trail) tl.setLatLngs([...a.trail, p]);
+    if (a.hex === adsbFollow) follow = p;
+  });
+  if (follow) covMap.panTo(follow, {animate: false});
+}
+function renderAdsb() {
+  if (!covAdsb) return;
+  if (!adsbTick) adsbTick = setInterval(adsbStep, 1000);
+  const c = adsbCfg(), lbl = c.labels !== false && covMap.getZoom() >= 8;
+  const seen = new Set(), now = Date.now();
+  let follow = null;
+  for (const [, tl] of adsbTrails) covAdsb.removeLayer(tl);
+  adsbTrails.clear();
+  adsbData.forEach(a => {
     seen.add(a.hex);
+    if (a.trail && a.trail.length) { const tl = trailLine([...a.trail, [a.lat, a.lon]], adsbColor(a), covAdsb); if (tl) adsbTrails.set(a.hex, tl); }
     const perm = !!(a.emergency || lbl), cls = "aclbl" + (a.emergency ? " emg" : ""), txt = esc(adsbLabel(a));
     let m = adsbMarkers.get(a.hex);
     if (m && (m.getTooltip().options.permanent !== perm || m.getTooltip().options.className !== cls)) {
@@ -7763,14 +7844,16 @@ function renderAdsb() {
         .bindPopup(adsbPopup(a), {minWidth: 300, maxWidth: 320}).addTo(covAdsb);
       adsbMarkers.set(a.hex, m);
     } else {
-      m.setLatLng([a.lat, a.lon]); m.setIcon(adsbIcon(a)); m.setTooltipContent(txt);
+      const old = m.getLatLng(), np = adsbPredict(a, now / 1000);
+      if (adsbPredictOn()) adsbOff.set(a.hex, {dlat: old.lat - np[0], dlon: old.lng - np[1], t0: now});
+      m.setLatLng(adsbPos(a, now)); m.setIcon(adsbIcon(a)); m.setTooltipContent(txt);
       m.getPopup().setContent(adsbPopup(a));
     }
     if (a.hex === adsbFollow) follow = a;
   });
   for (const [hx, m] of adsbMarkers) if (!seen.has(hx)) { covAdsb.removeLayer(m); adsbMarkers.delete(hx); }
   if (adsbFollow) {
-    if (follow) covMap.panTo([follow.lat, follow.lon], {animate: true});
+    if (follow) covMap.panTo(adsbPos(follow, now), {animate: true});
     else adsbFollow = "";
   }
   const on = covMap && covMap.hasLayer(covAdsb);
@@ -7820,6 +7903,8 @@ async function saveAdsbFilter() {
 }
 document.querySelectorAll('[name="adsbAlt"], [name="adsbIcon"]').forEach(r => { r.onchange = saveAdsbFilter; });
 $("adsbGround").onchange = saveAdsbFilter; $("adsbLabels").onchange = saveAdsbFilter;
+$("adsbPredict").checked = adsbPredictOn();
+$("adsbPredict").onchange = () => { try { localStorage.setItem("bmm.adsbPredict", $("adsbPredict").checked ? "1" : "0"); } catch (e) { /* */ } adsbOff.clear(); renderAdsb(); };
 $("adsbFiltBtn").onclick = e => { e.stopPropagation(); fillAdsbFilter(); $("adsbPanel").hidden = !$("adsbPanel").hidden;
   $("adsbFiltBtn").setAttribute("aria-expanded", String(!$("adsbPanel").hidden)); };
 document.addEventListener("click", e => { if (!$("adsbPanel").hidden && !e.target.closest("#adsbFilt")) { $("adsbPanel").hidden = true; $("adsbFiltBtn").setAttribute("aria-expanded", "false"); } });

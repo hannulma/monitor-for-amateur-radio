@@ -71,6 +71,7 @@ MAX_DATA = 500
 STALE_ACTIVE_SEC = 300          # aktiivinen sessio ilman Stopia -> unohdetaan
 RAW_LOG_MAX_BYTES = 5_000_000
 
+TRAIL_CHOICES = (5, 15, 30, 60, 180, 360)      # karttajälkien pituudet (min)
 log = logging.getLogger("bmmonitor")
 
 
@@ -1905,11 +1906,19 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "found": bool(path), "path": path, "models": models,
                                   "speeds": list(rigctl.SPEEDS)})
 
-    async def adsb_planes(_):
-        return web.json_response({"ok": True, "planes": mon.adsb.plane_list(), "state": mon.adsb.snapshot()})
+    def trail_q(request) -> int:
+        try:
+            v = int(request.query.get("trail", 0))
+        except ValueError:
+            return 0
+        return v if v in TRAIL_CHOICES else 0
 
-    async def ais_ships(_):
-        return web.json_response({"ok": True, "ships": mon.ais.ship_list(), "state": mon.ais.snapshot()})
+    async def adsb_planes(request):
+        return web.json_response({"ok": True, "planes": mon.adsb.plane_list(trail_q(request)), "state": mon.adsb.snapshot(),
+                                  "now": time.time()})
+
+    async def ais_ships(request):
+        return web.json_response({"ok": True, "ships": mon.ais.ship_list(trail_q(request)), "state": mon.ais.snapshot()})
 
     async def prop_data(request):
         q = request.query
@@ -2153,7 +2162,7 @@ def make_app(mon: Monitor) -> web.Application:
         via = (q.get("via") or "").upper() or None
         mon.aprsrx._commit()
         return web.json_response(await in_thread(mon.aprsrx.stations, q.get("period", "24h"), q.get("mode", "all"),
-                                                 via, home()))
+                                                 via, home(), trail_q(request)))
 
     async def tile(request):
         try:

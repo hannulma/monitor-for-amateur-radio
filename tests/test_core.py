@@ -3946,3 +3946,94 @@ def test_station_send_beacon():
         assert False
     except ValueError:
         pass
+
+
+def test_kiss_server():
+    """KISS-palvelin: vain 127.0.0.1, kuullut kehykset asiakkaille, asiakkaan kehys lähtee radiolla ja näkyy muille,
+    lähetysraja, vain vastaanotto, varattu portti selkeänä virheenä."""
+    import asyncio
+    import socket
+    from types import SimpleNamespace
+    from bmmonitor.kissserver import KissServer, normalize_kiss_server
+    from bmmonitor.radios import KissDecoder, kiss_frame
+    from bmmonitor.aprsrx import encode_ax25
+    with socket.socket() as s0:
+        s0.bind(("127.0.0.1", 0))
+        port = s0.getsockname()[1]
+    assert normalize_kiss_server({"enabled": True, "port": port})["lan"] is False
+    for bad in ({"port": 80}, {"port": "x"}):
+        try:
+            normalize_kiss_server(bad)
+            assert False
+        except ValueError:
+            pass
+    sent = []
+    link = SimpleNamespace(transmit=sent.append)
+    rx = SimpleNamespace(cfg={"enabled": True, "kiss_server": {"enabled": True, "port": port, "lan": False, "rx_only": False}},
+                         tx_link=lambda: link)
+    f1 = encode_ax25("OH2ABC-9", "APRS", ["WIDE1-1"], b"!6010.00N/02456.00E>x")
+    f2 = encode_ax25("OH2BEA-7", "APZXXX", [], b">from client")
+
+    async def main():
+        ks = KissServer(rx)
+        await ks.sync()
+        assert ks.status["listening"] and ks.status["addr"] == f"127.0.0.1:{port}"
+        r1, w1 = await asyncio.open_connection("127.0.0.1", port)
+        r2, w2 = await asyncio.open_connection("127.0.0.1", port)
+        await asyncio.sleep(0.1)
+        assert ks.status["clients"] == 2
+        ks.feed(f1)
+        d1, d2 = KissDecoder(), KissDecoder()
+        assert d1.feed(await asyncio.wait_for(r1.read(4096), 2)) == [f1]
+        assert d2.feed(await asyncio.wait_for(r2.read(4096), 2)) == [f1]
+        for _ in range(5):                                   # raja: 3 heti, loput pudotetaan
+            w1.write(kiss_frame(f2))
+        await w1.drain()
+        await asyncio.sleep(0.2)
+        assert sent == [f2, f2, f2] and ks.status["dropped"] == 2
+        got2 = d2.feed(await asyncio.wait_for(r2.read(4096), 2))
+        assert f2 in got2                                     # toinen asiakas näkee lähetyksen
+        rx.cfg["kiss_server"]["rx_only"] = True
+        ks.tokens = 3
+        w1.write(kiss_frame(f2))
+        await w1.drain()
+        await asyncio.sleep(0.2)
+        assert len(sent) == 3
+        ks2 = KissServer(rx)                                 # sama portti uudelleen → varattu
+        await ks2.sync()
+        assert not ks2.status["listening"] and str(port) in ks2.status["error"]
+        rx.cfg["kiss_server"]["enabled"] = False
+        await ks.sync()
+        assert not ks.status["listening"]
+        w1.close()
+        w2.close()
+    asyncio.run(main())
+
+
+def test_trails_and_ground_heading():
+    """Jäljet: ADS-B- ja AIS-historia (pituuden rajaus) sekä maassa olevan koneen suunta nokan suunnasta."""
+    import time
+    from types import SimpleNamespace
+    from bmmonitor import adsb as A
+    from bmmonitor.ais import AisFeed
+    a = A.parse_aircraft({"hex": "461f2a", "lat": 60.3, "lon": 24.96, "alt_baro": "ground", "true_heading": 225.4}, time.time())
+    assert a["ground"] and a["track"] == 225
+    feed = A.AdsbFeed.__new__(A.AdsbFeed)
+    feed.planes, feed.trails, feed.last_track, feed.alerted = {}, {}, {}, {}
+    feed.mon = SimpleNamespace(dirty=False, cfg={"adsb": {"km": 100, "alert": False, "alert_7600": False, "hide_ground": False,
+                                                          "alt": "all", "source": "adsb.fi"}})
+    now = time.time()
+    for i in range(5):
+        r = A.parse_aircraft({"hex": "461f2a", "lat": 60.3 + i * 0.01, "lon": 24.9, "alt_baro": 3000,
+                              **({"track": 10} if i == 0 else {})}, now - 600 + i * 120)
+        feed.apply([r], (60.2, 24.9), now - 600 + i * 120)
+    assert feed.planes["461f2a"]["track"] == 10                     # edellinen tunnettu suunta säilyy
+    assert len(feed.plane_list(15)[0]["trail"]) == 5 and len(feed.plane_list(5)[0]["trail"]) == 2
+    assert "trail" not in feed.plane_list()[0]
+    ais = AisFeed.__new__(AisFeed)
+    ais.trails, ais.ships = {}, {}
+    for i in range(3):
+        ais._trail_add({"mmsi": 230001, "lat": 60.0 + i * 0.001, "lon": 25.0, "ts": time.time() - 100 + i})
+    ais._trail_add({"mmsi": 230001, "lat": 60.002, "lon": 25.0, "ts": time.time()})      # paikallaan: ei uutta
+    ais.ships = {230001: {"mmsi": 230001, "lat": 60.002, "lon": 25.0, "type": 70}}
+    assert len(ais.ship_list(5)[0]["trail"]) == 3

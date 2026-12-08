@@ -416,4 +416,5 @@ FR: dict[str, str] = {
     "The APRS-IS connection is not open (login and passcode)": "La connexion APRS-IS n'est pas ouverte (identifiant et passcode)",
     "The beacon was not sent": "La balise n'a pas été envoyée",
     "on the radio": "par radio",
+    "Port {p} is in use or not available ({e})": "Le port {p} est occupé ou indisponible ({e})",
 }

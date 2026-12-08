@@ -203,6 +203,15 @@ contact's station on the same band within ±30 min of the contact.
   stops it if the app dies. Levels: `bmmonitor/mixer.py` (`amixer -c CARD scontents/sset NAME capture|playback N%`;
   `GET/POST /api/aprsrx/mixer`, local only), Windows/macOS open the system sound settings; `POST /api/aprsrx/txtest`
   sends `>Monitor for Amateur Radio TX test` without a path (≤ 1 / 10 s).
+- **KISS server** (`bmmonitor/kissserver.py`, `aprsrx.kiss_server` {enabled, port 8002, lan, rx_only}): asyncio server on
+  127.0.0.1 (0.0.0.0 with lan); `AprsRx._on_frame` and `AprsRx.transmit` feed every frame to the clients; client data
+  frames go to `tx_link()` through a token bucket (2 s, burst 3) and are echoed to the other clients. Max 8 clients; a
+  client with > 256 kB unsent is skipped. Settings are address-like for remote devices.
+- **Trails**: `/api/adsb?trail=`, `/api/ais?trail=`, `/api/aprsrx/stations?trail=` (5/15/30/60/180/360 min). ADS-B and
+  AIS keep per-object history in memory (≤ 6 h, 720 points); APRS stations from the packet database. Aircraft heading
+  falls back to true/mag/nav heading and then the last known track. Smooth movement is client-side: position predicted
+  from `kt` and `track` by the observation age (≤ 60 s, not on the ground, ≥ 50 kn; server `now` corrects clock skew);
+  a new observation blends in over 2 s.
 - **Service keys** (`bmmonitor/keys.py`): the app's own keys are never in the repository. `release.yml` runs
   `tools/write_build_keys.py` with GitHub secrets (`WWFF_API_KEY`) only in the PyInstaller jobs, writing the masked
   value to `bmmonitor/_build_keys.py` (git-ignored, not in the pip package). A user's own key (Activations → Settings,

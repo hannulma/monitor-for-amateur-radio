@@ -45,7 +45,8 @@ SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"), ("a
 # laitteella voi ohjata ohjelmaa hakemaan tietoa mielivaltaisista osoitteista (esim. reitittimen hallinta).
 ADDRESS_FIELDS = (("map_tiles",), ("feedback_url",), ("messaging", "server"), ("messaging", "port"),
                   ("aprsrx", "host"), ("aprsrx", "port"), ("winlink", "url"), ("winlink", "pat_path"), ("winlink", "autostart"),
-                  ("winlink", "connect"), ("winlink", "radio"), ("adsb", "url"))
+                  ("winlink", "connect"), ("winlink", "radio"), ("adsb", "url"),
+                  ("aprsrx", "kiss_server"))
 
 
 def host_url(ip: str) -> str:

@@ -494,4 +494,5 @@ EN: dict[str, str] = {
     "APRS-IS-yhteys ei ole auki (tunnus ja passcode)": "The APRS-IS connection is not open (login and passcode)",
     "Majakkaa ei lähetetty": "The beacon was not sent",
     "radiolla": "on the radio",
+    "Portti {p} on varattu tai ei käytettävissä ({e})": "Port {p} is in use or not available ({e})",
 }

@@ -31,6 +31,8 @@ NET_URL = {"adsbfi": "https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{
            "adsblol": "https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{nm}"}
 SOURCE_NAME = {"adsbfi": "adsb.fi", "adsblol": "adsb.lol", "radarcape": "Radarcape", "local": ""}
 SOURCE_LINK = {"adsbfi": "https://globe.adsb.fi/?icao={hex}", "adsblol": "https://adsb.lol/?icao={hex}"}
+TRAIL_MAX = 6 * 3600                 # jäljen enimmäispituus (s)
+TRAIL_POINTS = 720
 RADII = (25, 50, 100, 200, 450)
 ALT_FILTERS = ("all", "lt3000", "lt1000", "gt6000")
 NET_INTERVAL, LOCAL_INTERVAL = 15, 5
@@ -178,10 +180,19 @@ def parse_aircraft(a: dict, now: float) -> dict | None:
             "alt_m": round(alt_ft * FT) if alt_ft is not None else None,
             "fl": round(alt_ft / 100) if alt_ft is not None else None,
             "kmh": round(gs * KT) if gs is not None else None, "kt": round(gs) if gs is not None else None,
-            "track": round(_f(a.get("track", a.get("trk")))) % 360 if _f(a.get("track", a.get("trk"))) is not None else None,
+            "track": _heading(a),
             "vr_ms": round(vr * FT / 60, 1) if vr is not None else None, "vr_fpm": round(vr) if vr is not None else None,
             "squawk": sq, "emergency": EMERGENCY.get(sq, ""),
             "ts": now - seen if seen is not None and 0 <= seen < 3600 else now}
+
+
+def _heading(a: dict) -> int | None:
+    """Kulkusuunta; maassa koneet lähettävät usein vain nokan suunnan (true/mag/nav_heading) ilman tracka."""
+    for k in ("track", "trk", "true_heading", "mag_heading", "nav_heading", "calc_track"):
+        v = _f(a.get(k))
+        if v is not None:
+            return round(v) % 360
+    return None
 
 
 def parse_list(data, now: float) -> list[dict]:
@@ -215,6 +226,8 @@ class AdsbFeed:
         self.mon = mon
         self.demo = demo
         self.planes: dict[str, dict] = {}
+        self.trails: dict[str, list[tuple[float, float, float]]] = {}      # hex → [(ts, lat, lon)] jälkeä varten
+        self.last_track: dict[str, tuple[int, float]] = {}
         self.state = {"ok": None, "error": None, "updated": None}
         self.alerted: dict[str, float] = {}
         self._wake = asyncio.Event()
@@ -264,8 +277,22 @@ class AdsbFeed:
             d = _dist_km(home, (a["lat"], a["lon"]))
             if d > km:
                 continue
+            if a.get("track") is None and a["hex"] in self.last_track:
+                a = {**a, "track": self.last_track[a["hex"]][0]}         # edellinen tunnettu suunta (esim. maassa)
+            if a.get("track") is not None:
+                self.last_track[a["hex"]] = (a["track"], now)
             fresh[a["hex"]] = {**a, "km": round(d, 1), "brg": _bearing(home, (a["lat"], a["lon"]))}
+            tr = self.trails.setdefault(a["hex"], [])
+            if not tr or tr[-1][0] < a["ts"] - 1:
+                tr.append((a["ts"], a["lat"], a["lon"]))
+                del tr[:-TRAIL_POINTS]
         self.planes = fresh
+        cut = now - TRAIL_MAX
+        self.trails = {k: v for k, v in self.trails.items() if v and v[-1][0] > cut}
+        for v in self.trails.values():
+            while v and v[0][0] < cut:
+                v.pop(0)
+        self.last_track = {k: v for k, v in self.last_track.items() if now - v[1] < 3600}
         self.state = {"ok": True, "error": None, "updated": now}
         self.check_alerts(now)
         self.mon.dirty = True
@@ -359,7 +386,11 @@ class AdsbFeed:
                 "count": len(self.planes), "home": bool(self.home()),
                 "emergencies": sum(1 for a in self.planes.values() if a.get("emergency"))}
 
-    def plane_list(self) -> list[dict]:
+    def trail_for(self, hx: str, minutes: int) -> list[list[float]]:
+        cut = time.time() - minutes * 60
+        return [[la, lo] for t, la, lo in self.trails.get(hx, []) if t >= cut]
+
+    def plane_list(self, trail_min: int = 0) -> list[dict]:
         src = self.cfg.get("source")
         f = self.cfg.get("alt", "all")
         out = []
@@ -368,5 +399,8 @@ class AdsbFeed:
                 continue
             if not a.get("emergency") and not alt_ok(a, f):
                 continue
-            out.append({**a, "link": SOURCE_LINK[src].format(hex=a["hex"]) if src in SOURCE_LINK else ""})
+            item = {**a, "link": SOURCE_LINK[src].format(hex=a["hex"]) if src in SOURCE_LINK else ""}
+            if trail_min:
+                item["trail"] = self.trail_for(a["hex"], trail_min)
+            out.append(item)
         return out
