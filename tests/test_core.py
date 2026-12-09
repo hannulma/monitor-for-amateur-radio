@@ -4078,9 +4078,8 @@ def test_aprs_symbol_assets():
     common = re.search(r"const SYM_COMMON = \[([^\]]*)\]", html).group(1)
     for c in re.findall(r'"((?:[^"\\]|\\\\.)*)"', common):
         assert c.replace("\\\\", "\\") in names, c
-    import tomllib
-    pkg = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text("utf-8"))
-    assert "static/aprs-symbols/*" in pkg["tool"]["setuptools"]["package-data"]["bmmonitor"]
+    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text("utf-8")   # tomllib vasta 3.11:ssä
+    assert '"static/aprs-symbols/*"' in pyproject
 
 
 def test_aprs_settings_autosave_targets():
