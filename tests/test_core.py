@@ -4037,3 +4037,24 @@ def test_trails_and_ground_heading():
     ais._trail_add({"mmsi": 230001, "lat": 60.002, "lon": 25.0, "ts": time.time()})      # paikallaan: ei uutta
     ais.ships = {230001: {"mmsi": 230001, "lat": 60.002, "lon": 25.0, "type": 70}}
     assert len(ais.ship_list(5)[0]["trail"]) == 3
+
+
+def test_t_shorthand_params_are_defined():
+    """T("… {n} …", {n}) -lyhennysmuodossa muuttujan pitää olla määritelty lähellä.
+    0.26.0–0.28.0b3: renderAct käytti {n}, vaikka muuttuja oli nn → ReferenceError katkaisi koko piirron
+    (Laitteet-lista, APRS-viestit ja Palvelut-valikko jäivät tyhjiksi, kun uusia aktivointeja oli)."""
+    import re
+    lines = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text(encoding="utf-8").splitlines()
+    bad = []
+    for i, line in enumerate(lines):
+        for m in re.finditer(r'\bT\("[^"]*", \{([A-Za-z_]\w*)\}\)', line):
+            name = m.group(1)
+            start = i   # alkaen funktion alusta (ylimmän tason function/const), enintään 60 riviä
+            while start > max(0, i - 60) and not re.match(r"(async )?function |const \w+ = \(|\$\(", lines[start]):
+                start -= 1
+            ctx = "\n".join(lines[start:i + 1])
+            decl = re.search(rf"\b(?:const|let|var)\s[^;\n]*\b{name}\b\s*=|\(\s*{name}\s*\)\s*=>|\b{name}\s*=>|"
+                             rf"function\s*\w*\s*\([^)]*\b{name}\b", ctx)
+            if not decl:
+                bad.append(f"{i + 1}: {name}")
+    assert not bad, bad

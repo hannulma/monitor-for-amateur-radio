@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.28.0b4",
+      "date": "2026-12-09",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Laitteet-lista, APRS-viestit ja Palvelut-valikko jäivät tyhjiksi, kun Aktivoinnit-välilehdellä oli uusia aktivointeja (virhe välilehden merkissä).",
+          "en": "The Devices list, APRS messages and the Services menu stayed empty when there were new activations (error in the Activations tab badge)."
+        },
+        {
+          "fi": "Yhden näkymän virhe ei enää pysäytä muiden näkymien päivitystä; virhe kirjataan ohjelman lokiin.",
+          "en": "An error in one view no longer stops the other views from updating; the error is written to the program log."
+        }
+      ]
+    },
+    {
       "v": "0.28.0b3",
       "date": "2026-12-09",
       "new": [

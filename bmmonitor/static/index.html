@@ -3124,8 +3124,17 @@ document.addEventListener("click", e => {
   e.preventDefault(); showTab("aprs"); unfold("aprs-cfg");
   setTimeout(() => { const r = $("mRecip"); if (r) r.focus({preventScroll: true}); }, 400);
 });
+// Yksittäisen osion virhe ei saa pysäyttää muiden osioiden piirtoa (virhe lokiin kerran / viesti).
+const renderErrs = new Set();
+function safe(fn) {
+  try { fn(); } catch (e) {
+    console.error(e);
+    const k = (fn.name || "?") + ": " + (e && e.message);
+    if (!renderErrs.has(k) && renderErrs.size < 20) { renderErrs.add(k); clientLog("Piirtovirhe " + k + " " + String(e && e.stack || "").slice(0, 200)); }
+  }
+}
 function render() {
-  bmLiveTab(); aprsMsgBadge(); wlBadge();
+  safe(bmLiveTab); safe(aprsMsgBadge); safe(wlBadge);
   if (!S) return;
   const st = S.status;
   $("dot").className = "dot" + (st.connected ? " ok" : "");
@@ -3133,11 +3142,11 @@ function render() {
       ? T("Yhdistetty · {n} tapahtumaa", {n: st.events.toLocaleString(LOC())}) + (st.last_event ? T(" · viimeisin {ago}", {ago: ago(st.last_event)}) : "")
       : T("Ei yhteyttä") + (st.error ? ` (${st.error})` : ""));
   $("watching").textContent = T("Seurataan: {list}", {list: S.config.talkgroups.join(", ") || "–"});
-  renderRigMarks();
-  renderUpdate();
-  if (TAB === "checkin") renderCheckin();
-  renderQso();
-  renderAct();
+  safe(renderRigMarks);
+  safe(renderUpdate);
+  if (TAB === "checkin") safe(renderCheckin);
+  safe(renderQso);
+  safe(renderAct);
 
   // Puheryhmät
   const rows = [...S.talkgroups].sort((a, b) => {
@@ -3164,12 +3173,12 @@ function render() {
       <td class="num">${r.airtime ? dur(r.airtime) : ""}</td></tr>`;
   }).join("");
 
-  renderMsg();
-  renderPlayer();
-  renderWatch();
-  renderDevices();
-  if (TAB === "palvelut") renderServices();
-  if (["palvelut", "laitteet", "kaverit", "radiosaa", "aprs", "winlink"].includes(TAB)) smsHints();
+  safe(renderMsg);
+  safe(renderPlayer);
+  safe(renderWatch);
+  safe(renderDevices);
+  if (TAB === "palvelut") safe(renderServices);
+  if (["palvelut", "laitteet", "kaverit", "radiosaa", "aprs", "winlink"].includes(TAB)) safe(smsHints);
 
   // Puhelusuodatin
   const sel = $("callFilter"), cur = sel.value;
@@ -3200,7 +3209,7 @@ function render() {
       <td class="num">${dur(c.duration)}</td><td class="muted">${esc(c.via)}</td></tr>`).join("");
   if ($("callBody").dataset.html !== callHtml) { $("callBody").innerHTML = callHtml; $("callBody").dataset.html = callHtml; }   // piirretään vain muuttuessa
 
-  renderAprs();
+  safe(renderAprs);
 }
 
 const STATUS_CLASS = {"kuitattu": "ok", "vastaanotettu": "ok", "lähetetty (ei kuittausta)": "ok", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn"};
@@ -6370,7 +6379,7 @@ function renderAct() {
   const fresh = actSeenMap ? sp.filter(x => !actSeenMap[actKey(x)]) : [];
   const fr = fresh.filter(x => x.friend).length, nn = fresh.length;
   $("actBadge").style.display = A.enabled && nn && TAB !== "aktivoinnit" ? "" : "none";
-  $("actBadge").title = nn ? T("Uusia aktivointeja: {n}", {n}) + (fr ? " · " + T("kavereita: {n}", {n: fr}) : "") : "";
+  $("actBadge").title = nn ? T("Uusia aktivointeja: {n}", {n: nn}) + (fr ? " · " + T("kavereita: {n}", {n: fr}) : "") : "";
   $("actBadge").textContent = (fr ? "★ " : "") + nn;
   if (propMap && TAB === "radiosaa") propActDraw();
   if (covMap && TAB === "aprs") covActDraw();
