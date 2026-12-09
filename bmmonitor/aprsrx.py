@@ -566,6 +566,15 @@ class AprsRx:
             if t is not None and now - t < 10:
                 return                      # sama kehys kuultiin jo toisella radiolla
         self.kiss.feed(frame)
+        if b"{DA!AIVD" in frame:               # Direwolf MODEM AIS: AIS>APDWxx,NOGATE:{DA!AIVDM,… → laivat
+            p = parse_ax25(frame)
+            ais = getattr(self.mon, "ais", None)
+            if p and p["src"] == "AIS" and ais is not None:
+                try:
+                    ais.feed_nmea(p["info"][3:].decode("ascii", "replace"), getattr(link, "name", ""), now)
+                except Exception:  # noqa: BLE001
+                    log.exception("AIS-lause")
+                return
         self.handle_frame(frame, now)
 
     async def run(self):

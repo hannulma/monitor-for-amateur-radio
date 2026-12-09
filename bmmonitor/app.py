@@ -109,8 +109,8 @@ DEFAULT_CONFIG = {
 }
 CALLS_LIMITS = (10, 25, 50, 100)      # 0.17: 150 poistettu (tallennettu 150 → 100)
 # välilehdet, jotka käyttäjä voi piilottaa (Ohjelma = "asetukset" on aina näkyvissä)
-HIDEABLE_TABS = ("seuranta", "tilastot", "kaverit", "laitteet", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
-                 "satelliitit", "radiosaa", "aktivoinnit")
+HIDEABLE_TABS = ("seuranta", "tilastot", "laitteet", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
+                 "satelliitit", "valvonta", "radiosaa", "aktivoinnit")
 
 
 def nearest_calls_limit(n) -> int:
@@ -228,6 +228,9 @@ class Monitor:
         self.cfg["log"] = {**DEFAULT_LOG, **(self.cfg.get("log") or {})}
         self.cfg["ais"] = {**DEFAULT_AIS, **(self.cfg.get("ais") or {})}
         self.cfg["adsb"] = {**DEFAULT_ADSB, **(self.cfg.get("adsb") or {})}
+        # 0.29.0b2: Kaverit-välilehti poistui (kaverit Laitteet-välilehdellä, hälytykset Valvonnassa)
+        if "kaverit" in (self.cfg.get("hidden_tabs") or []):
+            self.cfg["hidden_tabs"] = [t for t in self.cfg["hidden_tabs"] if t != "kaverit"]
         if "winlink" not in self.cfg and not find_pat() and "winlink" not in (self.cfg.get("hidden_tabs") or []):
             # 0.21: uusi Winlink-välilehti piilossa niillä, joilla Patia ei ole (näkyviin Ohjelma → Ulkoasu)
             self.cfg["hidden_tabs"] = [*(self.cfg.get("hidden_tabs") or []), "winlink"]
@@ -1959,10 +1962,14 @@ def make_app(mon: Monitor) -> web.Application:
         res = await in_thread(list_devices, request.query.get("force") == "1")
         return web.json_response({"ok": True, **res})
 
-    async def station_beacon_now(_):
-        """Majakka heti (Lähetä nyt -painike); vain Täysi käyttö -tilassa (POST)."""
+    async def station_beacon_now(request):
+        """Majakka tai tilaviesti heti (Lähetä nyt -painikkeet); vain Täysi käyttö -tilassa (POST)."""
         try:
-            how = mon.station.send_beacon()
+            body = await request.json() if request.can_read_body else {}
+        except Exception:  # noqa: BLE001
+            body = {}
+        try:
+            how = mon.station.send_status() if (body or {}).get("what") == "status" else mon.station.send_beacon()
             return web.json_response({"ok": True, "route": how, "station": mon.station.snapshot()})
         except Exception as e:  # noqa: BLE001
             return web.json_response({"ok": False, "error": str(e)}, status=400)

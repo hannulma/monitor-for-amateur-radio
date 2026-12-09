@@ -27,7 +27,7 @@ from .i18n import tr
 
 log = logging.getLogger("bmmonitor.direwolf")
 
-MODEMS = (1200, 300)
+MODEMS = (1200, 300, "ais")       # AIS: 9600 bps GMSK, vain vastaanotto (laivat; radion 9600-datalähtö)
 PTT_KINDS = ("rig", "rts", "dtr", "cm108", "none")       # radion ohjauksella / sarjaportin RTS / DTR / CM108-GPIO / VOX
 DEV_RE = re.compile(r"^[^\"\r\n\0]{1,120}$")
 SERIAL_RE = re.compile(r"^[A-Za-z0-9._:/\\-]{1,200}$")
@@ -77,8 +77,9 @@ def normalize(it: dict, old: dict | None = None) -> dict:
         if v and not DEV_RE.match(v):
             raise ValueError(tr("Virheellinen äänikortti: {x}", x=v[:40]))
         d[k] = v
+    raw = it.get("modem", d["modem"]) or 1200
     try:
-        modem = int(it.get("modem", d["modem"]) or 1200)
+        modem = "ais" if str(raw).lower() == "ais" else int(raw)
     except (TypeError, ValueError):
         modem = 0
     if modem not in MODEMS:
@@ -111,8 +112,10 @@ def build_conf(dw: dict, kiss_port: int, rig_addr: str = "") -> str:
         raise ValueError(tr("Valitse äänikortti"))
     lines = ["# Monitor for Amateur Radio kirjoittaa tämän tiedoston itse – muutokset ohjelman asetuksissa.",
              f"ADEVICE {_q(din)} {_q(dout or din)}", "ACHANNELS 1", "CHANNEL 0", "MYCALL N0CALL",
-             f"MODEM {int(dw.get('modem') or 1200)}"]
-    ptt, dev = dw.get("ptt") or "none", dw.get("ptt_dev") or ""
+             "MODEM AIS" if dw.get("modem") == "ais" else f"MODEM {int(dw.get('modem') or 1200)}"]
+    if dw.get("modem") == "ais":
+        lines.insert(2, "ARATE 48000")      # 9600 bps vaatii suuren näytetaajuuden
+    ptt, dev = ("none", "") if dw.get("modem") == "ais" else (dw.get("ptt") or "none", dw.get("ptt_dev") or "")
     if ptt == "rig":
         if not rig_addr:
             raise ValueError(tr("Lähettimen avaus radion ohjauksella vaatii radion ohjauksen (rigctld)"))

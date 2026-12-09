@@ -232,6 +232,8 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
         elif kind == "dw_audio":
             from . import direwolf
             r["dw"] = direwolf.normalize(it.get("dw") or {}, prev.get(rid, {}).get("dw"))
+            if r["dw"]["modem"] == "ais":
+                r["tx"] = False                     # AIS-vastaanotin ei lähetä
         elif kind in SERIAL_TYPES:
             s = str(it.get("serial") or "").strip()
             if s and not SERIAL_RE.match(s):

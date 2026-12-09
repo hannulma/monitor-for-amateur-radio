@@ -67,7 +67,7 @@ Kaikki kartat (APRS-kartta, Radiosää, satelliitit, toistinkartta) saa koko ruu
 painike palauttaa. Karttojen ja lokin valikkojen valinnat (esim. jakso, paketit, aikaikkuna, lähetysmuoto) muistetaan
 tässä selaimessa.
 
-Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Kaverit · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Radiosää · Aktivoinnit │ Ohjelma**.
+Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Valvonta · Radiosää · Aktivoinnit │ Ohjelma**.
 
 ### BrandMeister
 - **Puheryhmät:** lähetys juuri nyt (vihreä LÄHETYS), viimeisin yhteys, puhuja, kesto, toistin/hotspot,
@@ -214,16 +214,23 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 
 ![APRS-kartta ja laivat](docs/screenshot-aprs-fi.png)
 
-### Kaverit
-Kaverilistan kutsut tai DMR-ID:t. Hälytys (työpöytäilmoitus, äänimerkki, halutessa tekstiviesti radioon),
-kun kaveri avaa missä tahansa verkossa tai vain seuratuissa ryhmissä. *Hiljaisuusaika* estää toistuvat
-hälytykset saman yhteyden aikana. Välilehdellä on myös kaverien tila ja kaikkien hälytysten loki.
-
 ### Laitteet
 Seurattavat toistimet ja hotspotit (ID tai haku kutsulla): tila, viimeksi nähty, pysyvät ja dynaamiset
 puheryhmät, viimeisin liikenne. Hälytys, kun laite putoaa verkosta tai palaa. **BrandMeister API-avaimella**
 (BrandMeister → Asetukset) omaa laitetta voi hallita: pysyvän puheryhmän lisäys/poisto, dynaamisten tyhjennys, puhelun
 katkaisu ja yhteyden nollaus. Avain luodaan BrandMeister SelfCaressa.
+
+Samalla välilehdellä ovat **kaverit**: kaverilistan kutsut tai DMR-ID:t ja niiden tila. Hälytys (työpöytäilmoitus,
+äänimerkki, halutessa tekstiviesti radioon), kun kaveri avaa missä tahansa verkossa tai vain seuratuissa ryhmissä.
+*Hiljaisuusaika* estää toistuvat hälytykset saman yhteyden aikana.
+
+### Valvonta
+Kaksi saraketta: **Laivat (AIS)** ja **Lentokoneet** listoina etäisyyden mukaan järjestettyinä. Laivat tulevat verkosta
+(Digitraffic tai aisstream.io) ja/tai **omalta AIS-vastaanottimelta**: radio äänikortin kautta, radiotyypiksi
+*Äänikortti (ohjelman oma Direwolf)* ja nopeudeksi *AIS (laivat, 9600)*. Radiosta tarvitaan 9600 bps -datalähtö
+(ei kaiutinääni) ja AIS-kanava 161,975 tai 162,025 MHz. Oman vastaanottimen laivat näkyvät myös APRS-kartalla, ja
+niiden turvallisuusviestit listataan. Lentokoneiden kohdalla on hätäkoodihälytys (7700, 7500, valinnaisesti 7600).
+Välilehden alaosassa on kaikkien hälytysten loki.
 
 ### Tilastot
 Puhelut tunneittain/päivittäin (14 päivän historia), eniten puhuneet, vilkkaimmat ryhmät sekä BrandMeisterin
@@ -425,7 +432,7 @@ betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset enn
 
   **Ilmoitukset puhelimeen ja tablettiin (Web Push):** *Ohjelma → Ilmoitukset puhelimeen ja tablettiin → Ota ilmoitukset
   käyttöön tällä laitteella*. Ohjelma lähettää samat ilmoitukset kuin työpöytäilmoitukset (palvelujen hälytykset;
-  kaverit ja laitteet, kun *Kaverit → Työpöytäilmoitus* on valittu; APRS-viestit, kun *Työpöytäilmoitus uudesta
+  kaverit ja laitteet, kun *Laitteet → Kaverilista → Työpöytäilmoitus* on valittu; APRS-viestit, kun *Työpöytäilmoitus uudesta
   APRS-viestistä* on valittu) myös silloin, kun sivu tai sovellus on suljettu. Vaatii salatun yhteyden (HTTPS, alla);
   iPadilla ja iPhonella ilmoitukset toimivat vain Koti-valikkoon lisätyssä sovelluksessa (iPadOS/iOS 16.4 tai uudempi).
   Laitekohtaisesti voi valita hälytykset ja APRS-viestit, lähettää testi-ilmoituksen ja poistaa laitteen. Ilmoitukset

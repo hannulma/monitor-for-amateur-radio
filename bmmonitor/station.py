@@ -18,7 +18,13 @@ from .i18n import tr
 log = logging.getLogger("bmmonitor.station")
 
 DEFAULT_BEACON = {"enabled": False, "call": "", "symbol": "/-", "comment": "", "interval": 30, "path": "WIDE2-1",
-                  "route": "rf", "precision": "exact"}
+                  "route": "rf", "precision": "exact",
+                  # tilaviesti (APRS status '>'): pois / oma teksti / radion taajuus ({freq} {mode} radion ohjauksesta)
+                  "status": "off", "status_text": "QRV {freq} {mode}", "status_interval": 30}
+STATUS_KINDS = ("off", "text", "freq")
+STATUS_INTERVALS = (10, 15, 30, 60, 120)
+STATUS_MAX = 62                  # APRS status ilman aikaleimaa: enintään 62 merkkiä
+STATUS_CHANGE_GAP = 120          # s: taajuuden vaihtuessa uusi tilaviesti aikaisintaan näin pian edellisestä
 DEFAULT_IGATE = {"enabled": False}
 PATHS = ("", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1")
 ROUTES = ("rf", "is", "both")
@@ -55,6 +61,23 @@ def normalize_beacon(new: dict, old: dict | None = None) -> dict:
         if not MIN_INTERVAL_RF <= v <= 240:
             raise ValueError(tr("Arvon pitää olla {a}–{b}", a=MIN_INTERVAL_RF, b=240))
         out["interval"] = v
+    if "status" in new:
+        if new["status"] not in STATUS_KINDS:
+            raise ValueError(tr("Virheellinen arvo: {x}", x=new["status"]))
+        out["status"] = new["status"]
+    if "status_text" in new:
+        t = re.sub(r"[\x00-\x1f|~]", "", re.sub(r"\s+", " ", str(new["status_text"] or ""))).strip()
+        if len(t) > STATUS_MAX:
+            raise ValueError(tr("Tilaviesti on liian pitkä (enintään {n} merkkiä)", n=STATUS_MAX))
+        out["status_text"] = t
+    if "status_interval" in new:
+        try:
+            v = int(new["status_interval"])
+        except (TypeError, ValueError):
+            v = 0
+        if v not in STATUS_INTERVALS:
+            raise ValueError(tr("Sallitut arvot: {v}", v=", ".join(map(str, STATUS_INTERVALS))))
+        out["status_interval"] = v
     for k, allowed in (("path", PATHS), ("route", ROUTES), ("precision", tuple(PRECISION))):
         if k in new:
             v = str(new[k] or "")
@@ -113,11 +136,26 @@ def gate_line(p: dict, login: str) -> str | None:
     return f"{src}>{dest}{',' + path if path else ''},qAR,{login}:{text}"
 
 
+def fmt_freq(hz) -> str:
+    """Taajuus tilaviestiin: 144.800MHz (kHz-tarkkuus; HF-taajuuksilla 14.074MHz)."""
+    return f"{float(hz) / 1e6:.3f}MHz"
+
+
+def status_text(template: str, freq_hz=None, mode: str = "", call: str = "") -> str:
+    """Tilaviestin teksti mallista: {freq} {mode} {call}. Puuttuva arvo poistetaan, ylimääräiset välit tiivistetään."""
+    t = str(template or "")
+    t = t.replace("{freq}", fmt_freq(freq_hz) if freq_hz else "").replace("{mode}", (mode or "").strip())
+    t = t.replace("{call}", call or "")
+    t = re.sub(r"[\x00-\x1f|~]", "", re.sub(r"\s+", " ", t))
+    return re.sub(" +", " ", t).strip()[:STATUS_MAX]
+
+
 class Station:
     def __init__(self, mon):
         self.mon = mon
         self.recent: dict[tuple, float] = {}
         self.status = {"beacon_at": None, "beacon_error": None, "beacon_next": None,
+                       "status_at": None, "status_error": None, "status_next": None, "status_sent": "",
                        "gated": 0, "skipped": 0, "gate_at": None, "gate_error": None}
         self.wake = asyncio.Event()
 
@@ -183,8 +221,58 @@ class Station:
                                    b.get("comment") or "", b.get("precision") or "exact")
 
     def send_beacon(self) -> str:
-        from .messaging import TOCALL
         call, info = self.beacon_packet()
+        sent, errors = self._send(call, info)
+        self.status["beacon_error"] = "; ".join(errors) or None
+        if not sent:
+            raise ConnectionError(self.status["beacon_error"] or tr("Majakkaa ei lähetetty"))
+        self.status["beacon_at"] = time.time()
+        log.info("Majakka %s (%s): %s", call, ", ".join(sent), info)
+        self.mon.touch()
+        return ", ".join(sent)
+
+    # ---------------- tilaviesti ----------------
+    def rig_now(self) -> tuple[float | None, str]:
+        """Radion taajuus ja moodi radion ohjauksesta (ensimmäinen vastaava radio, lähetysradio ensin)."""
+        rx = getattr(self.mon, "aprsrx", None)
+        if rx is None:
+            return None, ""
+        radios = sorted(self.mon.cfg["aprsrx"].get("radios") or [], key=lambda r: not r.get("tx"))
+        for r in radios:
+            st = (getattr(rx, "rig_state", {}) or {}).get(r.get("id")) or {}
+            if st.get("ok") and st.get("hz"):
+                return st["hz"], st.get("mode") or ""
+        return None, ""
+
+    def status_now(self) -> str:
+        b = self.beacon
+        kind = b.get("status") or "off"
+        if kind == "off":
+            raise ValueError(tr("Tilaviesti on pois päältä"))
+        hz, mode = self.rig_now()
+        if kind == "freq" and not hz:
+            raise ValueError(tr("Radion taajuutta ei saatu (radion ohjaus)"))
+        text = status_text(b.get("status_text") or "", hz, mode, self.beacon_call())
+        if not text:
+            raise ValueError(tr("Tilaviestin teksti puuttuu"))
+        return text
+
+    def send_status(self) -> str:
+        call = self.beacon_call()
+        if not call or not CALL_RE.match(call):
+            raise ValueError(tr("Aseta majakan kutsu tai APRS-IS-tunnus"))
+        text = self.status_now()
+        sent, errors = self._send(call, ">" + text)
+        self.status["status_error"] = "; ".join(errors) or None
+        if not sent:
+            raise ConnectionError(self.status["status_error"] or tr("Tilaviestiä ei lähetetty"))
+        self.status["status_at"], self.status["status_sent"] = time.time(), text
+        log.info("Tilaviesti %s (%s): %s", call, ", ".join(sent), text)
+        self.mon.touch()
+        return ", ".join(sent)
+
+    def _send(self, call: str, info: str) -> tuple[list[str], list[str]]:
+        from .messaging import TOCALL
         b, sent = self.beacon, []
         route = b.get("route") or "rf"
         errors = []
@@ -202,13 +290,7 @@ class Station:
                 sent.append("APRS-IS")
             else:
                 errors.append(tr("APRS-IS-yhteys ei ole auki (tunnus ja passcode)"))
-        self.status["beacon_error"] = "; ".join(errors) or None
-        if not sent:
-            raise ConnectionError(self.status["beacon_error"] or tr("Majakkaa ei lähetetty"))
-        self.status["beacon_at"] = time.time()
-        log.info("Majakka %s (%s): %s", call, ", ".join(sent), info)
-        self.mon.touch()
-        return ", ".join(sent)
+        return sent, errors
 
     async def run(self):
         await asyncio.sleep(30)                  # radiot ja APRS-IS ehtivät yhdistää
@@ -229,11 +311,41 @@ class Station:
                 wait = max(5.0, min(300.0, due - time.time()))
             else:
                 self.status["beacon_next"] = None
+            wait = min(wait, self._status_tick())
             self.wake.clear()
             try:
                 await asyncio.wait_for(self.wake.wait(), wait)
             except asyncio.TimeoutError:
                 pass
+
+    def _status_tick(self) -> float:
+        """Tilaviesti välin mukaan; radion taajuuden vaihtuessa uusi viesti aikaisintaan STATUS_CHANGE_GAP:n kuluttua."""
+        b = self.beacon
+        if (b.get("status") or "off") == "off":
+            self.status["status_next"] = None
+            return 60.0
+        now = time.time()
+        last = self.status["status_at"] or 0
+        due = last + int(b.get("status_interval") or 30) * 60
+        try:
+            text = self.status_now()
+        except ValueError as e:
+            self.status["status_error"] = str(e)
+            text = None
+        if text and last and text != self.status["status_sent"]:
+            due = min(due, last + STATUS_CHANGE_GAP)
+        if not text:
+            self.status["status_next"] = None
+            return 60.0
+        if now >= due:
+            try:
+                self.send_status()
+                due = time.time() + int(b.get("status_interval") or 30) * 60
+            except Exception as e:  # noqa: BLE001
+                self.status["status_error"] = str(e)
+                due = time.time() + 300
+        self.status["status_next"] = due
+        return max(5.0, min(60.0, due - time.time()))
 
     def snapshot(self) -> dict:
         return {**self.status, "beacon_call": self.beacon_call(), "igate_login": self.login()}

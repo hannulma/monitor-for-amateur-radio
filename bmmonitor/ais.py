@@ -26,7 +26,7 @@ log = logging.getLogger("bmmonitor.ais")
 
 DIGITRAFFIC = "https://meri.digitraffic.fi/api/ais/v1"
 AISSTREAM = "wss://stream.aisstream.io/v0/stream"
-SOURCES = ("digitraffic", "aisstream")
+SOURCES = ("digitraffic", "aisstream", "none")   # none = vain oma vastaanotin (radio)
 RADII = (50, 100, 200, 450)
 GROUPS = ("cargo", "tanker", "passenger", "special", "fishing", "pleasure", "other")
 DEFAULT_TYPES = ["cargo", "tanker", "passenger", "special", "fishing"]
@@ -121,6 +121,11 @@ class AisFeed:
         self.meta_time = 0.0
         self.state = {"ok": None, "error": None, "updated": None}
         self._wake = asyncio.Event()
+        # oma vastaanotin (Direwolf MODEM AIS tai muu NMEA): erillään verkkolähteestä, yhdistetään listassa
+        self.rf_ships: dict[int, dict] = {}
+        self.rf_texts: list[dict] = []           # turvallisuusviestit (tyypit 12 ja 14), uusin ensin
+        self.rf = {"msgs": 0, "last": None, "radio": ""}
+        self._asm = None
         self.key, moved = secret_store.load_field(self.cfg, "key", "aisstream-api-key")
         if moved:
             mon.save_config()
@@ -325,8 +330,47 @@ class AisFeed:
         cut = time.time() - minutes * 60
         return [[la, lo] for t, la, lo in self.trails.get(mmsi, []) if t >= cut]
 
+    def feed_nmea(self, sentence: str, radio: str = "", now: float | None = None) -> bool:
+        """Omalta vastaanottimelta tullut !AIVDM-lause. Palauttaa True, jos jokin muuttui."""
+        from .aisdec import Assembler
+        if self._asm is None:
+            self._asm = Assembler()
+        now = now or time.time()
+        m = self._asm.feed(sentence, now)
+        if not m:
+            return False
+        self.rf.update(msgs=self.rf["msgs"] + 1, last=now, radio=radio or self.rf["radio"])
+        mmsi = m["mmsi"]
+        if m["kind"] == "text":
+            self.rf_texts.insert(0, {"time": now, "mmsi": mmsi, "to": m.get("dest_mmsi"), "text": m.get("text", ""),
+                                     "name": (self.rf_ships.get(mmsi) or self.ships.get(mmsi) or {}).get("name", "")})
+            del self.rf_texts[50:]
+            self.mon.dirty = True
+            return True
+        s = self.rf_ships.get(mmsi) or {"mmsi": mmsi}
+        s["seen"] = now
+        if m["kind"] == "pos":
+            if m.get("lat") is None:
+                return False
+            s.update({k: m[k] for k in ("lat", "lon", "sog", "cog", "heading", "nav") if k in m and m[k] is not None})
+            s["ts"] = now
+            self._trail_add(s)
+        if m.get("name"):
+            s["name"] = m["name"]
+        for k in ("call", "dest", "draught", "length", "imo"):
+            if m.get(k):
+                s[k] = m[k]
+        if m.get("ship_type"):
+            s["type"] = m["ship_type"]
+        s["rf"] = True
+        self.rf_ships[mmsi] = s
+        self.mon.dirty = True
+        return True
+
     def prune(self):
         now = time.time()
+        for k in [k for k, s in self.rf_ships.items() if now - (s.get("seen") or 0) > MAX_AGE]:
+            del self.rf_ships[k]
         self.trails = {k: v for k, v in self.trails.items() if v and now - v[-1][0] < TRAIL_MAX}
         for k in [k for k, s in self.ships.items() if now - (s.get("ts") or 0) > MAX_AGE]:
             del self.ships[k]
@@ -334,12 +378,18 @@ class AisFeed:
     async def run(self):
         while True:
             self._wake.clear()
+            if self.rf_ships:
+                self.prune()
             home = self.home()
             wait = LOC_INTERVAL
             if self.cfg.get("enabled") and home:
                 try:
                     if self.demo:
                         self._demo_once(home)
+                    elif self.cfg.get("source") == "none":
+                        self.ships.clear()
+                        self.state = {"ok": True, "error": None, "updated": time.time()}
+                        wait = 60
                     elif self.cfg.get("source") == "aisstream":
                         if not self.key:
                             raise ValueError(tr("Aseta aisstream.io-avain"))
@@ -364,12 +414,27 @@ class AisFeed:
                 pass
 
     def snapshot(self) -> dict:
+        rf_pos = sum(1 for s in self.rf_ships.values() if s.get("lat") is not None)
         return {**self.state, "enabled": bool(self.cfg.get("enabled")), "source": self.cfg.get("source"),
-                "key": bool(self.key), "count": len(self.ships), "home": bool(self.home())}
+                "key": bool(self.key), "count": len(self.merged()), "home": bool(self.home()),
+                "rf": {**self.rf, "ships": rf_pos, "texts": len(self.rf_texts)}, "rf_texts": self.rf_texts[:20]}
+
+    def merged(self) -> dict[int, dict]:
+        """Verkkolähteen ja oman vastaanottimen laivat yhdessä; tuoreempi sijainti voittaa."""
+        out = {k: dict(v) for k, v in self.ships.items()}
+        for k, r in self.rf_ships.items():
+            if r.get("lat") is None and k not in out:
+                continue
+            base = out.get(k, {})
+            newer = (r.get("ts") or 0) >= (base.get("ts") or 0)
+            merged = {**base, **{kk: vv for kk, vv in r.items() if vv not in (None, "")}} if newer else \
+                {**r, **base, "rf": True}
+            out[k] = merged
+        return out
 
     def ship_list(self, trail_min: int = 0) -> list[dict]:
         out = []
-        for s in self.ships.values():
+        for s in self.merged().values():
             if s.get("lat") is None:
                 continue
             item = {**s, "group": ship_group(s.get("type"))}

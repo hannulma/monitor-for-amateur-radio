@@ -417,4 +417,9 @@ ES: dict[str, str] = {
     "The beacon was not sent": "La baliza no se envió",
     "on the radio": "por radio",
     "Port {p} is in use or not available ({e})": "El puerto {p} está ocupado o no disponible ({e})",
+    "The status text is too long (at most {n} characters)": "El texto de estado es demasiado largo (máximo {n} caracteres)",
+    "The status message is off": "El mensaje de estado está desactivado",
+    "Could not read the radio's frequency (radio control)": "No se pudo leer la frecuencia de la radio (control de radio)",
+    "The status text is missing": "Falta el texto de estado",
+    "The status message was not sent": "El mensaje de estado no se envió",
 }

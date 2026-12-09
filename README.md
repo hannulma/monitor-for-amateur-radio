@@ -29,7 +29,7 @@ Every map (APRS map, Propagation, satellites, repeater map) can be shown full sc
 same button returns. Choices in the map and log drop-downs (e.g. period, packets, time window, mode) are remembered in
 this browser.
 
-The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Propagation · Activations │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
+The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Monitoring · Propagation · Activations │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
 
 ### BrandMeister DMR
 
@@ -43,8 +43,8 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
 - **Nets today and tomorrow** – the FinDMR round ([6kw.fi](https://6kw.fi/findmr/)), W0WC's BrandMeister net
   calendar, your own ICS calendars and a list of your own; shown in your local time, marked when the net's talkgroup
   has traffic, with listen / check-in buttons and a reminder for nets in monitored talkgroups.
-- **Friend alerts** – desktop notification, sound and/or a DMR text message when a station on your list
-  keys up anywhere on the network.
+- **Friend alerts** (*Devices* tab) – desktop notification, sound and/or a DMR text message when a station on your
+  list keys up anywhere on the network.
 - **Station card** – click any callsign for registry data, APRS SSID, repeaters/hotspots and where and when
   the station was last heard.
 - **Repeater & hotspot watch** – online/offline alerts, static and dynamic talkgroups, last traffic. With a
@@ -246,6 +246,14 @@ and undocumented; the integration follows Pat 1.0.
   frequencies, SGP4) with visible ISS passes and alerts before rise. The *Satellites* tab shows them on a world map
   (position, ground track, coverage circle, day/night) with a sky plot of the next pass.
 
+### Monitoring
+
+- **Ships (AIS) and aircraft** side by side as lists sorted by distance. Ships come from the internet (Digitraffic or
+  aisstream.io) and/or your **own AIS receiver**: a radio on a sound card, radio type *Sound card (app's own Direwolf)*
+  with speed *AIS (ships, 9600)*. The radio needs a 9600 bps data output (not speaker audio) and the AIS channel
+  161.975 or 162.025 MHz. Ships from your own receiver are also shown on the APRS map and their safety messages are
+  listed. Aircraft have the emergency squawk alert (7700, 7500, optionally 7600). The tab also holds the alert log.
+
 ### Propagation
 
 - **Where you were heard** – live PSK Reporter reports of your FT8, FT4, JS8 and other digital transmissions and Reverse
@@ -315,7 +323,7 @@ and undocumented; the integration follows Pat 1.0.
 
   **Notifications to phone and tablet (Web Push):** *App → Notifications to phone and tablet → Turn on notifications on
   this device*. The program sends the same notifications as desktop notifications (service alerts; friends and devices
-  when *Friends → Desktop notification* is selected; APRS messages when *Desktop notification for new APRS messages* is
+  when *Devices → Friends list → Desktop notification* is selected; APRS messages when *Desktop notification for new APRS messages* is
   selected) even when the page or app is closed. Needs the encrypted connection (HTTPS, below); on iPad and iPhone,
   notifications work only in the app added to the Home Screen (iPadOS/iOS 16.4 or later). Per device you can choose alerts
   and APRS messages, send a test notification and remove the device. Notifications travel end-to-end encrypted (RFC 8291)
@@ -441,7 +449,7 @@ BrandMeister), `-v` (verbose).
 1. **Talkgroups:** *BrandMeister* tab → *Settings* (at the bottom) → enter talkgroups separated by spaces, e.g. `244* 91 3100`.
    `*` matches any digits, `?` exactly one.
 2. **Listen:** click the speaker button next to a talkgroup.
-3. **Friends:** *Friends* → add callsigns or DMR IDs, allow desktop notifications.
+3. **Friends:** *Devices* → Friends list → add callsigns or DMR IDs, allow desktop notifications.
 4. **Devices:** *Devices* → add your hotspot/repeater by ID or search by callsign.
 5. **Alerts on your radio (optional):** *APRS* tab → *Settings* → set an APRS-IS login (your callsign with an
    unused SSID, e.g. `OH2ABC-13`) and the recipient = your radio's APRS SSID configured in

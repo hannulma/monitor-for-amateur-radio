@@ -2,6 +2,29 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.29.0b2",
+      "date": "2026-12-09",
+      "new": [
+        {
+          "fi": "Oma asema: tilaviesti (pois / oma teksti / radioni taajuus). Tekstiin voi lisätä radion taajuuden ja moodin ({freq} {mode}), jotka luetaan radion ohjauksesta.",
+          "en": "Own station: status message (off / own text / my radio's frequency). The text can include the radio's frequency and mode ({freq} {mode}), read from radio control."
+        },
+        {
+          "fi": "Oma AIS-vastaanotin: äänikorttiradion nopeudeksi voi valita AIS (9600). Ohjelman oma Direwolf purkaa laivojen viestit, ja laivat näkyvät APRS-kartalla ja Valvonta-välilehdellä.",
+          "en": "Own AIS receiver: a sound-card radio can use speed AIS (9600). The built-in Direwolf decodes ship messages, and ships appear on the APRS map and the Monitoring tab."
+        },
+        {
+          "fi": "Uusi Valvonta-välilehti: laivat ja lentokoneet listoina etäisyyden mukaan, hätäkoodihälytykset ja hälytysloki.",
+          "en": "New Monitoring tab: ships and aircraft as lists by distance, emergency squawk alerts and the alert log."
+        },
+        {
+          "fi": "Kaverilista ja kaverien tila siirtyivät Laitteet-välilehdelle; Kaverit-välilehti poistui.",
+          "en": "The friends list and friends' status moved to the Devices tab; the Friends tab was removed."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.29.0b1",
       "date": "2026-12-09",
       "new": [

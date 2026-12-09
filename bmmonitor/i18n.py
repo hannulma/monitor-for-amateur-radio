@@ -495,4 +495,9 @@ EN: dict[str, str] = {
     "Majakkaa ei lähetetty": "The beacon was not sent",
     "radiolla": "on the radio",
     "Portti {p} on varattu tai ei käytettävissä ({e})": "Port {p} is in use or not available ({e})",
+    "Tilaviesti on liian pitkä (enintään {n} merkkiä)": "The status text is too long (at most {n} characters)",
+    "Tilaviesti on pois päältä": "The status message is off",
+    "Radion taajuutta ei saatu (radion ohjaus)": "Could not read the radio's frequency (radio control)",
+    "Tilaviestin teksti puuttuu": "The status text is missing",
+    "Tilaviestiä ei lähetetty": "The status message was not sent",
 }

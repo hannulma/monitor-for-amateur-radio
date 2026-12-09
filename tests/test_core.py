@@ -4032,7 +4032,7 @@ def test_trails_and_ground_heading():
     assert len(feed.plane_list(15)[0]["trail"]) == 5 and len(feed.plane_list(5)[0]["trail"]) == 2
     assert "trail" not in feed.plane_list()[0]
     ais = AisFeed.__new__(AisFeed)
-    ais.trails, ais.ships = {}, {}
+    ais.trails, ais.ships, ais.rf_ships = {}, {}, {}
     for i in range(3):
         ais._trail_add({"mmsi": 230001, "lat": 60.0 + i * 0.001, "lon": 25.0, "ts": time.time() - 100 + i})
     ais._trail_add({"mmsi": 230001, "lat": 60.002, "lon": 25.0, "ts": time.time()})      # paikallaan: ei uutta
@@ -4096,3 +4096,88 @@ def test_aprs_settings_autosave_targets():
     assert 'data-save="' not in box      # data-save on Palvelut-välilehden painikkeiden oma attribuutti
     for old in ("aprs-rx", "aprs-cfg", "cfg-rftx", "msg-cmd"):
         assert f'unfold("{old}")' not in html, old
+
+
+def test_ais_own_receiver(tmp_path):
+    """Oma AIS-vastaanotin: Direwolfin MODEM AIS -kehykset (AIS>APDWxx,NOGATE:{DA!AIVDM…) → laivat, yhdistys verkkolähteeseen."""
+    from collections import deque
+    from types import SimpleNamespace
+    from bmmonitor import direwolf
+    from bmmonitor.ais import DEFAULT_AIS, AisFeed
+    from bmmonitor.aisdec import Assembler
+    from bmmonitor.aprsrx import DEFAULT_APRSRX, AprsRx, encode_ax25
+    a = Assembler()
+    m = a.feed("!AIVDM,1,1,,B,15M67FC000G?ufbE`FepT@3n00Sa,0*5C")
+    assert m["mmsi"] == 366053209 and m["kind"] == "pos" and abs(m["lat"] - 37.80212) < 1e-4 and abs(m["lon"] + 122.34162) < 1e-4
+    assert m["sog"] == 0.0 and m["cog"] == 219.3
+    assert a.feed("!AIVDM,2,1,1,A,55?MbV02;H;s<HtKR20EHE:0@T4@Dn2222222216L961O5Gf0NSQEp6ClRp8,0*1C") is None
+    st = a.feed("!AIVDM,2,2,1,A,88888888880,2*25")
+    assert st["name"] == "EVER DIADEM" and st["call"] == "3FOF8" and st["dest"] == "NEW YORK" and st["ship_type"] == 70
+    assert a.feed("!AIVDM,1,1,,A,>5?Per18=HB1U:1@E=B0m<L,2*51")["text"] == "RCVD YR TEST MSG"
+    assert a.feed("!AIVDM,1,1,,B,15M67FC000G?ufbE`FepT@3n00Sa,0*00") is None          # väärä tarkiste
+    b18 = a.feed("!AIVDM,1,1,,A,B6CdCm0t3`tba35f@V9faHi7kP06,0*58")
+    assert b18["type"] == 18 and b18["mmsi"] == 423302100
+    # Direwolfin asetukset: AIS = 48 kHz, ei lähetystä
+    d = direwolf.normalize({"adev_in": "plughw:CARD=X,DEV=0", "modem": "ais", "ptt": "rig"})
+    conf = direwolf.build_conf(d, 30001)
+    assert "MODEM AIS" in conf and "ARATE 48000" in conf and "PTT" not in conf
+    from bmmonitor.radios import normalize_radios
+    rr = normalize_radios([{"id": "ais1", "name": "AIS", "type": "dw_audio", "tx": True, "dw": d}], [])
+    assert rr[0]["tx"] is False
+    # radion kautta: kehys ohjautuu laivoille eikä APRS-paketteihin
+    mon = SimpleNamespace(cfg={"aprsrx": {**DEFAULT_APRSRX, "enabled": True}, "ais": {**DEFAULT_AIS, "source": "none"},
+                               "services": {"location": {"lat": 60.17, "lon": 24.94}}},
+                          watcher=SimpleNamespace(seq=0, alerts=deque()), touch=lambda: None, dirty=False, save_config=lambda: None,
+                          hub=SimpleNamespace(announce=lambda *a, **k: None))
+    mon.ais = AisFeed(mon)
+    rx = AprsRx(mon, tmp_path / "rx.sqlite")
+    fr = encode_ax25("AIS", "APDW18", ["NOGATE"], b"{DA!AIVDM,1,1,,B,15M67FC000G?ufbE`FepT@3n00Sa,0*5C")
+    rx._on_frame(fr, SimpleNamespace(name="AIS-radio"))
+    rx._commit()
+    assert rx.db.execute("SELECT COUNT(*) FROM packets").fetchone()[0] == 0
+    ships = mon.ais.ship_list()
+    assert len(ships) == 1 and ships[0]["mmsi"] == 366053209 and ships[0]["rf"] is True
+    snap = mon.ais.snapshot()
+    assert snap["rf"]["msgs"] == 1 and snap["rf"]["ships"] == 1 and snap["rf"]["radio"] == "AIS-radio"
+    # verkkolähteen alus + oma havainto samasta MMSI:stä: tiedot yhdistyvät, tuoreempi sijainti voittaa
+    mon.ais.ships = {366053209: {"mmsi": 366053209, "lat": 37.0, "lon": -122.0, "name": "NET NAME", "ts": 1.0}}
+    s = mon.ais.ship_list()[0]
+    assert s["name"] == "NET NAME" and abs(s["lat"] - 37.80212) < 1e-4 and s["rf"] is True
+
+
+def test_station_status_message():
+    """Tilaviesti: asetukset, malli {freq} {mode}, radion taajuus, lähetys ja taajuuden vaihtumisen viive."""
+    from types import SimpleNamespace
+    from bmmonitor import station as stmod
+    from bmmonitor.station import DEFAULT_BEACON, Station, normalize_beacon, status_text
+    b = normalize_beacon({"status": "freq", "status_text": "QRV  {freq}\t{mode}|", "status_interval": 15}, DEFAULT_BEACON)
+    assert b["status"] == "freq" and b["status_text"] == "QRV {freq} {mode}" and b["status_interval"] == 15
+    for bad in ({"status": "x"}, {"status_interval": 7}, {"status_text": "x" * 63}):
+        with pytest.raises(ValueError):
+            normalize_beacon(bad, DEFAULT_BEACON)
+    assert status_text("QRV {freq} {mode}", 144800000, "FM") == "QRV 144.800MHz FM"
+    assert status_text("QRV {freq} {mode} de {call}", None, "", "OH2ABC") == "QRV de OH2ABC"
+    assert status_text("x" * 80) == "x" * 62
+    sent = []
+    rx = SimpleNamespace(rig_state={"r1": {"ok": True, "hz": 144800000, "mode": "FM"}},
+                         transmit=lambda c, d, p, i: sent.append((c, d, p, i)))
+    mon = SimpleNamespace(cfg={"aprsrx": {"radios": [{"id": "r1", "tx": True}],
+                                          "beacon": {**DEFAULT_BEACON, "call": "OH2ABC-10", "status": "freq", "path": "WIDE2-1"},
+                                          "igate": {"enabled": False}},
+                               "messaging": {"login": ""}, "services": {"location": {"lat": 60.2, "lon": 24.9}}},
+                          hub=SimpleNamespace(aprs=SimpleNamespace(connected=False, verified=None)), touch=lambda: None)
+    mon.aprsrx = rx
+    st = Station(mon)
+    assert st.send_status() == "radiolla"
+    assert sent[-1][0] == "OH2ABC-10" and sent[-1][2] == ["WIDE2-1"] and sent[-1][3] == b">QRV 144.800MHz FM"
+    # taajuus vaihtuu: uusi viesti vasta STATUS_CHANGE_GAP:n kuluttua edellisestä
+    rx.rig_state["r1"]["hz"] = 145500000
+    st._status_tick()
+    assert len(sent) == 1
+    st.status["status_at"] -= stmod.STATUS_CHANGE_GAP + 1
+    st._status_tick()
+    assert len(sent) == 2 and sent[-1][3] == b">QRV 145.500MHz FM"
+    # radion taajuus puuttuu: taajuusviestiä ei lähetetä
+    rx.rig_state = {}
+    with pytest.raises(ValueError):
+        st.send_status()

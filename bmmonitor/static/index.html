@@ -727,7 +727,6 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
 <nav class="tabs" id="tabs">
   <button data-tab="seuranta" class="active">BrandMeister<span class="livetab" id="bmLive" role="img" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11a2 2 0 0 0-1 3.7V22h2v-7.3A2 2 0 0 0 12 11zm-4.2-1.8-1.4-1.4a8 8 0 0 0 0 11.3l1.4-1.4a6 6 0 0 1 0-8.5zm8.4 0a6 6 0 0 1 0 8.5l1.4 1.4a8 8 0 0 0 0-11.3zM4.9 6.3 3.5 4.9a12 12 0 0 0 0 17l1.4-1.4a10 10 0 0 1 0-14.2zm14.2 0a10 10 0 0 1 0 14.2l1.4 1.4a12 12 0 0 0 0-17z"/></svg></span></button>
   <button data-tab="tilastot">Tilastot</button>
-  <button data-tab="kaverit">Kaverit<span class="badge" id="alertBadge" style="display:none"></span></button>
   <button data-tab="laitteet">Laitteet</button>
   <button data-tab="checkin">Check-in</button>
   <span class="tabsep" aria-hidden="true"></span>
@@ -739,6 +738,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <span class="tabsep" aria-hidden="true"></span>
   <button data-tab="palvelut">Palvelut</button>
   <button data-tab="satelliitit">Satelliitit</button>
+  <button data-tab="valvonta">Valvonta<span class="badge" id="alertBadge" style="display:none"></span></button>
   <button data-tab="radiosaa">Radiosää</button>
   <button data-tab="aktivoinnit">Aktivoinnit<span class="badge" id="actBadge" style="display:none"></span></button>
   <span class="tabsep" aria-hidden="true"></span>
@@ -1077,7 +1077,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <li>iPad ja iPhone: lisää ohjelma Koti-valikkoon ja avaa se kuvakkeesta (iPadOS / iOS 16.4 tai uudempi).</li>
         <li>Paina tällä laitteella <b>Ota ilmoitukset käyttöön</b> ja salli ilmoitukset.</li>
       </ol>
-      <div class="hint">Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun Kaverit → Työpöytäilmoitus on valittu;
+      <div class="hint">Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun Laitteet → Kaverilista → Työpöytäilmoitus on valittu;
         APRS-viestit, kun APRS → Asetukset → Viestit → Työpöytäilmoitus uudesta APRS-viestistä on valittu.</div>
       <div id="pushState" class="hint"></div>
       <div class="fld checks" id="pushKinds" style="display:none">
@@ -1317,6 +1317,24 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="hint" id="igState"></div>
         
         </div>
+        <div class="gsub" data-autosave="btnStationSave">
+          <h3>Tilaviesti</h3>
+          <div class="hint">Lyhyt teksti, joka näkyy asemasi tietona esim. aprs.fi:ssä. Radion taajuus ja moodi luetaan radion ohjauksesta
+            (Yhteydet → Radiot ja TNC:t → Radion ohjaus). Lähtee samaa reittiä ja polkua kuin majakka.</div>
+          <div class="frow">
+            <div class="fld"><label for="bcStatus">Tilaviesti</label><select id="bcStatus">
+              <option value="off">pois</option><option value="text">oma teksti</option><option value="freq">radioni taajuus</option></select></div>
+            <div class="fld"><label for="bcStatusInt">Välein</label><select id="bcStatusInt">
+              <option value="10">10 min välein</option><option value="15">15 min välein</option><option value="30">30 min välein</option>
+              <option value="60">tunnin välein</option><option value="120">2 tunnin välein</option></select></div>
+            <div class="fld" style="flex:1;min-width:220px"><label for="bcStatusText">Teksti</label>
+              <div style="display:flex;gap:8px;align-items:center"><input type="text" id="bcStatusText" maxlength="62" style="flex:1" placeholder="QRV {freq} {mode}">
+                <span class="hint" id="bcStatusLeft" style="margin:0;white-space:nowrap"></span></div>
+              <div class="hint">{freq} = radion taajuus, {mode} = moodi, {call} = kutsu. Taajuuden vaihtuessa uusi viesti lähtee aikaisintaan 2 min kuluttua.</div></div>
+            <div class="fld" style="align-self:end"><button id="btnStatusNow">Lähetä nyt</button></div>
+          </div>
+          <div class="hint" id="bcStatusState"></div>
+        </div>
         <div class="gsub" data-autosave="btnStationSave btnRfSave">
           <h3>Lähetys radiolla</h3>
           <div class="frow"><div class="fld"><label for="bcPath">Lähetyspolku (radio)</label><select id="bcPath">
@@ -1443,7 +1461,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="frow" style="margin-top:10px">
           <div class="fld"><label for="aisSource">Lähde</label><select id="aisSource" style="width:360px;max-width:100%">
             <option value="digitraffic">Digitraffic (Suomi ja Itämeri, ei avainta)</option>
-            <option value="aisstream">aisstream.io (koko maailma, oma avain)</option></select></div>
+            <option value="aisstream">aisstream.io (koko maailma, oma avain)</option>
+            <option value="none">Vain oma vastaanotin (radio)</option></select></div>
           <div class="fld"><label for="aisKm">Säde kotisijainnista</label><select id="aisKm" style="width:120px">
             <option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="450">450 km</option></select></div>
           <div class="fld" id="aisKeyFld"><label for="aisKey">aisstream.io-avain</label><input id="aisKey" type="password" autocomplete="off" style="width:300px">
@@ -1493,16 +1512,6 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="hint">välitettyä pakettia / 7 vrk</div></div>
           <div class="fld" style="flex:1;min-width:240px"><label for="rxWatch">Seuraa lisäksi (esim. iGatet)</label><input type="text" id="rxWatch" placeholder="OH2RCH-10 OH2ABC-1" style="width:100%">
             <div class="hint">Hälytys tulee vain, kun oma vastaanotto toimii: muuta liikennettä on kuultu hiljaisuuden aikana.</div></div>
-        </div>
-        
-        </div>
-        <div class="gsub" data-autosave="btnAdsbSave">
-          <h3>Lentokoneiden hätäkoodit</h3>
-<div class="frow" style="margin-top:8px;flex-direction:column;align-items:flex-start;gap:4px">
-          <label><input type="checkbox" id="adsbAlert"> Hälytä hätäkoodista: 7700 (hätätilanne) ja 7500 (kaappaus)</label>
-          <label><input type="checkbox" id="adsbAlert7600"> Hälytä myös koodista 7600 (radioyhteys poikki)</label>
-          <label><input type="checkbox" id="adsbSms"> Tekstiviesti radioon</label>
-          <div class="hint">Hälytys koskee koneita valitulla säteellä; sama kone hälyttää enintään kerran tunnissa. Koodi voi joskus olla väärin asetettu tai näkyä hetken vahingossa, joten varmista tieto ennen kuin reagoit siihen.</div>
         </div>
         
         </div>
@@ -2006,43 +2015,6 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     </div>
   </section>
 
-  <!-- ============ KAVERIT ============ -->
-  <section data-tab="kaverit" class="form">
-    <h2>Kaverilista</h2>
-    <div class="inner">
-      <label for="wList">Seurattavat kutsut tai DMR-ID:t</label>
-      <textarea id="wList" placeholder="OH2ABC OH3XYZ 2440123"></textarea>
-      <div class="frow" style="margin-top:12px">
-        <div class="fld" style="max-width:300px"><label for="wQuiet">Hälytä uudestaan, kun asema ollut hiljaa (min)</label><input id="wQuiet" type="number" min="0" style="width:90px">
-          <div class="hint">0 = hälytä jokaisesta avauksesta</div></div>
-        <div class="fld"><label for="wScope">Missä</label><select id="wScope"><option value="all">Koko verkko</option><option value="matched">Vain seuratut puheryhmät</option></select></div>
-        <div class="fld checks">
-          <label><input type="checkbox" id="wDesktop"> Työpöytäilmoitus</label>
-          <label><input type="checkbox" id="wSound"> Äänimerkki</label>
-          <label><input type="checkbox" id="wSms"> Tekstiviesti radioon</label></div>
-      </div>
-      <div class="frow svcsave">
-        <button class="primary" id="btnWSave">Tallenna</button> <button id="btnWTest">Testaa hälytys</button>
-        <button id="btnNotif" style="display:none">Salli työpöytäilmoitukset</button> <span class="err" id="wErr"></span>
-      </div>
-      <div class="hint" id="notifState"></div>
-    </div>
-  </section>
-  <section data-tab="kaverit">
-    <h2>Kaverien tila</h2>
-    <div class="scroll" style="max-height:none">
-      <table><thead><tr><th>Kutsu</th><th>Tila</th><th>Viimeksi</th><th>Missä</th><th>Kautta</th></tr></thead><tbody id="wBody"></tbody></table>
-      <div class="empty" id="wEmpty">Lisää kutsuja kaverilistaan.</div>
-    </div>
-  </section>
-  <section data-tab="kaverit" class="wide">
-    <h2>Hälytykset <span class="count" id="alertCount"></span></h2>
-    <div class="scroll">
-      <table><thead><tr><th>Aika</th><th>Tyyppi</th><th>Kuka / mitä</th><th>Missä</th><th>Kautta</th></tr></thead><tbody id="alertBody"></tbody></table>
-      <div class="empty" id="alertEmpty">Ei hälytyksiä.</div>
-    </div>
-  </section>
-
   <!-- ============ LAITTEET ============ -->
   <section data-tab="laitteet" class="wide form">
     <h2>Seurattavat toistimet ja hotspotit</h2>
@@ -2064,6 +2036,86 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div id="devCards"></div>
     <div class="empty" id="devEmpty">Ei seurattavia laitteita. Lisää oma hotspotisi tai paikallinen toistin.</div>
   </section>
+  <!-- kaverit (Laitteet-välilehdellä) -->
+  <section data-tab="laitteet" class="form">
+    <h2>Kaverilista</h2>
+    <div class="inner">
+      <label for="wList">Seurattavat kutsut tai DMR-ID:t</label>
+      <textarea id="wList" placeholder="OH2ABC OH3XYZ 2440123"></textarea>
+      <div class="frow" style="margin-top:12px">
+        <div class="fld" style="max-width:300px"><label for="wQuiet">Hälytä uudestaan, kun asema ollut hiljaa (min)</label><input id="wQuiet" type="number" min="0" style="width:90px">
+          <div class="hint">0 = hälytä jokaisesta avauksesta</div></div>
+        <div class="fld"><label for="wScope">Missä</label><select id="wScope"><option value="all">Koko verkko</option><option value="matched">Vain seuratut puheryhmät</option></select></div>
+        <div class="fld checks">
+          <label><input type="checkbox" id="wDesktop"> Työpöytäilmoitus</label>
+          <label><input type="checkbox" id="wSound"> Äänimerkki</label>
+          <label><input type="checkbox" id="wSms"> Tekstiviesti radioon</label></div>
+      </div>
+      <div class="frow svcsave">
+        <button class="primary" id="btnWSave">Tallenna</button> <button id="btnWTest">Testaa hälytys</button>
+        <button id="btnNotif" style="display:none">Salli työpöytäilmoitukset</button> <span class="err" id="wErr"></span>
+      </div>
+      <div class="hint" id="notifState"></div>
+    </div>
+  </section>
+  <section data-tab="laitteet">
+    <h2>Kaverien tila</h2>
+    <div class="scroll" style="max-height:none">
+      <table><thead><tr><th>Kutsu</th><th>Tila</th><th>Viimeksi</th><th>Missä</th><th>Kautta</th></tr></thead><tbody id="wBody"></tbody></table>
+      <div class="empty" id="wEmpty">Lisää kutsuja kaverilistaan.</div>
+    </div>
+  </section>
+
+  <!-- ============ VALVONTA ============ -->
+  <section data-tab="valvonta" class="form agroup" data-fold="valv-ais">
+    <h2>Laivat (AIS) <span class="gchip" id="vaChip"></span><span class="gsaved" data-gsaved></span>
+      <label class="switch" title="Hae laivat"><input type="checkbox" id="vaOn"><span class="sl"></span><span class="swtxt" id="vaOnTxt">Pois</span></label></h2>
+    <div class="inner">
+      <div class="hint" id="vaState"></div>
+      <div class="frow" style="align-items:center;margin:6px 0">
+        <label style="margin:0"><input type="checkbox" id="vaRfOnly"> Vain oma vastaanotin</label>
+        <a href="#" id="vaCfg" class="muted" style="margin-left:auto">AIS-asetukset (lähde, säde, oma vastaanotin)</a>
+      </div>
+      <div class="scroll" style="max-height:460px">
+        <table><thead><tr><th>Alus</th><th>Tyyppi</th><th class="num">Nopeus</th><th class="num">Etäisyys</th><th>Lähde</th></tr></thead><tbody id="vaBody"></tbody></table>
+        <div class="empty" id="vaEmpty">Ei laivoja.</div>
+      </div>
+      <div id="vaTextsWrap" style="display:none"><h3>Turvallisuusviestit (oma vastaanotin)</h3>
+        <table><tbody id="vaTexts"></tbody></table></div>
+    </div>
+  </section>
+  <section data-tab="valvonta" class="form agroup" data-fold="valv-air">
+    <h2>Lentokoneet <span class="gchip" id="vlChip"></span><span class="gsaved" data-gsaved></span>
+      <label class="switch" title="Hae lentokoneet"><input type="checkbox" id="vlOn"><span class="sl"></span><span class="swtxt" id="vlOnTxt">Pois</span></label></h2>
+    <div class="inner">
+      <div class="hint" id="vlState"></div>
+      <div class="frow" style="align-items:center;margin:6px 0">
+        <label style="margin:0"><input type="checkbox" id="vlEmergOnly"> Vain hätäkoodit</label>
+        <a href="#" id="vlCfg" class="muted" style="margin-left:auto">ADS-B-asetukset (lähde, säde)</a>
+      </div>
+      <div class="scroll" style="max-height:460px">
+        <table><thead><tr><th>Lento</th><th>Tyyppi</th><th class="num">Korkeus</th><th class="num">Nopeus</th><th class="num">Etäisyys</th><th>Squawk</th></tr></thead><tbody id="vlBody"></tbody></table>
+        <div class="empty" id="vlEmpty">Ei lentokoneita.</div>
+      </div>
+      <div class="gsub" data-autosave="btnAdsbSave" id="vlAlertSub">
+          <h3>Hätäkoodihälytykset</h3>
+<div class="frow" style="margin-top:8px;flex-direction:column;align-items:flex-start;gap:4px">
+          <label><input type="checkbox" id="adsbAlert"> Hälytä hätäkoodista: 7700 (hätätilanne) ja 7500 (kaappaus)</label>
+          <label><input type="checkbox" id="adsbAlert7600"> Hälytä myös koodista 7600 (radioyhteys poikki)</label>
+          <label><input type="checkbox" id="adsbSms"> Tekstiviesti radioon</label>
+          <div class="hint">Hälytys koskee koneita valitulla säteellä; sama kone hälyttää enintään kerran tunnissa. Koodi voi joskus olla väärin asetettu tai näkyä hetken vahingossa, joten varmista tieto ennen kuin reagoit siihen.</div>
+        </div>
+        </div>
+    </div>
+  </section>
+  <section data-tab="valvonta" class="wide">
+    <h2>Hälytykset <span class="count" id="alertCount"></span></h2>
+    <div class="scroll">
+      <table><thead><tr><th>Aika</th><th>Tyyppi</th><th>Kuka / mitä</th><th>Missä</th><th>Kautta</th></tr></thead><tbody id="alertBody"></tbody></table>
+      <div class="empty" id="alertEmpty">Ei hälytyksiä.</div>
+    </div>
+  </section>
+
 
   <!-- ============ TILASTOT ============ -->
   <section data-tab="checkin" class="wide form">
@@ -3250,7 +3302,8 @@ function render() {
   safe(renderWatch);
   safe(renderDevices);
   if (TAB === "palvelut") safe(renderServices);
-  if (["palvelut", "laitteet", "kaverit", "radiosaa", "aprs", "winlink"].includes(TAB)) safe(smsHints);
+  if (["palvelut", "laitteet", "valvonta", "radiosaa", "aprs", "winlink"].includes(TAB)) safe(smsHints);
+  if (TAB === "valvonta") safe(renderValv);
 
   // Puhelusuodatin
   const sel = $("callFilter"), cur = sel.value;
@@ -3432,7 +3485,7 @@ function rfPathInfo() {
 // ---------------- APRS-asetukset: automaattinen tallennus ja ryhmien tila ----------------
 const AUTO_SKIP = new Set(["rxEnabled", "mEnabled", "mTest", "symSearch", "covSymOn"]);
 const autoTimers = {};
-$("aprsSetBox").addEventListener("change", e => {
+document.addEventListener("change", e => {
   const t = e.target;
   if (!t.matches || !t.matches("input, select, textarea") || AUTO_SKIP.has(t.id) || (t.dataset && t.dataset.mix)) return;
   const sub = t.closest(".gsub[data-autosave]"); if (!sub || !sub.dataset.autosave) return;
@@ -3467,6 +3520,7 @@ function renderAprsGroups() {
   gchip("gcStation", [
     b.enabled ? ["ok", T("majakka {n} min", {n: b.interval || 30})] : ["muted", T("majakka pois")],
     g.enabled ? ["ok", T("iGate päällä")] : ["muted", T("iGate pois")],
+    b.status && b.status !== "off" ? ["ok", T("tilaviesti {n} min", {n: b.status_interval || 30})] : null,
     b.symbol ? ["muted", b.symbol] : null]);
   const nr = (m.recipients || []).length;
   gchip("gcMsg", [
@@ -3477,10 +3531,89 @@ function renderAprsGroups() {
   gchip("gcMap", [["muted", T("laivat {s}", {s: T(ais.enabled ? "päällä" : "pois")})], ["muted", T("lentokoneet {s}", {s: T(ad.enabled ? "päällä" : "pois")})],
     rx.is_km ? ["muted", T("APRS-IS-asemat {n} km", {n: rx.is_km})] : null]);
   gchip("gcAlerts", [
-    rx.alerts ? ["ok", T("hiljaisuus {n} min", {n: rx.silence_min})] : ["muted", T("hiljaisuushälytys pois")],
-    ad.alert ? ["ok", T("hätäkoodit päällä")] : ["muted", T("hätäkoodit pois")]]);
+    rx.alerts ? ["ok", T("hiljaisuus {n} min", {n: rx.silence_min})] : ["muted", T("hiljaisuushälytys pois")]]);
 }
 
+// ---------------- Valvonta: laivat ja lentokoneet listoina ----------------
+let valvShips = [], valvPlanes = [], valvTimer = null, valvBusy = false;
+function kmFrom(home, lat, lon) {
+  const r = Math.PI / 180, dLa = (lat - home[0]) * r, dLo = (lon - home[1]) * r;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(home[0] * r) * Math.cos(lat * r) * Math.sin(dLo / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+try { $("vaRfOnly").checked = localStorage.getItem("bmm.vaRfOnly") === "1"; $("vlEmergOnly").checked = localStorage.getItem("bmm.vlEmerg") === "1"; } catch (e) { /* */ }
+$("vaRfOnly").onchange = () => { try { localStorage.setItem("bmm.vaRfOnly", $("vaRfOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
+$("vlEmergOnly").onchange = () => { try { localStorage.setItem("bmm.vlEmerg", $("vlEmergOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
+async function valvLoad() {
+  if (valvBusy || TAB !== "valvonta") return;
+  valvBusy = true;
+  try {
+    const [a, p] = await Promise.all([fetchT("/api/ais", 20000).then(r => r.json()).catch(() => null),
+      fetchT("/api/adsb", 20000).then(r => r.json()).catch(() => null)]);
+    if (a) valvShips = a.ships || [];
+    if (p) valvPlanes = p.planes || [];
+  } finally { valvBusy = false; }
+  renderValv();
+}
+function valvStart() { valvLoad(); clearInterval(valvTimer); valvTimer = setInterval(() => { if (TAB === "valvonta") valvLoad(); }, 15000); }
+async function valvToggle(kind, on) {
+  const j = await saveCfg({[kind]: {enabled: on}});
+  if (!j.ok) { alert(j.error); return; }
+  S.config = j.config;
+  if (covMap) {          // sama asetus kuin APRS-kartan tasovalinnassa
+    const l = kind === "ais" ? covAis : covAdsb;
+    if (l) { if (on && !covMap.hasLayer(l)) l.addTo(covMap); if (!on && covMap.hasLayer(l)) covMap.removeLayer(l); }
+  }
+  setTimeout(valvLoad, 2500); renderValv();
+}
+$("vaOn").onchange = () => valvToggle("ais", $("vaOn").checked);
+$("vlOn").onchange = () => valvToggle("adsb", $("vlOn").checked);
+$("vaCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-map"); };
+$("vlCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-map"); };
+function renderValv() {
+  if (TAB !== "valvonta" || !S) return;
+  const home = covHome(), ac = (S.config.ais || {}), dc = (S.config.adsb || {}), A = S.ais || {}, P = S.adsb || {};
+  $("vaOn").checked = !!ac.enabled; $("vaOnTxt").textContent = T(ac.enabled ? "Päällä" : "Pois");
+  $("vlOn").checked = !!dc.enabled; $("vlOnTxt").textContent = T(dc.enabled ? "Päällä" : "Pois");
+  // laivat
+  const rf = A.rf || {};
+  let ships = valvShips.filter(s => s.lat != null && (!$("vaRfOnly").checked || s.rf));
+  ships.forEach(s => { s._km = home ? kmFrom(home, s.lat, s.lon) : null; });
+  ships.sort((a, b) => (a._km ?? 1e9) - (b._km ?? 1e9));
+  const vs = [!home ? `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>` : "",
+    !ac.enabled ? esc(T("Verkkohaku pois päältä")) : A.ok === false ? `<span class="bad">${esc(A.error || "")}</span>` : "",
+    rf.msgs ? `<span class="ok">● ${esc(T("oma vastaanotin: {n} laivaa, viimeisin {a}", {n: rf.ships, a: ago(rf.last)}))}${rf.radio ? " (" + esc(rf.radio) + ")" : ""}</span>`
+      : esc(T("Oma AIS-vastaanotin: ei vastaanotettuja viestejä"))].filter(Boolean).join(" · ");
+  if ($("vaState").dataset.h !== vs) { $("vaState").innerHTML = vs; $("vaState").dataset.h = vs; }
+  gchip("vaChip", [["muted", T("{n} laivaa", {n: ships.length})], rf.ships ? ["ok", T("radio {n}", {n: rf.ships})] : null]);
+  const sh = ships.slice(0, 200).map(s => `<tr title="${esc(s.ts ? T("Sijainti {a}", {a: ago(s.ts)}) : "")}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}</td>
+    <td class="muted">${esc(T((AIS_GROUPS[s.group] || AIS_GROUPS.other)[0]))}</td>
+    <td class="num">${s.sog != null ? esc(dec(s.sog.toFixed(1))) + " kn" : ""}</td><td class="num">${s._km != null ? esc(D(s._km, s._km < 10 ? 1 : 0)) : ""}</td>
+    <td>${s.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td></tr>`).join("");
+  if ($("vaBody").dataset.h !== sh) { $("vaBody").innerHTML = sh; $("vaBody").dataset.h = sh; }
+  $("vaEmpty").style.display = ships.length ? "none" : "";
+  const texts = (A.rf_texts || []);
+  $("vaTextsWrap").style.display = texts.length ? "" : "none";
+  const th = texts.map(t => `<tr><td class="muted">${esc(fmtTime(t.time))}</td><td>${esc(t.name || "MMSI " + t.mmsi)}</td><td class="wrap">${esc(t.text)}</td></tr>`).join("");
+  if ($("vaTexts").dataset.h !== th) { $("vaTexts").innerHTML = th; $("vaTexts").dataset.h = th; }
+  // lentokoneet
+  let planes = valvPlanes.filter(a => !$("vlEmergOnly").checked || a.emergency);
+  planes.sort((a, b) => (b.emergency ? 1 : 0) - (a.emergency ? 1 : 0) || (a.km ?? 1e9) - (b.km ?? 1e9));
+  const ls = [!home ? `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>` : "",
+    !dc.enabled ? esc(T("Haku pois päältä")) : P.ok === false ? `<span class="bad">${esc(P.error || "")}</span>`
+      : P.updated ? esc(T("päivitetty {ago}", {ago: ago(P.updated)})) : ""].filter(Boolean).join(" · ");
+  if ($("vlState").dataset.h !== ls) { $("vlState").innerHTML = ls; $("vlState").dataset.h = ls; }
+  const em = valvPlanes.filter(a => a.emergency).length;
+  gchip("vlChip", [["muted", T("{n} lentokonetta", {n: valvPlanes.length})], em ? ["bad", T("hätäkoodi: {n}", {n: em})] : null,
+    dc.alert ? ["ok", T("hätäkoodit päällä")] : ["muted", T("hätäkoodit pois")]]);
+  const spd = a => a.kmh == null ? "" : IMPERIAL() ? Math.round(a.kmh / 1.609) + " mph" : a.kmh + " km/h";
+  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}</td>
+    <td class="muted">${esc(a.type || "")}</td><td class="num">${esc(a.ground ? "GND" : a.fl != null ? "FL" + String(Math.max(0, a.fl)).padStart(3, "0") : "")}</td>
+    <td class="num">${esc(spd(a))}</td><td class="num">${a.km != null ? esc(D(a.km, a.km < 10 ? 1 : 0)) : ""}</td>
+    <td>${a.emergency ? `<span class="bad">${esc(a.squawk + " " + T(ADSB_EMG[a.emergency]))}</span>` : esc(a.squawk || "")}</td></tr>`).join("");
+  if ($("vlBody").dataset.h !== ph) { $("vlBody").innerHTML = ph; $("vlBody").dataset.h = ph; }
+  $("vlEmpty").style.display = planes.length ? "none" : "";
+}
 // ---------------- loki (QSO) ----------------
 const LOG_BANDS = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "2m", "1.25m", "70cm", "33cm", "23cm"];
 let logRev = -1, logAll = false, logRows = [], qsoEdit = null, logSearchT = null;
@@ -4575,7 +4708,8 @@ function showTab(tab) {
   if (tab === "seuranta") { netsShow(); fillBmCfg(); }
   if (tab === "lokit") { fillLogCfg(); loadLog(); }
   if (tab === "winlink") { fillWinlink(); renderWinlink(); }
-  if (tab === "kaverit") { fillWatch(); seenAlerts = maxAlertSeq(); updateAlertBadge(); }
+  if (tab === "laitteet") fillWatch();
+  if (tab === "valvonta") { seenAlerts = maxAlertSeq(); updateAlertBadge(); valvStart(); }
   if (tab === "laitteet") fillDevices();
   if (tab === "tilastot") loadStats();
   if (tab === "palvelut") fillServices();
@@ -5362,7 +5496,7 @@ let seenAlerts = 0, lastNotified = 0, beepCtx = null;
 const maxAlertSeq = () => S && S.alerts.length ? Math.max(...S.alerts.map(a => a.seq)) : 0;
 function updateAlertBadge() {
   const n = S ? S.alerts.filter(a => a.seq > seenAlerts).length : 0;
-  $("alertBadge").style.display = n && TAB !== "kaverit" ? "" : "none"; $("alertBadge").textContent = n;
+  $("alertBadge").style.display = n && TAB !== "valvonta" ? "" : "none"; $("alertBadge").textContent = n;
 }
 function alertText(a) {
   if (a.kind === "palvelu") return [a.title, a.body || ""];
@@ -5403,7 +5537,7 @@ function handleAlerts() {
     });
     if (w.sound || fresh.some(a => a.kind === "palvelu")) beep(fresh.some(a => a.kind === "laite_pois" || a.level === "bad"));
   }
-  if (TAB === "kaverit") seenAlerts = maxAlertSeq();
+  if (TAB === "valvonta") seenAlerts = maxAlertSeq();
   updateAlertBadge();
 }
 function notifState() {
@@ -7390,8 +7524,8 @@ function collectRadios() {
     const r = {id: el.dataset.id, type: g("type").value, name: g("name").value, enabled: g("enabled").checked, tx: g("tx").checked};
     if (g("host")) { r.host = g("host").value; r.port = g("port").value; }
     if (g("serial")) { r.serial = g("serial").value; r.baud = g("baud").value; }
-    if (g("adev_in")) r.dw = {adev_in: g("adev_in").value, adev_out: g("adev_out").value, modem: +g("modem").value,
-      ptt: g("ptt").value, ptt_dev: g("ptt_dev") ? g("ptt_dev").value.trim() : "", txdelay: +g("txdelay").value || 300};
+    if (g("adev_in")) r.dw = {adev_in: g("adev_in").value, adev_out: g("adev_out").value, modem: g("modem").value === "ais" ? "ais" : +g("modem").value,
+      ptt: g("ptt") ? g("ptt").value : "none", ptt_dev: g("ptt_dev") ? g("ptt_dev").value.trim() : "", txdelay: g("txdelay") ? +g("txdelay").value || 300 : 300};
     if (g("rigkind")) {
       const k = g("rigkind").value, prev = (radioDraft.find(x => x.id === r.id) || {}).rig || {};
       r.rig = k === "rigctld" ? {kind: k, addr: g("rigaddr") ? g("rigaddr").value.trim() : (prev.addr || "localhost:4532")}
@@ -7422,7 +7556,7 @@ function renderRadios() {
         ${conn}
         <div class="fld checks" style="align-self:end">
           <label><input type="checkbox" data-k="enabled"${r.enabled !== false ? " checked" : ""}> ${esc(T("Käytössä"))}</label>
-          <label${r.type === "tnc2" ? ` title="${esc(T("TNC-2-tekstitilassa vain vastaanotto"))}"` : ""}><input type="checkbox" data-k="tx"${r.tx && r.type !== "tnc2" ? " checked" : ""}${r.type === "tnc2" ? " disabled" : ""}> ${esc(T("Lähetys sallittu"))}</label></div>
+          <label${r.type === "tnc2" ? ` title="${esc(T("TNC-2-tekstitilassa vain vastaanotto"))}"` : ""}><input type="checkbox" data-k="tx"${r.tx && r.type !== "tnc2" && !(r.dw && r.dw.modem === "ais") ? " checked" : ""}${r.type === "tnc2" || (r.dw && r.dw.modem === "ais") ? " disabled" : ""}> ${esc(T("Lähetys sallittu"))}</label></div>
         <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista radio"))}">✕</button></div>
       </div>
       ${r.type === "dw_audio" ? dwPttFields(r) : ""}
@@ -7488,13 +7622,16 @@ function dwFields(r) {
   return `<div class="fld"><label>${esc(T("Äänikortti (tulo)"))}</label><select data-k="adev_in" style="max-width:260px">${opt("in", d.adev_in || "")}</select></div>
     <div class="fld"><label>${esc(T("Lähtö"))}</label><select data-k="adev_out" style="max-width:220px">${opt("out", d.adev_out || "")}</select></div>
     <div class="fld" style="align-self:end"><button data-act="audio" title="${esc(T("Päivitä äänikorttilista"))}">↻</button></div>
-    <div class="fld"><label>${esc(T("Nopeus"))}</label><select data-k="modem"><option value="1200"${+d.modem !== 300 ? " selected" : ""}>1200 (VHF/UHF)</option><option value="300"${+d.modem === 300 ? " selected" : ""}>300 (HF)</option></select></div>
+    <div class="fld"><label>${esc(T("Nopeus"))}</label><select data-k="modem"><option value="1200"${+d.modem !== 300 && d.modem !== "ais" ? " selected" : ""}>1200 (VHF/UHF)</option><option value="300"${+d.modem === 300 ? " selected" : ""}>300 (HF)</option><option value="ais"${d.modem === "ais" ? " selected" : ""}>${esc(T("AIS (laivat, 9600)"))}</option></select></div>
     ${audioBinary ? "" : `<div class="fld" style="align-self:end"><span class="bad">${esc(T("Direwolf puuttuu tästä asennuksesta"))}</span></div>`}`;
 }
 const PTT_KINDS = [["rig", "Radion ohjauksella (rigctld)"], ["rts", "Sarjaportin RTS-linjalla"], ["dtr", "Sarjaportin DTR-linjalla"],
   ["cm108", "Äänikortin GPIO (CM108/CM119, esim. Digirig, AllScan)"], ["none", "VOX / ei avausta (vain kuuntelu tai radion VOX)"]];
 function dwPttFields(r) {
   const d = r.dw || {}, p = d.ptt || "none", rigOn = r.rig && r.rig.kind && r.rig.kind !== "none";
+  if (d.modem === "ais") return `<div class="hint" style="margin-top:6px">${esc(T("AIS-vastaanotin: kytke radion 9600 bps -datalähtö (ei kaiutinääntä) ja valitse radiosta AIS-kanava 161,975 tai 162,025 MHz. Laivat näkyvät APRS-kartan Laivat-tasolla ja Valvonta-välilehdellä. Radiolla ei lähetetä mitään."))}</div>
+  <div class="frow" style="margin-top:6px;align-items:center"><button data-act="mixer">${esc(T("Äänitasot…"))}</button><span class="hint" data-mixres style="margin:0"></span></div>
+  <div data-mixer></div>`;
   return `<div class="frow" style="margin-top:6px">
     <div class="fld"><label>${esc(T("Lähettimen avaus (PTT)"))}</label><select data-k="ptt">${PTT_KINDS.map(([v, n]) => `<option value="${v}"${v === p ? " selected" : ""}>${esc(T(n))}</option>`).join("")}</select></div>
     ${["rts", "dtr"].includes(p) ? `<div class="fld"><label>${esc(T("Sarjaportti"))}</label><input type="text" data-k="ptt_dev" list="serialList" value="${esc(d.ptt_dev || "")}" placeholder="COM5 / /dev/ttyUSB0" style="width:180px"></div>`
@@ -7532,7 +7669,7 @@ function radioStates() {
 $("radioList").addEventListener("input", () => { radioDirty = true; });
 $("radioList").addEventListener("change", e => {
   radioDirty = true;
-  if (e.target.dataset.k === "ptt") { radioDraft = collectRadios(); renderRadios(); return; }
+  if (e.target.dataset.k === "ptt" || e.target.dataset.k === "modem") { radioDraft = collectRadios(); renderRadios(); return; }
   if (e.target.dataset.k === "rigkind") { radioDraft = collectRadios(); renderRadios(); if (radioDraft.some(r => r.rig && r.rig.kind === "start") && serialPorts === null) loadSerialPorts(); return; }
   if (e.target.dataset.k === "type") {
     radioDraft = collectRadios();
@@ -7808,6 +7945,8 @@ function fillStation() {
   $("bcEnabled").checked = !!b.enabled; $("bcCall").value = b.call || ""; symFieldSet(b.symbol || "/-");
   $("bcComment").value = b.comment || ""; $("bcInterval").value = b.interval || 30; txPathSet(b.enabled || (S.config.messaging || {}).rf_path == null ? (b.path ?? "WIDE2-1") : S.config.messaging.rf_path);
   $("bcRoute").value = b.route || "rf"; $("bcPrecision").value = b.precision || "exact"; $("igEnabled").checked = !!g.enabled;
+  $("bcStatus").value = b.status || "off"; $("bcStatusInt").value = String(b.status_interval || 30);
+  $("bcStatusText").value = b.status_text ?? "QRV {freq} {mode}"; statusPreview();
   $("bcCall").placeholder = (S.config.messaging && S.config.messaging.login) || "OH2ABC-10";
 }
 function renderStation() {
@@ -7818,6 +7957,13 @@ function renderStation() {
        st.beacon_next ? T("seuraava {t}", {t: new Date(st.beacon_next * 1000).toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit"})}) : ""].filter(Boolean).join(" · ");
   const bhtml = esc(bh) + (st.beacon_error ? ` <span class="bad">${esc(st.beacon_error)}</span>` : "");
   if ($("bcState").dataset.h !== bhtml) { $("bcState").innerHTML = bhtml; $("bcState").dataset.h = bhtml; }
+  const sk = b.status || "off";
+  const sh = sk === "off" ? esc(T("Tilaviesti pois päältä"))
+    : [st.status_at ? esc(T("Viimeksi lähetetty {a}", {a: ago(st.status_at)})) + (st.status_sent ? `: <code>&gt;${esc(st.status_sent)}</code>` : "") : esc(T("Ei vielä lähetetty")),
+       st.status_next ? esc(T("seuraava {t}", {t: new Date(st.status_next * 1000).toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit"})})) : ""].filter(Boolean).join(" · ")
+      + (st.status_error ? ` <span class="bad">${esc(st.status_error)}</span>` : "");
+  if ($("bcStatusState").dataset.h !== sh) { $("bcStatusState").innerHTML = sh; $("bcStatusState").dataset.h = sh; }
+  if (document.activeElement !== $("bcStatusText")) statusPreview();
   const ih = !g.enabled ? esc(T("iGate pois päältä")) : st.gate_error ? `<span class="bad">${esc(st.gate_error)}</span>`
     : esc(T("Välitetty {n} pakettia, ohitettu {k}", {n: st.gated, k: st.skipped}) + (st.gate_at ? " · " + T("viimeisin {a}", {a: ago(st.gate_at)}) : "") + ` · ${st.igate_login}`);
   if ($("igState").dataset.h !== ih) { $("igState").innerHTML = ih; $("igState").dataset.h = ih; }
@@ -7825,10 +7971,35 @@ function renderStation() {
 $("btnStationSave").onclick = async () => {
   $("stErr").textContent = "";
   const j = await saveCfg({aprsrx: {beacon: {enabled: $("bcEnabled").checked, call: $("bcCall").value.trim(), symbol: symFieldValue(),
-    comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, precision: $("bcPrecision").value},
+    comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, status: $("bcStatus").value, status_interval: +$("bcStatusInt").value, status_text: $("bcStatusText").value, precision: $("bcPrecision").value},
     igate: {enabled: $("igEnabled").checked}}});
   if (!j.ok) { $("stErr").textContent = j.error; return; }
   S.config = j.config; fillStation(); $("stErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+function rigNow() {         // radion taajuus ja moodi (lähetysradio ensin), kuten palvelimen tilaviestissä
+  const cfgR = ((S.config.aprsrx || {}).radios || []).slice().sort((x, y) => (y.tx ? 1 : 0) - (x.tx ? 1 : 0));
+  const st = {}; ((S.aprsrx && S.aprsrx.radios) || []).forEach(r => { st[r.id] = r; });
+  for (const c of cfgR) { const g = st[c.id] && st[c.id].rig; if (g && g.ok && g.hz) return g; }
+  return null;
+}
+function statusPreview() {
+  const kind = $("bcStatus").value, g = rigNow();
+  const call = $("bcCall").value.trim().toUpperCase() || ((S.config.messaging || {}).login || "");
+  const t = ($("bcStatusText").value || "").replace(/\{freq\}/g, g ? (g.hz / 1e6).toFixed(3) + "MHz" : (kind === "freq" ? "144.800MHz" : ""))
+    .replace(/\{mode\}/g, g ? (g.mode || "") : (kind === "freq" ? "FM" : "")).replace(/\{call\}/g, call).replace(/\s+/g, " ").trim();
+  const left = 62 - t.length;
+  $("bcStatusLeft").textContent = T("{n} jäljellä", {n: left});
+  $("bcStatusLeft").className = "hint" + (left < 0 ? " bad" : "");
+  $("bcStatusLeft").title = t ? ">" + t : "";
+  ["bcStatusInt", "bcStatusText", "btnStatusNow"].forEach(id => { $(id).disabled = kind === "off"; });
+}
+$("bcStatusText").addEventListener("input", statusPreview);
+$("bcStatus").addEventListener("change", statusPreview);
+$("btnStatusNow").onclick = async () => {
+  $("stErr").textContent = T("Lähetetään…");
+  const j = await api("/api/station/beacon", {what: "status"});
+  $("stErr").innerHTML = j.ok ? `<span class="ok">${esc(T("Lähetetty: {r}", {r: j.route}))}</span>` : esc(j.error);
+  if (j.station) { S.station = j.station; renderStation(); }
 };
 $("btnBeaconNow").onclick = async () => {
   $("stErr").textContent = T("Lähetetään…");
@@ -7900,7 +8071,7 @@ function aisPopup(s) {
   const dims = [s.length ? `${esc(T("Pituus"))} ${esc(s.length)} m` : "", s.draught ? `${esc(T("Syväys"))} ${esc(dec(String(s.draught)))} m` : ""].filter(Boolean);
   if (dims.length) r.push(dims.join(" · "));
   if (s.dest) r.push(`${esc(T("Määränpää"))}: ${esc(s.dest)}`);
-  r.push(`<span class="muted">${esc(T("Sijainti {a}", {a: ago(s.ts)}))}</span>`);
+  r.push(`<span class="muted">${esc(T("Sijainti {a}", {a: ago(s.ts)}))}${s.rf ? " · " + esc(T("oma vastaanotin")) : ""}</span>`);
   return r.join("<br>");
 }
 function renderAis() {
@@ -8211,7 +8382,9 @@ function fillAis() {
 function aisSrcUi() {
   const st = $("aisSource").value === "aisstream";
   $("aisKeyFld").style.display = st ? "" : "none";
+  const none = $("aisSource").value === "none";
   $("aisSrcHint").textContent = T(st ? "aisstream.io on ilmainen beta-palvelu ilman käytettävyystakuuta. Avain pysyy ohjelman taustaosassa."
+    : none ? "Laivoja ei haeta verkosta; vain oma AIS-vastaanotin (radio, jonka nopeudeksi on valittu AIS). Oman vastaanottimen laivat näkyvät myös verkkolähteiden rinnalla."
     : "Lähde: Fintraffic / digitraffic.fi, lisenssi CC 4.0 BY. Kattaa Suomen ja Itämeren.");
 }
 $("aisSource").onchange = aisSrcUi;
@@ -8222,6 +8395,8 @@ function renderAisState() {
   else if (!a.enabled) h = esc(T("Laivataso ei ole päällä – kytke se kartan oikeasta yläkulmasta."));
   else if (a.ok === false) h = `<span class="bad">${esc(T("Virhe: {e}", {e: a.error || "?"}))}</span>`;
   else if (a.ok) h = `<span class="ok">${esc(T("{n} laivaa", {n: a.count}))}</span>` + (a.updated ? " · " + esc(T("päivitetty {ago}", {ago: ago(a.updated)})) : "");
+  const rf = a.rf || {};
+  if (rf.msgs) h += ` · ${esc(T("oma vastaanotin: {n} laivaa, viimeisin {a}", {n: rf.ships, a: ago(rf.last)}))}`;
   if ($("aisState").dataset.html !== h) { $("aisState").innerHTML = h; $("aisState").dataset.html = h; }
 }
 $("btnAisSave").onclick = async () => {
