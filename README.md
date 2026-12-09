@@ -94,6 +94,12 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   *Send now*. The *iGate* passes packets heard on the radio to APRS-IS over the app's own APRS-IS connection (qAR; login
   and passcode needed). Not gated: NOGATE and RFONLY packets, packets from the internet, third-party packets, your own,
   or the same packet again within 30 s; nothing is gated from APRS-IS to the radio.
+- **APRS symbols as icons** – the beacon symbol is picked from icons (search, Common, all symbols of the primary and
+  alternate table). Alternate-table symbols can carry an overlay letter or number (e.g. iGate R&); a hint explains the
+  usual meanings. Stations on the APRS map use the same symbols (can be switched back to simple markers).
+- **APRS settings in five groups** – Connections, Own station, Messages, Map and layers, and Alerts. Changes are saved
+  automatically, and each group's heading shows its status even when collapsed. The beacon and messages sent by radio
+  share one transmit path (Own station → Radio transmission).
 - **Map trails and smooth movement** – a trail of 5 min – 6 h can be chosen separately for ships (Ships ▾), aircraft
   (Aircraft ▾) and APRS stations (menu in the title). Aircraft move smoothly on the map from their last speed and track
   (at most 60 s after the observation; can be turned off), and an aircraft on the ground is turned by its heading.
@@ -528,3 +534,8 @@ The installation packages include, as a separate program, [Dire Wolf](https://gi
 Langner WB2OSZ, GPL-2.0) and the libraries it uses: [Hamlib](https://github.com/Hamlib/Hamlib) (LGPL-2.1) and on macOS
 PortAudio (MIT) and hidapi (BSD). Their licences and the exact source version are in the package's direwolf folder
 (LICENSE-direwolf.txt, SOURCES.txt); the build recipe is tools/build_direwolf.sh.
+
+The APRS symbol graphics are the aprs.fi symbol set by Heikki Hannikainen, OH7LZB ([hessu/aprs-symbols](https://github.com/hessu/aprs-symbols/)),
+which its author has made free for any APRS application; sources and licences of individual symbols are in
+bmmonitor/static/aprs-symbols/COPYRIGHT.md. The English symbol names are based on
+[hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index) (CC BY-SA 4.0).

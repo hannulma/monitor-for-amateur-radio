@@ -373,6 +373,30 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .svcstatus { font-size: 12px; color: var(--muted); padding: 8px 14px; border-top: 1px solid var(--line); }
   .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: flex-start; justify-content: center; z-index: 50; padding: 60px 16px; overflow: auto; }
   .modal-bg.open { display: flex; }
+  .agroup > h2 { flex-wrap: wrap; row-gap: 4px; }
+  .gchip { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+  .gsaved { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: auto; }
+  .gsub { border-top: 1px solid var(--line); padding: 4px 0 10px; }
+  .gsub:first-child { border-top: 0; }
+  .gsub > h3 { display: flex; align-items: center; gap: 12px; }
+  .gsub h4 { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+  .agroup .gsaves .svcsave { margin: 0; }
+  .agroup .gsaves .svcsave button.primary { display: none; }
+  .agroup .note { background: none; border: 0; padding: 0; margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
+  .aprssym { display: inline-block; position: relative; vertical-align: middle; flex: none; background-repeat: no-repeat; }
+  .aprssym > i { position: absolute; inset: 0; background-repeat: no-repeat; }
+  .symbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
+  .symico { display: inline-flex; }
+  .symh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 6px; font-size: 14px; }
+  .symtabs { display: inline-flex; gap: 4px; }
+  .symtabs button { font-size: 12px; padding: 3px 8px; }
+  .symtabs button.on { border-color: var(--accent); color: var(--accent); }
+  .symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+  .symgrid.named { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .symgrid button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px; font-size: 11px; line-height: 1.2; min-height: 0; }
+  .symgrid button.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .stamark.sym { background: none; border: 0; }
+  .stamark.sym.hollow .aprssym { opacity: .55; }
   #chgBody h3 { margin: 14px 0 4px; font-size: 14px; } #chgBody h3:first-child { margin-top: 0; }
   #chgBody h4 { margin: 8px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
   #chgBody ul { margin: 2px 0 6px; padding-left: 20px; } #chgBody li { margin: 3px 0; }
@@ -982,18 +1006,6 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="err" id="tabPickErr"></div>
     </div>
   </section>
-  <section class="cfg form" data-tab="asetukset" data-fold="cfg-update">
-    <h2>Versio ja päivitykset</h2>
-    <div class="inner">
-    <div id="updBox"></div>
-    <div class="row">
-      <div><label><input id="updAuto" type="checkbox"> Tarkista päivitykset automaattisesti (kerran päivässä)</label>
-        <label style="margin-top:6px"><input id="updBeta" type="checkbox"> Asenna myös testiversiot (beta)</label>
-        <div class="hint">Testiversioissa on uusimmat ominaisuudet ennen vakaata julkaisua, mutta niissä voi olla vielä virheitä.</div></div>
-      <div><button id="btnUpdCheck">Tarkista nyt</button></div>
-    </div>
-    </div>
-  </section>
   <section class="cfg form localonly" data-tab="asetukset" data-fold="cfg-lan">
     <h2>Selainkäyttö lähiverkossa</h2>
     <div class="inner form msgform">
@@ -1080,6 +1092,18 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <b>Laitteet, joille ilmoitukset lähetetään</b>
         <table class="tbl"><thead><tr><th>Laite</th><th>Palvelu</th><th>Hälytykset</th><th>APRS-viestit</th><th>Viimeksi perillä</th><th></th></tr></thead>
           <tbody id="pushList"></tbody></table></div>
+    </div>
+  </section>
+  <section class="cfg form" data-tab="asetukset" data-fold="cfg-update">
+    <h2>Versio ja päivitykset</h2>
+    <div class="inner">
+    <div id="updBox"></div>
+    <div class="row">
+      <div><label><input id="updAuto" type="checkbox"> Tarkista päivitykset automaattisesti (kerran päivässä)</label>
+        <label style="margin-top:6px"><input id="updBeta" type="checkbox"> Asenna myös testiversiot (beta)</label>
+        <div class="hint">Testiversioissa on uusimmat ominaisuudet ennen vakaata julkaisua, mutta niissä voi olla vielä virheitä.</div></div>
+      <div><button id="btnUpdCheck">Tarkista nyt</button></div>
+    </div>
     </div>
   </section>
   <section class="cfg form" data-tab="asetukset" data-fold="cfg-program">
@@ -1197,14 +1221,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="empty" id="pathEmpty">Ei paketteja tällä jaksolla.</div>
     </div>
   </section>
-  <section class="wide setbox" data-tab="aprs" data-fold="aprs-settings" data-fold-default="closed">
+  <section class="wide setbox" id="aprsSetBox" data-tab="aprs" data-fold="aprs-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
     <div class="setsubs">
-    <section class="msgp form" data-tab="aprs" data-fold="aprs-rx">
-      <h2>Radiot ja TNC:t
-        <label class="switch" title="Vastaanotto päällä"><input type="checkbox" id="rxEnabled"><span class="sl"></span><span class="swtxt" id="rxEnabledTxt">Pois</span></label></h2>
+    <div class="hint" style="margin:0 0 10px">Muutokset tallentuvat automaattisesti. Ryhmän otsikossa näkyy sen tila myös suljettuna.</div>
+    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-g-conn">
+      <h2>Yhteydet <span class="gchip" id="gcConn"></span><span class="gsaved" data-gsaved></span></h2>
       <div class="inner form msgform">
-        <div class="note">Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Radiolla lähetetään vain APRS-viestejä, jos se on sallittu
+        <div class="gsub" data-autosave="btnRxSave">
+          <h3>Radiot ja TNC:t <label class="switch" title="Vastaanotto päällä"><input type="checkbox" id="rxEnabled"><span class="sl"></span><span class="swtxt" id="rxEnabledTxt">Pois</span></label></h3>
+<div class="note">Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Radiolla lähetetään vain APRS-viestejä, jos se on sallittu
           (APRS-viestit radiolla), ja silloin käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
           Kuullut paketit tallennetaan tälle koneelle 30 vuorokaudeksi.</div>
         <div id="radioList"></div>
@@ -1215,7 +1241,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <span class="hint" style="margin:0">Äänikortin kautta liitetylle radiolle valitse tyypiksi Äänikortti (ohjelman oma Direwolf) – tai käytä Graywolfia, Direwolfia tai NeoAPRS:ää ryhmästä Oma ohjelma verkossa.</span>
         </div>
         <div id="radioFind"></div>
-        <h3>KISS-palvelin muille ohjelmille</h3>
+        </div>
+        <div class="gsub" data-autosave="btnAprsSave">
+          <h3>APRS-IS-yhteys <label class="switch" title="APRS-IS-lähetys päällä"><input type="checkbox" id="mEnabled"><span class="sl"></span><span class="swtxt" id="mEnabledTxt">Pois</span></label></h3>
+<div class="hint" id="mEnabledHint">Kytkin ohjaa kaikkea APRS-IS-lähetystä: syötteet, hälytykset radioon, komentojen vastaukset ja itse kirjoitetut viestit.</div>
+
+        <div class="frow">
+          <div class="fld"><label for="mLogin">Oma APRS-IS-tunnus</label><input type="text" id="mLogin" placeholder="OH2ABC-13" style="width:150px">
+            <div class="hint">Ei samaa SSID:tä kuin Graywolfilla/iGatella</div></div>
+          <div class="fld"><label for="mPass">Passcode</label><input type="password" id="mPass" style="width:120px">
+            <div class="hint" id="mPassHint">tyhjä = lasketaan kutsusta</div></div>
+          <div class="fld"><label for="mServer">APRS-IS-palvelin</label><input type="text" id="mServer" class="addr" style="width:200px"></div>
+        </div>
+        <div id="aprsStatus" style="margin-top:6px"></div>
+        </div>
+        <div class="gsub" data-autosave="btnRxSave">
+          <h3>KISS-palvelin muille ohjelmille</h3>
+
         <div class="frow">
           <div class="fld checks">
             <label><input type="checkbox" id="ksEnabled"> Jaa radio muille ohjelmille (esim. NeoAPRS)</label>
@@ -1230,26 +1272,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="hint" id="ksLanWarn" style="display:none"><span class="warn">KISS:ssä ei ole salasanaa: lähiverkon laitteet voivat lähettää radiollasi.
           Salli vain luotetussa verkossa.</span></div>
         <div class="hint" id="ksState"></div>
-        <h3>Hiljentyneet digit ja iGatet</h3>
-        <div class="frow">
-          <div class="fld checks">
-            <label><input type="checkbox" id="rxAlerts"> Hälytä, kun seurattu asema hiljenee</label>
-            <label><input type="checkbox" id="rxAuto"> Seuraa automaattisesti kuultuja digejä</label>
-            <label><input type="checkbox" id="rxSms"> Lähetä hälytys myös radioon</label></div>
-          <div class="fld"><label for="rxSilence">Hiljaisuus (min)</label><input type="number" id="rxSilence" min="5" style="width:100px">
-            <div class="hint">kuinka pitkä tauko hälyttää</div></div>
-          <div class="fld"><label for="rxMinHeard">Digin vähimmäismäärä</label><input type="number" id="rxMinHeard" min="1" style="width:100px">
-            <div class="hint">välitettyä pakettia / 7 vrk</div></div>
-          <div class="fld" style="flex:1;min-width:240px"><label for="rxWatch">Seuraa lisäksi (esim. iGatet)</label><input type="text" id="rxWatch" placeholder="OH2RCH-10 OH2ABC-1" style="width:100%">
-            <div class="hint">Hälytys tulee vain, kun oma vastaanotto toimii: muuta liikennettä on kuultu hiljaisuuden aikana.</div></div>
+        
         </div>
-        <div class="frow svcsave"><button class="primary" id="btnRxSave">Tallenna</button><span class="err" id="rxErr"></span></div>
+        <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnRxSave">Tallenna</button><span class="err" id="rxErr"></span></div><div class="frow svcsave"><button class="primary" id="btnAprsSave">Tallenna</button><span class="err" id="aprsErr"></span></div></div>
       </div>
     </section>
-    <section class="msgp form" data-tab="aprs" data-fold="aprs-station">
-      <h2>Oma asema: majakka ja iGate</h2>
+    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-station">
+      <h2>Oma asema <span class="gchip" id="gcStation"></span><span class="gsaved" data-gsaved></span></h2>
       <div class="inner form msgform">
-        <div class="note">Näillä ohjelma toimii itsenäisenä APRS-asemana ilman NeoAPRS:ää tai Graywolfia: majakka lähettää kotisijaintisi
+        <div class="gsub" data-autosave="btnStationSave">
+<div class="hint">Näillä ohjelma toimii itsenäisenä APRS-asemana ilman NeoAPRS:ää tai Graywolfia: majakka lähettää kotisijaintisi
           (Palvelut → Sijainti), ja iGate välittää radiolla kuullut paketit APRS-IS:ään (aprs.fi). Älä käytä näitä yhtä aikaa toisen
           ohjelman majakan tai iGaten kanssa samalla kutsulla.</div>
         <h3>Sijaintimajakka</h3>
@@ -1257,16 +1289,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <div class="fld checks"><label><input type="checkbox" id="bcEnabled"> Lähetä majakkaa</label></div>
           <div class="fld"><label for="bcCall">Kutsu</label><input type="text" id="bcCall" placeholder="OH2ABC-10" style="width:120px;text-transform:uppercase">
             <div class="hint">tyhjä = APRS-IS-tunnus</div></div>
-          <div class="fld"><label for="bcSymbol">Symboli</label><select id="bcSymbol">
-            <option value="/-">Koti (/-)</option><option value="I&amp;">iGate (I&amp;)</option><option value="/&amp;">Yhdyskäytävä (/&amp;)</option>
-            <option value="/y">Antenni (/y)</option><option value="/r">Toistin (/r)</option><option value="/_">Sääasema (/_)</option></select></div>
+          <div class="fld"><label for="bcSymBtn">Symboli</label><input type="hidden" id="bcSymbol">
+            <button type="button" class="symbtn" id="bcSymBtn" title="Vaihda symboli"><span class="symico" id="bcSymIco"></span><span id="bcSymName"></span></button></div>
+          <div class="fld" id="bcOvlFld"><label for="bcOverlay">Kirjain tai numero päällä</label>
+            <input type="text" id="bcOverlay" maxlength="1" style="width:48px;text-align:center;text-transform:uppercase" autocomplete="off">
+            <div class="hint" id="bcOvlHint"></div></div>
           <div class="fld" style="flex:1;min-width:180px"><label for="bcComment">Kommentti</label><input type="text" id="bcComment" maxlength="40" placeholder="esim. iGate 144.800" style="width:100%"></div>
         </div>
         <div class="frow">
           <div class="fld"><label for="bcInterval">Väli (min)</label><input type="number" id="bcInterval" min="10" max="240" style="width:90px">
             <div class="hint">vähintään 10; kiinteälle asemalle 20–30</div></div>
-          <div class="fld"><label for="bcPath">Polku (radio)</label><select id="bcPath">
-            <option value="">ei polkua (vain lähiasemat)</option><option value="WIDE1-1">WIDE1-1</option><option value="WIDE2-1">WIDE2-1</option><option value="WIDE1-1,WIDE2-1">WIDE1-1,WIDE2-1</option></select></div>
+          
           <div class="fld"><label for="bcRoute">Reitti</label><select id="bcRoute">
             <option value="rf">Radio (RF)</option><option value="is">APRS-IS</option><option value="both">Radio ja APRS-IS</option></select></div>
           <div class="fld"><label for="bcPrecision">Sijainnin tarkkuus</label><select id="bcPrecision">
@@ -1282,80 +1315,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä. APRS-IS:stä radioon ei välitetä mitään.
           Majakan symboliksi sopii iGate (I&amp;).</div>
         <div class="hint" id="igState"></div>
-        <div class="frow svcsave"><button class="primary" id="btnStationSave">Tallenna</button><span class="err" id="stErr"></span></div>
+        
+        </div>
+        <div class="gsub" data-autosave="btnStationSave btnRfSave">
+          <h3>Lähetys radiolla</h3>
+          <div class="frow"><div class="fld"><label for="bcPath">Lähetyspolku (radio)</label><select id="bcPath">
+            <option value="">ei polkua (vain lähiasemat)</option><option value="WIDE1-1">WIDE1-1</option><option value="WIDE2-1">WIDE2-1</option><option value="WIDE1-1,WIDE2-1">WIDE1-1,WIDE2-1</option></select>
+            <div class="hint">Yhteinen majakalle ja radiolla lähetettäville viesteille. Kiinteälle asemalle WIDE2-1; liikkuvalle WIDE1-1,WIDE2-1.</div></div></div>
+        </div>
+        <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnStationSave">Tallenna</button><span class="err" id="stErr"></span></div></div>
       </div>
     </section>
-    <section class="msgp form" data-tab="aprs" data-fold="aprs-map">
-      <h2>Kartta</h2>
+    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-g-msg">
+      <h2>Viestit <span class="gchip" id="gcMsg"></span><span class="gsaved" data-gsaved></span></h2>
       <div class="inner form msgform">
-        <h3>APRS-IS-asemat kartalle</h3>
-        <div class="frow">
-          <div class="fld"><label for="rxIsKm">Säde kotisijainnista (km)</label><input type="number" id="rxIsKm" min="0" max="500" style="width:110px">
-            <div class="hint">0 = pois</div></div>
-          <div class="fld" style="flex:1;min-width:260px"><div class="hint" style="margin-top:22px">APRS-IS:n kautta saadut asemat näkyvät APRS-kartan omalla tasollaan (APRS-IS-asemat).
-            Ne eivät vaikuta RF-kuuluvuuteen, digitilastoihin eivätkä hälytyksiin. Vaatii APRS-IS-yhteyden ja kotisijainnin (Palvelut-välilehti).</div></div>
-        </div>
-        <h3>Karttapohja</h3>
-        <div class="frow">
-          <div class="fld" style="flex:2;min-width:280px"><label for="rxTiles">Karttatiilten osoite</label><input type="text" id="rxTiles" class="addr" style="width:100%">
-            <div class="hint">Oletus OpenStreetMap. Tiilet haetaan ohjelman kautta ja tallennetaan välimuistiin. Tyhjä = oletus.</div></div>
-          <div class="fld" style="flex:1;min-width:200px"><label for="rxTilesAttr">Lähdemerkintä</label><input type="text" id="rxTilesAttr" style="width:100%"></div>
-        </div>
-        <div class="frow svcsave"><button class="primary" id="btnMapSave">Tallenna</button><span class="err" id="mapErr"></span></div>
-      </div>
-    </section>
-    <section class="msgp form" data-tab="aprs" data-fold="aprs-ais">
-      <h2>Laivat (AIS)</h2>
-      <div class="inner form msgform">
-        <div class="note">Laivat näkyvät APRS-kartalla omalla tasollaan (Laivat (AIS)), jonka saat päälle kartan oikeasta yläkulmasta.
-          Näytettävät alustyypit valitaan kartan yläpuolelta. Laivoja vain näytetään; mitään ei lähetetä eteenpäin.
-          Laivat haetaan kotisijaintisi ympäriltä (Palvelut-välilehti), ja sijainti pyöristetään hauissa noin 10 km tarkkuuteen.</div>
-        <div class="frow" style="margin-top:10px">
-          <div class="fld"><label for="aisSource">Lähde</label><select id="aisSource" style="width:360px;max-width:100%">
-            <option value="digitraffic">Digitraffic (Suomi ja Itämeri, ei avainta)</option>
-            <option value="aisstream">aisstream.io (koko maailma, oma avain)</option></select></div>
-          <div class="fld"><label for="aisKm">Säde kotisijainnista</label><select id="aisKm" style="width:120px">
-            <option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="450">450 km</option></select></div>
-          <div class="fld" id="aisKeyFld"><label for="aisKey">aisstream.io-avain</label><input id="aisKey" type="password" autocomplete="off" style="width:300px">
-            <div class="hint">Ilmainen avain: <a href="https://aisstream.io/" target="_blank" rel="noopener">aisstream.io</a> → API Keys. Avain tallennetaan käyttöjärjestelmän salasanavarastoon.</div></div>
-        </div>
-        <div class="hint" id="aisSrcHint"></div>
-        <div class="frow svcsave"><button class="primary" id="btnAisSave">Tallenna</button><span class="err" id="aisErr"></span></div>
-        <div class="hint" id="aisState"></div>
-      </div>
-    </section>
-    <section class="msgp form" data-tab="aprs" data-fold="aprs-adsb">
-      <h2>Lentokoneet (ADS-B)</h2>
-      <div class="inner form msgform">
-        <div class="note">Lentokoneet näkyvät APRS-kartalla omalla tasollaan (Lentokoneet (ADS-B)), jonka saat päälle kartan oikeasta yläkulmasta.
-          Korkeussuodatin ja tunnusten näyttö valitaan kartan yläpuolelta (Lentokoneet ▾). Koneita vain näytetään; mitään ei lähetetä eteenpäin.
-          Verkkopalveluista koneet haetaan kotisijaintisi ympäriltä 15 sekunnin välein, ja sijainti pyöristetään hauissa noin 10 km tarkkuuteen.</div>
-        <div class="frow" style="margin-top:10px">
-          <div class="fld"><label for="adsbSource">Lähde</label><select id="adsbSource" style="width:360px;max-width:100%">
-            <option value="adsbfi">adsb.fi (koko maailma, ei avainta)</option>
-            <option value="adsblol">adsb.lol (koko maailma, ei avainta)</option>
-            <option value="radarcape">Radarcape (oma laite lähiverkossa)</option>
-            <option value="local">Oma vastaanotin (dump1090, readsb, tar1090)</option></select></div>
-          <div class="fld"><label for="adsbKm">Säde kotisijainnista</label><select id="adsbKm" style="width:120px">
-            <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
-            <option value="200">200 km</option><option value="450">450 km</option></select></div>
-          <div class="fld" id="adsbUrlFld"><label for="adsbUrl">Vastaanottimen osoite</label><input id="adsbUrl" autocomplete="off" style="width:320px" placeholder="http://192.168.1.20:8080/data/aircraft.json"></div>
-        </div>
-        <div class="hint" id="adsbSrcHint"></div>
-        <div class="frow" style="margin-top:8px;flex-direction:column;align-items:flex-start;gap:4px">
-          <label><input type="checkbox" id="adsbAlert"> Hälytä hätäkoodista: 7700 (hätätilanne) ja 7500 (kaappaus)</label>
-          <label><input type="checkbox" id="adsbAlert7600"> Hälytä myös koodista 7600 (radioyhteys poikki)</label>
-          <label><input type="checkbox" id="adsbSms"> Tekstiviesti radioon</label>
-          <div class="hint">Hälytys koskee koneita valitulla säteellä; sama kone hälyttää enintään kerran tunnissa. Koodi voi joskus olla väärin asetettu tai näkyä hetken vahingossa, joten varmista tieto ennen kuin reagoit siihen.</div>
-        </div>
-        <div class="frow svcsave"><button class="primary" id="btnAdsbSave">Tallenna</button><span class="err" id="adsbErr"></span></div>
-        <div class="hint" id="adsbState"></div>
-      </div>
-    </section>
-    <section class="cfg form" data-tab="aprs" data-fold="cfg-rftx">
-      <h2>APRS-viestit radiolla</h2>
-      <div class="inner">
-      <div class="note">APRS-viestit, kuittaukset ja komentojen vastaukset voidaan lähettää myös radiolla.
+        <div class="gsub" data-autosave="btnRfSave">
+          <h3>APRS-viestit radiolla</h3>
+<div class="note">APRS-viestit, kuittaukset ja komentojen vastaukset voidaan lähettää myös radiolla.
         Lähetys käyttää ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu (Radiot ja TNC:t).</div>
       <div class="frow" style="align-items:center;margin-top:12px">
         <label style="margin:0;color:var(--text)"><input type="checkbox" id="rfTx"> Salli lähetys radiolla</label>
@@ -1367,32 +1343,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <div class="hint rfhint" id="rfRouteHint"></div></div>
         <div class="fld" id="rfHeardFld"><label for="rfHeard">Kuultu radiolla (min)</label><input type="number" id="rfHeard" min="5" max="1440" style="width:110px">
           <div class="hint rfhint">automaattisen reitin aikaraja</div></div>
-        <div class="fld"><label for="rfPath">Polku</label><input type="text" id="rfPath" placeholder="WIDE1-1,WIDE2-1" style="width:170px">
-          <div class="hint rfhint">tyhjä = ei digipiitterien kautta</div></div>
+        <div class="fld"><label>Polku</label><div class="hint rfhint" style="margin-top:8px" id="rfPathInfo"></div></div>
       </div>
       <div class="hint" style="margin-top:12px">Radiolla viesti lähetetään uudelleen minuutin välein (enintään 3 kertaa); lähetysten väli on vähintään 5 s ja
         enintään 30 lähetystä 10 minuutissa. Komentoihin vastataan samaa reittiä, jota pitkin ne tulivat.</div>
-      <div class="frow svcsave"><button class="primary" id="btnRfSave">Tallenna</button><span class="err" id="rfErr"></span></div>
-      </div>
-    </section>
-    <section class="msgp form" data-tab="aprs" data-fold="aprs-cfg">
-      <h2>APRS-IS-yhteys ja vastaanottajat
-        <label class="switch" title="APRS-IS-lähetys päällä"><input type="checkbox" id="mEnabled"><span class="sl"></span><span class="swtxt" id="mEnabledTxt">Pois</span></label></h2>
-      <div class="inner form msgform">
-        <div class="hint" id="mEnabledHint">Kytkin ohjaa kaikkea APRS-IS-lähetystä: syötteet, hälytykset radioon, komentojen vastaukset ja itse kirjoitetut viestit.</div>
-        <div class="note">Uusien uutisten otsikot lähetetään radioosi APRS-viesteinä. Brandmeister välittää ne DMR-tekstiviesteinä
-          sille radiolle, jonka DMR-ID:hen kutsu ja SSID on liitetty <b>BM SelfCaren APRS-asetuksissa</b>. Vastaanottajaksi
-          kirjoitetaan sama kutsu ja SSID (esim. <code>OH2ABC-7</code>). Viesti tulee perille, jos radio on kuultu verkossa äskettäin
-          tai SelfCaressa on <i>Text Capture</i> päällä.</div>
-        <h3>APRS-IS-yhteys</h3>
-        <div class="frow">
-          <div class="fld"><label for="mLogin">Oma APRS-IS-tunnus</label><input type="text" id="mLogin" placeholder="OH2ABC-13" style="width:150px">
-            <div class="hint">Ei samaa SSID:tä kuin Graywolfilla/iGatella</div></div>
-          <div class="fld"><label for="mPass">Passcode</label><input type="password" id="mPass" style="width:120px">
-            <div class="hint" id="mPassHint">tyhjä = lasketaan kutsusta</div></div>
-          <div class="fld"><label for="mServer">APRS-IS-palvelin</label><input type="text" id="mServer" class="addr" style="width:200px"></div>
+      
         </div>
-        <h3>Vastaanottajat</h3>
+        <div class="gsub" data-autosave="btnAprsSave">
+<h3>Vastaanottajat (radioosi)</h3>
+        <div class="hint">Ohjelman viestit (syötteet, hälytykset, komentojen vastaukset) lähetetään näille kutsuille APRS-viesteinä. DMR-radioon viestit
+          tulevat Brandmeisterin kautta: liitä kutsu ja SSID radiosi DMR-ID:hen <b>BM SelfCaren APRS-asetuksissa</b> ja kirjoita sama kutsu tähän
+          (esim. <code>OH2ABC-7</code>). Viesti tulee perille, jos radio on kuultu verkossa äskettäin tai SelfCaressa on <i>Text Capture</i> päällä.</div>
         <div class="frow">
           <div class="fld" style="flex:1;min-width:260px"><label for="mRecip">Vastaanottajat (radion kutsu-SSID)</label><input type="text" id="mRecip" placeholder="OH2ABC-7" style="width:100%">
             <div class="hint">Erota välilyönnillä, esim. OH2ABC-6 OH2ABC-8</div></div>
@@ -1416,19 +1377,20 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <label><input type="checkbox" id="mAscii"> Muunna ääkköset (ä→a)</label>
             <div class="hint">Jos radio ei näytä ääkkösiä oikein.</div></div>
         </div>
-        <div class="frow svcsave"><button class="primary" id="btnAprsSave">Tallenna</button><span class="err" id="aprsErr"></span></div>
-        <h3>Testiviesti</h3>
+        
+        </div>
+        <div class="gsub" data-autosave="">
+          <h3>Testiviesti</h3>
+
         <div class="frow" style="align-items:center">
           <input type="text" id="mTest" maxlength="134" placeholder="Monitor for Amateur Radio: testiviesti" style="flex:1;min-width:240px" aria-label="Testiviesti">
           <button id="btnTest">Lähetä testiviesti</button>
         </div>
-        <div id="aprsStatus" style="margin-top:12px"></div>
-      </div>
-    </section>
-    <section class="msgp form" data-tab="aprs" data-fold="msg-cmd">
-      <h2>Komennot radiosta</h2>
-      <div class="inner">
-        <div class="note">Lähetä radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon <b>244999</b> (yksityisviesti) muodossa
+        
+        </div>
+        <div class="gsub" data-autosave="btnCmdSave">
+          <h3>Komennot radiosta</h3>
+<div class="note">Lähetä radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon <b>244999</b> (yksityisviesti) muodossa
           <code>&lt;oma APRS-IS-tunnus&gt; &lt;komento&gt;</code>, esim. <code id="cmdExample">OH2ABC-13 TG244</code>. Ohjelma vastaa radioosi.<br>
           Komennot: <b>OHJE</b> (komentolista) · <b>TG244</b> (kuka puhui viimeksi) · <b>KUKA OH2ABC</b> (milloin ja missä kuultu) ·
           <b>NYT</b> (lähetykset seuratuissa ryhmissä) · <b>WX</b> (sää kotisijainnissa) · <b>RST</b> tai <b>RST OH2ABC</b>
@@ -1444,7 +1406,106 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <input type="text" id="mCmdAllow" placeholder="OH1ABC OH3XYZ" style="width:100%">
             <div class="hint">Oletuksena komentoja saa lähettää oma kutsusi ja vastaanottajien kutsut (kaikki SSID:t).</div></div>
         </div>
-        <div class="frow svcsave"><button class="primary" id="btnCmdSave">Tallenna</button><span class="err" id="cmdErr"></span></div>
+        
+        </div>
+        <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnRfSave">Tallenna</button><span class="err" id="rfErr"></span></div><div class="frow svcsave"><button class="primary" id="btnCmdSave">Tallenna</button><span class="err" id="cmdErr"></span></div></div>
+      </div>
+    </section>
+    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-g-map">
+      <h2>Kartta ja tasot <span class="gchip" id="gcMap"></span><span class="gsaved" data-gsaved></span></h2>
+      <div class="inner form msgform">
+        <div class="gsub" data-autosave="btnMapSave">
+<h3>APRS-IS-asemat kartalle</h3>
+        <div class="frow">
+          <div class="fld"><label for="rxIsKm">Säde kotisijainnista (km)</label><input type="number" id="rxIsKm" min="0" max="500" style="width:110px">
+            <div class="hint">0 = pois</div></div>
+          <div class="fld" style="flex:1;min-width:260px"><div class="hint" style="margin-top:22px">APRS-IS:n kautta saadut asemat näkyvät APRS-kartan omalla tasollaan (APRS-IS-asemat).
+            Ne eivät vaikuta RF-kuuluvuuteen, digitilastoihin eivätkä hälytyksiin. Vaatii APRS-IS-yhteyden ja kotisijainnin (Palvelut-välilehti).</div></div>
+        </div>
+        <h3>Asemien kuvakkeet</h3>
+        <div class="frow">
+          <div class="fld checks"><label><input type="checkbox" id="covSymOn"> Näytä asemat APRS-symboleilla</label>
+            <div class="hint">Pois päältä: yksinkertaiset merkit (kiinteä ●, liikkuva ▲, iGate ◆, sää ■). Valinta koskee tätä laitetta.</div></div>
+        </div>
+        <h3>Karttapohja</h3>
+        <div class="frow">
+          <div class="fld" style="flex:2;min-width:280px"><label for="rxTiles">Karttatiilten osoite</label><input type="text" id="rxTiles" class="addr" style="width:100%">
+            <div class="hint">Oletus OpenStreetMap. Tiilet haetaan ohjelman kautta ja tallennetaan välimuistiin. Tyhjä = oletus.</div></div>
+          <div class="fld" style="flex:1;min-width:200px"><label for="rxTilesAttr">Lähdemerkintä</label><input type="text" id="rxTilesAttr" style="width:100%"></div>
+        </div>
+        
+        </div>
+        <div class="gsub" data-autosave="btnAisSave">
+          <h3>Laivat (AIS)</h3>
+<div class="note">Laivat näkyvät APRS-kartalla omalla tasollaan (Laivat (AIS)), jonka saat päälle kartan oikeasta yläkulmasta.
+          Näytettävät alustyypit valitaan kartan yläpuolelta. Laivoja vain näytetään; mitään ei lähetetä eteenpäin.
+          Laivat haetaan kotisijaintisi ympäriltä (Palvelut-välilehti), ja sijainti pyöristetään hauissa noin 10 km tarkkuuteen.</div>
+        <div class="frow" style="margin-top:10px">
+          <div class="fld"><label for="aisSource">Lähde</label><select id="aisSource" style="width:360px;max-width:100%">
+            <option value="digitraffic">Digitraffic (Suomi ja Itämeri, ei avainta)</option>
+            <option value="aisstream">aisstream.io (koko maailma, oma avain)</option></select></div>
+          <div class="fld"><label for="aisKm">Säde kotisijainnista</label><select id="aisKm" style="width:120px">
+            <option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="450">450 km</option></select></div>
+          <div class="fld" id="aisKeyFld"><label for="aisKey">aisstream.io-avain</label><input id="aisKey" type="password" autocomplete="off" style="width:300px">
+            <div class="hint">Ilmainen avain: <a href="https://aisstream.io/" target="_blank" rel="noopener">aisstream.io</a> → API Keys. Avain tallennetaan käyttöjärjestelmän salasanavarastoon.</div></div>
+        </div>
+        <div class="hint" id="aisSrcHint"></div>
+        
+        </div>
+        <div class="gsub" data-autosave="btnAdsbSave">
+          <h3>Lentokoneet (ADS-B)</h3>
+<div class="note">Lentokoneet näkyvät APRS-kartalla omalla tasollaan (Lentokoneet (ADS-B)), jonka saat päälle kartan oikeasta yläkulmasta.
+          Korkeussuodatin ja tunnusten näyttö valitaan kartan yläpuolelta (Lentokoneet ▾). Koneita vain näytetään; mitään ei lähetetä eteenpäin.
+          Verkkopalveluista koneet haetaan kotisijaintisi ympäriltä 15 sekunnin välein, ja sijainti pyöristetään hauissa noin 10 km tarkkuuteen.</div>
+        <div class="frow" style="margin-top:10px">
+          <div class="fld"><label for="adsbSource">Lähde</label><select id="adsbSource" style="width:360px;max-width:100%">
+            <option value="adsbfi">adsb.fi (koko maailma, ei avainta)</option>
+            <option value="adsblol">adsb.lol (koko maailma, ei avainta)</option>
+            <option value="radarcape">Radarcape (oma laite lähiverkossa)</option>
+            <option value="local">Oma vastaanotin (dump1090, readsb, tar1090)</option></select></div>
+          <div class="fld"><label for="adsbKm">Säde kotisijainnista</label><select id="adsbKm" style="width:120px">
+            <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
+            <option value="200">200 km</option><option value="450">450 km</option></select></div>
+          <div class="fld" id="adsbUrlFld"><label for="adsbUrl">Vastaanottimen osoite</label><input id="adsbUrl" autocomplete="off" style="width:320px" placeholder="http://192.168.1.20:8080/data/aircraft.json"></div>
+        </div>
+        <div class="hint" id="adsbSrcHint"></div>
+        
+        </div>
+        <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnMapSave">Tallenna</button><span class="err" id="mapErr"></span></div><div class="frow svcsave"><button class="primary" id="btnAisSave">Tallenna</button><span class="err" id="aisErr"></span></div>
+        <div class="hint" id="aisState"></div><div class="frow svcsave"><button class="primary" id="btnAdsbSave">Tallenna</button><span class="err" id="adsbErr"></span></div>
+        <div class="hint" id="adsbState"></div></div>
+      </div>
+    </section>
+    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-g-alerts">
+      <h2>Hälytykset <span class="gchip" id="gcAlerts"></span><span class="gsaved" data-gsaved></span></h2>
+      <div class="inner form msgform">
+        <div class="gsub" data-autosave="btnRxSave">
+          <h3>Hiljentyneet digit ja iGatet</h3>
+
+        <div class="frow">
+          <div class="fld checks">
+            <label><input type="checkbox" id="rxAlerts"> Hälytä, kun seurattu asema hiljenee</label>
+            <label><input type="checkbox" id="rxAuto"> Seuraa automaattisesti kuultuja digejä</label>
+            <label><input type="checkbox" id="rxSms"> Lähetä hälytys myös radioon</label></div>
+          <div class="fld"><label for="rxSilence">Hiljaisuus (min)</label><input type="number" id="rxSilence" min="5" style="width:100px">
+            <div class="hint">kuinka pitkä tauko hälyttää</div></div>
+          <div class="fld"><label for="rxMinHeard">Digin vähimmäismäärä</label><input type="number" id="rxMinHeard" min="1" style="width:100px">
+            <div class="hint">välitettyä pakettia / 7 vrk</div></div>
+          <div class="fld" style="flex:1;min-width:240px"><label for="rxWatch">Seuraa lisäksi (esim. iGatet)</label><input type="text" id="rxWatch" placeholder="OH2RCH-10 OH2ABC-1" style="width:100%">
+            <div class="hint">Hälytys tulee vain, kun oma vastaanotto toimii: muuta liikennettä on kuultu hiljaisuuden aikana.</div></div>
+        </div>
+        
+        </div>
+        <div class="gsub" data-autosave="btnAdsbSave">
+          <h3>Lentokoneiden hätäkoodit</h3>
+<div class="frow" style="margin-top:8px;flex-direction:column;align-items:flex-start;gap:4px">
+          <label><input type="checkbox" id="adsbAlert"> Hälytä hätäkoodista: 7700 (hätätilanne) ja 7500 (kaappaus)</label>
+          <label><input type="checkbox" id="adsbAlert7600"> Hälytä myös koodista 7600 (radioyhteys poikki)</label>
+          <label><input type="checkbox" id="adsbSms"> Tekstiviesti radioon</label>
+          <div class="hint">Hälytys koskee koneita valitulla säteellä; sama kone hälyttää enintään kerran tunnissa. Koodi voi joskus olla väärin asetettu tai näkyä hetken vahingossa, joten varmista tieto ennen kuin reagoit siihen.</div>
+        </div>
+        
+        </div>
       </div>
     </section>
     </div>
@@ -2334,6 +2395,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </div>
 </div></div>
 
+<div class="modal-bg" id="symBg"><div class="modal" style="width:min(720px,100%)">
+  <div class="mh"><h2>Valitse APRS-symboli</h2><span class="spacer"></span><button id="symClose" aria-label="Sulje">✕</button></div>
+  <div class="mb">
+    <input type="search" id="symSearch" placeholder="Hae: talo, auto, digi, sää…" autocomplete="off" style="width:100%;margin:10px 0">
+    <div id="symCommonWrap"><h3 class="symh">Yleiset</h3><div class="symgrid named" id="symCommon"></div></div>
+    <h3 class="symh">Kaikki <span class="symtabs"><button type="button" data-symtab="/" class="on">Perustaulukko /</button><button type="button" data-symtab="\">Vaihtoehtoinen \ (kirjain tai numero päälle)</button></span></h3>
+    <div class="symgrid" id="symAll"></div>
+    <div class="hint" id="symHover" style="min-height:1.4em;margin-top:6px"></div>
+    <div class="hint" style="margin-top:8px">Symbolit: aprs.fi-symbolisarja, Heikki Hannikainen OH7LZB (<a href="https://github.com/hessu/aprs-symbols" target="_blank" rel="noopener">github.com/hessu/aprs-symbols</a>).</div>
+  </div>
+</div></div>
 <div class="modal-bg" id="chgBg"><div class="modal" style="width:min(640px,100%)">
   <div class="mh"><h2 id="chgTitle">Mitä uutta?</h2><span class="spacer"></span><button id="chgClose" aria-label="Sulje">✕</button></div>
   <div class="mb" id="chgBody"></div>
@@ -3121,7 +3193,7 @@ function smsHints() {
 document.addEventListener("click", e => {
   const a = e.target.closest && e.target.closest("a[data-smscfg]");
   if (!a) return;
-  e.preventDefault(); showTab("aprs"); unfold("aprs-cfg");
+  e.preventDefault(); showTab("aprs"); unfold("aprs-g-msg");
   setTimeout(() => { const r = $("mRecip"); if (r) r.focus({preventScroll: true}); }, 400);
 });
 // Yksittäisen osion virhe ei saa pysäyttää muiden osioiden piirtoa (virhe lokiin kerran / viesti).
@@ -3318,8 +3390,8 @@ const RF_HINTS = {auto: "Radiolla, jos vastaanottaja on kuultu radiolla äskett�
 function fillRf() {
   const m = S.config.messaging;
   $("rfTx").checked = !!m.rf_tx; $("rfRoute").value = m.route || "auto";
-  $("rfHeard").value = m.rf_heard_min || 30; $("rfPath").value = m.rf_path == null ? "WIDE1-1,WIDE2-1" : m.rf_path;
-  rfFields(); rfState();
+  $("rfHeard").value = m.rf_heard_min || 30;
+  rfFields(); rfState(); rfPathInfo();
 }
 function rfFields() {
   $("rfRouteHint").textContent = T(RF_HINTS[$("rfRoute").value] || "");
@@ -3337,11 +3409,77 @@ function rfState() {
 }
 $("btnRfSave").onclick = async () => {
   $("rfErr").textContent = "";
-  const j = await saveCfg({messaging: {rf_tx: $("rfTx").checked, route: $("rfRoute").value, rf_path: $("rfPath").value,
+  const j = await saveCfg({messaging: {rf_tx: $("rfTx").checked, route: $("rfRoute").value, rf_path: $("bcPath").value,
     rf_heard_min: $("rfHeard").value}});
   if (!j.ok) { $("rfErr").textContent = j.error; return; }
   S.config = j.config; fillRf(); $("rfErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
+
+// Yhteinen lähetyspolku (majakka ja radioviestit). Vanha, muokattu radioviestien polku säilyy valikossa omana vaihtoehtonaan.
+const BEACON_PATHS = ["", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1"];
+function txPathSet(v) {
+  v = String(v ?? "WIDE2-1").replace(/\s/g, "").toUpperCase();
+  const sel = $("bcPath");
+  [...sel.options].forEach(o => { if (o.dataset.custom) o.remove(); });
+  if (![...sel.options].some(o => o.value === v)) { const o = new Option(v, v); o.dataset.custom = "1"; sel.add(o); }
+  sel.value = v; rfPathInfo();
+}
+function rfPathInfo() {
+  const el = $("rfPathInfo"); if (!el) return;
+  const v = $("bcPath").value;
+  el.textContent = T("{p} – muutetaan kohdassa Oma asema → Lähetys radiolla", {p: v || T("ei polkua")});
+}
+// ---------------- APRS-asetukset: automaattinen tallennus ja ryhmien tila ----------------
+const AUTO_SKIP = new Set(["rxEnabled", "mEnabled", "mTest", "symSearch", "covSymOn"]);
+const autoTimers = {};
+$("aprsSetBox").addEventListener("change", e => {
+  const t = e.target;
+  if (!t.matches || !t.matches("input, select, textarea") || AUTO_SKIP.has(t.id) || (t.dataset && t.dataset.mix)) return;
+  const sub = t.closest(".gsub[data-autosave]"); if (!sub || !sub.dataset.autosave) return;
+  const grp = sub.closest(".agroup"), delay = t.closest("#radioList") ? 1200 : 300;
+  sub.dataset.autosave.split(" ").forEach(id => { clearTimeout(autoTimers[id]); autoTimers[id] = setTimeout(() => autoSave(id, grp), delay); });
+});
+async function autoSave(id, grp) {
+  const b = $(id); if (!b || !b.onclick) return;
+  const mark = grp.querySelector("[data-gsaved]");
+  mark.className = "gsaved muted"; mark.textContent = T("Tallennetaan…");
+  try { await b.onclick(); } catch (e) { /* virhe näkyy kentän vieressä */ }
+  const err = b.parentElement.querySelector(".err");
+  const bad = !!(err && err.textContent.trim() && !err.querySelector(".ok"));
+  mark.className = "gsaved " + (bad ? "bad" : "ok");
+  mark.textContent = bad ? err.textContent.trim() : "✓ " + T("Tallennettu");
+  if (!bad) { if (err) err.textContent = ""; setTimeout(() => { if (mark.textContent.startsWith("✓")) mark.textContent = ""; }, 4000); }
+}
+function gchip(id, parts) {
+  const h = parts.filter(Boolean).map(([cls, txt]) => `<span class="${cls}">${esc(txt)}</span>`).join(" · ");
+  const el = $(id); if (el && el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+}
+function renderAprsGroups() {
+  const c = S.config, rx = c.aprsrx || {}, m = c.messaging || {}, a = (S.messaging && S.messaging.aprs) || {};
+  const live = ((S.aprsrx && S.aprsrx.radios) || []).filter(r => r.active);
+  const con = live.filter(r => r.connected);
+  gchip("gcConn", [
+    !rx.enabled ? ["muted", T("radiot pois")] : !live.length ? ["muted", T("ei radioita")]
+      : con.length ? ["ok", "● " + con.map(r => r.name).join(", ")] : ["bad", "● " + T("radio ei yhteydessä")],
+    !m.enabled ? ["muted", T("APRS-IS pois")] : a.connected ? ["ok", "● APRS-IS"] : ["bad", "● " + T("APRS-IS ei yhteyttä")],
+    (rx.kiss_server || {}).enabled ? ["muted", T("KISS {n} asiakasta", {n: ((S.aprsrx && S.aprsrx.kiss) || {}).clients || 0})] : null]);
+  const b = rx.beacon || {}, g = rx.igate || {};
+  gchip("gcStation", [
+    b.enabled ? ["ok", T("majakka {n} min", {n: b.interval || 30})] : ["muted", T("majakka pois")],
+    g.enabled ? ["ok", T("iGate päällä")] : ["muted", T("iGate pois")],
+    b.symbol ? ["muted", b.symbol] : null]);
+  const nr = (m.recipients || []).length;
+  gchip("gcMsg", [
+    m.rf_tx ? ["ok", T("radiolähetys sallittu")] : ["muted", T("vain APRS-IS")],
+    nr ? ["muted", T("{n} vastaanottajaa", {n: nr})] : ["bad", T("ei vastaanottajia")],
+    m.commands_enabled !== false ? ["muted", T("komennot päällä")] : null]);
+  const ais = c.ais || {}, ad = c.adsb || {};
+  gchip("gcMap", [["muted", T("laivat {s}", {s: T(ais.enabled ? "päällä" : "pois")})], ["muted", T("lentokoneet {s}", {s: T(ad.enabled ? "päällä" : "pois")})],
+    rx.is_km ? ["muted", T("APRS-IS-asemat {n} km", {n: rx.is_km})] : null]);
+  gchip("gcAlerts", [
+    rx.alerts ? ["ok", T("hiljaisuus {n} min", {n: rx.silence_min})] : ["muted", T("hiljaisuushälytys pois")],
+    ad.alert ? ["ok", T("hätäkoodit päällä")] : ["muted", T("hätäkoodit pois")]]);
+}
 
 // ---------------- loki (QSO) ----------------
 const LOG_BANDS = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m", "6m", "4m", "2m", "1.25m", "70cm", "33cm", "23cm"];
@@ -4543,7 +4681,7 @@ $("mEnabled").onchange = async () => {   // kytkin tallentaa heti, kuten Palvelu
   $("mEnabledTxt").textContent = T(on ? "Päällä" : "Pois");
   const r = await fetch("/api/config", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({messaging: collectMsg()})});
   const j = await r.json();
-  if (!j.ok) { $("mEnabled").checked = !on; $("mEnabledTxt").textContent = T(!on ? "Päällä" : "Pois"); unfold("aprs-cfg"); $("aprsErr").textContent = j.error; }
+  if (!j.ok) { $("mEnabled").checked = !on; $("mEnabledTxt").textContent = T(!on ? "Päällä" : "Pois"); unfold("aprs-g-conn"); $("aprsErr").textContent = j.error; }
   else { $("aprsErr").textContent = ""; if (j.config) S.config = j.config; render(); }
 };
 // ---------- Winlink (Pat) ----------
@@ -4979,7 +5117,7 @@ $("btnWlSave").onclick = async () => {
 document.addEventListener("click", e => {
   const a = e.target.closest && e.target.closest("a[data-mencfg]");
   if (!a) return;
-  e.preventDefault(); showTab("aprs"); unfold("aprs-cfg");
+  e.preventDefault(); showTab("aprs"); unfold("aprs-g-conn");
   setTimeout(() => { const c = $("mEnabled"); if (c) { c.focus({preventScroll: true}); c.closest(".switch").classList.add("flash"); setTimeout(() => c.closest(".switch").classList.remove("flash"), 1600); } }, 400);
 });
 $("btnAprsSave").onclick = async () => {
@@ -4987,7 +5125,7 @@ $("btnAprsSave").onclick = async () => {
   await $("btnMsgSave").onclick();
   $("aprsErr").innerHTML = $("msgErr").innerHTML;
 };
-$("toAprs").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-cfg"); };
+$("toAprs").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-msg"); };
 $("toMsgLog").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("msg-log"); };
 $("toLogCfg").onclick = e => { e.preventDefault(); showTab("lokit"); unfold("log-cfg"); };
 function openSheetHelp(e) {
@@ -5011,7 +5149,7 @@ document.querySelectorAll("#shBg [data-copy]").forEach(b => b.onclick = async ()
   } catch (err) { $("shCopied").className = "err"; $("shCopied").textContent = T("Kopiointi ei onnistunut."); }
 });
 $("toQrzCfg").onclick = e => { e.preventDefault(); showTab("lokit"); unfold("log-cfg"); };
-$("toCmdCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("msg-cmd"); };
+$("toCmdCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-msg"); };
 $("btnFeedCheck").onclick = () => fetch("/api/feeds/check", {method: "POST"});
 $("btnTest").onclick = async () => {
   $("aprsErr").textContent = "";
@@ -5530,7 +5668,7 @@ function renderAprs() {
   if ($("rFrom").dataset.opts !== opts) { const cur = $("rFrom").value; $("rFrom").innerHTML = opts; $("rFrom").dataset.opts = opts; if (cur && own.has(cur)) $("rFrom").value = cur; }
   $("aprsReply").style.display = login ? "" : "none";
   fillSvc();
-  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderKissState(); }
+  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderKissState(); renderAprsGroups(); }
   const rf = M.rf || {};
   if ($("rRouteFld").dataset.on !== String(!!rf.enabled)) {
     $("rRouteFld").dataset.on = String(!!rf.enabled); $("rRouteFld").style.display = rf.enabled ? "" : "none";
@@ -6970,7 +7108,10 @@ const STA_KIND = {fixed: ["Kiinteä", "--sta-fixed", "M6 1a5 5 0 1 0 0 10A5 5 0 
   wx: ["Sää", "--sta-wx", "M1.5 1.5h9v9h-9z"], digi: ["Digi", "--warn", "M6 1a5 5 0 1 0 0 10A5 5 0 0 0 6 1z"],
   obj: ["Objekti", "--sta-obj", "M6 0.8l1.6 3.4 3.7.4-2.8 2.5.8 3.7L6 8.9 2.7 10.8l.8-3.7L.7 4.6l3.7-.4z"],
   is: ["APRS-IS", "--sta-is", "M6 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"]};
-function staIcon(kind, sel, hollow) {
+function covSymOn() { try { return localStorage.getItem("bmm.covSym") !== "0"; } catch (e) { return true; } }
+function staIcon(kind, sel, hollow, sym) {
+  const sh = sym && covSymOn() ? symHtml(sym, 20) : "";
+  if (sh) return L.divIcon({className: "stamark sym" + (hollow ? " hollow" : ""), iconSize: [20, 20], iconAnchor: [10, 10], html: sh});
   const k = STA_KIND[kind] || STA_KIND.fixed;
   const paint = hollow ? `fill="none" stroke="${col(k[1])}" stroke-width="1.8"` : `fill="${col(k[1])}" stroke="${col("--bg")}" stroke-width="${sel ? 2.5 : 1.5}"`;
   return L.divIcon({className: "stamark", iconSize: [12, 12], iconAnchor: [6, 6],
@@ -6986,6 +7127,7 @@ function covHome() { const l = S.config.services && S.config.services.location; 
 function covResFor(z) { return z >= 12 ? 1 : z >= 11 ? 2 : z >= 10 ? 3 : z >= 9 ? 5 : z >= 8 ? 8 : z >= 7 ? 15 : z >= 6 ? 30 : 60; }
 async function covInit() {
   if (covMap || !window.L) return;
+  symLoad();     // nimet ponnahdusikkunoihin
   covMap = L.map("covMap", {zoomControl: true, worldCopyJump: true, attributionControl: true, trackResize: false}).setView(covHome() || [60.2, 24.9], 8);
   fsControl(covMap); watchMapSize(covMap);
   try {   // ilman verkkoa näkyy ainakin maailmankartta
@@ -7094,20 +7236,20 @@ function renderExtra() {
     .map(st => ({name: st.call, lat: st.lat, lon: st.lon, time: st.last, source: "rf", direct: st.via_direct, via: st.via, data: null, km: st.km})));
   wxList.forEach(w => {
     const t = wxText(w.data, true);
-    L.marker([w.lat, w.lon], {icon: staIcon("wx"), keyboard: false})
+    L.marker([w.lat, w.lon], {icon: staIcon("wx", false, false, w.sym), keyboard: false})
       .bindTooltip(covLabels ? `${w.name}${t ? " · " + t : ""}` : t || w.name, {permanent: covLabels || !!t, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(`<b>${esc(w.name)}</b> <span class="muted">${esc(T("Sääasema"))}</span><br>${wxText(w.data) || esc(T("Ei säätietoja"))}<br>`
         + `<span class="muted">${esc(T("Havainto {a}", {a: ago(w.time)}))} · ${esc(extraHow(w))}${w.km != null ? " · " + esc(D(w.km)) : ""}</span>`).addTo(covWx);
   });
   covObjData.forEach(o => {
-    L.marker([o.lat, o.lon], {icon: staIcon("obj"), keyboard: false})
+    L.marker([o.lat, o.lon], {icon: staIcon("obj", false, false, o.sym), keyboard: false})
       .bindTooltip(o.name, {permanent: covLabels, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(`<b>${esc(o.name)}</b> <span class="muted">${esc(T(o.data && o.data.type === "item" ? "Item" : "Objekti"))}${o.sym ? " · " + esc(o.sym) : ""}</span><br>`
         + (o.data && o.data.comment ? esc(o.data.comment) + "<br>" : "")
         + `${esc(T("Ilmoittaja"))}: ${esc(o.reporter)}<br><span class="muted">${esc(T("Päivitetty {a}", {a: ago(o.time)}))} · ${esc(extraHow(o))}</span>`).addTo(covObj);
   });
   covIsData.forEach(st => {
-    L.marker([st.lat, st.lon], {icon: staIcon("is"), keyboard: false})
+    L.marker([st.lat, st.lon], {icon: staIcon("is", false, false, st.sym), keyboard: false})
       .bindTooltip(st.name, {permanent: covLabels, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(`<b>${esc(st.name)}</b> <span class="muted">APRS-IS${st.sym ? " · " + esc(st.sym) : ""}</span><br>`
         + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.time)}))} · ${esc(extraHow(st))}${st.km != null ? " · " + esc(D(st.km)) : ""}</span>`).addTo(covIs);
@@ -7116,7 +7258,7 @@ function renderExtra() {
 function staPopup(st) {
   const k = STA_KIND[st.kind] || STA_KIND.fixed;
   const how = st.via_direct ? T("suoraan") : T("digin {d} kautta", {d: st.via});
-  return `<b>${esc(st.call)}</b> <span class="muted">${esc(T(k[0]))}${st.sym ? " · " + esc(st.sym) : ""}</span><br>`
+  return `<b>${esc(st.call)}</b> <span class="muted">${esc(T(k[0]))}${st.sym ? " · " + esc(symName(st.sym) || st.sym) : ""}</span><br>`
     + `${esc(T("Viimeksi kuultu"))}: ${esc(ago(st.last))} (${esc(how)})<br>`
     + `${esc(T("Paketteja"))}: ${esc(st.packets)}${st.direct ? " · " + esc(T("suoraan {n}", {n: st.direct})) : ""}<br>`
     + (st.km != null ? `${esc(T("Etäisyys"))}: ${esc(D(st.km))}<br>` : "")
@@ -7131,22 +7273,24 @@ function renderStations() {
   const shown = (covStaData || []).filter(st => !digiCalls.has(st.call) && st.kind !== "wx");
   shown.forEach(st => {
     if (st.trail) trailLine(st.trail, "#7e57c2", covStations);
-    L.marker([st.lat, st.lon], {icon: staIcon(st.kind), keyboard: false})
+    L.marker([st.lat, st.lon], {icon: staIcon(st.kind, false, false, st.sym), keyboard: false})
       .bindTooltip(st.call, {permanent: covLabels, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(staPopup(st)).addTo(covStations);
   });
   const rf = new Set(shown.map(st => st.call));
   const gate = covGateData.filter(g => !rf.has(g.name) && g.kind !== "wx");
   gate.forEach(g => {      // iGaten radioon välittämä: ontto merkki
-    L.marker([g.lat, g.lon], {icon: staIcon(g.kind, false, true), keyboard: false})
+    L.marker([g.lat, g.lon], {icon: staIcon(g.kind, false, true, g.sym), keyboard: false})
       .bindTooltip(g.name, {permanent: covLabels, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(`<b>${esc(g.name)}</b> <span class="muted">${esc(T((STA_KIND[g.kind] || STA_KIND.fixed)[0]))}${g.sym ? " · " + esc(g.sym) : ""}</span><br>`
         + `${esc(extraHow(g))}<br>${g.km != null ? esc(T("Etäisyys")) + ": " + esc(D(g.km)) + "<br>" : ""}`
         + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(g.time)}))} · ${esc(T("ei mukana RF-kuuluvuudessa"))}</span>`).addTo(covStations);
   });
-  $("covStaLegend").innerHTML = `<span class="stalegend">` + ["fixed", "mobile", "igate", "wx", "obj", ...(covMap && covMap.hasLayer(covIs) ? ["is"] : [])].map(k =>
+  $("covStaLegend").innerHTML = `<span class="stalegend">` + (covSymOn()
+    ? `<span>${symHtml("/-", 14)}${esc(T("APRS-symbolit"))}</span><span><span style="opacity:.55">${symHtml("/-", 14)}</span>${esc(T("iGaten kautta"))}</span>`
+    : ["fixed", "mobile", "igate", "wx", "obj", ...(covMap && covMap.hasLayer(covIs) ? ["is"] : [])].map(k =>
     `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND[k][2]}" fill="${col(STA_KIND[k][1])}"/></svg>${esc(T(STA_KIND[k][0]))}</span>`).join("")
-    + `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND.fixed[2]}" fill="none" stroke="${col("--sta-fixed")}" stroke-width="1.8"/></svg>${esc(T("iGaten kautta"))}</span>`
+    + `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND.fixed[2]}" fill="none" stroke="${col("--sta-fixed")}" stroke-width="1.8"/></svg>${esc(T("iGaten kautta"))}</span>`)
     + (covMap && covMap.hasLayer(covAct) && ((S.act && S.act.aprs) || []).length
       ? `<span>${covActSvg("#1d9e75").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (POTA)"))}</span>`
         + `<span>${covActSvg("#ef9f27").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (WWFF)"))}</span>` : "")
@@ -7491,7 +7635,7 @@ $("rigMarks").addEventListener("click", e => {
   e.stopPropagation();
   if (b.dataset.rig) { if (rigMenuFor === b.dataset.rig) closeRigMenu(); else openRigMenu(b.dataset.rig); return; }
   if (b.dataset.f) { rigSet(+b.dataset.f); return; }
-  if (b.dataset.cfg) { closeRigMenu(); showTab("aprs"); unfold("aprs-rx"); }
+  if (b.dataset.cfg) { closeRigMenu(); showTab("aprs"); unfold("aprs-g-conn"); }
 });
 $("rigMarks").addEventListener("keydown", e => {
   if (e.key === "Escape") { closeRigMenu(); return; }
@@ -7543,6 +7687,11 @@ function fillRx() {
   $("ksLanWarn").style.display = ks.lan ? "" : "none";
   fillStation();
 }
+try { $("covSymOn").checked = covSymOn(); } catch (e) { /* */ }
+$("covSymOn").addEventListener("change", () => {
+  try { localStorage.setItem("bmm.covSym", $("covSymOn").checked ? "1" : "0"); } catch (e) { /* */ }
+  if (covMap) { symLoad().then(() => { renderStations(); renderExtra(); }); }
+});
 $("ksLan").addEventListener("change", () => { $("ksLanWarn").style.display = $("ksLan").checked ? "" : "none"; });
 function renderKissState() {
   const k = (S.aprsrx && S.aprsrx.kiss) || {}, c = ((S.config.aprsrx || {}).kiss_server) || {};
@@ -7551,11 +7700,113 @@ function renderKissState() {
     : esc(T("Käynnistyy, kun vastaanotto on päällä"));
   if ($("ksState").dataset.h !== h) { $("ksState").innerHTML = h; $("ksState").dataset.h = h; }
 }
+// ---------------- APRS-symbolit (aprs.fi-symbolisarja, hessu/aprs-symbols) ----------------
+// Koodi on kaksi merkkiä: taulukko (/ = perus, \ = vaihtoehtoinen, A–Z tai 0–9 = vaihtoehtoinen + kirjain/numero päällä) ja symboli.
+let SYM = null, symLoading = null;
+const SYM_COMMON = ["/-", "/y", "\\-", "/>", "/k", "/v", "/u", "/<", "/b", "/[", "/s", "/Y", "/R", "/j", "/#", "\\&", "/r", "/_", "/;", "/X"];
+const SYM_OVL_HINT = {"\\&": "I = iGate, R = vain vastaanottava iGate, T = iGate lähettää myös radioon (1 hyppy)",
+  "\\#": "1 = täyttödigi (WIDE1-1), I = digi ja iGate, S = SSn-N-digi, W = WIDEn-N-digi",
+  "\\0": "E = EchoLink, I = IRLP, W = WIRES, S = asema", "\\_": "Kirjain tai numero sääaseman tunnisteeksi"};
+function symLoad() {
+  if (SYM) return Promise.resolve(SYM);
+  if (!symLoading) symLoading = fetchT("/static/aprs-symbols/symbols.json", 15000).then(r => r.json())
+    .then(j => { SYM = j; return j; }).catch(() => { symLoading = null; SYM = {langs: ["en"], names: {}}; return SYM; });
+  return symLoading;
+}
+function symParse(code) {         // → {base: "\\&", ovl: "R"} tai null
+  if (typeof code !== "string" || code.length !== 2) return null;
+  const t = code[0], c = code[1], i = c.charCodeAt(0) - 33;
+  if (i < 0 || i > 93) return null;
+  if (t === "/" || t === "\\") return {base: code, ovl: ""};
+  if (/^[A-Z0-9]$/.test(t)) return {base: "\\" + c, ovl: t};
+  return null;
+}
+function symName(code) {
+  const p = symParse(code); if (!p || !SYM) return "";
+  const row = SYM.names[p.base]; if (!row) return "";
+  const li = SYM.langs.indexOf(window.LANG || "fi");
+  return row[li >= 0 ? li : 0] || row[0];
+}
+function symPos(ch, px) { const i = ch.charCodeAt(0) - 33; return `-${(i % 16) * px}px -${Math.floor(i / 16) * px}px`; }
+function symHtml(code, px) {      // tyhjä, jos koodi on tuntematon
+  const p = symParse(code); if (!p) return "";
+  const sheet = p.base[0] === "/" ? 0 : 1, bs = `${16 * px}px ${6 * px}px`;
+  const ovl = p.ovl ? `<i style="background-image:url(/static/aprs-symbols/symbols-2.png);background-size:${bs};background-position:${symPos(p.ovl, px)}"></i>` : "";
+  return `<span class="aprssym" style="width:${px}px;height:${px}px;background-image:url(/static/aprs-symbols/symbols-${sheet}.png);background-size:${bs};background-position:${symPos(p.base[1], px)}">${ovl}</span>`;
+}
+// --- oma asema: symbolikenttä ---
+function symFieldSet(code) {
+  const p = symParse(code) || symParse("/-");
+  $("bcSymbol").dataset.base = p.base; $("bcOverlay").value = p.ovl;
+  symFieldShow();
+}
+function symFieldValue() {
+  const base = $("bcSymbol").dataset.base || "/-", o = ($("bcOverlay").value || "").trim().toUpperCase();
+  return base[0] === "\\" && /^[A-Z0-9]$/.test(o) ? o + base[1] : base;
+}
+function symFieldShow() {
+  const base = $("bcSymbol").dataset.base || "/-", alt = base[0] === "\\", v = symFieldValue();
+  $("bcSymbol").value = v;
+  $("bcSymIco").innerHTML = symHtml(v, 24);
+  $("bcSymName").textContent = (symName(v) || v) + " (" + v + ")";
+  $("bcOvlFld").style.display = alt ? "" : "none";
+  $("bcOvlHint").textContent = alt ? T(SYM_OVL_HINT[base] || "Vapaaehtoinen: 0–9 tai A–Z") : "";
+  if (!SYM) symLoad().then(() => symFieldShow());
+}
+$("bcOverlay").addEventListener("input", () => {
+  const o = $("bcOverlay").value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 1);
+  if ($("bcOverlay").value !== o) $("bcOverlay").value = o;
+  symFieldShow();
+});
+// --- valintaikkuna ---
+let symTab = "/";
+function symBtn(code, named) {
+  const sel = ($("bcSymbol").dataset.base || "/-") === code ? " sel" : "", nm = symName(code);
+  return `<button type="button" class="${sel.trim()}" data-sym="${esc(code)}" title="${esc(nm + " (" + code + ")")}">${symHtml(code, named ? 32 : 28)}${named ? `<span>${esc(nm)}</span>` : ""}</button>`;
+}
+function symRender() {
+  const q = $("symSearch").value.trim().toLowerCase();
+  const codes = Object.keys((SYM && SYM.names) || {});
+  const match = c => !q || c.toLowerCase() === q || (SYM.names[c] || []).some(n => n.toLowerCase().includes(q));
+  $("symCommonWrap").style.display = q ? "none" : "";
+  $("symCommon").innerHTML = SYM_COMMON.filter(c => SYM && SYM.names[c]).map(c => symBtn(c, true)).join("");
+  const list = q ? codes.filter(match) : codes.filter(c => c[0] === symTab);
+  list.sort((a, b) => (a[0] === b[0] ? a.charCodeAt(1) - b.charCodeAt(1) : a[0] === "/" ? -1 : 1));
+  $("symAll").className = "symgrid" + (q ? " named" : "");
+  $("symAll").innerHTML = list.map(c => symBtn(c, !!q)).join("") || `<div class="muted">${esc(T("Ei osumia."))}</div>`;
+  document.querySelectorAll("[data-symtab]").forEach(b => { b.classList.toggle("on", b.dataset.symtab === symTab); b.disabled = !!q; });
+}
+async function symOpen() {
+  await symLoad();
+  const base = $("bcSymbol").dataset.base || "/-"; symTab = base[0] === "\\" ? "\\" : "/";
+  $("symSearch").value = ""; symRender();
+  $("symBg").classList.add("open"); $("symBg").scrollTop = 0;
+  setTimeout(() => $("symSearch").focus(), 50);
+}
+const symClose = () => $("symBg").classList.remove("open");
+$("bcSymBtn").onclick = symOpen;
+$("symClose").onclick = symClose;
+$("symBg").addEventListener("click", e => {
+  if (e.target === $("symBg")) { symClose(); return; }
+  const t = e.target.closest("[data-symtab]"); if (t) { symTab = t.dataset.symtab; symRender(); return; }
+  const b = e.target.closest("[data-sym]"); if (!b) return;
+  const keepOvl = b.dataset.sym[0] === "\\" ? $("bcOverlay").value : "";
+  $("bcSymbol").dataset.base = b.dataset.sym; $("bcOverlay").value = keepOvl;
+  symFieldShow(); symClose();
+  $("bcSymbol").dispatchEvent(new Event("change", {bubbles: true}));
+  if (b.dataset.sym[0] === "\\") $("bcOverlay").focus();
+});
+$("symBg").addEventListener("mouseover", e => {
+  const b = e.target.closest("[data-sym]"); const h = b ? (symName(b.dataset.sym) + " (" + b.dataset.sym + ")") : "";
+  if ($("symHover").textContent !== h) $("symHover").textContent = h;
+});
+$("symSearch").addEventListener("input", symRender);
+document.addEventListener("keydown", e => { if (e.key === "Escape") symClose(); });
 function fillStation() {
   const b = (S.config.aprsrx || {}).beacon || {}, g = (S.config.aprsrx || {}).igate || {};
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="aprs-station"]')) return;
-  $("bcEnabled").checked = !!b.enabled; $("bcCall").value = b.call || ""; $("bcSymbol").value = b.symbol || "/-";
-  $("bcComment").value = b.comment || ""; $("bcInterval").value = b.interval || 30; $("bcPath").value = b.path ?? "WIDE2-1";
+  $("bcEnabled").checked = !!b.enabled; $("bcCall").value = b.call || ""; symFieldSet(b.symbol || "/-");
+  $("bcComment").value = b.comment || ""; $("bcInterval").value = b.interval || 30; txPathSet(b.enabled || (S.config.messaging || {}).rf_path == null ? (b.path ?? "WIDE2-1") : S.config.messaging.rf_path);
   $("bcRoute").value = b.route || "rf"; $("bcPrecision").value = b.precision || "exact"; $("igEnabled").checked = !!g.enabled;
   $("bcCall").placeholder = (S.config.messaging && S.config.messaging.login) || "OH2ABC-10";
 }
@@ -7573,8 +7824,8 @@ function renderStation() {
 }
 $("btnStationSave").onclick = async () => {
   $("stErr").textContent = "";
-  const j = await saveCfg({aprsrx: {beacon: {enabled: $("bcEnabled").checked, call: $("bcCall").value.trim(), symbol: $("bcSymbol").value,
-    comment: $("bcComment").value, interval: +$("bcInterval").value, path: $("bcPath").value, route: $("bcRoute").value, precision: $("bcPrecision").value},
+  const j = await saveCfg({aprsrx: {beacon: {enabled: $("bcEnabled").checked, call: $("bcCall").value.trim(), symbol: symFieldValue(),
+    comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, precision: $("bcPrecision").value},
     igate: {enabled: $("igEnabled").checked}}});
   if (!j.ok) { $("stErr").textContent = j.error; return; }
   S.config = j.config; fillStation(); $("stErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
@@ -7594,7 +7845,7 @@ async function saveRx() {
   $("rxErr").textContent = "";
   const old = S.config.map_tiles;
   let j; try { j = await saveCfg(collectRx()); } catch (e) { $("rxErr").textContent = String(e); return false; }
-  if (!j.ok) { $("rxErr").textContent = j.error; unfold("aprs-rx"); return false; }
+  if (!j.ok) { $("rxErr").textContent = j.error; unfold("aprs-g-conn"); return false; }
   radioDirty = false; S.config = j.config; fillRx(); $("rxErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
   if (S.config.map_tiles !== old) covSetTiles();
   setTimeout(covRefresh, 1500);

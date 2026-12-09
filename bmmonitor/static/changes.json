@@ -2,6 +2,33 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.29.0b1",
+      "date": "2026-12-09",
+      "new": [
+        {
+          "fi": "APRS-symbolin valinta kuvakkeista: haku, yleisimmät symbolit ja kaikki symbolit perus- ja vaihtoehtoisesta taulukosta. Vaihtoehtoisen taulukon symboliin voi lisätä kirjaimen tai numeron (esim. iGate R&).",
+          "en": "Pick the APRS symbol from icons: search, common symbols and all symbols of the primary and alternate table. An alternate-table symbol can carry an overlay letter or number (e.g. iGate R&)."
+        },
+        {
+          "fi": "APRS-kartan asemat näkyvät APRS-symboleilla (aprs.fi-symbolisarja, OH7LZB). Yksinkertaiset merkit saa takaisin kartta-asetuksista.",
+          "en": "Stations on the APRS map are shown with APRS symbols (aprs.fi symbol set, OH7LZB). Simple markers can be restored in the map settings."
+        },
+        {
+          "fi": "APRS-asetukset viidessä ryhmässä (Yhteydet, Oma asema, Viestit, Kartta ja tasot, Hälytykset). Muutokset tallentuvat automaattisesti, ja ryhmän otsikossa näkyy sen tila.",
+          "en": "APRS settings in five groups (Connections, Own station, Messages, Map and layers, Alerts). Changes are saved automatically, and each group's heading shows its status."
+        },
+        {
+          "fi": "Majakka ja radiolla lähetettävät viestit käyttävät samaa lähetyspolkua (Oma asema → Lähetys radiolla).",
+          "en": "The beacon and messages sent by radio share one transmit path (Own station → Radio transmission)."
+        },
+        {
+          "fi": "Ohjelma-välilehdellä Versio ja päivitykset on nyt toiseksi viimeisenä.",
+          "en": "On the App tab, Version and updates is now second to last."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.28.0b4",
       "date": "2026-12-09",
       "new": [],

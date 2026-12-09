@@ -57,7 +57,7 @@ packages = ["bmmonitor"]
 version = { attr = "bmmonitor.__version__" }
 
 [tool.setuptools.package-data]
-bmmonitor = ["static/*", "static/icons/*", "static/sheets/*", "static/vendor/leaflet/*", "static/vendor/leaflet/images/*"]
+bmmonitor = ["static/*", "static/icons/*", "static/sheets/*", "static/aprs-symbols/*", "static/vendor/leaflet/*", "static/vendor/leaflet/images/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

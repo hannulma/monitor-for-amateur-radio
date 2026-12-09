@@ -159,6 +159,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   valittavissa, *Lähetä nyt*. *iGate* välittää radiolla kuullut paketit APRS-IS:ään ohjelman omalla APRS-IS-yhteydellä
   (qAR; tunnus ja passcode tarvitaan). Ei välitetä NOGATE- ja RFONLY-paketteja, internetistä tulleita, kolmannen
   osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 s sisällä; APRS-IS:stä radioon ei välitetä mitään.
+- **APRS-symbolit kuvakkeina:** majakan symboli valitaan kuvakkeista (haku, Yleiset, kaikki symbolit perus- ja
+  vaihtoehtoisesta taulukosta). Vaihtoehtoisen taulukon symboleihin voi lisätä kirjaimen tai numeron (esim. iGate R&);
+  ohje kertoo yleisimmät merkitykset. APRS-kartan asemat näkyvät samoilla symboleilla (valinnalla takaisin yksinkertaisiin merkkeihin).
+- **APRS-asetukset viidessä ryhmässä:** Yhteydet, Oma asema, Viestit, Kartta ja tasot sekä Hälytykset. Muutokset
+  tallentuvat automaattisesti, ja ryhmän otsikossa näkyy sen tila suljettunakin. Majakka ja radiolla lähetettävät
+  viestit käyttävät samaa lähetyspolkua (Oma asema → Lähetys radiolla).
 - **Kartan jäljet ja sujuva liike:** laivoille (Laivat ▾), lentokoneille (Lentokoneet ▾) ja APRS-asemille (otsikon valikko)
   erikseen valittava jälki 5 min – 6 h. Lentokoneet liikkuvat kartalla sujuvasti viimeisimmän nopeuden ja suunnan
   mukaan (enintään 60 s havainnosta; valinnan voi ottaa pois), ja maassa olevan koneen kuvake kääntyy nokan suunnan mukaan.
@@ -596,3 +602,8 @@ Asennuspaketeissa on mukana erillisenä ohjelmana [Dire Wolf](https://github.com
 GPL-2.0) sekä sen käyttämät [Hamlib](https://github.com/Hamlib/Hamlib) (LGPL-2.1) ja macOS:ssä PortAudio (MIT) ja hidapi
 (BSD). Niiden lisenssit ja lähdekoodin tarkka versio ovat paketin direwolf-kansiossa (LICENSE-direwolf.txt, SOURCES.txt);
 käännösohje on tiedostossa tools/build_direwolf.sh.
+
+APRS-symbolien kuvat ovat Heikki Hannikaisen (OH7LZB) aprs.fi-symbolisarjasta ([hessu/aprs-symbols](https://github.com/hessu/aprs-symbols/)),
+jonka tekijä on antanut kaikkien APRS-ohjelmien vapaaseen käyttöön; yksittäisten symbolien lähteet ja lisenssit ovat
+tiedostossa bmmonitor/static/aprs-symbols/COPYRIGHT.md. Symbolien englanninkieliset nimet perustuvat luetteloon
+[hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index) (CC BY-SA 4.0).

@@ -863,7 +863,7 @@ def test_html_texts_have_english_translation():
     fi = re.compile(r"[äöÄÖ]|\b(ja|tai|ei|kun|jos|on|osio|ohje|Tallenna|Poista|Lisää|Avaa|Kutsu|Nimi|Aika)\b")
     allowed = {"KUNTA", "Lisätietoja"}   # taulukon sarakenimet
     missing = sorted({t for t in p.out if fi.search(t) and t not in keys and t not in allowed})
-    assert not missing, missing[:10]
+    assert not missing, missing
 
 
 def test_radio_config_and_protocols():
@@ -1075,11 +1075,11 @@ def test_german_translation_complete():
     de_pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.de.js").read_text("utf-8"))
     de_ui = {json.loads('"' + k + '"'): json.loads('"' + v + '"') for k, v in de_pairs}
     missing = sorted(en_ui - set(de_ui))
-    assert not missing, missing[:10]
+    assert not missing, missing
     for en, de in de_ui.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(de)), en
     missing = sorted(set(i18n.EN.values()) - set(DE))
-    assert not missing, missing[:10]
+    assert not missing, missing
     for en, de in DE.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(de)), en
     try:
@@ -1238,11 +1238,11 @@ def test_spanish_translation_complete():
     es_pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.es.js").read_text("utf-8"))
     es_ui = {json.loads('"' + k + '"'): json.loads('"' + v + '"') for k, v in es_pairs}
     missing = sorted(en_ui - set(es_ui))
-    assert not missing, missing[:10]
+    assert not missing, missing
     for en, es in es_ui.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(es)), en
     missing = sorted(set(i18n.EN.values()) - set(ES))
-    assert not missing, missing[:10]
+    assert not missing, missing
     for en, es in ES.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(es)), en
     html = (root / "index.html").read_text("utf-8")
@@ -1334,11 +1334,11 @@ def test_french_translation_complete():
     fr_pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.fr.js").read_text("utf-8"))
     fr_ui = {json.loads('"' + k + '"'): json.loads('"' + v + '"') for k, v in fr_pairs}
     missing = sorted(en_ui - set(fr_ui))
-    assert not missing, missing[:10]
+    assert not missing, missing
     for en, fr in fr_ui.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(fr)), en
     missing = sorted(set(i18n.EN.values()) - set(FR))
-    assert not missing, missing[:10]
+    assert not missing, missing
     for en, fr in FR.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(fr)), en
     html = (root / "index.html").read_text("utf-8")
@@ -1364,11 +1364,11 @@ def test_italian_translation_complete():
     it_pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.it.js").read_text("utf-8"))
     it_ui = {json.loads('"' + k + '"'): json.loads('"' + v + '"') for k, v in it_pairs}
     missing = sorted(en_ui - set(it_ui))
-    assert not missing, missing[:10]
+    assert not missing, missing
     for en, it in it_ui.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(it)), en
     missing = sorted(set(i18n.EN.values()) - set(IT))
-    assert not missing, missing[:10]
+    assert not missing, missing
     for en, it in IT.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(it)), en
     html = (root / "index.html").read_text("utf-8")
@@ -2315,8 +2315,9 @@ def test_winlink_demo_and_master_switch(tmp_path):
         assert wl.snapshot()["counts"]["out"] == 0 and mon.watcher.alerts[0]["service"] == "winlink"
     asyncio.run(go())
     html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text("utf-8")
-    sec = html[html.index('data-fold="aprs-cfg"'):]
-    assert sec.index('id="mEnabled"') < sec.index("</h2>")              # kytkin APRS-IS-osion otsikossa
+    sec = html[html.index('data-fold="aprs-g-conn"'):]
+    sec = sec[sec.index("<h3>APRS-IS-yhteys"):]
+    assert sec.index('id="mEnabled"') < sec.index("</h3>")              # kytkin APRS-IS-yhteyden otsikossa (Yhteydet-ryhmä)
     feeds = html[html.index('data-fold="msg-main"'):]
     assert 'id="mEnabled"' not in feeds[:feeds.index("</section>")]
     assert '<button data-tab="winlink">' in html
@@ -4058,3 +4059,41 @@ def test_t_shorthand_params_are_defined():
             if not decl:
                 bad.append(f"{i + 1}: {name}")
     assert not bad, bad
+
+
+def test_aprs_symbol_assets():
+    """APRS-symbolikuvat ja nimet kuudella kielellä ovat paketissa; jokaiselle symbolille nimi joka kielellä."""
+    import json
+    d = Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "aprs-symbols"
+    for f in ("symbols-0.png", "symbols-1.png", "symbols-2.png", "COPYRIGHT.md", "symbols.json"):
+        assert (d / f).exists(), f
+    data = json.loads((d / "symbols.json").read_text("utf-8"))
+    assert data["langs"] == ["en", "fi", "de", "es", "fr", "it"]
+    names = data["names"]
+    assert len(names) > 150 and {"/-", "/>", "\\&", "/#", "/_", "/[", "\\-"} <= set(names)
+    for code, row in names.items():
+        assert len(code) == 2 and code[0] in "/\\" and 33 <= ord(code[1]) <= 126, code
+        assert len(row) == 6 and all(x.strip() for x in row), code
+    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    common = re.search(r"const SYM_COMMON = \[([^\]]*)\]", html).group(1)
+    for c in re.findall(r'"((?:[^"\\]|\\\\.)*)"', common):
+        assert c.replace("\\\\", "\\") in names, c
+    import tomllib
+    pkg = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text("utf-8"))
+    assert "static/aprs-symbols/*" in pkg["tool"]["setuptools"]["package-data"]["bmmonitor"]
+
+
+def test_aprs_settings_autosave_targets():
+    """APRS-asetusten ryhmät: jokainen automaattisen tallennuksen kohde on olemassa oleva Tallenna-painike."""
+    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    box = html[html.index('id="aprsSetBox"'):html.index('data-fold="msg-feeds"')]
+    groups = re.findall(r'data-fold="(aprs-g-[a-z]+|aprs-station)"', box)
+    assert groups == ["aprs-g-conn", "aprs-station", "aprs-g-msg", "aprs-g-map", "aprs-g-alerts"]
+    targets = {t for v in re.findall(r'data-autosave="([^"]*)"', box) for t in v.split()}
+    assert targets >= {"btnRxSave", "btnAprsSave", "btnStationSave", "btnRfSave", "btnCmdSave", "btnMapSave", "btnAisSave", "btnAdsbSave"}
+    for t in targets:
+        assert html.count(f'id="{t}"') == 1, t
+        assert f'$("{t}").onclick' in html, t
+    assert 'data-save="' not in box      # data-save on Palvelut-välilehden painikkeiden oma attribuutti
+    for old in ("aprs-rx", "aprs-cfg", "cfg-rftx", "msg-cmd"):
+        assert f'unfold("{old}")' not in html, old
