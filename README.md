@@ -158,7 +158,7 @@ default `telnet`; next to the button you can pick any of Pat's connect aliases, 
 station set up in Pat) and optional automatic fetching (30 min – 12 h; a warning is shown if the chosen connection goes
 over radio, as it then transmits unattended). A new message can raise a desktop notification and a
 text message to your radio (`Winlink: <sender> - <subject>`). Your Winlink email address (`CALL@winlink.org`) is shown
-with a copy button. **Gateway monitoring** for your own Winlink gateway (RMS): BM Monitor fetches Winlink's gateway list
+with a copy button. **Gateway monitoring** for your own Winlink gateway (RMS), on the *Devices* tab: BM Monitor fetches Winlink's gateway list
 through Pat (hourly by default) and shows whether the gateway is listed, when it last reported and its channels; it alerts
 (desktop, optionally radio) when the gateway has not reported within the set time (3–24 h, default 4 h) or drops off the
 list, and tells you when it is back. The gateway itself runs on gateway software (RMS Packet, Linux RMS Gateway,

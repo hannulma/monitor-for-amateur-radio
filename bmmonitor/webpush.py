@@ -301,7 +301,7 @@ class PushHub:
                     title, body = text_of(a)
                     bad = a.get("kind") == "laite_pois" or a.get("level") == "bad"
                     await self.send({"title": title, "body": body, "tag": f"bm-{a['seq']}",
-                                     "tab": "laitteet" if a.get("kind") in ("kaveri", "laite_ok", "laite_pois") else ""},
+                                     "tab": "laitteet" if a.get("kind") in ("kaveri", "laite_ok", "laite_pois") or a.get("service") == "winlink-gw" else ""},
                                     "alerts", urgency="high" if bad else "normal")
                 for m in msgs:
                     await self.send({"title": text_of({"kind": "aprs", "from": m.get("from")})[0],

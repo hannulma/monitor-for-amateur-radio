@@ -4181,3 +4181,17 @@ def test_station_status_message():
     rx.rig_state = {}
     with pytest.raises(ValueError):
         st.send_status()
+
+
+def test_ui_moves_and_unread_logic():
+    """0.30.0b1: gateway-valvonta Laitteet-välilehdellä, välilehtirivin ⋯-valikko, 'uutta' vasta kun osio näkyy."""
+    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    sec = html[html.index('data-fold="dev-wlgw"') - 60:]
+    sec = sec[:sec.index("</section>")]
+    assert 'data-tab="laitteet"' in sec and 'id="wlGwList"' in sec and 'id="wlGwCalls"' in sec and 'id="btnWlGwSave"' in sec
+    assert 'data-fold="wl-gw"' not in html and 'data-fold="wl-gwcfg"' not in html
+    for i in ("tabMenuBtn", "tabMenu", "foldOpen", "foldClose", "tabMenuTabs", "tabHiddenHint"):
+        assert html.count(f'id="{i}"') == 1, i
+    for key in ("aprs-msgs", "wl-mail", "valv-alerts", "act-list"):
+        assert f'data-fold="{key}"' in html and f'secOpen("{key}")' in html and f'secNew("{key}"' in html, key
+    assert 'TAB !== "aprs" ? "" : "none"' not in html and 'TAB !== "valvonta" ? "" : "none"' not in html

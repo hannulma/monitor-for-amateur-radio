@@ -209,6 +209,12 @@ contact's station on the same band within ±30 min of the contact.
   types 1–3, 5, 12, 14, 18, 19, 24, 27. Own-receiver ships live in `AisFeed.rf_ships` (pruned after 1 h) and are merged
   with the internet source in `ship_list()` (newer position wins, `rf: true`); `ais.source = "none"` = own receiver only.
   Safety texts (types 12/14) are kept in `rf_texts` (50).
+- **Unread markers**: `secOpen(key)` is true only when the section's tab is open and the section (and any parent
+  section) is unfolded; APRS messages (`aprs-msgs`), Winlink mail (`wl-mail`), alerts (`valv-alerts`) and activations
+  (`act-list`) are marked seen only then. `secNew(key, n)` shows "N new" in a collapsed section's heading; the tab badge
+  stays visible on its own tab while the section is collapsed. Opening a section re-evaluates the badges.
+- **Tab bar menu** (`#tabMenu`, ⋯): expand/collapse all sections and a shortcut to App → Appearance; a dot on the button
+  when tabs are hidden. Gateway monitoring (`dev-wlgw`) lives on the Devices tab.
 - **Monitoring tab** (`data-tab="valvonta"`): ships and aircraft lists from `/api/ais` and `/api/adsb` every 15 s while
   the tab is open; the switches set `ais.enabled` / `adsb.enabled` (same as the APRS map layers). The alert log moved
   here; friends moved to the Devices tab (`hidden_tabs` entry `kaverit` is dropped on start).

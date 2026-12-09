@@ -362,7 +362,7 @@ Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpa
 - **Hälytys uudesta viestistä**: työpöytäilmoitus ja *Tekstiviesti radioon* (`Winlink: <lähettäjä> - <otsikko>`).
 - **Sähköpostiosoite** näkyy kutsun alla (`KUTSU@winlink.org`, kopiointipainike). Internetistä tuleva posti menee perille,
   jos lähettäjä on Winlink-tilin sallittujen lähettäjien listalla tai otsikko alkaa `//WL2K`.
-- **Gateway-valvonta** omalle Winlink-gatewaylle (RMS): Winlinkin ohjeet edellyttävät gatewaylta jatkuvaa toimintaa ja
+- **Gateway-valvonta** omalle Winlink-gatewaylle (RMS) *Laitteet*-välilehdellä: Winlinkin ohjeet edellyttävät gatewaylta jatkuvaa toimintaa ja
   päivittäistä seurantaa. BM Monitor hakee Winlinkin gateway-listan Patin kautta (oletus tunnin välein) ja näyttää, onko
   gateway listalla, milloin se on viimeksi raportoinut ja sen kanavat. Hälytys (työpöytä ja halutessa radioon), kun
   gateway ei ole raportoinut asetettuun aikaan (3–24 h, oletus 4 h) tai putoaa listalta, ja ilmoitus, kun se toimii taas.

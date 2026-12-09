@@ -1690,6 +1690,16 @@
     "Lähetetty: {r}": "Sent: {r}",
     "tilaviesti {n} min": "status {n} min",
     "Lyhyt teksti, joka näkyy asemasi tietona esim. aprs.fi:ssä. Radion taajuus ja moodi luetaan radion ohjauksesta (Yhteydet → Radiot ja TNC:t → Radion ohjaus). Lähtee samaa reittiä ja polkua kuin majakka.": "A short text shown as your station's status, e.g. on aprs.fi. The radio's frequency and mode are read from radio control (Connections → Radios and TNCs → Radio control). Sent by the same route and path as the beacon.",
+    "Gateway-valvonta (oma Winlink-gateway) on siirtynyt": "Gateway monitoring (your own Winlink gateway) has moved to the",
+    "Laitteet-välilehdelle": "Devices tab",
+    "Lisää gatewayn kutsu": "Add the gateway's callsign",
+    "alla oleviin asetuksiin": "in the settings below",
+    "Ei valvottavia gatewayta. Lisää gatewayn kutsu": "No gateways monitored. Add the gateway's callsign",
+    "Valikko": "Menu",
+    "Avaa kaikki osiot": "Expand all sections",
+    "Pienennä kaikki osiot": "Collapse all sections",
+    "Näytettävät välilehdet…": "Visible tabs…",
+    "Osa välilehdistä on piilotettu": "Some tabs are hidden",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

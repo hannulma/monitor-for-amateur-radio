@@ -189,6 +189,15 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .foldall { margin-left: auto; display: flex; gap: 6px; align-items: center; }
   nav.tabs .foldall button { background: none; border: 0; color: var(--muted); padding: 4px 6px; font-size: 12px; }
   nav.tabs .foldall button:hover { color: var(--accent); }
+  .foldall { position: relative; }
+  nav.tabs .foldall #tabMenuBtn { font-size: 18px; line-height: 1; padding: 2px 10px; position: relative; }
+  nav.tabs #tabMenuBtn .newdot { position: absolute; top: 4px; right: 4px; margin: 0; }
+  .tabmenu { position: fixed; z-index: 1200; display: flex; flex-direction: column; min-width: 220px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .tabmenu[hidden] { display: none; }
+  .newcount { margin-left: 10px; font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--accent); }
+  nav.tabs .tabmenu button { text-align: left; border: 0; padding: 8px 10px; font-size: 13px; color: var(--fg); border-radius: 6px; }
+  nav.tabs .tabmenu button:hover, nav.tabs .tabmenu button:focus { background: var(--line); color: var(--fg); outline: none; }
   section h2 .count { color: var(--text); font-weight: 400; text-transform: none; letter-spacing: 0; }
   .scroll { max-height: 420px; overflow: auto; }
   table { width: 100%; border-collapse: collapse; }
@@ -743,8 +752,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <button data-tab="aktivoinnit">Aktivoinnit<span class="badge" id="actBadge" style="display:none"></span></button>
   <span class="tabsep" aria-hidden="true"></span>
   <button data-tab="asetukset">Ohjelma<span class="newdot" id="chgBadge" style="display:none" title="Uusia ominaisuuksia: Versio ja päivitykset → Mitä uutta?"></span></button>
-  <a href="#" class="tabhint" id="tabHiddenHint" style="display:none" title="Ohjelma → Ulkoasu">Valitse näkyvät välilehdet</a>
-  <span class="foldall"><button id="foldOpen" title="Avaa kaikki tämän välilehden osiot">Avaa kaikki</button><button id="foldClose" title="Pienennä kaikki tämän välilehden osiot otsikoiksi">Pienennä kaikki</button></span>
+  <span class="foldall"><button id="tabMenuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Valikko" title="Valikko">⋯<span class="newdot" id="tabHiddenHint" style="display:none" title="Osa välilehdistä on piilotettu"></span></button>
+    <span class="tabmenu" id="tabMenu" role="menu" hidden>
+      <button role="menuitem" id="foldOpen">Avaa kaikki osiot</button>
+      <button role="menuitem" id="foldClose">Pienennä kaikki osiot</button>
+      <button role="menuitem" id="tabMenuTabs">Näytettävät välilehdet…</button>
+    </span></span>
 </nav>
 
 <main>
@@ -1738,17 +1751,6 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="wlread" id="wlRead"><div class="empty">Valitse viesti listasta.</div></div>
     </div>
   </section>
-  <section class="wide" data-tab="winlink" data-fold="wl-gw">
-    <h2>Gateway-valvonta <span class="muted wlsub">oma Winlink-gateway (RMS)</span></h2>
-    <div class="inner">
-      <div class="scroll" id="wlGwWrap"><table><thead><tr><th>Gateway</th><th>Tila</th><th>Viimeisin raportti</th><th>Kanavat</th></tr></thead><tbody id="wlGwList"></tbody></table></div>
-      <div class="empty" id="wlGwEmpty">Ei valvottavia gatewayta. Lisää gatewayn kutsu kohdassa <a href="#" id="wlGwToCfg">Asetukset → Gateway-valvonta</a>.</div>
-      <div class="frow wlbtns"><button id="btnWlGwCheck">Tarkista nyt</button><span class="muted" id="wlGwInfo"></span><span class="err" id="wlGwErr"></span></div>
-      <div class="hint" style="margin-top:8px">Winlinkin ohjeet edellyttävät, että gateway on toiminnassa ympäri vuorokauden ja raportoi tilansa Winlinkiin.
-        BM Monitor hakee Winlinkin gateway-listan Patin kautta ja hälyttää, jos gateway ei ole raportoinut asetettuun aikaan
-        tai putoaa listalta (yli 48 h ilman raporttia). Gatewayt raportoivat tavallisesti 1–2 tunnin välein.</div>
-    </div>
-  </section>
   <section class="wide form wlhide" data-tab="winlink" data-fold="wl-compose" id="wlCompose">
     <h2 id="wlComposeTitle">Uusi viesti</h2>
     <div class="inner msgform">
@@ -1841,27 +1843,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="frow svcsave"><button class="primary" id="btnWlPosSave">Tallenna</button><span class="err" id="wlPosSaveErr"></span></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="winlink" data-fold="wl-gwcfg">
-      <h2>Gateway-valvonta</h2>
-      <div class="inner form msgform">
-        <div class="frow">
-          <div class="fld"><label for="wlGwCalls">Valvottavat gatewayt</label><input type="text" id="wlGwCalls" placeholder="OH2ABC-10" style="width:240px">
-            <div class="hint">Gatewayn kutsu SSID:n kanssa (OH2ABC-10) tai peruskutsu (kaikki sen gatewayt); erota pilkulla, enintään 5.</div></div>
-          <div class="fld"><label for="wlGwHours">Hälytys, jos ei raporttia</label><select id="wlGwHours">
-            <option value="3">3 h</option><option value="4">4 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24">24 h</option></select></div>
-          <div class="fld"><label for="wlGwInterval">Tarkistusväli</label><select id="wlGwInterval">
-            <option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="240">4 h</option></select></div>
-        </div>
-        <div class="frow">
-          <div class="fld checks">
-            <label><input type="checkbox" id="wlGwNotify"> Työpöytäilmoitus</label>
-            <label><input type="checkbox" id="wlGwSms"> Tekstiviesti radioon</label>
-            <div class="hint">Hälytys, kun gateway lakkaa raportoimasta tai putoaa listalta, ja ilmoitus, kun se on taas toiminnassa.
-              Lista haetaan Patin kautta, joten Patin pitää olla käynnissä.</div></div>
-        </div>
-        <div class="frow svcsave"><button class="primary" id="btnWlGwSave">Tallenna</button><span class="err" id="wlGwSaveErr"></span></div>
-      </div>
-    </section>
+    <div class="hint" style="margin:4px 0 12px">Gateway-valvonta (oma Winlink-gateway) on siirtynyt <a href="#" id="wlGwMoved">Laitteet-välilehdelle</a>.</div>
     </div>
   </section>
   <section class="wide" data-tab="lokit" data-fold="log-list">
@@ -2066,6 +2048,36 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     </div>
   </section>
 
+  <section class="wide form" data-tab="laitteet" data-fold="dev-wlgw">
+    <h2>Gateway-valvonta <span class="muted wlsub">oma Winlink-gateway (RMS)</span></h2>
+    <div class="inner">
+      <div class="scroll" id="wlGwWrap"><table><thead><tr><th>Gateway</th><th>Tila</th><th>Viimeisin raportti</th><th>Kanavat</th></tr></thead><tbody id="wlGwList"></tbody></table></div>
+      <div class="empty" id="wlGwEmpty">Ei valvottavia gatewayta. Lisää gatewayn kutsu <a href="#" id="wlGwToCfg">alla oleviin asetuksiin</a>.</div>
+      <div class="frow wlbtns"><button id="btnWlGwCheck">Tarkista nyt</button><span class="muted" id="wlGwInfo"></span><span class="err" id="wlGwErr"></span></div>
+      <div class="hint" style="margin-top:8px">Winlinkin ohjeet edellyttävät, että gateway on toiminnassa ympäri vuorokauden ja raportoi tilansa Winlinkiin.
+        BM Monitor hakee Winlinkin gateway-listan Patin kautta ja hälyttää, jos gateway ei ole raportoinut asetettuun aikaan
+        tai putoaa listalta (yli 48 h ilman raporttia). Gatewayt raportoivat tavallisesti 1–2 tunnin välein.</div>
+      <h3>Asetukset</h3>
+      <div class="msgform">
+        <div class="frow">
+          <div class="fld"><label for="wlGwCalls">Valvottavat gatewayt</label><input type="text" id="wlGwCalls" placeholder="OH2ABC-10" style="width:240px">
+            <div class="hint">Gatewayn kutsu SSID:n kanssa (OH2ABC-10) tai peruskutsu (kaikki sen gatewayt); erota pilkulla, enintään 5.</div></div>
+          <div class="fld"><label for="wlGwHours">Hälytys, jos ei raporttia</label><select id="wlGwHours">
+            <option value="3">3 h</option><option value="4">4 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24">24 h</option></select></div>
+          <div class="fld"><label for="wlGwInterval">Tarkistusväli</label><select id="wlGwInterval">
+            <option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="240">4 h</option></select></div>
+        </div>
+        <div class="frow">
+          <div class="fld checks">
+            <label><input type="checkbox" id="wlGwNotify"> Työpöytäilmoitus</label>
+            <label><input type="checkbox" id="wlGwSms"> Tekstiviesti radioon</label>
+            <div class="hint">Hälytys, kun gateway lakkaa raportoimasta tai putoaa listalta, ja ilmoitus, kun se on taas toiminnassa.
+              Lista haetaan Patin kautta, joten Patin pitää olla käynnissä.</div></div>
+        </div>
+        <div class="frow svcsave"><button class="primary" id="btnWlGwSave">Tallenna</button><span class="err" id="wlGwSaveErr"></span></div>
+      </div>
+    </div>
+  </section>
   <!-- ============ VALVONTA ============ -->
   <section data-tab="valvonta" class="form agroup" data-fold="valv-ais">
     <h2>Laivat (AIS) <span class="gchip" id="vaChip"></span><span class="gsaved" data-gsaved></span>
@@ -2108,7 +2120,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         </div>
     </div>
   </section>
-  <section data-tab="valvonta" class="wide">
+  <section data-tab="valvonta" class="wide" data-fold="valv-alerts">
     <h2>Hälytykset <span class="count" id="alertCount"></span></h2>
     <div class="scroll">
       <table><thead><tr><th>Aika</th><th>Tyyppi</th><th>Kuka / mitä</th><th>Missä</th><th>Kautta</th></tr></thead><tbody id="alertBody"></tbody></table>
@@ -3201,9 +3213,11 @@ function aprsIncoming() {
 }
 function aprsMsgBadge() {
   const msgs = aprsIncoming(), newest = msgs.reduce((t, m) => Math.max(t, m.time), 0);
-  if (TAB === "aprs" && newest > aprsSeen) { aprsSeen = newest; try { localStorage.setItem("bmm.aprsSeen", String(aprsSeen)); } catch (e) { /* */ } }
+  const open = secOpen("aprs-msgs");      // luettu vasta, kun APRS-viestit-osio on auki ja näkyvissä
+  if (open && newest > aprsSeen) { aprsSeen = newest; try { localStorage.setItem("bmm.aprsSeen", String(aprsSeen)); } catch (e) { /* */ } }
   const n = msgs.filter(m => m.time > aprsSeen).length;
-  $("aprsMsgBadge").style.display = n && TAB !== "aprs" ? "" : "none"; $("aprsMsgBadge").textContent = n;
+  $("aprsMsgBadge").style.display = n && !open ? "" : "none"; $("aprsMsgBadge").textContent = n;
+  secNew("aprs-msgs", open ? 0 : n);
   if (aprsNotified === null) { aprsNotified = newest; return; }          // käynnistyksessä ei ilmoiteta vanhoista
   const fresh = msgs.filter(m => m.time > aprsNotified).sort((a, b) => a.time - b.time);
   if (!fresh.length) return;
@@ -3853,6 +3867,7 @@ function renderQso() {
   if ($("qsoBody").dataset.html !== h) { $("qsoBody").innerHTML = h; $("qsoBody").dataset.html = h; }
   if (TAB === "lokit") { renderQrzState(); if (L.rev !== logRev) loadLog(); }
   if (TAB === "winlink") renderWinlink();
+  if (TAB === "laitteet") safe(renderWlGw);
 }
 $("qsoBody").addEventListener("click", async e => {
   const a = e.target.closest("button[data-qadd]"), k = e.target.closest("button[data-qskip]");
@@ -4692,7 +4707,26 @@ $("tabPick").addEventListener("change", async e => {
   if (!j.ok) { $("tabPickErr").textContent = j.error; return; }
   S.config = j.config; applyHiddenTabs(); fillTabPick();
 });
-$("tabHiddenHint").onclick = e => { e.preventDefault(); showTab("asetukset"); unfold("cfg-look"); };
+function tabMenu(open) {
+  const m = $("tabMenu"), b = $("tabMenuBtn");
+  m.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {        // välilehtirivi vierittyy (overflow) → valikko kiinteänä näkymän koordinaateissa
+    const r = b.getBoundingClientRect();
+    m.style.top = Math.round(r.bottom + 4) + "px"; m.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
+    m.querySelector("button").focus();
+  }
+}
+$("tabMenuBtn").onclick = e => { e.stopPropagation(); tabMenu($("tabMenu").hidden); };
+window.addEventListener("resize", () => tabMenu(false));
+$("tabs").addEventListener("scroll", () => tabMenu(false));
+$("tabMenuTabs").onclick = () => { tabMenu(false); showTab("asetukset"); unfold("cfg-look"); };
+document.addEventListener("click", e => { if (!$("tabMenu").hidden && !e.target.closest("#tabMenu")) tabMenu(false); });
+$("tabMenu").addEventListener("keydown", e => {
+  const items = [...$("tabMenu").querySelectorAll("button")], i = items.indexOf(document.activeElement);
+  if (e.key === "Escape") { tabMenu(false); $("tabMenuBtn").focus(); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+});
 function showTab(tab) {
   // uudelleenpiirto (sama välilehti) piilotetulle välilehdelle → ensimmäinen näkyvä; linkit avaavat piilotetun tilapäisesti
   if (S && hiddenTabs().has(tab) && tab === TAB && tab !== tabTemp) tab = firstVisibleTab();
@@ -4708,8 +4742,8 @@ function showTab(tab) {
   if (tab === "seuranta") { netsShow(); fillBmCfg(); }
   if (tab === "lokit") { fillLogCfg(); loadLog(); }
   if (tab === "winlink") { fillWinlink(); renderWinlink(); }
-  if (tab === "laitteet") fillWatch();
-  if (tab === "valvonta") { seenAlerts = maxAlertSeq(); updateAlertBadge(); valvStart(); }
+  if (tab === "laitteet") { fillWatch(); fillWinlink(); renderWlGw(); }
+  if (tab === "valvonta") { updateAlertBadge(); valvStart(); }
   if (tab === "laitteet") fillDevices();
   if (tab === "tilastot") loadStats();
   if (tab === "palvelut") fillServices();
@@ -4736,8 +4770,28 @@ function foldId(sec) {
   const all = [...document.querySelectorAll("main section")].filter(x => { const h = x.closest("[data-tab]"); return h && h.dataset.tab === tab; });
   return tab + ":" + all.indexOf(sec);
 }
+// "Uutta"-merkit: luettu vasta, kun osio on auki ja näkyvissä (oikea välilehti, osio ja sen yläosiot avattuina).
+function secOpen(key) {
+  const sec = document.querySelector(`section[data-fold="${key}"]`);
+  if (!sec || TAB !== sec.dataset.tab) return false;
+  for (let e = sec; e; e = e.parentElement && e.parentElement.closest("section")) if (e.classList.contains("folded")) return false;
+  return true;
+}
+function secNew(key, n) {             // suljetun osion otsikkoon "· N uutta"
+  const sec = document.querySelector(`section[data-fold="${key}"]`); if (!sec) return;
+  const h = sec.querySelector(":scope > h2"); if (!h) return;
+  let b = h.querySelector(":scope > .newcount");
+  if (!b) {
+    b = document.createElement("span"); b.className = "newcount";
+    const after = h.querySelector(":scope > .count");
+    if (after) after.after(b); else h.insertBefore(b, h.querySelector(":scope > label, :scope > span:not(.fold)") || null);
+  }
+  const t = n ? T("{n} uutta", {n}) : "";
+  if (b.textContent !== t) { b.textContent = t; b.style.display = n ? "" : "none"; }
+}
 function setFold(sec, on, save = true) {
   sec.classList.toggle("folded", on);
+  if (!on && S) setTimeout(() => { safe(aprsMsgBadge); safe(wlBadge); safe(updateAlertBadge); safe(renderAct); }, 0);
   const b = sec.querySelector(":scope > h2 > .fold");
   if (b) { b.setAttribute("aria-expanded", on ? "false" : "true"); b.title = on ? T("Avaa osio") : T("Pienennä osio otsikoksi"); }
   if (save) rememberFold(sec.dataset.foldId, on);
@@ -4784,8 +4838,8 @@ $("btnCmdSave").onclick = async () => {   // sama tallennus kuin yläosassa, tul
   await $("btnMsgSave").onclick();
   $("cmdErr").innerHTML = $("msgErr").innerHTML;
 };
-$("foldOpen").onclick = () => foldTab(false);
-$("foldClose").onclick = () => foldTab(true);
+$("foldOpen").onclick = () => { tabMenu(false); foldTab(false); };
+$("foldClose").onclick = () => { tabMenu(false); foldTab(true); };
 function unfold(id) {     // avaa osio ja sen ympäröivät osiot (esim. Asetukset → alaosio) ja vieritä näkyviin
   let s = document.querySelector(`main section[data-fold="${id}"]`);
   const target = s;
@@ -4824,6 +4878,7 @@ function wlBadge() {
   const W = S && S.winlink, n = W && S.config.winlink && S.config.winlink.enabled ? W.unread : 0;
   const b = $("wlBadge"); if (!b) return;
   b.style.display = n ? "" : "none"; b.textContent = n || "";
+  secNew("wl-mail", secOpen("wl-mail") ? 0 : n);
 }
 function fillWinlink() {
   const c = S.config.winlink || {};
@@ -4942,7 +4997,8 @@ $("btnWlGwCheck").onclick = async () => {
   $("wlGwErr").textContent = j.ok ? "" : j.error; delete $("wlGwErr").dataset.manual;
   renderWinlink();
 };
-$("wlGwToCfg").onclick = e => { e.preventDefault(); unfold("wl-gwcfg"); setTimeout(() => $("wlGwCalls").focus(), 300); };
+$("wlGwToCfg").onclick = e => { e.preventDefault(); $("wlGwCalls").scrollIntoView({block: "center"}); setTimeout(() => $("wlGwCalls").focus(), 300); };
+$("wlGwMoved").onclick = e => { e.preventDefault(); showTab("laitteet"); unfold("dev-wlgw"); };
 $("btnWlGwSave").onclick = async () => {
   $("wlGwSaveErr").textContent = "";
   const j = await saveCfg({winlink: {gw_calls: $("wlGwCalls").value, gw_hours: +$("wlGwHours").value, gw_interval: +$("wlGwInterval").value,
@@ -5495,8 +5551,11 @@ async function openStation(qv) {
 let seenAlerts = 0, lastNotified = 0, beepCtx = null;
 const maxAlertSeq = () => S && S.alerts.length ? Math.max(...S.alerts.map(a => a.seq)) : 0;
 function updateAlertBadge() {
+  const open = secOpen("valv-alerts");
+  if (open && S) seenAlerts = maxAlertSeq();
   const n = S ? S.alerts.filter(a => a.seq > seenAlerts).length : 0;
-  $("alertBadge").style.display = n && TAB !== "valvonta" ? "" : "none"; $("alertBadge").textContent = n;
+  $("alertBadge").style.display = n && !open ? "" : "none"; $("alertBadge").textContent = n;
+  secNew("valv-alerts", open ? 0 : n);
 }
 function alertText(a) {
   if (a.kind === "palvelu") return [a.title, a.body || ""];
@@ -5537,7 +5596,6 @@ function handleAlerts() {
     });
     if (w.sound || fresh.some(a => a.kind === "palvelu")) beep(fresh.some(a => a.kind === "laite_pois" || a.level === "bad"));
   }
-  if (TAB === "valvonta") seenAlerts = maxAlertSeq();
   updateAlertBadge();
 }
 function notifState() {
@@ -6647,10 +6705,12 @@ function renderAct() {
   const A = S && S.act; if (!A) return;
   const sp = A.spots || [];
   // välilehden merkki: uudet aktivoinnit, kun välilehti ei ole auki
-  if (A.updated && (actSeenMap === null || TAB === "aktivoinnit")) actMarkSeen();   // ensimmäinen haku tai välilehti auki
+  const aOpen = secOpen("act-list");
+  if (A.updated && (actSeenMap === null || aOpen)) actMarkSeen();   // ensimmäinen haku tai lista auki ja näkyvissä
   const fresh = actSeenMap ? sp.filter(x => !actSeenMap[actKey(x)]) : [];
   const fr = fresh.filter(x => x.friend).length, nn = fresh.length;
-  $("actBadge").style.display = A.enabled && nn && TAB !== "aktivoinnit" ? "" : "none";
+  $("actBadge").style.display = A.enabled && nn && !aOpen ? "" : "none";
+  secNew("act-list", A.enabled && !aOpen ? nn : 0);
   $("actBadge").title = nn ? T("Uusia aktivointeja: {n}", {n: nn}) + (fr ? " · " + T("kavereita: {n}", {n: fr}) : "") : "";
   $("actBadge").textContent = (fr ? "★ " : "") + nn;
   if (propMap && TAB === "radiosaa") propActDraw();

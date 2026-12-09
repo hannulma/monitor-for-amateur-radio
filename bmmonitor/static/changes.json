@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.30.0b1",
+      "date": "2026-12-09",
+      "new": [
+        {
+          "fi": "Gateway-valvonta (oma Winlink-gateway) asetuksineen siirtyi Laitteet-välilehdelle omien toistimien ja hotspottien viereen.",
+          "en": "Gateway monitoring (your own Winlink gateway) and its settings moved to the Devices tab, next to your repeaters and hotspots."
+        },
+        {
+          "fi": "Välilehtirivin oikeassa reunassa ⋯-valikko: Avaa kaikki osiot, Pienennä kaikki osiot ja Näytettävät välilehdet. Piste kertoo, että osa välilehdistä on piilotettu.",
+          "en": "A ⋯ menu at the right end of the tab bar: Expand all sections, Collapse all sections and Visible tabs. A dot shows that some tabs are hidden."
+        },
+        {
+          "fi": "Uudet APRS-viestit, Winlink-viestit, hälytykset ja aktivoinnit merkitään luetuiksi vasta, kun osio on auki ja näkyvissä. Suljetun osion otsikossa näkyy uusien määrä.",
+          "en": "New APRS messages, Winlink messages, alerts and activations are marked as seen only when their section is open and visible. A collapsed section's heading shows how many are new."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Radion asetukset: tyypin, nopeuden tai lähettimen avauksen vaihto sekä radion lisäys ja poisto tallentuvat automaattisesti; Äänitasot ja Testaa lähetys eivät enää pyydä tallentamaan.",
+          "en": "Radio settings: changing the type, speed or PTT, and adding or removing a radio are saved automatically; Audio levels and Test transmit no longer ask you to save first."
+        }
+      ]
+    },
+    {
       "v": "0.29.0",
       "date": "2026-12-09",
       "stable": true,
