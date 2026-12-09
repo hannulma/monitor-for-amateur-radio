@@ -7518,6 +7518,18 @@ const RADIO_HELP = {
 const RADIO_PORTS = {kiss_tcp: 8001, agwpe: 8000};
 const BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
 let radioDraft = [], radioDirty = false, serialPorts = null;
+function radioAutosave(delay = 1200) {   // radiorivin muutos, joka piirtää rivin uudelleen tai lisää/poistaa radion → tallennus
+  clearTimeout(autoTimers.btnRxSave);
+  autoTimers.btnRxSave = setTimeout(() => autoSave("btnRxSave", $("radioList").closest(".agroup")), delay);
+}
+async function radioSaved(res) {         // ennen Äänitasot / Testaa: tallenna odottavat muutokset heti
+  if (!radioDirty) return true;
+  clearTimeout(autoTimers.btnRxSave);
+  res.textContent = T("Tallennetaan…");
+  if (await saveRx()) { res.textContent = ""; return true; }
+  res.innerHTML = `<span class="bad">${esc($("rxErr").textContent || T("Tallennus ei onnistunut"))}</span>`;
+  return false;
+}
 function collectRadios() {
   return [...document.querySelectorAll("#radioList .radio")].map(el => {
     const g = k => el.querySelector(`[data-k="${k}"]`);
@@ -7668,7 +7680,7 @@ function radioStates() {
 }
 $("radioList").addEventListener("input", () => { radioDirty = true; });
 $("radioList").addEventListener("change", e => {
-  radioDirty = true;
+  radioDirty = true; radioAutosave();      // rivi voidaan piirtää uudelleen, jolloin yleinen tallennus ei näe kohdetta
   if (e.target.dataset.k === "ptt" || e.target.dataset.k === "modem") { radioDraft = collectRadios(); renderRadios(); return; }
   if (e.target.dataset.k === "rigkind") { radioDraft = collectRadios(); renderRadios(); if (radioDraft.some(r => r.rig && r.rig.kind === "start") && serialPorts === null) loadSerialPorts(); return; }
   if (e.target.dataset.k === "type") {
@@ -7678,14 +7690,14 @@ $("radioList").addEventListener("change", e => {
     renderRadios();
   }
 });
-$("radioList").addEventListener("click", e => {
+$("radioList").addEventListener("click", async e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
   e.preventDefault();
   if (b.dataset.act === "ports") { loadSerialPorts(); return; }
   if (b.dataset.act === "audio") { loadAudioDevs(true); return; }
   if (b.dataset.act === "mixer" || b.dataset.act === "txtest") {
     const el = b.closest(".radio"), res = el.querySelector("[data-mixres]");
-    if (radioDirty) { res.innerHTML = `<span class="warn">${esc(T("Tallenna ensin muutokset"))}</span>`; return; }
+    if (!await radioSaved(res)) return;
     if (b.dataset.act === "txtest") {
       res.textContent = T("Lähetetään…");
       api("/api/aprsrx/txtest", {id: el.dataset.id}).then(j => { res.innerHTML = j.ok ? `<span class="ok">${esc(T("Testipaketti lähetetty – kuuntele toisella radiolla tai katso aprs.fi:stä"))}</span>` : `<span class="bad">${esc(j.error)}</span>`; });
@@ -7697,14 +7709,14 @@ $("radioList").addEventListener("click", e => {
   if (b.dataset.act === "syssound") { api("/api/aprsrx/mixer", {id: b.closest(".radio").dataset.id, system: true}); return; }
   if (b.dataset.act === "rigtest") {
     const el = b.closest(".radio"), res = el.querySelector("[data-rigres]");
-    if (radioDirty) { res.innerHTML = `<span class="warn">${esc(T("Tallenna ensin muutokset"))}</span>`; return; }
+    if (!await radioSaved(res)) return;
     res.textContent = T("Kysytään radiolta…");
     api("/api/aprsrx/rig/test", {id: el.dataset.id}).then(j => { res.innerHTML = j.ok ? `<span class="ok">${esc(j.message)}</span>` : `<span class="bad">${esc(j.error)}</span>`; });
     return;
   }
   if (b.dataset.act === "del") {
     radioDraft = collectRadios().filter(x => x.id !== b.closest(".radio").dataset.id);
-    radioDirty = true; renderRadios();
+    radioDirty = true; renderRadios(); radioAutosave(300);
   }
 });
 function rigFields(r) {
@@ -7805,7 +7817,7 @@ $("radioFind").addEventListener("click", e => {
   radioDraft = collectRadios();
   radioDraft.push({id: Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, "x"), type: "kiss_serial", name: "", enabled: true, tx: false,
     serial: b.dataset.find, baud: +b.dataset.baud});
-  radioDirty = true; renderRadios(); $("radioFind").innerHTML = "";
+  radioDirty = true; renderRadios(); $("radioFind").innerHTML = ""; radioAutosave();
 });
 $("btnRadioAdd").onclick = () => {
   radioDraft = collectRadios();
