@@ -26,7 +26,12 @@
           "en": "On the App tab, Version and updates is now second to last."
         }
       ],
-      "fixed": []
+      "fixed": [
+        {
+          "fi": "Ohjeiden ja ilmoitusten polut viittaavat APRS-asetusten uusiin ryhmiin (esim. Viestit → Vastaanottajat).",
+          "en": "Paths in help texts and messages point to the new APRS settings groups (e.g. Messages → Recipients)."
+        }
+      ]
     },
     {
       "v": "0.28.0b4",

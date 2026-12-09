@@ -260,8 +260,8 @@
     "Lähetä": "Send", "Lähetetään…": "Sending…",
     "Lähetetty": "Sent", " ({n} osaa)": " ({n} parts)", " – tila päivittyy listaan": " – status updates in the list",
     "{n} merkkiä": "{n} chars", " · {p} viestiä": " · {p} messages", "(ohjelma)": "(program)",
-    "Aseta oma APRS-IS-tunnus ja passcode kohdassa APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat, niin viestit näkyvät tässä.":
-      "Set your APRS-IS login and passcode under APRS → Settings → APRS-IS connection and recipients and messages will appear here.",
+    "Aseta oma APRS-IS-tunnus ja passcode kohdassa APRS → Asetukset → Yhteydet → APRS-IS-yhteys, niin viestit näkyvät tässä.":
+      "Set your APRS-IS login and passcode under APRS → Settings → Connections → APRS-IS connection and messages will appear here.",
     "APRS-IS-yhteys ei ole auki": "The APRS-IS connection is not open",
     "Ei viestejä vielä. Näytetään kutsujen {c} kaikki saapuvat ja lähtevät APRS-viestit.":
       "No messages yet. All incoming and outgoing APRS messages for {c} are shown here.",
@@ -443,7 +443,7 @@
     "– vapaaehtoinen sana (esim. SAA), jolla voit pyytää syötteen uusimman otsikon radioosi milloin tahansa. Lähetä radiosta Brandmeisterin APRS-palvelunumeroon 244999 yksityisviesti, jossa on oma APRS-IS-tunnuksesi ja komento, esim.":
       "– an optional word (e.g. SAA) with which you can request the feed's latest headline to your radio at any time. From your radio, send a private message to BrandMeister's APRS service number 244999 containing your own APRS-IS callsign and the command, e.g.",
     ". Ohjelma vastaa vain, kun": ". The program replies only when",
-    "APRS → Asetukset → Komennot radiosta": "APRS → Settings → Commands from radio",
+    "APRS → Asetukset → Viestit → Komennot radiosta": "APRS → Settings → Messages → Commands from radio",
     "-kohdassa on valittu Vastaa komentoihin. Komento OHJE listaa kaikki käytettävissä olevat komennot.":
       "has Reply to commands selected. The command CMD lists all available commands.",
     "OHJE": "CMD", "(komentolista) ·": "(list of commands) ·",
@@ -961,7 +961,7 @@
     "(signaaliraportti: viimeisin lähetys, laite, puheryhmä ja aika sekä RSSI/BER, jos toistin tai hotspot ilmoittaa ne) ·": "(signal report: last transmission, device, talkgroup and time, plus RSSI/BER if the repeater or hotspot reports them) ·",
     "(sää kotisijainnissa) ·": "(weather at your home location) ·",
     "= uusin otsikko). WX, RST ja ECHO ovat samat kaikilla kielillä. Jos syötteellä on sama komento, syöte voittaa.": "= latest headline). WX, RST and ECHO are the same in every language. If a feed uses the same command, the feed wins.",
-    "APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat": "APRS → Settings → APRS-IS connection and recipients",
+    "APRS → Asetukset → Yhteydet → APRS-IS-yhteys": "APRS → Settings → Connections → APRS-IS connection",
     "APRS-IS": "APRS-IS",
     "APRS-viestien lähetys ei ole päällä, joten viestiä ei lähetetä.": "Sending APRS messages is turned off, so no message will be sent.",
     "ECHO teksti": "ECHO text",
@@ -1194,7 +1194,7 @@
     "Kirjoita aktivoijan kutsu ja lyhyt teksti. Lähetä sen jälkeen sijaintisi 5 minuutin kuluessa.": "Add the activator's call and a short text. Then send your position within 5 minutes.",
     "Kirjoita lyhyt kuvaus aktivoinnista. Lähetä sen jälkeen sijaintisi radiolla 5 minuutin kuluessa.": "Add a short description of your activation. Then send your position over the radio within 5 minutes.",
     "Kirjoita sähköpostiosoite, välilyönti ja teksti, esim. nimi@example.com Terveisiä. Kaikki yhteensä enintään 67 merkkiä. Vastaukset tulevat vain osoitteista, jotka olet tallentanut EMAIL-2:n lyhenteiksi.": "Type the email address, a space and the text, e.g. name@example.com Greetings. At most 67 characters in all. Replies come only from addresses you have saved as EMAIL-2 shortcuts.",
-    "BM Monitorin botti vastaa radiollesi: lähetä radiosta APRS-viesti tunnukselle {l}, esim. OHJE (tai CMD), niin saat komentoluettelon. Komennot asetetaan kohdassa APRS → Asetukset → Komennot radiosta.": "BM Monitor's bot answers your radio: send an APRS message from the radio to {l}, e.g. CMD, to get the list of commands. Commands are set in APRS → Settings → Commands from radio.",
+    "BM Monitorin botti vastaa radiollesi: lähetä radiosta APRS-viesti tunnukselle {l}, esim. OHJE (tai CMD), niin saat komentoluettelon. Komennot asetetaan kohdassa APRS → Asetukset → Viestit → Komennot radiosta.": "BM Monitor's bot answers your radio: send an APRS message from the radio to {l}, e.g. CMD, to get the list of commands. Commands are set in APRS → Settings → Messages → Commands from radio.",
     "Muu taajuus (MHz) ja Enter": "Other frequency (MHz) and Enter",
     "Radion asetukset": "Radio settings",
     "Radion ohjaus ei vastaa – radio pois päältä tai kaapeli irti": "Radio control does not answer – the radio is off or the cable is out",
@@ -1250,7 +1250,7 @@
     "Paina tällä laitteella": "On this device, press",
     "Ota ilmoitukset käyttöön": "Turn on notifications",
     "ja salli ilmoitukset.": "and allow notifications.",
-    "Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun Kaverit → Työpöytäilmoitus on valittu; APRS-viestit, kun APRS → Asetukset → Työpöytäilmoitus uudesta APRS-viestistä on valittu.": "The same notifications as desktop notifications: service alerts always; friends and devices when Friends → Desktop notification is selected; APRS messages when APRS → Settings → Desktop notification for new APRS messages is selected.",
+    "Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun Kaverit → Työpöytäilmoitus on valittu; APRS-viestit, kun APRS → Asetukset → Viestit → Työpöytäilmoitus uudesta APRS-viestistä on valittu.": "The same notifications as desktop notifications: service alerts always; friends and devices when Friends → Desktop notification is selected; APRS messages when APRS → Settings → Messages → Desktop notification for new APRS messages is selected.",
     "Ota ilmoitukset käyttöön tällä laitteella": "Turn on notifications on this device",
     "Lähetä testi-ilmoitus": "Send test notification",
     "Poista käytöstä tällä laitteella": "Turn off on this device",
@@ -1402,7 +1402,7 @@
     "APRS-sijainti {a}": "APRS position {a}",
     "radiolla": "by radio",
     "Hälytä, kun aktivoija saapuu kohteeseen (APRS-sijainti alle 2 km kohteesta)": "Alert when an activator arrives at the reference (APRS position within 2 km of it)",
-    "Aktivoijien sijainnit APRS-kartan Aktivoijat-tasolle ja saapumishälytykseen tulevat radiolta kuulluista paketeista ja APRS-IS-yhteydestä (APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat). Ohjelma lisää käynnissä olevien ja 12 tunnin sisällä alkavien aktivointien kutsut APRS-IS-suodattimeen.": "Activator positions for the APRS map's Activators layer and the arrival alert come from packets heard by radio and from the APRS-IS connection (APRS → Settings → APRS-IS connection and recipients). The program adds the callsigns of running activations and those starting within 12 hours to the APRS-IS filter.",
+    "Aktivoijien sijainnit APRS-kartan Aktivoijat-tasolle ja saapumishälytykseen tulevat radiolta kuulluista paketeista ja APRS-IS-yhteydestä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys). Ohjelma lisää käynnissä olevien ja 12 tunnin sisällä alkavien aktivointien kutsut APRS-IS-suodattimeen.": "Activator positions for the APRS map's Activators layer and the arrival alert come from packets heard by radio and from the APRS-IS connection (APRS → Settings → Connections → APRS-IS connection). The program adds the callsigns of running activations and those starting within 12 hours to the APRS-IS filter.",
     "Toimii laitteilla, joilla on IPv6-yhteys samaan verkkoon": "Works on devices with an IPv6 connection to the same network",
     "Windowsin palomuurin sääntö on vanhalle portille {o}, mutta ohjelma käyttää nyt porttia {p}.": "The Windows firewall rule is for the old port {o}, but the program now uses port {p}.",
     "Palomuurissa on myös vanha sääntö portille {o}; päivitys poistaa sen.": "The firewall also has an old rule for port {o}; updating removes it.",
@@ -1529,7 +1529,7 @@
     "äänitaso {n}": "audio level {n}",
     "(liian suuri – pienennä)": "(too high – turn down)",
     "(pieni – suurenna)": "(low – turn up)",
-    "Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → APRS-IS-yhteys: tunnus ja passcode). Ei välitetä: NOGATE- ja RFONLY-paketteja, internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä. APRS-IS:stä radioon ei välitetä mitään. Majakan symboliksi sopii iGate (I&).": "Uses the app's APRS-IS connection (APRS → Settings → APRS-IS connection: login and passcode). Not gated: NOGATE and RFONLY packets, packets from the internet (TCPIP), third-party packets, your own, or the same packet again within 30 seconds. Nothing is gated from APRS-IS to the radio. iGate (I&) is a suitable beacon symbol.",
+    "Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys: tunnus ja passcode). Ei välitetä: NOGATE- ja RFONLY-paketteja, internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä. APRS-IS:stä radioon ei välitetä mitään. Majakan symboliksi sopii iGate (I&).": "Uses the app's APRS-IS connection (APRS → Settings → Connections → APRS-IS connection: login and passcode). Not gated: NOGATE and RFONLY packets, packets from the internet (TCPIP), third-party packets, your own, or the same packet again within 30 seconds. Nothing is gated from APRS-IS to the radio. iGate (I&) is a suitable beacon symbol.",
     "Lähetä majakkaa": "Send a beacon",
     "Lähetä nyt": "Send now",
     "Näillä ohjelma toimii itsenäisenä APRS-asemana ilman NeoAPRS:ää tai Graywolfia: majakka lähettää kotisijaintisi (Palvelut → Sijainti), ja iGate välittää radiolla kuullut paketit APRS-IS:ään (aprs.fi). Älä käytä näitä yhtä aikaa toisen ohjelman majakan tai iGaten kanssa samalla kutsulla.": "With these the app works as a standalone APRS station without NeoAPRS or Graywolf: the beacon sends your home position (Services → Location) and the iGate passes packets heard on the radio to APRS-IS (aprs.fi). Do not use these together with another program's beacon or iGate on the same callsign.",
@@ -1648,6 +1648,7 @@
     "hiljaisuushälytys pois": "silence alert off",
     "hätäkoodit päällä": "emergency codes on",
     "hätäkoodit pois": "emergency codes off",
+    "APRS → Asetukset → Viestit → Vastaanottajat": "APRS → Settings → Messages → Recipients",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

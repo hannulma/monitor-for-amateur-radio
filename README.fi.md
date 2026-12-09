@@ -135,7 +135,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   DMR-radiosta lähtevät. Viestiä klikkaamalla voit vastata suoraan (valittavissa millä SSID:llä). Uusien viestien
   määrä näkyy APRS-välilehden nimen perässä; työpöytäilmoituksen voi ottaa käyttöön APRS-asetuksista.
   Halutessasi viestit, kuittaukset ja komentojen vastaukset lähtevät myös radiolla
-  (APRS → Asetukset → APRS-viestit radiolla; reitti automaattinen / APRS-IS / radio / radio ja APRS-IS, oletuksena pois).
+  (APRS → Asetukset → Viestit → APRS-viestit radiolla; reitti automaattinen / APRS-IS / radio / radio ja APRS-IS, oletuksena pois).
   Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
   ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
 - **Äänikorttiradio ilman muita ohjelmia:** radiotyyppi *Äänikortti, packet 1200 (ohjelman oma Direwolf)* radiolle, jonka
@@ -149,7 +149,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   äänitaso (viimeisin ja keskiarvo). *Äänitasot…* säätää Linuxissa äänikortin tulo- ja lähtötasoa suoraan (ALSA-mikseri);
   Windowsissa ja macOS:ssä se avaa järjestelmän ääniasetukset. *Testaa lähetys* lähettää lyhyen tilaviestin ilman
   digipolkua lähettimen avauksen ja lähtötason tarkistamiseen.
-- **KISS-palvelin muille ohjelmille** (APRS → Asetukset → Radiot ja TNC:t): kun BM Monitor omistaa radion, muut
+- **KISS-palvelin muille ohjelmille** (APRS → Asetukset → Yhteydet → Radiot ja TNC:t): kun BM Monitor omistaa radion, muut
   ohjelmat (esim. NeoAPRS) voivat käyttää sitä KISS TCP:llä, oletusportti 8002. Kaikki kuullut paketit ja ohjelman omat
   lähetykset välitetään asiakkaille, ja niiden kehykset lähetetään radiolla (enintään yksi 2 s välein; valinnaisesti
   vain vastaanotto). Oletuksena vain tältä koneelta (127.0.0.1); lähiverkon voi sallia erikseen varoituksen kera.
@@ -168,7 +168,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **Kartan jäljet ja sujuva liike:** laivoille (Laivat ▾), lentokoneille (Lentokoneet ▾) ja APRS-asemille (otsikon valikko)
   erikseen valittava jälki 5 min – 6 h. Lentokoneet liikkuvat kartalla sujuvasti viimeisimmän nopeuden ja suunnan
   mukaan (enintään 60 s havainnosta; valinnan voi ottaa pois), ja maassa olevan koneen kuvake kääntyy nokan suunnan mukaan.
-- **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radiot ja TNC:t): **KISS TCP** (Graywolf,
+- **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Yhteydet → Radiot ja TNC:t): **KISS TCP** (Graywolf,
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan
   automaattisesti), **TNC-2-tekstitila** vanhemmille Kenwoodeille ilman KISS-tilaa, esim. TH-D7, TM-D700 ja TS-2000
@@ -339,8 +339,8 @@ RSS-, Atom- ja JSON Feed -syötteet (esim. BrandMeisterin uutiset, SRAL): uuden 
 radioon APRS-välilehdellä asetetuille vastaanottajille. Syötteiden tila; syötteet ja viestiasetukset ovat välilehden alimpana Asetukset-osiossa. Lähetetyt viestit näkyvät APRS-välilehden Viestilokissa (kartan alla).
 Kullakin syötteellä on **etuliite** (näkyy viestin alussa), **osoite** ja valinnainen **komento**: kun lähetät radiosta
 Brandmeisterin numeroon 244999 yksityisviestin `<oma APRS-IS-tunnus> <komento>`, ohjelma vastaa syötteen uusimmalla
-otsikolla (vaatii *APRS → Asetukset → Komennot radiosta → Vastaa komentoihin*; `OHJE` listaa komennot).
-Viestit lähtevät vain, kun APRS-IS-lähetys on päällä (kytkin *APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat*).
+otsikolla (vaatii *APRS → Asetukset → Viestit → Komennot radiosta → Vastaa komentoihin*; `OHJE` listaa komennot).
+Viestit lähtevät vain, kun APRS-IS-lähetys on päällä (kytkin *APRS → Asetukset → Yhteydet → APRS-IS-yhteys*).
 
 ### Winlink
 Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpat.io/)). Pat hoitaa Winlink-tilin ja yhteydet

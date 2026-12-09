@@ -1509,7 +1509,7 @@ def make_app(mon: Monitor) -> web.Application:
         text = (body.get("text") or "").strip() or tr("Monitor for Amateur Radio: testiviesti {t}", t=time.strftime("%H:%M"))
         m = mon.cfg["messaging"]
         if not m.get("enabled"):
-            return web.json_response({"ok": False, "error": tr("APRS-IS-lähetys on pois päältä (APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat)")}, status=400)
+            return web.json_response({"ok": False, "error": tr("APRS-IS-lähetys on pois päältä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys)")}, status=400)
         if not m.get("recipients"):
             return web.json_response({"ok": False, "error": tr("Vastaanottajia ei ole määritetty")}, status=400)
         mon.hub.announce("", text, source="testi")

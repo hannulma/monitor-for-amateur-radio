@@ -345,7 +345,7 @@ EN: dict[str, str] = {
     "Tuntematon yhteys: {x}": "Unknown connection: {x}",
     "(ei otsikkoa)": "(no subject)",
     "1 uusi viesti": "1 new message",
-    "APRS-IS-lähetys on pois päältä (APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat)": "APRS-IS sending is off (APRS → Settings → APRS-IS connection and recipients)",
+    "APRS-IS-lähetys on pois päältä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys)": "APRS-IS sending is off (APRS → Settings → Connections → APRS-IS connection)",
     "Otsikko puuttuu": "Subject is missing",
     "Pat ei vastannut osoitteessa {u}": "Pat did not respond at {u}",
     "Pat käynnistetty": "Pat started",

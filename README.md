@@ -70,7 +70,7 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   messages through the BrandMeister APRS gateway) and reply directly from the app. The number of new messages is
   shown after the APRS tab name; a desktop notification can be turned on in the APRS settings.
   Optionally messages, acks and command replies are also transmitted on the radio
-  (APRS → Settings → APRS messages on the radio; route automatic / APRS-IS / radio / radio and APRS-IS, off by default).
+  (APRS → Settings → Messages → APRS messages on the radio; route automatic / APRS-IS / radio / radio and APRS-IS, off by default).
   *Show all heard traffic* also lists messages to other stations, bulletins (BLN) and their acks heard on the radio,
   dimmed; they are never acknowledged and raise no alerts.
 - **Sound-card radio without other programs** – radio type *Sound card, packet 1200 (the app's own Direwolf)* for a radio
@@ -84,7 +84,7 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   level of heard packets (last and average). *Audio levels…* adjusts the sound card's input and output level directly on
   Linux (ALSA mixer); on Windows and macOS it opens the system sound settings. *Test transmit* sends a short status packet
   without a digi path to check keying and output level.
-- **KISS server for other programs** (APRS → Settings → Radios and TNCs) – when BM Monitor owns the radio, other
+- **KISS server for other programs** (APRS → Settings → Connections → Radios and TNCs) – when BM Monitor owns the radio, other
   programs (e.g. NeoAPRS) can use it over KISS TCP, default port 8002. Every heard packet and the app's own transmissions
   go to the clients, and their frames are transmitted on the radio (at most one every 2 s; optionally receive only).
   By default only from this computer (127.0.0.1); the local network can be allowed separately, with a warning.
@@ -103,7 +103,7 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
 - **Map trails and smooth movement** – a trail of 5 min – 6 h can be chosen separately for ships (Ships ▾), aircraft
   (Aircraft ▾) and APRS stations (menu in the title). Aircraft move smoothly on the map from their last speed and track
   (at most 60 s after the observation; can be turned off), and an aircraft on the ground is turned by its heading.
-- **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Radios and TNCs): **KISS TCP** (Graywolf,
+- **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Connections → Radios and TNCs): **KISS TCP** (Graywolf,
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode
   automatically), **TNC-2 text mode** for older Kenwoods without KISS mode such as the TH-D7, TM-D700 and TS-2000
@@ -146,7 +146,7 @@ The tabs are grouped: **BrandMeister · Statistics · Friends · Devices · Chec
   radio and get the answer back as a text message (in Finnish also `OHJE`, `KUKA`, `NYT`).
 - **News feeds → DMR SMS** – new RSS/Atom/JSON Feed items sent to your radio as short text messages.
 - **APRS-IS sending on/off** – one switch for all APRS-IS sending (feeds, alerts to the radio, command replies and your own
-  messages) in *APRS → Settings → APRS-IS connection and recipients*.
+  messages) in *APRS → Settings → Connections → APRS-IS connection*.
 
 ### Winlink
 

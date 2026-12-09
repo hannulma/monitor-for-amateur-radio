@@ -57,7 +57,7 @@ DE: dict[str, str] = {
     "Unknown connection: {x}": "Unbekannte Verbindung: {x}",
     "(no subject)": "(kein Betreff)",
     "1 new message": "1 neue Nachricht",
-    "APRS-IS sending is off (APRS → Settings → APRS-IS connection and recipients)": "Das APRS-IS-Senden ist aus (APRS → Einstellungen → APRS-IS-Verbindung und Empfänger)",
+    "APRS-IS sending is off (APRS → Settings → Connections → APRS-IS connection)": "Das APRS-IS-Senden ist aus (APRS → Einstellungen → Verbindungen → APRS-IS-Verbindung)",
     "Subject is missing": "Betreff fehlt",
     "Pat did not respond at {u}": "Pat hat unter {u} nicht geantwortet",
     "Pat started": "Pat gestartet",

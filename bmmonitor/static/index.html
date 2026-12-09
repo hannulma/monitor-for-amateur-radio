@@ -952,7 +952,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint">Ilmoitukset tulevat työpöydälle ja puhelimeen tai tablettiin kuten muutkin hälytykset. Alue määräytyy kotisijainnista (Ohjelma → Kotisijainti).
 </div>
       <div class="hint">Aktivoijien sijainnit APRS-kartan Aktivoijat-tasolle ja saapumishälytykseen tulevat radiolta kuulluista paketeista ja APRS-IS-yhteydestä
-        (APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat). Ohjelma lisää käynnissä olevien ja 12 tunnin sisällä alkavien aktivointien kutsut APRS-IS-suodattimeen.</div>
+        (APRS → Asetukset → Yhteydet → APRS-IS-yhteys). Ohjelma lisää käynnissä olevien ja 12 tunnin sisällä alkavien aktivointien kutsut APRS-IS-suodattimeen.</div>
       <div id="actWwffKeyBox" style="display:none;margin-top:10px">
         <div class="fld"><label for="actWwffKey">WWFF Spotline -avain (suora WWFF-ilmoitus)</label>
           <input id="actWwffKey" type="password" autocomplete="off" style="width:300px"></div>
@@ -1078,7 +1078,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <li>Paina tällä laitteella <b>Ota ilmoitukset käyttöön</b> ja salli ilmoitukset.</li>
       </ol>
       <div class="hint">Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun Kaverit → Työpöytäilmoitus on valittu;
-        APRS-viestit, kun APRS → Asetukset → Työpöytäilmoitus uudesta APRS-viestistä on valittu.</div>
+        APRS-viestit, kun APRS → Asetukset → Viestit → Työpöytäilmoitus uudesta APRS-viestistä on valittu.</div>
       <div id="pushState" class="hint"></div>
       <div class="fld checks" id="pushKinds" style="display:none">
         <label><input type="checkbox" id="pushAlerts" checked> Hälytykset</label>
@@ -1311,7 +1311,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="frow">
           <div class="fld checks"><label><input type="checkbox" id="igEnabled"> Välitä radiolla kuullut paketit APRS-IS:ään</label></div>
         </div>
-        <div class="hint">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → APRS-IS-yhteys: tunnus ja passcode). Ei välitetä: NOGATE- ja RFONLY-paketteja,
+        <div class="hint">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys: tunnus ja passcode). Ei välitetä: NOGATE- ja RFONLY-paketteja,
           internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä. APRS-IS:stä radioon ei välitetä mitään.
           Majakan symboliksi sopii iGate (I&amp;).</div>
         <div class="hint" id="igState"></div>
@@ -1539,7 +1539,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <li><b>Osoite</b> – syötteen www-osoite (RSS, Atom tai JSON Feed). Uutta syötettä seurattaessa nykyiset uutiset ohitetaan, ja viesti lähtee vasta seuraavasta uudesta uutisesta.</li>
           <li><b>Komento</b> – vapaaehtoinen sana (esim. SAA), jolla voit pyytää syötteen uusimman otsikon radioosi milloin tahansa.
             Lähetä radiosta Brandmeisterin APRS-palvelunumeroon 244999 yksityisviesti, jossa on oma APRS-IS-tunnuksesi ja komento, esim. <code>OH2ABC-13 SAA</code>.
-            Ohjelma vastaa vain, kun <a href="#" id="toCmdCfg">APRS → Asetukset → Komennot radiosta</a> -kohdassa on valittu Vastaa komentoihin.
+            Ohjelma vastaa vain, kun <a href="#" id="toCmdCfg">APRS → Asetukset → Viestit → Komennot radiosta</a> -kohdassa on valittu Vastaa komentoihin.
             Komento OHJE listaa kaikki käytettävissä olevat komennot.</li>
         </ul>
         <div class="frow" style="margin-top:14px; align-items:center">
@@ -3186,7 +3186,7 @@ function smsHints() {
     const on = cb.checked;
     const cls = !on ? "muted" : state === "ok" ? "" : "bad";
     const html = (on ? `<span class="${cls}">${esc(state === "ok" ? txt : "⚠ " + txt)}</span> ` : `${esc(T("Vastaanottaja asetetaan kohdassa"))} `)
-      + `<a href="#" data-smscfg>${esc(T("APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat"))}</a>`;
+      + `<a href="#" data-smscfg>${esc(T("APRS → Asetukset → Viestit → Vastaanottajat"))}</a>`;
     if (h.dataset.html !== html) { h.innerHTML = html; h.dataset.html = html; }
   });
 }
@@ -5644,7 +5644,7 @@ function renderAprs() {
   const msgs = showAll ? [...(M.aprs_msgs || []), ...(M.other_msgs || [])].sort((x, y) => y.time - x.time) : (M.aprs_msgs || []);
   APRS_VIEW = msgs;
   let empty = "";
-  if (!S.config.messaging.login) empty = "Aseta oma APRS-IS-tunnus ja passcode kohdassa APRS → Asetukset → APRS-IS-yhteys ja vastaanottajat, niin viestit näkyvät tässä.";
+  if (!S.config.messaging.login) empty = "Aseta oma APRS-IS-tunnus ja passcode kohdassa APRS → Asetukset → Yhteydet → APRS-IS-yhteys, niin viestit näkyvät tässä.";
   else if (!a.connected) empty = esc(T("APRS-IS-yhteys ei ole auki")) + (a.error ? ": " + esc(a.error) : "") + ".";
   else if (!msgs.length) empty = esc(T("Ei viestejä vielä. Näytetään kutsujen {c} kaikki saapuvat ja lähtevät APRS-viestit.", {c: bases.map(b => b + "*").join(", ")}));
   $("aprsEmpty").innerHTML = empty; $("aprsEmpty").style.display = msgs.length ? "none" : "";
@@ -5721,7 +5721,7 @@ const APRS_SVC = [
   {id: "email-get", grp: "EMAIL-2", name: "Hae odottavat viestit (GET)", to: "EMAIL-2", text: "GET",
     help: "Lähetä sellaisenaan: EMAIL-2 lähettää kuittaamatta jääneet sähköpostit uudelleen (säilyvät enintään 24 h, tulevat 10 s välein). Hyödyllinen, jos radio ei ollut kuulolla viestin tullessa."},
   {id: "bot", grp: "BM Monitor", name: "Oma botti: komennot radiosta", info: true,
-    help: "BM Monitorin botti vastaa radiollesi: lähetä radiosta APRS-viesti tunnukselle {l}, esim. OHJE (tai CMD), niin saat komentoluettelon. Komennot asetetaan kohdassa APRS → Asetukset → Komennot radiosta."}];
+    help: "BM Monitorin botti vastaa radiollesi: lähetä radiosta APRS-viesti tunnukselle {l}, esim. OHJE (tai CMD), niin saat komentoluettelon. Komennot asetetaan kohdassa APRS → Asetukset → Viestit → Komennot radiosta."}];
 function fillSvc() {
   const sel = $("rSvc"), cur = sel.value;
   const groups = [...new Set(APRS_SVC.map(x => x.grp))];
