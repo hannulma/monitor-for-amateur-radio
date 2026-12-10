@@ -1965,4 +1965,7 @@ window.I18N_LANGS.de = {
     "Ships (AIS) and aircraft (ADS-B)": "Schiffe (AIS) und Flugzeuge (ADS-B)",
     "Band conditions and propagation": "Bedingungen und Ausbreitung",
     "SOTA, POTA and WWFF activations": "SOTA-, POTA- und WWFF-Aktivierungen",
+    "Uses the app's APRS-IS connection (APRS → Settings → Connections → APRS-IS connection: login and passcode). Only packets from amateur radio callsigns are gated: the callsign must have a valid shape and an ITU-allocated prefix (for example Q5VAN-7, tactical names and N0CALL are rejected). Also not gated: NOGATE and RFONLY packets, packets from the internet (TCPIP), third-party packets, your own, or the same packet again within 30 seconds. Nothing is gated from APRS-IS to the radio. iGate (I&) is a suitable beacon symbol.": "Nutzt die APRS-IS-Verbindung des Programms (APRS → Einstellungen → Verbindungen → APRS-IS-Verbindung: Login und Passcode). Weitergeleitet werden nur Pakete von Amateurfunk-Rufzeichen: Das Rufzeichen muss gültig aufgebaut sein und ein von der ITU zugeteiltes Präfix haben (z. B. werden Q5VAN-7, taktische Namen und N0CALL abgelehnt). Ebenfalls nicht weitergeleitet: NOGATE- und RFONLY-Pakete, Pakete aus dem Internet (TCPIP), Drittanbieterpakete, eigene Pakete und dasselbe Paket innerhalb von 30 Sekunden. Von APRS-IS zum Funkgerät wird nichts weitergeleitet. Als Bakensymbol eignet sich iGate (I&).",
+    "Rejected {n} packets: not an amateur callsign": "{n} Pakete abgelehnt: kein Amateurfunk-Rufzeichen",
+    "{n} times": "{n}-mal",
 };

@@ -195,7 +195,9 @@ contact's station on the same band within ±30 min of the contact.
 - **Own station** (`bmmonitor/station.py`): `aprsrx.beacon` (enabled, call, symbol, comment ≤ 40, interval 10–240 min,
   path, route rf/is/both, precision → APRS position ambiguity 0/2/3/4) sends `=DDMM.mmN/DDDMM.mmE<sym>comment` with
   tocall APZBMM via `aprsrx.transmit` and/or `CALL>APZBMM,TCPIP*:` on APRS-IS; `POST /api/station/beacon` sends now.
-  `aprsrx.igate.enabled`: every RF frame goes through `Station.gate` → `gate_line` (`SRC>DEST,PATH,qAR,LOGIN:info`;
+  `aprsrx.igate.enabled`: every RF frame goes through `Station.gate`, which first drops sources that are not amateur
+  callsigns (`hamcall.check`: shape prefix+digit+suffix ≤ 6, SSID 0–15, ITU-allocated prefix – no Q*, 0*, 1*, unallocated
+  letter+digit blocks –, N0CALL/NOCALL/MYCALL; counted in `rejected` / `rejected_calls`) → `gate_line` (`SRC>DEST,PATH,qAR,LOGIN:info`;
   skipped: NOGATE/RFONLY/TCPIP/TCPXX in path, `}` third party, `?` queries, own login, CR/LF/NUL; duplicates 30 s) and is
   written to the APRS-IS socket at once (queue item `gate`, no 2 s spacing); only with a verified passcode. No IS→RF.
 - **Status message** (`station.py`): `aprsrx.beacon.status` off/text/freq, `status_text` template (`{freq}` → `144.800MHz`,

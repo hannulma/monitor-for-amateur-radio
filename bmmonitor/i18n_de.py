@@ -423,4 +423,8 @@ DE: dict[str, str] = {
     "The status text is missing": "Der Statustext fehlt",
     "The status message was not sent": "Die Statusmeldung wurde nicht gesendet",
     "The file is not a settings backup of this program.": "Die Datei ist keine Einstellungssicherung dieses Programms.",
+    "SSID is not 0–15": "SSID ist nicht 0–15",
+    "not shaped like a callsign": "kein gültig aufgebautes Rufzeichen",
+    "example callsign": "Beispielrufzeichen",
+    "prefix not allocated to any country": "Präfix keinem Land zugeteilt",
 }

@@ -3932,6 +3932,26 @@ def test_station_beacon_and_igate():
     aprs.verified = None
     st.gate({**p, "info": b"!other"}, 2000)
     assert len(q) == 2 and st.status["gate_error"]
+    # 0.30.0: vain radioamatöörikutsut verkkoon (NeoAPRS välitti Q5VAN-7:n)
+    aprs.verified = True
+    for bad in ("Q5VAN-7", "N0CALL", "WIDE1-1", "CW1234", "OH2ABC-16"):
+        st.gate({**p, "src": bad, "info": b"!x" + bad.encode()}, 3000)
+    st.gate({**p, "src": "Q5VAN-7", "info": b"!again"}, 3001)
+    assert len(q) == 2 and st.status["rejected"] == 6
+    r = {x["call"]: x for x in st.status["rejected_calls"]}
+    assert r["Q5VAN-7"]["n"] == 2 and set(r) == {"Q5VAN-7", "N0CALL", "WIDE1-1", "CW1234", "OH2ABC-16"}
+
+
+def test_ham_callsign_check():
+    from bmmonitor.hamcall import check, is_ham_call
+    good = ["OH2BEA", "OH2BEA-9", "OH100A", "G4ABC", "2E0ABC", "M0ABC", "K1A", "W1AW", "AA1ZZ", "VE3ABC-15", "JA1XYZ",
+            "BY1PK", "R2ABC", "UA9ABC", "4X4ABC", "4U1UN", "3DA0RS", "9A1A", "S51ABC", "Z37ABC", "A71AB", "E77XY",
+            "Y21ABC", "LU1ABC", "HB9ABC", "DL1ABC", "OH0Z", "T77C", "VK2ABC", "ZL1ABC", "PY2ABC", "5B4AAA", "OF8XYZ"]
+    bad = ["Q5VAN-7", "QA1ABC", "N0CALL", "NOCALL", "MYCALL", "WIDE1-1", "WIDE2", "BEACON", "CW1234", "DW1234",
+           "1A0KM", "0Z1ABC", "OH2BEA-16", "OH2BEA-X", "OH2ABCDE", "OH", "TCPIP", "A1ABC", "U1ABC", "X5ABC", ""]
+    assert [c for c in good if not is_ham_call(c)] == []
+    assert [c for c in bad if is_ham_call(c)] == []
+    assert check("Q5VAN-7") == "etuliitettä ei ole jaettu millekään maalle"
 
 
 def test_station_send_beacon():

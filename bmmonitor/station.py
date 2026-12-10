@@ -13,6 +13,7 @@ import logging
 import re
 import time
 
+from . import hamcall
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.station")
@@ -156,7 +157,7 @@ class Station:
         self.recent: dict[tuple, float] = {}
         self.status = {"beacon_at": None, "beacon_error": None, "beacon_next": None,
                        "status_at": None, "status_error": None, "status_next": None, "status_sent": "",
-                       "gated": 0, "skipped": 0, "gate_at": None, "gate_error": None}
+                       "gated": 0, "skipped": 0, "rejected": 0, "rejected_calls": [], "gate_at": None, "gate_error": None}
         self.wake = asyncio.Event()
 
     @property
@@ -189,6 +190,10 @@ class Station:
             self.status["gate_error"] = tr("iGate odottaa APRS-IS-yhteyttä (tunnus ja passcode)")
             return
         self.status["gate_error"] = None
+        why = hamcall.check(p.get("src") or "")
+        if why:                                         # vain radioamatöörikutsut verkkoon (esim. ei Q5VAN-7)
+            self._reject(p.get("src") or "?", why, now)
+            return
         line = gate_line(p, login)
         if line is None:
             self.status["skipped"] += 1
@@ -207,6 +212,19 @@ class Station:
             return
         self.status["gated"] += 1
         self.status["gate_at"] = now
+
+    def _reject(self, call: str, why: str, now: float):
+        self.status["rejected"] = self.status.get("rejected", 0) + 1
+        lst = self.status.setdefault("rejected_calls", [])
+        for r in lst:
+            if r["call"] == call:
+                r["n"] += 1
+                r["last"] = now
+                break
+        else:
+            lst.append({"call": call[:12], "why": tr(why), "n": 1, "last": now})
+        lst.sort(key=lambda r: -r["last"])
+        del lst[20:]
 
     # ---------------- majakka ----------------
     def beacon_packet(self) -> tuple[str, str]:

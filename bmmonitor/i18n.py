@@ -501,4 +501,8 @@ EN: dict[str, str] = {
     "Tilaviestin teksti puuttuu": "The status text is missing",
     "Tilaviestiä ei lähetetty": "The status message was not sent",
     "Tiedosto ei ole tämän ohjelman asetusten varmuuskopio.": "The file is not a settings backup of this program.",
+    "SSID ei ole 0–15": "SSID is not 0–15",
+    "ei kutsun muotoinen": "not shaped like a callsign",
+    "esimerkkikutsu": "example callsign",
+    "etuliitettä ei ole jaettu millekään maalle": "prefix not allocated to any country",
 }

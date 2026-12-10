@@ -1351,7 +1351,9 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="frow">
           <div class="fld checks"><label><input type="checkbox" id="igEnabled"> Välitä radiolla kuullut paketit APRS-IS:ään</label></div>
         </div>
-        <div class="hint">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys: tunnus ja passcode). Ei välitetä: NOGATE- ja RFONLY-paketteja,
+        <div class="hint">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys: tunnus ja passcode).
+          Verkkoon välitetään vain radioamatöörikutsujen paketit: kutsun pitää olla oikean muotoinen ja sen etuliitteen ITU:n jakama
+          (esimerkiksi Q5VAN-7, taktiset nimet ja N0CALL hylätään). Ei välitetä myöskään: NOGATE- ja RFONLY-paketteja,
           internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä. APRS-IS:stä radioon ei välitetä mitään.
           Majakan symboliksi sopii iGate (I&amp;).</div>
         <div class="hint" id="igState"></div>
@@ -8118,7 +8120,10 @@ function renderStation() {
   if ($("bcStatusState").dataset.h !== sh) { $("bcStatusState").innerHTML = sh; $("bcStatusState").dataset.h = sh; }
   if (document.activeElement !== $("bcStatusText")) statusPreview();
   const ih = !g.enabled ? esc(T("iGate pois päältä")) : st.gate_error ? `<span class="bad">${esc(st.gate_error)}</span>`
-    : esc(T("Välitetty {n} pakettia, ohitettu {k}", {n: st.gated, k: st.skipped}) + (st.gate_at ? " · " + T("viimeisin {a}", {a: ago(st.gate_at)}) : "") + ` · ${st.igate_login}`);
+    : esc(T("Välitetty {n} pakettia, ohitettu {k}", {n: st.gated, k: st.skipped}) + (st.gate_at ? " · " + T("viimeisin {a}", {a: ago(st.gate_at)}) : "") + ` · ${st.igate_login}`)
+      + (st.rejected ? ` <details class="igrej"><summary>${esc(T("Hylätty {n} pakettia: ei radioamatöörikutsu", {n: st.rejected}))}</summary>`
+        + (st.rejected_calls || []).map(r => `<div><b>${esc(r.call)}</b> – ${esc(r.why)} · ${esc(T("{n} kertaa", {n: r.n}))} · ${esc(ago(r.last))}</div>`).join("")
+        + "</details>" : "");
   if ($("igState").dataset.h !== ih) { $("igState").innerHTML = ih; $("igState").dataset.h = ih; }
 }
 $("btnStationSave").onclick = async () => {

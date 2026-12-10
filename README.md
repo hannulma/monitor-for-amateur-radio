@@ -16,7 +16,7 @@ internal names still use that name so that updates and saved settings keep worki
 🇫🇮 **[Suomenkielinen ohje → README.fi.md](README.fi.md)**
 
 > [!NOTE]
-> **Stable release 0.29.0.** New features arrive first in test versions (beta), which you can enable in
+> **Stable release 0.30.0.** New features arrive first in test versions (beta), which you can enable in
 > *App → Version and updates*. Bug reports and feedback are very welcome in
 > [Issues](https://github.com/hannulma/monitor-for-amateur-radio/issues).
 > The user interface is available in **English**, **Finnish**, **German**, **Spanish**, **French** and **Italian** (App → Language and units). Feature settings are in the *Settings* section at the bottom of each tab.
@@ -92,7 +92,8 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   beacon* sends your home position with the chosen callsign (empty = APRS-IS login), symbol and comment every 10–240
   minutes on the radio, to APRS-IS or both; path and position precision (exact / ~200 m / ~2 km / ~20 km) can be chosen,
   *Send now*. The *iGate* passes packets heard on the radio to APRS-IS over the app's own APRS-IS connection (qAR; login
-  and passcode needed). Not gated: NOGATE and RFONLY packets, packets from the internet, third-party packets, your own,
+  and passcode needed). Only amateur radio callsigns are gated: the callsign must have a valid shape and an
+  ITU-allocated prefix (e.g. Q5VAN-7, tactical names and N0CALL are rejected; rejected stations are listed in the status). Not gated: NOGATE and RFONLY packets, packets from the internet, third-party packets, your own,
   or the same packet again within 30 s; nothing is gated from APRS-IS to the radio.
 - **APRS symbols as icons** – the beacon symbol is picked from icons (search, Common, all symbols of the primary and
   alternate table). Alternate-table symbols can carry an overlay letter or number (e.g. iGate R&); a hint explains the

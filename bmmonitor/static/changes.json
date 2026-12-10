@@ -2,6 +2,43 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.30.0",
+      "date": "2026-12-10",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Ohjattu käyttöönotto: ensimmäisellä käynnistyksellä ohjelma kysyy kielen ja yksiköt, kutsutunnuksen ja kotisijainnin, seurattavat puheryhmät ja näytettävät välilehdet. Ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta.",
+          "en": "Setup wizard: on first start the program asks for language and units, your callsign and home location, the talkgroups to monitor and the tabs to show. It can be run again from the ⋯ menu."
+        },
+        {
+          "fi": "Asetusten varmuuskopio (Ohjelma → Asetusten varmuuskopio): asetukset tiedostoon ja palautus tälle tai toiselle koneelle ilman avaimia ja salasanoja.",
+          "en": "Settings backup (App → Settings backup): save the settings to a file and restore them on this or another computer, without keys and passwords."
+        },
+        {
+          "fi": "Välilehtirivin ⋯-valikko: Avaa kaikki osiot, Pienennä kaikki osiot, Näytettävät välilehdet ja Ohjattu käyttöönotto.",
+          "en": "A ⋯ menu on the tab bar: Expand all sections, Collapse all sections, Visible tabs and Setup wizard."
+        },
+        {
+          "fi": "Uudet APRS-viestit, Winlink-viestit, hälytykset ja aktivoinnit merkitään luetuiksi vasta, kun osio on auki; suljetun osion otsikossa näkyy uusien määrä.",
+          "en": "New APRS messages, Winlink messages, alerts and activations are marked as seen only when their section is open; a collapsed section's heading shows how many are new."
+        },
+        {
+          "fi": "Gateway-valvonta (oma Winlink-gateway) siirtyi Laitteet-välilehdelle.",
+          "en": "Gateway monitoring (your own Winlink gateway) moved to the Devices tab."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "iGate välittää APRS-IS:ään vain radioamatöörikutsujen paketit: kutsun pitää olla oikean muotoinen ja etuliitteen ITU:n jakama (esim. Q5VAN-7, taktiset nimet ja N0CALL hylätään). Hylätyt näkyvät iGaten tilassa.",
+          "en": "The iGate passes only packets from amateur radio callsigns to APRS-IS: the callsign must have a valid shape and an ITU-allocated prefix (e.g. Q5VAN-7, tactical names and N0CALL are rejected). Rejected stations are listed in the iGate status."
+        },
+        {
+          "fi": "Radion asetukset tallentuvat automaattisesti myös tyyppiä, nopeutta tai lähettimen avausta vaihdettaessa; Äänitasot ja Testaa lähetys eivät enää pyydä tallentamaan.",
+          "en": "Radio settings are saved automatically also when changing the type, speed or PTT; Audio levels and Test transmit no longer ask you to save first."
+        }
+      ]
+    },
+    {
       "v": "0.30.0b2",
       "date": "2026-12-10",
       "new": [

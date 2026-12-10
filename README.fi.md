@@ -12,7 +12,7 @@ sisäiset nimet käyttävät edelleen sitä, jotta päivitykset ja tallennetut a
 🇬🇧 [English README](README.md)
 
 > [!NOTE]
-> **Vakaa versio 0.29.0.** Uusimmat ominaisuudet tulevat ensin testiversioihin (beta), jotka voi ottaa käyttöön
+> **Vakaa versio 0.30.0.** Uusimmat ominaisuudet tulevat ensin testiversioihin (beta), jotka voi ottaa käyttöön
 > kohdasta *Ohjelma → Versio ja päivitykset*. Virheilmoitukset ja palaute:
 > [Issues](https://github.com/hannulma/monitor-for-amateur-radio/issues).
 
@@ -161,7 +161,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   *Sijaintimajakka* lähettää kotisijainnin valitulla kutsulla (tyhjä = APRS-IS-tunnus), symbolilla ja kommentilla
   10–240 min välein radiolla, APRS-IS:ään tai molempiin; polku ja sijainnin tarkkuus (tarkka / ~200 m / ~2 km / ~20 km)
   valittavissa, *Lähetä nyt*. *iGate* välittää radiolla kuullut paketit APRS-IS:ään ohjelman omalla APRS-IS-yhteydellä
-  (qAR; tunnus ja passcode tarvitaan). Ei välitetä NOGATE- ja RFONLY-paketteja, internetistä tulleita, kolmannen
+  (qAR; tunnus ja passcode tarvitaan). Vain radioamatöörikutsujen paketit välitetään: kutsun pitää olla oikean
+  muotoinen ja etuliitteen ITU:n jakama (esim. Q5VAN-7, taktiset nimet ja N0CALL hylätään; hylätyt näkyvät tilassa). Ei välitetä NOGATE- ja RFONLY-paketteja, internetistä tulleita, kolmannen
   osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 s sisällä; APRS-IS:stä radioon ei välitetä mitään.
 - **APRS-symbolit kuvakkeina:** majakan symboli valitaan kuvakkeista (haku, Yleiset, kaikki symbolit perus- ja
   vaihtoehtoisesta taulukosta). Vaihtoehtoisen taulukon symboleihin voi lisätä kirjaimen tai numeron (esim. iGate R&);

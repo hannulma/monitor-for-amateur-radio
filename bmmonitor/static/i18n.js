@@ -1747,6 +1747,9 @@
     "Laivat (AIS) ja lentokoneet (ADS-B)": "Ships (AIS) and aircraft (ADS-B)",
     "Kelit ja eteneminen": "Band conditions and propagation",
     "SOTA-, POTA- ja WWFF-aktivoinnit": "SOTA, POTA and WWFF activations",
+    "Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys: tunnus ja passcode). Verkkoon välitetään vain radioamatöörikutsujen paketit: kutsun pitää olla oikean muotoinen ja sen etuliitteen ITU:n jakama (esimerkiksi Q5VAN-7, taktiset nimet ja N0CALL hylätään). Ei välitetä myöskään: NOGATE- ja RFONLY-paketteja, internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä. APRS-IS:stä radioon ei välitetä mitään. Majakan symboliksi sopii iGate (I&).": "Uses the app's APRS-IS connection (APRS → Settings → Connections → APRS-IS connection: login and passcode). Only packets from amateur radio callsigns are gated: the callsign must have a valid shape and an ITU-allocated prefix (for example Q5VAN-7, tactical names and N0CALL are rejected). Also not gated: NOGATE and RFONLY packets, packets from the internet (TCPIP), third-party packets, your own, or the same packet again within 30 seconds. Nothing is gated from APRS-IS to the radio. iGate (I&) is a suitable beacon symbol.",
+    "Hylätty {n} pakettia: ei radioamatöörikutsu": "Rejected {n} packets: not an amateur callsign",
+    "{n} kertaa": "{n} times",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
