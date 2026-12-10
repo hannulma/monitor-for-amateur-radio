@@ -27,6 +27,10 @@ jobs:
           pip install ".[test]"
       - name: Tests
         run: pytest -q
+      - name: Hung test report
+        if: failure()
+        shell: bash
+        run: tail -n 60 hang.txt || true
 
   sheets-script:
     runs-on: ubuntu-latest
