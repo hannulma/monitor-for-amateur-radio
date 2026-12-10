@@ -4203,16 +4203,20 @@ def test_ui_moves_and_unread_logic():
     assert 'TAB !== "aprs" ? "" : "none"' not in html and 'TAB !== "valvonta" ? "" : "none"' not in html
 
 
-def test_settings_backup_restore(tmp_path):
+def test_settings_backup_restore(tmp_path, monkeypatch):
     """0.30.0b2: varmuuskopio ei sisällä avaimia; palautus säilyttää nykyiset avaimet ja ohittaa koneen omat."""
     import json as _json
-    from bmmonitor import lan
+    from bmmonitor import lan, secret_store
     from bmmonitor.app import Monitor
+    store = {}       # ei oikeaa avainnippua (macOS-CI jää odottamaan lupaa)
+    monkeypatch.setattr(secret_store, "put", lambda n, v: store.__setitem__(n, v) or True)
+    monkeypatch.setattr(secret_store, "get", lambda n: store.get(n))
+    monkeypatch.setattr(secret_store, "delete", lambda n: store.pop(n, None))
     mon = Monitor(tmp_path / "c.json", demo=True)
     mon.update_config({"bm_api_key": "SECRETKEY", "talkgroups": ["244"],
                        "messaging": {**mon.cfg["messaging"], "passcode": "12345"}})
     mon.cfg["log"]["qrz_key"] = "QRZSECRET"
-    kept = (mon.cfg["bm_api_key"], mon.cfg["messaging"]["passcode"])   # Windowsissa salasanavarastossa → ""
+    kept = (mon.cfg["bm_api_key"], mon.cfg["messaging"]["passcode"], dict(store))
     b = mon.backup()
     txt = _json.dumps(b)
     assert b["kind"] == "settings-backup" and "config" in b
@@ -4226,7 +4230,7 @@ def test_settings_backup_restore(tmp_path):
     r = mon.restore(b)
     assert r["failed"] == []
     assert mon.cfg["talkgroups"] == ["91", "3100"]
-    assert (mon.cfg["bm_api_key"], mon.cfg["messaging"]["passcode"]) == kept
+    assert (mon.cfg["bm_api_key"], mon.cfg["messaging"]["passcode"], store) == kept
     assert "future_setting" not in mon.cfg and "future_setting" not in r["ok"]
     with pytest.raises(ValueError):
         mon.restore({"config": {}})
