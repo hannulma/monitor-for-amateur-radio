@@ -4212,6 +4212,7 @@ def test_settings_backup_restore(tmp_path):
     mon.update_config({"bm_api_key": "SECRETKEY", "talkgroups": ["244"],
                        "messaging": {**mon.cfg["messaging"], "passcode": "12345"}})
     mon.cfg["log"]["qrz_key"] = "QRZSECRET"
+    kept = (mon.cfg["bm_api_key"], mon.cfg["messaging"]["passcode"])   # Windowsissa salasanavarastossa → ""
     b = mon.backup()
     txt = _json.dumps(b)
     assert b["kind"] == "settings-backup" and "config" in b
@@ -4225,7 +4226,7 @@ def test_settings_backup_restore(tmp_path):
     r = mon.restore(b)
     assert r["failed"] == []
     assert mon.cfg["talkgroups"] == ["91", "3100"]
-    assert mon.cfg["bm_api_key"] == "SECRETKEY" and mon.cfg["messaging"]["passcode"] == "12345"
+    assert (mon.cfg["bm_api_key"], mon.cfg["messaging"]["passcode"]) == kept
     assert "future_setting" not in mon.cfg and "future_setting" not in r["ok"]
     with pytest.raises(ValueError):
         mon.restore({"config": {}})
