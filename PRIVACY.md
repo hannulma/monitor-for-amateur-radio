@@ -54,6 +54,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | LoTW (lotw.arrl.org) | vain jos asetat LoTW-tunnuksen (Lokit → Vahvistukset) | LoTW-käyttäjätunnuksesi ja -salasanasi (HTTPS); ohjelma lataa vain vahvistuksesi, ei lähetä yhteyksiä | poista tunnus tai automaattinen haku |
 | HamQTH (www.hamqth.com) | vain jos kytket HamQTH-lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet, muokkaukset ja halutessasi poistot sekä oma API-avaimesi | Lokit → HamQTH → lähetys pois |
 | Radiot ja TNC:t (Graywolf / Dire Wolf KISS TCP tai AGWPE, oletus 127.0.0.1; KISS-TNC sarjaportissa) | kun vastaanotto on päällä | ei mitään; vain jos sallit APRS-viestien lähetyksen radiolla, viestit ja kuittaukset lähetetään radiolla (ja Graywolfin iGate voi välittää ne APRS-IS:ään) | APRS → Asetukset → Radiot ja TNC:t pois tai Asetukset → APRS-viestit radiolla pois |
+| iGate (APRS → Asetukset → Oma asema) | kun iGate on päällä | radio → verkko: radiolla kuullut radioamatöörien paketit APRS-IS:ään (julkisia); verkko → radio (valinnainen): APRS-IS:n viestit radiolla kuulluille asemille lähetetään radiolla iGaten tunnuksella | iGaten valinnat pois |
 
 Ohjelman lähettämät APRS- ja DMR-viestit ovat radioamatööriliikennettä, joka on luonteeltaan julkista.
 
@@ -112,7 +113,9 @@ and what is requested, as with any internet connection; their own privacy polici
   the sound card you choose (on macOS this is asked as microphone permission) and makes no network connections.
 - **Position beacon and iGate** (only if you turn them on) – the beacon publishes your home position (at the precision
   you choose) with your callsign on the radio and/or APRS-IS, where it is public (e.g. aprs.fi). The iGate forwards
-  packets that your radio hears to APRS-IS, where they are public. The optional status message publishes the text you set
+  packets that your radio hears to APRS-IS, where they are public (only amateur radio callsigns). If you also turn on
+  *network → radio*, APRS-IS messages addressed to stations your radio has heard are transmitted on your radio with your
+  iGate callsign. The optional status message publishes the text you set
   (with *my radio's frequency*: the frequency and mode read from your radio) the same way.
 - **Own AIS receiver** – ships decoded from your radio by the built-in Direwolf are only shown in the app; nothing is
   forwarded.

@@ -163,7 +163,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   valittavissa, *Lähetä nyt*. *iGate* välittää radiolla kuullut paketit APRS-IS:ään ohjelman omalla APRS-IS-yhteydellä
   (qAR; tunnus ja passcode tarvitaan). Vain radioamatöörikutsujen paketit välitetään: kutsun pitää olla oikean
   muotoinen ja etuliitteen ITU:n jakama (esim. Q5VAN-7, taktiset nimet ja N0CALL hylätään; hylätyt näkyvät tilassa). Ei välitetä NOGATE- ja RFONLY-paketteja, internetistä tulleita, kolmannen
-  osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 s sisällä; APRS-IS:stä radioon ei välitetä mitään.
+  osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 s sisällä.
+  Valinnainen *verkko → radio* (oletus pois) lähettää radiolla APRS-IS:n viestit ja kuittaukset asemille, jotka on kuultu
+  radiolla (suoraan tai digin kautta) 10/30/60 min sisällä ja jotka eivät ole itse APRS-IS:ssä: kolmannen osapuolen muodossa
+  (`}`), ei sijainteja, sama viesti vain kerran ja ei, jos se kuultiin jo radiolla; enintään 2–10 viestiä minuutissa ja 3 samalle
+  asemalle. Kumpaankin suuntaan voi asettaa estolistan ja halutessa vain sallitut kutsut (OH2ABC, OH2ABC-7, OH2ABC-*);
+  radioamatöörikutsujen tarkistus on aina päällä.
 - **APRS-symbolit kuvakkeina:** majakan symboli valitaan kuvakkeista (haku, Yleiset, kaikki symbolit perus- ja
   vaihtoehtoisesta taulukosta). Vaihtoehtoisen taulukon symboleihin voi lisätä kirjaimen tai numeron (esim. iGate R&);
   ohje kertoo yleisimmät merkitykset. APRS-kartan asemat näkyvät samoilla symboleilla (valinnalla takaisin yksinkertaisiin merkkeihin).

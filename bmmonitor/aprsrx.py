@@ -694,6 +694,7 @@ class AprsRx:
             except Exception:  # noqa: BLE001
                 log.exception("iGate")
         info = p["info"]
+        tp = None
         try:
             tp = parse_third_party(info)
             if tp:          # iGaten radioon välittämä: alkuperäinen asema ei kuulunut radiotiellä
@@ -702,6 +703,14 @@ class AprsRx:
                 self._extras(p["src"], p["dest"], info, "rf", now, via, direct)
         except Exception:  # noqa: BLE001
             log.exception("APRS-kohteen jäsennys")
+        if st is not None:          # viesti radiolla (myös toisen iGaten radioon välittämä) → ei välitetä samaa uudelleen
+            src_m, inf_m = (tp["src"], tp["info"]) if tp else (p["src"], info)
+            if inf_m[:1] == b":" and len(inf_m) >= 11 and inf_m[10:11] == b":":
+                try:
+                    st.note_rf_message(src_m, inf_m[1:10].decode("ascii", "replace").strip(),
+                                       inf_m[11:].decode("utf-8", "replace").rstrip("\r\n"), now)
+                except Exception:  # noqa: BLE001
+                    log.debug("iGate: radioviesti", exc_info=True)
         if info[:1] == b":" and len(info) >= 11 and info[10:11] == b":":    # APRS-viesti tai kuittaus
             hub = getattr(self.mon, "hub", None)
             if hub is not None:

@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.31.0b1",
+      "date": "2026-12-10",
+      "new": [
+        {
+          "fi": "Kaksisuuntainen iGate: valinnainen verkko → radio lähettää radiolla APRS-IS:n viestit asemille, jotka on kuultu radiolla (suoraan tai digin kautta) eivätkä ole itse APRS-IS:ssä. Vain viestit ja kuittaukset, sama viesti kerran, enintään 2–10 viestiä minuutissa.",
+          "en": "Two-way iGate: optional network → radio transmits APRS-IS messages to stations heard on the radio (directly or via a digipeater) that are not on APRS-IS themselves. Only messages and acks, each message once, at most 2–10 messages per minute."
+        },
+        {
+          "fi": "iGaten rajaukset kumpaankin suuntaan: estolista ja halutessa vain sallitut kutsut (OH2ABC, OH2ABC-7, OH2ABC-*). Radioamatöörikutsujen tarkistus on aina päällä myös verkko → radio -suunnassa.",
+          "en": "iGate restrictions in both directions: a block list and optionally only allowed callsigns (OH2ABC, OH2ABC-7, OH2ABC-*). The amateur callsign check is always on, also for network → radio."
+        },
+        {
+          "fi": "iGaten tilassa radioon välitetyt viestit sekä hylätyt asemat suunnan ja syyn kanssa.",
+          "en": "The iGate status lists messages gated to the radio and rejected stations with direction and reason."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.30.0",
       "date": "2026-12-10",
       "stable": true,

@@ -243,7 +243,8 @@ class AprsClient:
         f = f"g/{pats} b/{pats}"
         area = self.hub.rf.is_filter() if self.hub.rf is not None else ""     # APRS-kartan APRS-IS-taso
         act = self.hub.act.is_filter() if self.hub.act is not None else ""    # aktivoijat APRS-kartalle
-        return " ".join(x for x in (f, area, act) if x)
+        st = self.hub.station.is_filter() if self.hub.station is not None else ""   # iGate: viestit radioon
+        return " ".join(x for x in (f, area, act, st) if x)
 
     async def _session(self, ver: int):
         login = self.cfg["login"].upper()
@@ -307,6 +308,14 @@ class AprsClient:
                     self.hub.rf.handle_is_line(line)
             except Exception:  # noqa: BLE001
                 log.debug("APRS-IS-kartta", exc_info=True)
+        if self.hub.station is not None and ":" in line:
+            try:
+                if "::" in line:
+                    self.hub.station.gate_is(line)          # iGate: viesti radiolla kuullulle asemalle
+                else:
+                    self.hub.station.note_is_line(line, time.time())
+            except Exception:  # noqa: BLE001
+                log.exception("iGate APRS-IS → radio")
         # APRS-viesti:  SRC>DST,PATH::ADDRESSEE:ackNN / rejNN / teksti{NN
         m = re.match(r"^([^>]+)>[^:]*::([^:]{9}):(.*)$", line)
         if m:
@@ -506,6 +515,7 @@ class MessagingHub:
         self.feeds = FeedWatcher(self)
         self.rf = None                       # AprsRx (radioyhteydet), asetetaan sovelluksessa
         self.act = None                      # Activations (aktivoijat APRS-kartalle), asetetaan sovelluksessa
+        self.station = None                  # Station (iGate APRS-IS → radio), asetetaan sovelluksessa
         self.rf_queue: asyncio.Queue = asyncio.Queue()
         self.rf_sent: deque[float] = deque()
         self.acked: dict[tuple[str, str], float] = {}   # (viestin lähettäjä, msgid) → kuitattu (aika)

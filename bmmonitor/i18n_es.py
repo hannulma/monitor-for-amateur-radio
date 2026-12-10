@@ -427,4 +427,7 @@ ES: dict[str, str] = {
     "not shaped like a callsign": "no tiene forma de indicativo",
     "example callsign": "indicativo de ejemplo",
     "prefix not allocated to any country": "prefijo no asignado a ningún país",
+    "on the block list": "en la lista de bloqueo",
+    "not on the allowed list": "no está en la lista de permitidos",
+    "Limit reached: at most {n} messages per minute": "Límite alcanzado: como máximo {n} mensajes por minuto",
 }

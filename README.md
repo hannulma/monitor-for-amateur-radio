@@ -94,7 +94,11 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   *Send now*. The *iGate* passes packets heard on the radio to APRS-IS over the app's own APRS-IS connection (qAR; login
   and passcode needed). Only amateur radio callsigns are gated: the callsign must have a valid shape and an
   ITU-allocated prefix (e.g. Q5VAN-7, tactical names and N0CALL are rejected; rejected stations are listed in the status). Not gated: NOGATE and RFONLY packets, packets from the internet, third-party packets, your own,
-  or the same packet again within 30 s; nothing is gated from APRS-IS to the radio.
+  or the same packet again within 30 s. Optional *network → radio* (off by default) transmits APRS-IS messages and acks to
+  stations heard on the radio (directly or via a digipeater) within 10/30/60 min that are not on APRS-IS themselves:
+  third-party format (`}`), no positions, each message once and not if it was already heard on the radio; at most 2–10
+  messages per minute and 3 to the same station. Both directions have a block list and an optional allowed-only list
+  (OH2ABC, OH2ABC-7, OH2ABC-*); the amateur callsign check is always on.
 - **APRS symbols as icons** – the beacon symbol is picked from icons (search, Common, all symbols of the primary and
   alternate table). Alternate-table symbols can carry an overlay letter or number (e.g. iGate R&); a hint explains the
   usual meanings. Stations on the APRS map use the same symbols (can be switched back to simple markers).

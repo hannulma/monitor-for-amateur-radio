@@ -307,6 +307,7 @@ class Monitor:
         self.hub.rf = self.aprsrx              # APRS-viestit myös radiolla (jos sallittu)
         from .station import Station
         self.station = Station(self)           # oma majakka ja iGate
+        self.hub.station = self.station
         self.nets = NetCalendar(self, cfg_path.parent / "nets_cache")
         self.qso = QsoLog(self, cfg_path.parent / "qso_log.sqlite")
         from .pskr import PskReporter

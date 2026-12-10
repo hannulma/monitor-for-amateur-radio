@@ -1,4 +1,4 @@
-__version__ = "0.30.0"
+__version__ = "0.31.0b1"
 __date__ = "2026-12-10"          # julkaisupäivä (Tietoja-rivin vuosiluku)
 APP_NAME = "Monitor for Amateur Radio"   # näkyvä nimi; sisäiset tunnisteet (APP_ID, salasanavarasto, tiedostonimet) ennallaan
 APP_ID = "monitor-for-brandmeister"

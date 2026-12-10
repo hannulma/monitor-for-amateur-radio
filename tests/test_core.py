@@ -4271,3 +4271,72 @@ def test_onboarding_flag(tmp_path):
     html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text(encoding="utf-8")
     for el in ('id="obBg"', 'id="tabMenuOb"', "function maybeOnboard", 'id="btnBkExport"', "/api/config/restore"):
         assert el in html
+
+
+def test_igate_is_to_rf():
+    """0.31: APRS-IS → radio vain viestit radiolla kuulluille radioamatööreille, kolmannen osapuolen muodossa,
+    rajoituksin; estolista ja sallitut kumpaankin suuntaan."""
+    from types import SimpleNamespace
+    from bmmonitor import station as S
+    sent = []
+    now = 10000.0
+    rx = SimpleNamespace(last_heard={"OH2ABC-7": now - 60, "OH3XYZ": now - 7200, "Q5VAN-7": now - 10},
+                         heard_src={"OH2ABC-7": now - 60, "OH4DIG-9": now - 60},
+                         transmit=lambda *a: sent.append(a))
+    mon = SimpleNamespace(cfg={"aprsrx": {"igate": S.normalize_igate({"enabled": True, "is_rf": True})},
+                               "messaging": {"login": "OH2BEA-3"}}, aprsrx=rx)
+    st = S.Station(mon)
+    line = "DL1ABC-9>APDR16,TCPIP*,qAC,T2DE::OH2ABC-7 :Hello from Germany{12"
+    assert st.gate_is(line, now) is None                        # ilman tapahtumasilmukkaa lähtee heti
+    assert sent and sent[0][0] == "OH2BEA-3" and sent[0][2] == []
+    assert sent[0][3] == b"}DL1ABC-9>APDR16,TCPIP,OH2BEA-3*::OH2ABC-7 :Hello from Germany{12"
+    assert st.status["is_rf"] == 1 and st.status["is_rf_log"][0]["to"] == "OH2ABC-7"
+    # sama viesti uudelleen → ei toista kertaa
+    assert st.gate_is(line, now + 5) == "kuultu jo radiolla" and len(sent) == 1
+    # vastaanottaja ei kuultu radiolla (tai liian kauan sitten) → ei radioon
+    assert st.gate_is("DL1ABC>APRS,TCPIP*::OH3XYZ   :hi", now) == "ei kuultu radiolla"
+    assert st.gate_is("DL1ABC>APRS,TCPIP*::OH9ZZZ   :hi", now) == "ei kuultu radiolla"
+    # digin kautta kuultu kelpaa vain asetuksella
+    assert st.gate_is("DL1ABC>APRS,TCPIP*::OH4DIG-9 :hi", now) == "ei kuultu radiolla"
+    mon.cfg["aprsrx"]["igate"]["heard_via"] = "digi"
+    assert st.gate_is("DL1ABC>APRS,TCPIP*::OH4DIG-9 :hi", now) is None and len(sent) == 2
+    # ei radioamatöörikutsu kummassakaan päässä
+    assert st.gate_is("Q5VAN-7>APRS,TCPIP*::OH2ABC-7 :spam", now) == "etuliitettä ei ole jaettu millekään maalle"
+    assert st.gate_is("DL1ABC>APRS,TCPIP*::Q5VAN-7  :x", now) == "etuliitettä ei ole jaettu millekään maalle"
+    assert {r["call"] for r in st.status["rejected_calls"] if r["way"] == "is_rf"} == {"Q5VAN-7"}
+    # vastaanottaja itse APRS-IS:ssä → viesti menee sinne, ei radioon
+    st.note_is_line("OH2ABC-7>APRS,TCPIP*,qAC,T2FI:>status", now)
+    assert st.gate_is("DL1ABC>APRS,TCPIP*::OH2ABC-7 :again", now) == "vastaanottaja on APRS-IS:ssä"
+    st.is_local.clear()
+    # radiolla jo kuultu viesti ei lähde radioon
+    st.note_rf_message("DL2XX", "OH2ABC-7", "local", now)
+    assert st.gate_is("DL2XX>APRS,TCPIP*::OH2ABC-7 :local", now) == "kuultu jo radiolla"
+    # omat viestit hoitaa ohjelma itse
+    assert st.gate_is("OH2BEA-3>APZBMM,TCPIP*::OH2ABC-7 :own", now) == "oma"
+    # estolista ja sallitut
+    mon.cfg["aprsrx"]["igate"] = S.normalize_igate({"block": "DL9BAD-*"}, mon.cfg["aprsrx"]["igate"])
+    assert st.gate_is("DL9BAD-5>APRS,TCPIP*::OH2ABC-7 :x", now) == "estolistalla"
+    mon.cfg["aprsrx"]["igate"] = S.normalize_igate({"allow": ["OH2ABC-7", "DL1ABC"], "allow_is_rf": True},
+                                                   mon.cfg["aprsrx"]["igate"])
+    assert st.gate_is("DL7ZZ>APRS,TCPIP*::OH2ABC-7 :x", now) == "ei sallittujen listalla"
+    # raja: samalle vastaanottajalle enintään 3 / min
+    for i in range(4):
+        st.gate_is(f"DL1ABC>APRS,TCPIP*::OH2ABC-7 :n{i}", now + 1)
+    assert sum(1 for x in sent if b"::OH2ABC-7 :n" in x[3]) == S.IS_RF_PER_DEST - 1    # yksi lähti jo aiemmin
+    # suodatin APRS-IS:ään: vain kuullut radioamatöörit
+    assert set(st.is_filter(now).split()[0][2:].split("/")) == {"OH2ABC-7", "OH4DIG-9"}
+    assert "Q5VAN-7" not in st.is_filter(now)
+    # RF → IS: estolista ja sallitut
+    q = []
+    mon.hub = SimpleNamespace(aprs=SimpleNamespace(connected=True, verified=True, queue=SimpleNamespace(put_nowait=q.append)))
+    p = {"src": "DL9BAD-5", "dest": "APRS", "path": [], "info": b"!x"}
+    st.gate(p, now)
+    assert q == [] and {r["why"] for r in st.status["rejected_calls"] if r["call"] == "DL9BAD-5" and r["way"] == "rf_is"} == {"estolistalla"}
+    mon.cfg["aprsrx"]["igate"]["allow_rf_is"] = True
+    st.gate({**p, "src": "OH5ZZ"}, now)
+    st.gate({**p, "src": "DL1ABC"}, now)
+    assert len(q) == 1 and q[0][1].startswith("DL1ABC>")
+    with pytest.raises(ValueError):
+        S.normalize_igate({"block": "OH2ABC/P"})
+    assert S.call_matches("OH2ABC", ["OH2ABC"]) and not S.call_matches("OH2ABC-7", ["OH2ABC"])
+    assert S.call_matches("OH2ABC-7", ["OH2ABC-*"]) and S.call_matches("OH2ABC-7", ["OH2ABC*"])

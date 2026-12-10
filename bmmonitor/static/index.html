@@ -1347,15 +1347,44 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <div class="fld" style="align-self:end"><button id="btnBeaconNow">Lähetä nyt</button></div>
         </div>
         <div class="hint" id="bcState"></div>
-        <h3>iGate (radio → APRS-IS)</h3>
+        <h3>iGate (radio ↔ APRS-IS)</h3>
         <div class="frow">
-          <div class="fld checks"><label><input type="checkbox" id="igEnabled"> Välitä radiolla kuullut paketit APRS-IS:ään</label></div>
+          <div class="fld checks"><label><input type="checkbox" id="igEnabled"> Välitä radiolla kuullut paketit APRS-IS:ään (radio → verkko)</label>
+            <label><input type="checkbox" id="igIsRf"> Välitä APRS-IS:n viestit radiolla kuulluille asemille (verkko → radio)</label></div>
         </div>
         <div class="hint">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys: tunnus ja passcode).
-          Verkkoon välitetään vain radioamatöörikutsujen paketit: kutsun pitää olla oikean muotoinen ja sen etuliitteen ITU:n jakama
-          (esimerkiksi Q5VAN-7, taktiset nimet ja N0CALL hylätään). Ei välitetä myöskään: NOGATE- ja RFONLY-paketteja,
-          internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä. APRS-IS:stä radioon ei välitetä mitään.
+          Vain radioamatöörikutsut välitetään kumpaankin suuntaan: kutsun pitää olla oikean muotoinen ja sen etuliitteen ITU:n jakama
+          (esimerkiksi Q5VAN-7, taktiset nimet ja N0CALL hylätään). Radio → verkko ei välitä NOGATE- ja RFONLY-paketteja,
+          internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä.
           Majakan symboliksi sopii iGate (I&amp;).</div>
+        <div id="igIsRfBox" style="display:none">
+          <div class="frow">
+            <div class="fld"><label for="igHeardMin">Vastaanottaja kuultu radiolla</label><select id="igHeardMin">
+              <option value="10">10 min sisällä</option><option value="30">30 min sisällä</option><option value="60">60 min sisällä</option></select></div>
+            <div class="fld"><label for="igHeardVia">Kuultu</label><select id="igHeardVia">
+              <option value="direct">suoraan</option><option value="digi">suoraan tai digin kautta</option></select></div>
+            <div class="fld"><label for="igRfPath">Polku</label><select id="igRfPath">
+              <option value="">ei polkua</option><option value="WIDE1-1">WIDE1-1</option></select></div>
+            <div class="fld"><label for="igMax">Enintään</label><select id="igMax">
+              <option value="2">2 viestiä / min</option><option value="4">4 viestiä / min</option><option value="6">6 viestiä / min</option><option value="10">10 viestiä / min</option></select></div>
+          </div>
+          <div class="hint">Radioon välitetään vain viestit ja kuittaukset (ei sijainteja eikä muita paketteja) kolmannen osapuolen muodossa
+            iGaten tunnuksella. Ehdot: vastaanottaja on kuultu radiolla valitun ajan sisällä eikä ole itse APRS-IS:ssä, samaa viestiä ei ole
+            jo kuultu radiolla, ja samalle asemalle lähtee enintään 3 viestiä minuutissa. Vaatii radion, jolle lähetys on sallittu.
+            Tarkista, sallivatko lupaehtosi automaattisen lähetyksen.</div>
+        </div>
+        <h4>Rajaukset (kumpaankin suuntaan)</h4>
+        <div class="frow">
+          <div class="fld" style="flex:1;min-width:220px"><label for="igBlock">Estolista</label>
+            <input type="text" id="igBlock" placeholder="esim. OH2ABC-9, DL1XYZ-*" spellcheck="false" style="width:100%"></div>
+          <div class="fld" style="flex:1;min-width:220px"><label for="igAllow">Sallitut</label>
+            <input type="text" id="igAllow" placeholder="esim. OH2ABC-*, OH3XYZ-7" spellcheck="false" style="width:100%"></div>
+        </div>
+        <div class="frow"><div class="fld checks">
+          <label><input type="checkbox" id="igAllowRfIs"> Radio → verkko vain sallituille</label>
+          <label><input type="checkbox" id="igAllowIsRf"> Verkko → radio vain sallituille</label></div></div>
+        <div class="hint">Kutsut pilkulla erotettuina: OH2ABC = vain tämä tunnus ilman SSID:tä, OH2ABC-7 = tarkka tunnus, OH2ABC-* = kaikki SSID:t.
+          Estolistan kutsuja ei välitetä kumpaankaan suuntaan. Radioamatöörikutsujen tarkistus on aina päällä.</div>
         <div class="hint" id="igState"></div>
         
         </div>
@@ -8100,6 +8129,11 @@ function fillStation() {
   $("bcEnabled").checked = !!b.enabled; $("bcCall").value = b.call || ""; symFieldSet(b.symbol || "/-");
   $("bcComment").value = b.comment || ""; $("bcInterval").value = b.interval || 30; txPathSet(b.enabled || (S.config.messaging || {}).rf_path == null ? (b.path ?? "WIDE2-1") : S.config.messaging.rf_path);
   $("bcRoute").value = b.route || "rf"; $("bcPrecision").value = b.precision || "exact"; $("igEnabled").checked = !!g.enabled;
+  $("igIsRf").checked = !!g.is_rf; $("igIsRfBox").style.display = g.is_rf ? "" : "none";
+  $("igHeardMin").value = String(g.heard_min || 30); $("igHeardVia").value = g.heard_via || "direct";
+  $("igRfPath").value = g.rf_path || ""; $("igMax").value = String(g.max_per_min || 6);
+  $("igBlock").value = (g.block || []).join(", "); $("igAllow").value = (g.allow || []).join(", ");
+  $("igAllowRfIs").checked = !!g.allow_rf_is; $("igAllowIsRf").checked = !!g.allow_is_rf;
   $("bcStatus").value = b.status || "off"; $("bcStatusInt").value = String(b.status_interval || 30);
   $("bcStatusText").value = b.status_text ?? "QRV {freq} {mode}"; statusPreview();
   $("bcCall").placeholder = (S.config.messaging && S.config.messaging.login) || "OH2ABC-10";
@@ -8119,18 +8153,27 @@ function renderStation() {
       + (st.status_error ? ` <span class="bad">${esc(st.status_error)}</span>` : "");
   if ($("bcStatusState").dataset.h !== sh) { $("bcStatusState").innerHTML = sh; $("bcStatusState").dataset.h = sh; }
   if (document.activeElement !== $("bcStatusText")) statusPreview();
-  const ih = !g.enabled ? esc(T("iGate pois päältä")) : st.gate_error ? `<span class="bad">${esc(st.gate_error)}</span>`
-    : esc(T("Välitetty {n} pakettia, ohitettu {k}", {n: st.gated, k: st.skipped}) + (st.gate_at ? " · " + T("viimeisin {a}", {a: ago(st.gate_at)}) : "") + ` · ${st.igate_login}`)
-      + (st.rejected ? ` <details class="igrej"><summary>${esc(T("Hylätty {n} pakettia: ei radioamatöörikutsu", {n: st.rejected}))}</summary>`
-        + (st.rejected_calls || []).map(r => `<div><b>${esc(r.call)}</b> – ${esc(r.why)} · ${esc(T("{n} kertaa", {n: r.n}))} · ${esc(ago(r.last))}</div>`).join("")
+  const ih = !g.enabled && !g.is_rf ? esc(T("iGate pois päältä")) : !g.enabled ? esc(T("Radio → verkko pois päältä"))
+    : st.gate_error ? `<span class="bad">${esc(st.gate_error)}</span>`
+    : esc(T("Radio → verkko: välitetty {n} pakettia, ohitettu {k}", {n: st.gated, k: st.skipped}) + (st.gate_at ? " · " + T("viimeisin {a}", {a: ago(st.gate_at)}) : "") + ` · ${st.igate_login}`)
+      + (g.is_rf ? "<br>" + (st.is_rf_error ? `<span class="bad">${esc(T("Verkko → radio"))}: ${esc(st.is_rf_error)}</span>`
+          : esc(T("Verkko → radio: välitetty {n} viestiä, ohitettu {k}", {n: st.is_rf || 0, k: st.is_rf_skipped || 0})
+            + (st.is_rf_at ? " · " + T("viimeisin {a}", {a: ago(st.is_rf_at)}) : "")))
+        + ((st.is_rf_log || []).length ? ` <details class="igrej"><summary>${esc(T("Radioon välitetyt viestit"))}</summary>`
+          + st.is_rf_log.map(r => `<div>${esc(ago(r.t))}: <b>${esc(r.from)}</b> → <b>${esc(r.to)}</b> ${esc(r.text)}</div>`).join("") + "</details>" : "") : "")
+      + (st.rejected ? ` <details class="igrej"><summary>${esc(T("Hylätty {n} pakettia (ei radioamatöörikutsu tai rajattu)", {n: st.rejected}))}</summary>`
+        + (st.rejected_calls || []).map(r => `<div><b>${esc(r.call)}</b> ${r.way === "is_rf" ? "↓" : "↑"} – ${esc(r.why)} · ${esc(T("{n} kertaa", {n: r.n}))} · ${esc(ago(r.last))}</div>`).join("")
         + "</details>" : "");
   if ($("igState").dataset.h !== ih) { $("igState").innerHTML = ih; $("igState").dataset.h = ih; }
 }
+$("igIsRf").addEventListener("change", () => { $("igIsRfBox").style.display = $("igIsRf").checked ? "" : "none"; });
 $("btnStationSave").onclick = async () => {
   $("stErr").textContent = "";
   const j = await saveCfg({aprsrx: {beacon: {enabled: $("bcEnabled").checked, call: $("bcCall").value.trim(), symbol: symFieldValue(),
     comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, status: $("bcStatus").value, status_interval: +$("bcStatusInt").value, status_text: $("bcStatusText").value, precision: $("bcPrecision").value},
-    igate: {enabled: $("igEnabled").checked}}});
+    igate: {enabled: $("igEnabled").checked, is_rf: $("igIsRf").checked, heard_min: +$("igHeardMin").value, heard_via: $("igHeardVia").value,
+            rf_path: $("igRfPath").value, max_per_min: +$("igMax").value, block: $("igBlock").value, allow: $("igAllow").value,
+            allow_rf_is: $("igAllowRfIs").checked, allow_is_rf: $("igAllowIsRf").checked}}});
   if (!j.ok) { $("stErr").textContent = j.error; return; }
   S.config = j.config; fillStation(); $("stErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };

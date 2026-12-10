@@ -505,4 +505,7 @@ EN: dict[str, str] = {
     "ei kutsun muotoinen": "not shaped like a callsign",
     "esimerkkikutsu": "example callsign",
     "etuliitettä ei ole jaettu millekään maalle": "prefix not allocated to any country",
+    "estolistalla": "on the block list",
+    "ei sallittujen listalla": "not on the allowed list",
+    "Raja ylittyi: enintään {n} viestiä minuutissa": "Limit reached: at most {n} messages per minute",
 }

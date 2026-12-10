@@ -26,7 +26,19 @@ STATUS_KINDS = ("off", "text", "freq")
 STATUS_INTERVALS = (10, 15, 30, 60, 120)
 STATUS_MAX = 62                  # APRS status ilman aikaleimaa: enintään 62 merkkiä
 STATUS_CHANGE_GAP = 120          # s: taajuuden vaihtuessa uusi tilaviesti aikaisintaan näin pian edellisestä
-DEFAULT_IGATE = {"enabled": False}
+DEFAULT_IGATE = {"enabled": False,
+                 # 0.31: APRS-IS → radio (vain viestit asemille, jotka on kuultu radiolla; oletus pois)
+                 "is_rf": False, "heard_min": 30, "heard_via": "direct", "rf_path": "", "max_per_min": 6,
+                 # omat rajaukset kumpaankin suuntaan: estolista ja halutessa vain sallitut
+                 "block": [], "allow": [], "allow_rf_is": False, "allow_is_rf": False}
+HEARD_MINS = (10, 30, 60)
+HEARD_VIA = ("direct", "digi")          # suoraan / myös yhden digin kautta
+IS_RF_PATHS = ("", "WIDE1-1")
+IS_RF_MAX = (2, 4, 6, 10)
+IS_RF_PER_DEST = 3                      # samalle vastaanottajalle enintään näin monta / min
+IS_RF_DELAY = 3.0                       # s: odotetaan, kuuluuko sama viesti myös radiolla (silloin ei välitetä)
+IS_FILTER_MAX = 30                      # APRS-IS-suodattimeen enintään näin monta radiolla kuultua asemaa
+PATTERN_RE = re.compile(r"^[A-Z0-9]{1,6}(-([0-9]{1,2}|\*))?\*?$")
 PATHS = ("", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1")
 ROUTES = ("rf", "is", "both")
 PRECISION = {"exact": 0, "200m": 2, "2km": 3, "20km": 4}     # APRS:n sijaintiepätarkkuus (numeroita lopusta tyhjiksi)
@@ -88,11 +100,82 @@ def normalize_beacon(new: dict, old: dict | None = None) -> dict:
     return out
 
 
+def _patterns(v) -> list[str]:
+    items = v if isinstance(v, list) else re.split(r"[\s,;]+", str(v or ""))
+    out = []
+    for x in items:
+        x = str(x or "").strip().upper()
+        if not x:
+            continue
+        if not PATTERN_RE.match(x):
+            raise ValueError(tr("Virheellinen kutsu: {x}", x=x))
+        if x not in out:
+            out.append(x)
+    return out[:100]
+
+
+def call_matches(call: str, patterns: list[str]) -> bool:
+    """OH2ABC = vain tämä tunnus (ilman SSID:tä tai -0), OH2ABC-7 = tarkka, OH2ABC-* tai OH2ABC* = kaikki SSID:t."""
+    c = call.upper()
+    base, _, ssid = c.partition("-")
+    for p in patterns:
+        if p.endswith("-*") or (p.endswith("*") and "-" not in p):
+            if base == p.rstrip("*").rstrip("-"):
+                return True
+        elif "-" in p:
+            if c == p:
+                return True
+        elif base == p and ssid in ("", "0"):
+            return True
+    return False
+
+
 def normalize_igate(new: dict, old: dict | None = None) -> dict:
     out = {**DEFAULT_IGATE, **(old or {})}
-    if "enabled" in new:
-        out["enabled"] = bool(new["enabled"])
+    for k in ("enabled", "is_rf", "allow_rf_is", "allow_is_rf"):
+        if k in new:
+            out[k] = bool(new[k])
+    if "heard_min" in new:
+        v = int(new["heard_min"] or 30)
+        if v not in HEARD_MINS:
+            raise ValueError(tr("Virheellinen arvo: {x}", x=v))
+        out["heard_min"] = v
+    if "heard_via" in new:
+        if new["heard_via"] not in HEARD_VIA:
+            raise ValueError(tr("Virheellinen arvo: {x}", x=new["heard_via"]))
+        out["heard_via"] = new["heard_via"]
+    if "rf_path" in new:
+        v = str(new["rf_path"] or "").upper()
+        if v not in IS_RF_PATHS:
+            raise ValueError(tr("Virheellinen arvo: {x}", x=v))
+        out["rf_path"] = v
+    if "max_per_min" in new:
+        v = int(new["max_per_min"] or 6)
+        if v not in IS_RF_MAX:
+            raise ValueError(tr("Virheellinen arvo: {x}", x=v))
+        out["max_per_min"] = v
+    for k in ("block", "allow"):
+        if k in new:
+            out[k] = _patterns(new[k])
     return out
+
+
+MSG_RE = re.compile(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([^:,]+)((?:,[^:]*)?)::([^:]{9}):(.*)$")
+
+
+def is_rf_packet(line: str, login: str) -> tuple[str, str, str, bytes] | None:
+    """APRS-IS-viestirivi → (lähettäjä, vastaanottaja, viesti, radioon lähtevä kolmannen osapuolen info) tai None.
+    Muoto radiolla: }LÄHETTÄJÄ>KOHDE,TCPIP,IGATE*::VASTAANOTT:teksti{nn"""
+    m = MSG_RE.match(line)
+    if not m:
+        return None
+    src, dest, path, addressee, body = m[1].upper(), m[2], m[3], m[4], m[5]
+    if any(NO_GATE.match(c) and c.upper().startswith(("NOGATE", "RFONLY")) for c in path.split(",") if c):
+        return None
+    if "\r" in body or "\n" in body or "\x00" in body:
+        return None
+    info = f"}}{src}>{dest},TCPIP,{login}*::{addressee}:{body}"
+    return src, addressee.strip().upper(), body, info.encode("utf-8", "replace")
 
 
 def _dm(v: float, width: int, pos: str, neg: str, ambiguity: int) -> str:
@@ -157,8 +240,12 @@ class Station:
         self.recent: dict[tuple, float] = {}
         self.status = {"beacon_at": None, "beacon_error": None, "beacon_next": None,
                        "status_at": None, "status_error": None, "status_next": None, "status_sent": "",
-                       "gated": 0, "skipped": 0, "rejected": 0, "rejected_calls": [], "gate_at": None, "gate_error": None}
+                       "gated": 0, "skipped": 0, "rejected": 0, "rejected_calls": [], "gate_at": None, "gate_error": None,
+                       "is_rf": 0, "is_rf_skipped": 0, "is_rf_at": None, "is_rf_error": None, "is_rf_log": []}
         self.wake = asyncio.Event()
+        self.rf_msgs: dict[tuple, float] = {}            # radiolla kuullut viestit (ei välitetä samaa takaisin radioon)
+        self.is_local: dict[str, float] = {}             # asemat, jotka ovat itse APRS-IS:ssä (qAC/qAS/qAO/TCPIP)
+        self.is_rf_sent: list[tuple[float, str]] = []     # (aika, vastaanottaja) rajoitusta varten
 
     @property
     def beacon(self) -> dict:
@@ -190,9 +277,14 @@ class Station:
             self.status["gate_error"] = tr("iGate odottaa APRS-IS-yhteyttä (tunnus ja passcode)")
             return
         self.status["gate_error"] = None
-        why = hamcall.check(p.get("src") or "")
+        src = p.get("src") or ""
+        why = hamcall.check(src)
         if why:                                         # vain radioamatöörikutsut verkkoon (esim. ei Q5VAN-7)
-            self._reject(p.get("src") or "?", why, now)
+            self._reject(src or "?", why, now)
+            return
+        why = self.user_block(src, self.igate.get("allow_rf_is"))
+        if why:
+            self._reject(src, why, now)
             return
         line = gate_line(p, login)
         if line is None:
@@ -213,16 +305,137 @@ class Station:
         self.status["gated"] += 1
         self.status["gate_at"] = now
 
-    def _reject(self, call: str, why: str, now: float):
+    def user_block(self, call: str, allow_only: bool) -> str | None:
+        g = self.igate
+        if call_matches(call, g.get("block") or []):
+            return "estolistalla"
+        if allow_only and not call_matches(call, g.get("allow") or []):
+            return "ei sallittujen listalla"
+        return None
+
+    # ---------------- APRS-IS → radio (0.31) ----------------
+    def heard_rf(self, call: str, now: float) -> bool:
+        """Vastaanottaja kuultu radiolla asetetun ajan sisällä (suoraan tai myös digin kautta)."""
+        rx = getattr(self.mon, "aprsrx", None)
+        if rx is None:
+            return False
+        secs = int(self.igate.get("heard_min") or 30) * 60
+        m = rx.last_heard if self.igate.get("heard_via", "direct") == "direct" else rx.heard_src
+        return now - m.get(call.upper(), 0) < secs
+
+    def is_filter(self, now: float | None = None) -> str:
+        """APRS-IS-suodatin: viestit radiolla kuulluille radioamatööreille (g/) ja niiden omat paketit (b/)."""
+        g = self.igate
+        rx = getattr(self.mon, "aprsrx", None)
+        if not g.get("is_rf") or rx is None:
+            return ""
+        now = now or time.time()
+        secs = int(g.get("heard_min") or 30) * 60
+        src = rx.last_heard if g.get("heard_via", "direct") == "direct" else rx.heard_src
+        calls = sorted((c for c, t in src.items() if now - t < secs and hamcall.is_ham_call(c)
+                        and c != self.login()), key=lambda c: -src[c])[:IS_FILTER_MAX]
+        calls.sort()
+        return f"g/{'/'.join(calls)} b/{'/'.join(calls)}" if calls else ""
+
+    def note_rf_message(self, src: str, addressee: str, body: str, now: float):
+        """Radiolla kuultu viesti: sama viesti APRS-IS:stä ei lähde radioon uudelleen."""
+        self.rf_msgs[(src.upper(), addressee.upper(), body)] = now
+        if len(self.rf_msgs) > 500:
+            self.rf_msgs = {k: t for k, t in self.rf_msgs.items() if now - t < 600}
+
+    def note_is_line(self, line: str, now: float):
+        """APRS-IS:n rivi: asema, joka on itse kytketty APRS-IS:ään, saa viestinsä sieltä (ei radioon)."""
+        m = re.match(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>[^:]*?(,qA[CSOX]|,TCPIP\*)", line)
+        if m:
+            self.is_local[m[1].upper()] = now
+            if len(self.is_local) > 1000:
+                self.is_local = {k: t for k, t in self.is_local.items() if now - t < 3600}
+
+    def gate_is(self, line: str, now: float | None = None) -> str | None:
+        """APRS-IS:n viesti radioon, jos ehdot täyttyvät. Palauttaa syyn, jos ei välitetä (None = jonossa)."""
+        g = self.igate
+        if not g.get("is_rf"):
+            return "pois"
+        now = now or time.time()
+        self.note_is_line(line, now)
+        login = self.login()
+        r = is_rf_packet(line, login) if login else None
+        if r is None:
+            return "ei viesti"
+        src, to, body, info = r
+        if src == login or to == login:
+            return "oma"                                  # ohjelma itse hoitaa omat viestinsä
+        for c in (src, to):
+            why = hamcall.check(c)
+            if why:
+                self._reject(c, why, now, "is_rf")
+                self.status["is_rf_skipped"] += 1
+                return why
+        if not self.heard_rf(to, now):
+            return "ei kuultu radiolla"
+        if now - self.is_local.get(to, 0) < 3600:
+            return "vastaanottaja on APRS-IS:ssä"
+        for c in (src, to):
+            why = self.user_block(c, g.get("allow_is_rf"))
+            if why:
+                self._reject(c, why, now, "is_rf")
+                self.status["is_rf_skipped"] += 1
+                return why
+        key = (src, to, body)
+        if now - self.rf_msgs.get(key, 0) < 600:
+            return "kuultu jo radiolla"
+        self.rf_msgs[key] = now                            # sama viesti uudelleen IS:stä (kahdesta lähteestä) → kerran
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if loop is None:
+            return self._send_is_rf(src, to, body, info, now)
+        loop.call_later(IS_RF_DELAY, lambda: self._send_is_rf(src, to, body, info, time.time(), now))
+        return None
+
+    def _send_is_rf(self, src, to, body, info, now, queued_at=None) -> str | None:
+        key = (src, to, body)
+        if queued_at is not None and self.rf_msgs.get(key, 0) > queued_at:
+            return "kuultu jo radiolla"                    # sama viesti kuului odottaessa radiolla
+        g = self.igate
+        self.is_rf_sent = [x for x in self.is_rf_sent if now - x[0] < 60]
+        if len(self.is_rf_sent) >= int(g.get("max_per_min") or 6) or \
+                sum(1 for _, d in self.is_rf_sent if d == to) >= IS_RF_PER_DEST:
+            self.status["is_rf_skipped"] += 1
+            self.status["is_rf_error"] = tr("Raja ylittyi: enintään {n} viestiä minuutissa", n=g.get("max_per_min") or 6)
+            return "raja"
+        rx = getattr(self.mon, "aprsrx", None)
+        try:
+            if rx is None:
+                raise ConnectionError(tr("Ei radiota, jolla voi lähettää"))
+            path = [x for x in str(g.get("rf_path") or "").split(",") if x]
+            from .messaging import TOCALL
+            rx.transmit(self.login(), TOCALL, path, info)
+        except Exception as e:  # noqa: BLE001
+            self.status["is_rf_error"] = str(e)
+            self.status["is_rf_skipped"] += 1
+            return "virhe"
+        self.is_rf_sent.append((now, to))
+        self.status["is_rf"] += 1
+        self.status["is_rf_at"] = now
+        self.status["is_rf_error"] = None
+        lg = self.status["is_rf_log"]
+        lg.insert(0, {"t": now, "from": src, "to": to, "text": body[:67]})
+        del lg[20:]
+        log.info("iGate IS→RF: %s → %s", src, to)
+        return None
+
+    def _reject(self, call: str, why: str, now: float, way: str = "rf_is"):
         self.status["rejected"] = self.status.get("rejected", 0) + 1
         lst = self.status.setdefault("rejected_calls", [])
         for r in lst:
-            if r["call"] == call:
+            if r["call"] == call and r.get("way", "rf_is") == way:
                 r["n"] += 1
                 r["last"] = now
                 break
         else:
-            lst.append({"call": call[:12], "why": tr(why), "n": 1, "last": now})
+            lst.append({"call": call[:12], "why": tr(why), "n": 1, "last": now, "way": way})
         lst.sort(key=lambda r: -r["last"])
         del lst[20:]
 

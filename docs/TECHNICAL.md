@@ -199,7 +199,14 @@ contact's station on the same band within ±30 min of the contact.
   callsigns (`hamcall.check`: shape prefix+digit+suffix ≤ 6, SSID 0–15, ITU-allocated prefix – no Q*, 0*, 1*, unallocated
   letter+digit blocks –, N0CALL/NOCALL/MYCALL; counted in `rejected` / `rejected_calls`) → `gate_line` (`SRC>DEST,PATH,qAR,LOGIN:info`;
   skipped: NOGATE/RFONLY/TCPIP/TCPXX in path, `}` third party, `?` queries, own login, CR/LF/NUL; duplicates 30 s) and is
-  written to the APRS-IS socket at once (queue item `gate`, no 2 s spacing); only with a verified passcode. No IS→RF.
+  written to the APRS-IS socket at once (queue item `gate`, no 2 s spacing); only with a verified passcode.
+  IS→RF (0.31, `igate.is_rf`): `Station.is_filter()` adds `g/` and `b/` for up to 30 RF-heard amateur calls
+  (`last_heard` = direct, `heard_src` with `heard_via: digi`) to the APRS-IS filter (`#filter` at most once a minute).
+  `AprsClient._handle_line` passes `::` lines to `Station.gate_is`: sender and addressee pass `hamcall.check` and the
+  block/allow lists, addressee heard within `heard_min`, not seen on APRS-IS itself (qAC/qAS/qAO/qAX or TCPIP* within 1 h,
+  `note_is_line`), same (src, addressee, text) not heard on RF (`note_rf_message`, also third-party copies) – checked again
+  after a 3 s delay; limit `max_per_min` total and 3/min per addressee. Sent with `aprsrx.transmit(login, TOCALL,
+  rf_path, b"}SRC>DEST,TCPIP,LOGIN*::ADDRESSEE:text")`; `is_rf_log` keeps the last 20.
 - **Status message** (`station.py`): `aprsrx.beacon.status` off/text/freq, `status_text` template (`{freq}` → `144.800MHz`,
   `{mode}`, `{call}`; ≤ 62 chars), `status_interval` 10/15/30/60/120 min. Sent as `>text` with the beacon's call, route
   and path (`Station._send`); `freq` uses `aprsrx.rig_state` (tx radio first) and is skipped without a reading. When the
