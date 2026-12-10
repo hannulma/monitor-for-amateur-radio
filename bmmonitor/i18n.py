@@ -500,4 +500,5 @@ EN: dict[str, str] = {
     "Radion taajuutta ei saatu (radion ohjaus)": "Could not read the radio's frequency (radio control)",
     "Tilaviestin teksti puuttuu": "The status text is missing",
     "Tilaviestiä ei lähetetty": "The status message was not sent",
+    "Tiedosto ei ole tämän ohjelman asetusten varmuuskopio.": "The file is not a settings backup of this program.",
 }

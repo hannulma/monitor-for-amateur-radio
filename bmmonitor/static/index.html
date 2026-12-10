@@ -414,6 +414,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .modal .mh { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   .modal .mh h2 { margin: 0; font-size: 20px; }
   .modal .mb { padding: 6px 16px 16px; }
+  .obstep h3 { margin: 10px 0 6px; font-size: 16px; } .obstep p { margin: 6px 0; line-height: 1.5; }
+  .obstep .fld { margin: 10px 0; } .obstep .fld > label { display: block; margin-bottom: 4px; } .obstep input[type=text] { width: min(320px, 100%); }
+  .obtabs { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 8px 0; max-height: 46vh; overflow: auto; }
+  .obtabs label { display: flex; gap: 8px; align-items: baseline; padding: 4px 6px; border-radius: 6px; } .obtabs label:hover { background: var(--bg); }
+  .obtabs .muted { font-size: 12px; }
+  .obdots { display: flex; gap: 6px; margin: 0 0 4px; } .obdots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  .obdots span.on { background: var(--accent); }
+  .obnav { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
   .guide { font-size: 13.5px; line-height: 1.55; }
   .guide h3 { margin: 18px 0 6px; font-size: 15px; }
   .guide .guidebar { position: sticky; top: 0; background: var(--panel); padding: 10px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); z-index: 1; }
@@ -757,6 +765,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <button role="menuitem" id="foldOpen">Avaa kaikki osiot</button>
       <button role="menuitem" id="foldClose">Pienennä kaikki osiot</button>
       <button role="menuitem" id="tabMenuTabs">Näytettävät välilehdet…</button>
+      <button role="menuitem" id="tabMenuOb" class="localonly">Ohjattu käyttöönotto…</button>
     </span></span>
 </nav>
 
@@ -1105,6 +1114,24 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <b>Laitteet, joille ilmoitukset lähetetään</b>
         <table class="tbl"><thead><tr><th>Laite</th><th>Palvelu</th><th>Hälytykset</th><th>APRS-viestit</th><th>Viimeksi perillä</th><th></th></tr></thead>
           <tbody id="pushList"></tbody></table></div>
+    </div>
+  </section>
+  <section class="cfg form localonly" data-tab="asetukset" data-fold="cfg-backup" data-fold-default="closed">
+    <h2>Asetusten varmuuskopio</h2>
+    <div class="inner">
+      <div class="hint">Tallentaa ohjelman asetukset tiedostoon, jonka voi palauttaa tälle tai toiselle koneelle (esimerkiksi uuteen tietokoneeseen siirryttäessä).
+        Avaimet ja salasanat eivät tallennu tiedostoon: palautuksen jälkeen syötä BrandMeister-API-avain, APRS-passcode ja lokipalvelujen avaimet uudelleen.
+        Lähiverkkokäytön asetukset ja ohjelman tiedot (lokit, viestit) eivät kuulu varmuuskopioon.</div>
+      <div class="frow" style="margin:10px 0 4px">
+        <button id="btnBkExport">Tallenna asetukset tiedostoon</button>
+        <button id="btnBkImport">Palauta asetukset tiedostosta…</button>
+        <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+        <span class="err" id="bkErr"></span></div>
+      <div id="bkPreview" class="note" style="display:none">
+        <div id="bkInfo"></div>
+        <div class="hint">Palautus korvaa nykyiset asetukset tiedoston sisältämissä osioissa. Nykyiset avaimet ja salasanat säilyvät. Sivu latautuu palautuksen jälkeen uudelleen.</div>
+        <div class="frow"><button class="primary" id="btnBkRestore">Palauta</button><button id="btnBkCancel">Peruuta</button></div>
+      </div>
     </div>
   </section>
   <section class="cfg form" data-tab="asetukset" data-fold="cfg-update">
@@ -2468,6 +2495,60 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="symgrid" id="symAll"></div>
     <div class="hint" id="symHover" style="min-height:1.4em;margin-top:6px"></div>
     <div class="hint" style="margin-top:8px">Symbolit: aprs.fi-symbolisarja, Heikki Hannikainen OH7LZB (<a href="https://github.com/hessu/aprs-symbols" target="_blank" rel="noopener">github.com/hessu/aprs-symbols</a>).</div>
+  </div>
+</div></div>
+<div class="modal-bg" id="obBg"><div class="modal" style="width:min(620px,100%)" role="dialog" aria-labelledby="obTitle">
+  <div class="mh"><h2 id="obTitle">Ohjattu käyttöönotto</h2><span class="spacer"></span><button id="obClose" aria-label="Sulje">✕</button></div>
+  <div class="mb">
+    <div class="obdots" id="obDots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="obstep" data-ob="1">
+      <h3>Tervetuloa!</h3>
+      <p>Käydään läpi muutama perusasetus, niin ohjelma on heti käyttövalmis. Kaikkia asetuksia voi muuttaa myöhemmin,
+        ja jokaisen vaiheen voi ohittaa.</p>
+      <div class="frow">
+        <div class="fld"><label for="obLang">Kieli</label>
+          <select id="obLang" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option></select></div>
+        <div class="fld"><label for="obUnits">Mittayksiköt</label>
+          <select id="obUnits"><option value="metric">Metrijärjestelmä (km)</option><option value="imperial">Yhdysvaltalainen (mailit)</option></select></div>
+      </div>
+    </div>
+    <div class="obstep" data-ob="2">
+      <h3>Kutsutunnus ja kotisijainti</h3>
+      <div class="fld"><label for="obCall">Oma kutsutunnus</label>
+        <input type="text" id="obCall" placeholder="esim. OH2ABC" autocapitalize="characters" spellcheck="false" maxlength="12"></div>
+      <div class="hint">Kutsutunnuksella ohjelma tunnistaa omat laitteesi ja yhteytesi. Kirjautumista tai tunnistautumista ei tarvita.</div>
+      <div class="fld"><label for="obLoc">Kotisijainti: koordinaatit tai lokaattori</label>
+        <input type="text" id="obLoc" placeholder="60.17, 24.94 tai KP20LE">
+        <button id="obGeo">Käytä selaimen sijaintia</button></div>
+      <div class="hint">Sijaintia käyttävät kartat, etäisyydet, säävaroitukset ja hälytykset lähialueelta. Sijainti tallentuu vain tälle koneelle.</div>
+    </div>
+    <div class="obstep" data-ob="3">
+      <h3>BrandMeister-puheryhmät</h3>
+      <p>Mitä DMR-puheryhmiä haluat seurata? Erottele pilkulla. Tähti seuraa kaikkia samalla alkavia ryhmiä.</p>
+      <div class="fld"><label for="obTg">Seurattavat puheryhmät</label>
+        <input type="text" id="obTg" placeholder="91, 244*" spellcheck="false"></div>
+      <div class="hint">Esimerkiksi 91 = maailmanlaajuinen, 3100 = Yhdysvallat, 235 = Iso-Britannia, 244* = kaikki Suomen ryhmät.
+        Oman maan ryhmät alkavat maan DMR-tunnuksella (MCC). Ryhmiä voi muuttaa BrandMeister-välilehden asetuksissa.</div>
+    </div>
+    <div class="obstep" data-ob="4">
+      <h3>Mitä haluat käyttää?</h3>
+      <p>Valitse näytettävät välilehdet. Piilotetut eivät katoa: ne saa takaisin ⋯-valikosta kohdasta Näytettävät välilehdet.</p>
+      <div class="obtabs" id="obTabs"></div>
+    </div>
+    <div class="obstep" data-ob="5">
+      <h3>Valmista!</h3>
+      <p>Perusasetukset on tallennettu. Lisää asetuksia löytyy kunkin välilehden alimmasta Asetukset-osiosta, esimerkiksi:</p>
+      <ul>
+        <li>APRS-viestit, oma radio tai TNC ja iGate: APRS → Asetukset → Yhteydet</li>
+        <li>Seurattavat toistimet, hotspotit ja kaverit: Laitteet</li>
+        <li>BrandMeister-laitteiden hallinta (API-avain): BrandMeister → Asetukset</li>
+        <li>Asetusten varmuuskopio: Ohjelma → Asetusten varmuuskopio</li>
+      </ul>
+      <p class="hint">Ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta.</p>
+    </div>
+    <span class="err" id="obErr"></span>
+    <div class="frow obnav"><button id="obSkip">Ohita</button><span class="spacer"></span>
+      <button id="obBack">Takaisin</button><button class="primary" id="obNext">Seuraava</button></div>
   </div>
 </div></div>
 <div class="modal-bg" id="chgBg"><div class="modal" style="width:min(640px,100%)">
@@ -4603,7 +4684,7 @@ function onSnapshot(text) {
     if (bootVersion && S.version !== bootVersion) { location.reload(); return; }   // päivitetty versio -> uusi sivu
     bootVersion = bootVersion || S.version;
     $("betaPill").style.display = /(a|b|rc)\d+$/.test(S.version || "") ? "" : "none";
-    if (firstSnapshot) { firstSnapshot = false; applyTheme(S.config.theme); initLang(); seenAlerts = lastNotified = maxAlertSeq(); showTab(TAB); }
+    if (firstSnapshot) { firstSnapshot = false; applyTheme(S.config.theme); initLang(); seenAlerts = lastNotified = maxAlertSeq(); showTab(TAB); safe(maybeOnboard); }
     if (!window.bmmGotState) { window.bmmGotState = true; if (window.bmmSplash) bmmSplash.hide(); }
     handleAlerts();
     render();
@@ -8498,6 +8579,122 @@ document.addEventListener("click", e => {
   if (/^https?:\/\//i.test(href) && !href.startsWith(location.origin)) { e.preventDefault(); d.open_url(href); }
   else if (href.startsWith("/api/") && /export|zip/.test(href)) { e.preventDefault(); d.save_file(href); }
 }, true);
+// ---------------- asetusten varmuuskopio ----------------
+let bkData = null;
+$("btnBkExport").onclick = () => { const h = "/api/config/export"; if (desk()) desk().save_file(h); else window.location.href = h; };
+$("btnBkImport").onclick = () => { $("bkFile").value = ""; $("bkFile").click(); };
+$("bkFile").onchange = async () => {
+  const f = $("bkFile").files[0]; $("bkErr").textContent = ""; $("bkPreview").style.display = "none"; bkData = null;
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || d.kind !== "settings-backup" || typeof d.config !== "object") throw new Error(T("Tiedosto ei ole tämän ohjelman asetusten varmuuskopio."));
+    bkData = d;
+    const c = d.config, call = (c.devices && c.devices.my_call) || (c.messaging && c.messaging.my_call) || "–";
+    const when = d.created ? new Date(d.created * 1000).toLocaleString(LOC()) : "–";
+    $("bkInfo").innerHTML = `<b>${esc(f.name)}</b><br>` + esc(T("Ohjelman versio {v}, tallennettu {t}, kutsutunnus {c}, {n} asetusosiota.",
+      {v: d.version || "?", t: when, c: call, n: Object.keys(c).length}));
+    $("bkPreview").style.display = "";
+  } catch (e) { $("bkErr").textContent = (e instanceof SyntaxError) ? T("Tiedosto ei ole tämän ohjelman asetusten varmuuskopio.") : e.message; }
+};
+$("btnBkCancel").onclick = () => { bkData = null; $("bkPreview").style.display = "none"; };
+$("btnBkRestore").onclick = async () => {
+  if (!bkData) return;
+  $("btnBkRestore").disabled = true; $("bkErr").textContent = "";
+  try {
+    const r = await (await fetch("/api/config/restore", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(bkData)})).json();
+    if (!r.ok) throw new Error(r.error || "?");
+    const bad = (r.failed || []).map(x => `${x.key}: ${x.error}`).join("; ");
+    $("bkInfo").textContent = T("Asetukset palautettu.") + (bad ? " " + T("Osa asetuksista ohitettiin: {x}", {x: bad}) : "");
+    setTimeout(() => location.reload(), bad ? 6000 : 1200);
+  } catch (e) { $("bkErr").textContent = e.message; $("btnBkRestore").disabled = false; }
+};
+// ---------------- ohjattu käyttöönotto ----------------
+const OB_TABS = {seuranta: "DMR-puheryhmien liikenne reaaliajassa", tilastot: "Puheryhmien ja asemien tilastot",
+  laitteet: "Omat DMR-laitteet, radiot ja kaverilista", checkin: "Verkkojen (netien) check-in-listat",
+  aprs: "APRS-kartta, viestit, majakka ja iGate", viestit: "Uutis- ja tiedotesyötteet radioon",
+  winlink: "Winlink-sähköposti (vaatii Pat-ohjelman)", lokit: "Yhteysloki (QSO) ja ADIF-vienti",
+  palvelut: "Säävaroitukset, salamat ja muut hälytykset", satelliitit: "Satelliittien ylilennot",
+  valvonta: "Laivat (AIS) ja lentokoneet (ADS-B)", radiosaa: "Kelit ja eteneminen", aktivoinnit: "SOTA-, POTA- ja WWFF-aktivoinnit"};
+let obStep = 1;
+function obShow(n) {
+  obStep = n; $("obErr").textContent = "";
+  document.querySelectorAll("#obBg .obstep").forEach(el => { el.style.display = +el.dataset.ob === n ? "" : "none"; });
+  $("obDots").querySelectorAll("span").forEach((d, i) => d.classList.toggle("on", i < n));
+  $("obBack").style.visibility = n > 1 && n < 5 ? "" : "hidden";
+  $("obSkip").style.visibility = n < 5 ? "" : "hidden";
+  $("obNext").textContent = T(n === 5 ? "Aloita käyttö" : "Seuraava");
+  const f = $("obBg").querySelector(`.obstep[data-ob="${n}"] input, .obstep[data-ob="${n}"] select`);
+  if (f) f.focus(); else $("obNext").focus();
+}
+function obOpen() {
+  const c = S.config;
+  $("obLang").value = LANG; $("obUnits").value = c.units || "metric";
+  $("obCall").value = (c.devices && c.devices.my_call) || "";
+  const L = c.services && c.services.location;
+  $("obLoc").value = (L && (L.label || (L.lat != null ? L.lat + ", " + L.lon : ""))) || "";
+  $("obTg").value = (c.talkgroups || []).join(", ");
+  const hid = hiddenTabs(); let h = "";
+  for (const b of document.querySelectorAll("#tabs button[data-tab]")) {
+    const id = b.dataset.tab; if (id === "asetukset") continue;
+    h += `<label><input type="checkbox" data-obt="${id}"${hid.has(id) ? "" : " checked"}> <b>${esc(b.firstChild.textContent.trim())}</b>`
+       + ` <span class="muted">${esc(T(OB_TABS[id] || ""))}</span></label>`;
+  }
+  $("obTabs").innerHTML = h;
+  $("obBg").classList.add("open"); obShow(1);
+}
+async function obDone() {
+  $("obBg").classList.remove("open");
+  const j = await saveCfg({onboarded: true}); if (j.ok) S.config = j.config;
+  render(); showTab(hiddenTabs().has(TAB) ? firstVisibleTab() : TAB);
+}
+async function obSave(n) {
+  let j = {ok: true};
+  if (n === 2) {
+    const call = $("obCall").value.trim().toUpperCase(), loc = $("obLoc").value.trim();
+    if (call !== ((S.config.devices && S.config.devices.my_call) || "")) j = await saveCfg({devices: {my_call: call}});
+    if (j.ok && loc) j = await saveCfg({services: {location: {text: loc}}});
+  } else if (n === 3) {
+    const tg = $("obTg").value.split(/[\s,;]+/).filter(Boolean);
+    if (tg.length) j = await saveCfg({talkgroups: tg});
+  } else if (n === 4) {
+    j = await saveCfg({hidden_tabs: [...$("obTabs").querySelectorAll("input[data-obt]")].filter(x => !x.checked).map(x => x.dataset.obt)});
+    if (j.ok) { S.config = j.config; applyHiddenTabs(); fillTabPick(); }
+  }
+  if (j.ok && j.config) S.config = j.config;
+  if (!j.ok) $("obErr").textContent = j.error || "?";
+  return j.ok;
+}
+$("obNext").onclick = async () => {
+  if (obStep === 5) return obDone();
+  $("obNext").disabled = true;
+  try { if (await obSave(obStep)) obShow(obStep + 1); } finally { $("obNext").disabled = false; }
+};
+$("obBack").onclick = () => obShow(Math.max(1, obStep - 1));
+$("obSkip").onclick = () => obShow(obStep + 1);
+$("obClose").onclick = obDone;
+$("obBg").addEventListener("keydown", e => { if (e.key === "Escape") obDone(); });
+$("obLang").onchange = async e => {
+  const l = e.target.value; setLang(l); clockTick(); $("langSel").value = l;
+  const j = await saveCfg({language: l}); if (j.ok) S.config = j.config;
+  obOpen(); render();
+};
+$("obUnits").onchange = async e => {
+  const j = await saveCfg({units: e.target.value}); if (j.ok) S.config = j.config;
+  $("unitSel").value = e.target.value; unitLabels(); render();
+};
+$("obGeo").onclick = () => {
+  if (!navigator.geolocation) { $("obErr").textContent = T("Selain ei tue sijaintia"); return; }
+  $("obErr").textContent = T("Haetaan sijaintia…");
+  navigator.geolocation.getCurrentPosition(pos => {
+    $("obLoc").value = pos.coords.latitude.toFixed(5) + ", " + pos.coords.longitude.toFixed(5); $("obErr").textContent = "";
+  }, e => { $("obErr").textContent = T("Sijaintia ei saatu: {e}", {e: e.message}); }, {timeout: 15000});
+};
+$("tabMenuOb").onclick = () => { tabMenu(false); obOpen(); };
+function maybeOnboard() {
+  // vain ohjelman omalla koneella (lähiverkon laitteelle ei avata, vaikka /api/lan/me ei olisi vielä vastannut)
+  if (S.config.onboarded === false && /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname) && !LAN_REMOTE) obOpen();
+}
 function aboutLine() {
   const y = (S.date || "").slice(0, 4) || new Date().getFullYear();
   $("aboutLine").innerHTML = `<b>Monitor for Amateur Radio</b> ${esc(S.version || "")}, ${esc(T("tekijä"))} OH2BEA (${esc(y)})`;

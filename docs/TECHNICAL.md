@@ -385,6 +385,20 @@ in Finnish and a `MutationObserver` translates every text node and `placeholder`
 rendered parts are translated too. Sentences with variable parts use `T("… {n} …", {n})`. The tests check that
 placeholders match between the languages.
 
+## Settings backup and setup wizard
+
+`GET /api/config/export` returns `{"app", "kind": "settings-backup", "format": 1, "version", "created", "config"}`.
+`Monitor.backup()` drops `lan`, `ui` and `feedback_url` and blanks the secrets (`lan.SECRET_FIELDS`,
+`checkin.sheet.key`, the QSO service keys). `POST /api/config/restore` (`Monitor.restore()`) strips the same fields
+again, skips keys unknown to this version and an empty `language`, and applies each top-level key through
+`update_config()` so the normal validation runs; per-key errors are returned in `failed` instead of aborting.
+Both endpoints are in `lan.REMOTE_DENY` (own computer only).
+
+The setup wizard (`#obBg`) opens on the first snapshot when `config.onboarded` is `false` and the page is served
+from `127.0.0.1`/`localhost`. A config file written by an older version (no `onboarded` key) is treated as already
+set up. The wizard saves each step with the ordinary `/api/config` calls (language, units, `devices.my_call`,
+`services.location.text`, `talkgroups`, `hidden_tabs`) and sets `onboarded: true` when finished or closed.
+
 ## Updates
 
 `bmmonitor/updater.py` checks `api.github.com/repos/hannulma/monitor-for-amateur-radio/releases` once a day

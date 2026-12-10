@@ -422,4 +422,5 @@ DE: dict[str, str] = {
     "Could not read the radio's frequency (radio control)": "Frequenz des Funkgeräts nicht lesbar (Funkgerätesteuerung)",
     "The status text is missing": "Der Statustext fehlt",
     "The status message was not sent": "Die Statusmeldung wurde nicht gesendet",
+    "The file is not a settings backup of this program.": "Die Datei ist keine Einstellungssicherung dieses Programms.",
 }

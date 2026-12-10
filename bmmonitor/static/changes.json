@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.30.0b2",
+      "date": "2026-12-10",
+      "new": [
+        {
+          "fi": "Ohjattu käyttöönotto: ensimmäisellä käynnistyksellä ohjelma kysyy kielen ja yksiköt, kutsutunnuksen ja kotisijainnin, seurattavat puheryhmät ja näytettävät välilehdet. Vaiheet voi ohittaa, ja ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta.",
+          "en": "Setup wizard: on first start the program asks for language and units, your callsign and home location, the talkgroups to monitor and the tabs to show. Steps can be skipped, and the wizard can be run again from the ⋯ menu."
+        },
+        {
+          "fi": "Asetusten varmuuskopio (Ohjelma → Asetusten varmuuskopio): asetukset tiedostoon ja palautus tälle tai toiselle koneelle. Avaimia ja salasanoja ei tallenneta tiedostoon, ja palautus säilyttää nykyiset.",
+          "en": "Settings backup (App → Settings backup): save the settings to a file and restore them on this or another computer. Keys and passwords are not stored in the file, and restoring keeps the current ones."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Usean radion testi ei enää satunnaisesti epäonnistu hitaalla koneella (kiinteät odotukset korvattu ehtojen odottamisella).",
+          "en": "The multi-radio test no longer fails randomly on a slow machine (fixed waits replaced by waiting for conditions)."
+        }
+      ]
+    },
+    {
       "v": "0.30.0b1",
       "date": "2026-12-09",
       "new": [

@@ -904,6 +904,13 @@ def test_multiple_radios_tcp(tmp_path):
     from bmmonitor.aprsrx import DEFAULT_APRSRX, AprsRx, encode_ax25, normalize_aprsrx
     from bmmonitor.radios import AgwDecoder, KissDecoder, agw_frame, kiss_frame
 
+    async def until(cond, timeout=10.0):        # hidas CI-kone: odotetaan ehtoa, ei kiinteää aikaa
+        for _ in range(int(timeout / 0.02)):
+            if cond():
+                return True
+            await asyncio.sleep(0.02)
+        return cond()
+
     async def scenario():
         got = {"kiss": b"", "agw": b""}
         writers = {}
@@ -928,22 +935,21 @@ def test_multiple_radios_tcp(tmp_path):
                               watcher=SimpleNamespace(seq=0, alerts=[]))
         rx = AprsRx(mon, tmp_path / "rx.sqlite")
         task = asyncio.create_task(rx.run())
-        for _ in range(100):
-            await asyncio.sleep(0.02)
-            if len(writers) == 2 and all(ln.status["connected"] for ln in rx.links.values()):
-                break
+        await until(lambda: len(writers) == 2 and len(rx.links) == 2 and all(ln.status["connected"] for ln in rx.links.values()))
         assert rx.status["connected"] and rx.can_transmit()
+        await until(lambda: len(got["agw"]) >= 36)
         assert got["agw"][:36] == agw_frame(b"k")              # AGWPE: raakakehykset pyydetty
         fr = encode_ax25("OH2ABC-9", "APRS", ["OH2RCH-1*"], b"!6012.34N/02456.78E>")
         writers["kiss"].write(kiss_frame(fr))
         writers["agw"].write(agw_frame(b"K", b"\x00" + fr))   # sama paketti toiselta radiolta
-        await asyncio.sleep(0.2)
+        await until(lambda: all(r["count"] == 1 for r in rx.snapshot()["radios"]))
+        await asyncio.sleep(0.1)                               # mahdollinen kaksoiskappale ehtisi perille
         assert rx.status["count"] == 1
         snap = rx.snapshot()
         assert [(r["id"], r["connected"], r["count"]) for r in snap["radios"]] == [("a", True, 1), ("b", True, 1)]
         # lähetys menee radiolle, jolle lähetys on sallittu (b = AGWPE)
         rx.transmit("OH2BEA-3", "APZBMM", ["WIDE1-1"], b":OH2ABC-9 :hei{1")
-        await asyncio.sleep(0.2)
+        await until(lambda: len(AgwDecoder().feed(got["agw"][36:])) >= 1)
         from bmmonitor.aprsrx import parse_ax25
         sent = AgwDecoder().feed(got["agw"][36:])
         assert len(sent) == 1 and parse_ax25(sent[0])["info"] == b":OH2ABC-9 :hei{1"
@@ -951,7 +957,7 @@ def test_multiple_radios_tcp(tmp_path):
         # radio pois käytöstä → yhteys suljetaan
         cfg["radios"][1]["enabled"] = False
         rx.reconfigure()
-        await asyncio.sleep(0.2)
+        await until(lambda: set(rx.links) == {"a"})
         assert set(rx.links) == {"a"} and not rx.can_transmit()
         task.cancel()
         try:
@@ -4195,3 +4201,48 @@ def test_ui_moves_and_unread_logic():
     for key in ("aprs-msgs", "wl-mail", "valv-alerts", "act-list"):
         assert f'data-fold="{key}"' in html and f'secOpen("{key}")' in html and f'secNew("{key}"' in html, key
     assert 'TAB !== "aprs" ? "" : "none"' not in html and 'TAB !== "valvonta" ? "" : "none"' not in html
+
+
+def test_settings_backup_restore(tmp_path):
+    """0.30.0b2: varmuuskopio ei sisällä avaimia; palautus säilyttää nykyiset avaimet ja ohittaa koneen omat."""
+    import json as _json
+    from bmmonitor import lan
+    from bmmonitor.app import Monitor
+    mon = Monitor(tmp_path / "c.json", demo=True)
+    mon.update_config({"bm_api_key": "SECRETKEY", "talkgroups": ["244"],
+                       "messaging": {**mon.cfg["messaging"], "passcode": "12345"}})
+    mon.cfg["log"]["qrz_key"] = "QRZSECRET"
+    b = mon.backup()
+    txt = _json.dumps(b)
+    assert b["kind"] == "settings-backup" and "config" in b
+    for secret in ("SECRETKEY", "12345", "QRZSECRET"):
+        assert secret not in txt
+    assert "lan" not in b["config"] and "ui" not in b["config"]
+    b = _json.loads(txt)
+    b["config"]["talkgroups"] = ["91", "3100"]
+    b["config"]["lan"] = {"enabled": True}
+    b["config"]["future_setting"] = 1
+    r = mon.restore(b)
+    assert r["failed"] == []
+    assert mon.cfg["talkgroups"] == ["91", "3100"]
+    assert mon.cfg["bm_api_key"] == "SECRETKEY" and mon.cfg["messaging"]["passcode"] == "12345"
+    assert "future_setting" not in mon.cfg and "future_setting" not in r["ok"]
+    with pytest.raises(ValueError):
+        mon.restore({"config": {}})
+    assert ("/api/config/export", "GET") in lan.REMOTE_DENY and ("/api/config/restore", "POST") in lan.REMOTE_DENY
+
+
+def test_onboarding_flag(tmp_path):
+    """Uusi asennus: ohjattu käyttöönotto; vanha asetustiedosto ilman lippua: ei avata."""
+    import json as _json
+    from bmmonitor.app import Monitor
+    assert Monitor(tmp_path / "new.json", demo=True).cfg["onboarded"] is False
+    old = tmp_path / "old.json"
+    old.write_text(_json.dumps({"talkgroups": ["91"]}), encoding="utf-8")
+    mon = Monitor(old, demo=True)
+    assert mon.cfg["onboarded"] is True
+    mon.update_config({"onboarded": False})
+    assert mon.cfg["onboarded"] is False
+    html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text(encoding="utf-8")
+    for el in ('id="obBg"', 'id="tabMenuOb"', "function maybeOnboard", 'id="btnBkExport"', "/api/config/restore"):
+        assert el in html

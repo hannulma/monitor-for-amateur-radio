@@ -304,6 +304,10 @@ and undocumented; the integration follows Pat 1.0.
 
 ### App
 
+- **Settings backup** (App → Settings backup) – save all settings to a JSON file and restore them on this or another
+  computer. Keys and passwords (BrandMeister API key, APRS passcode, logbook service keys) are never written to the file;
+  restoring keeps the current ones. LAN access settings and program data (logs, messages) are not included.
+  Only available on the program's own computer.
 - **Browser access on the local network** (App → Browser access on the local network, off by default) – use the
   program from your phone, tablet or another computer on the home network. Remote devices log in with a password
   (at least 8 characters); choose *Full access* or *View only*. A remote device can never close or update the program,
@@ -445,6 +449,10 @@ instead of the app window), `--demo` (fake traffic, no network), `--diag` (show 
 BrandMeister), `-v` (verbose).
 
 ## Quick start
+
+On first start a **setup wizard** asks for language and units, your callsign and home location, the talkgroups to
+monitor and which tabs to show. Every step can be skipped, and the wizard can be run again from the ⋯ menu.
+The steps below cover the rest.
 
 1. **Talkgroups:** *BrandMeister* tab → *Settings* (at the bottom) → enter talkgroups separated by spaces, e.g. `244* 91 3100`.
    `*` matches any digits, `?` exactly one.

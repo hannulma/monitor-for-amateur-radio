@@ -10,7 +10,8 @@ https://github.com/hannulma/monitor-for-amateur-radio
 **Ohjelma ei kerää käyttäjistään mitään tietoja ylläpitäjälle.** Siinä ei ole käyttötilastoja, analytiikkaa
 eikä mainoksia. Kaikki asetukset, lokit ja tallennetut tiedot ovat vain omalla koneellasi
 (Windows: `%APPDATA%\BMMonitor`, macOS: `~/Library/Application Support/BMMonitor`, Linux: `~/.config/BMMonitor`).
-API-avain ja APRS-passcode tallennetaan käyttöjärjestelmän salasanavarastoon.
+API-avain ja APRS-passcode tallennetaan käyttöjärjestelmän salasanavarastoon. *Asetusten varmuuskopio* tallentaa
+asetukset valitsemaasi tiedostoon ilman avaimia ja salasanoja; tiedosto pysyy siellä, minne sen tallennat.
 
 Käyttöliittymä toimii paikallisen palvelimen (`127.0.0.1`) kautta, joka ei näy verkkoon. Jos otat käyttöön
 *Selainkäyttö lähiverkossa* -asetuksen (oletus pois), ohjelma kuuntelee lisäksi valitsemassasi portissa koko
@@ -62,7 +63,8 @@ Kysymykset: https://github.com/hannulma/monitor-for-amateur-radio/issues
 
 **The program collects no data about its users for the maintainer.** There is no telemetry, analytics or
 advertising. All settings, logs and stored data stay on your own computer (paths above). The API key and the APRS
-passcode are kept in the operating system's credential store.
+passcode are kept in the operating system's credential store. *Settings backup* writes the settings to a file you
+choose, without keys and passwords; the file stays wherever you save it.
 
 The user interface runs through a local server (`127.0.0.1`) that is not reachable from the network. If you turn on
 *Browser access on the local network* (off by default), the program also listens on the port you choose on your

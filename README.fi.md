@@ -50,6 +50,10 @@ Ohjelmia ei ole allekirjoitettu (allekirjoitusvarmenteet maksavat), joten käytt
   (`~/.local/share/applications`), jonka voi kiinnittää telakkaan. Jos olet tehnyt ohjelmalle oman käynnistimen,
   siihen päivitetään kuvake ja nimi. Pidä ohjelmatiedosto samassa paikassa (käynnistin osoittaa siihen).
 
+Ensimmäisellä käynnistyksellä **ohjattu käyttöönotto** kysyy kielen ja yksiköt, kutsutunnuksen ja kotisijainnin,
+seurattavat puheryhmät sekä näytettävät välilehdet. Jokaisen vaiheen voi ohittaa, ja ohjatun käyttöönoton voi käydä
+uudelleen ⋯-valikosta.
+
 ### Asennus pipillä
 
 ```
@@ -413,6 +417,10 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
 betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset ennen asennusta) sekä palaute, vikailmoitukset ja
 **Sulje ohjelma**. Käyttämättömät välilehdet voi piilottaa; niiden toiminnot jatkavat taustalla, ja Ohjelma-välilehti on aina näkyvissä.
 
+- **Asetusten varmuuskopio** (Ohjelma → Asetusten varmuuskopio) – kaikki asetukset JSON-tiedostoon ja takaisin tälle
+  tai toiselle koneelle. Avaimia ja salasanoja (BrandMeister API-avain, APRS-passcode, lokipalvelujen avaimet) ei
+  kirjoiteta tiedostoon, ja palautus säilyttää nykyiset. Lähiverkkokäytön asetukset ja ohjelman tiedot (lokit, viestit)
+  eivät kuulu varmuuskopioon. Vain ohjelman omalla koneella.
 - **Selainkäyttö lähiverkossa** (Ohjelma → Selainkäyttö lähiverkossa, oletus pois) – ohjelmaa voi käyttää puhelimella,
   tabletilla tai toisella koneella kotiverkossa. Etälaitteelta kirjaudutaan salasanalla (vähintään 8 merkkiä);
   käyttöoikeudeksi *Täysi käyttö* tai *Vain katselu*. Etälaitteelta ei voi koskaan sulkea tai päivittää ohjelmaa,

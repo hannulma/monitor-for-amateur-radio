@@ -103,6 +103,7 @@ DEFAULT_CONFIG = {
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
     "ui": "window",             # "window" = oma ikkuna (Windows/macOS), "browser" = oletusselain
+    "onboarded": False,         # ohjattu käyttöönotto käyty läpi tai ohitettu (vanhat asennukset: True)
     "hidden_tabs": [],          # piilotetut välilehdet (data-tab); Ohjelma-välilehteä ei voi piilottaa
     "map_tiles": DEFAULT_TILES,           # karttatiilten osoite (haetaan paikallisen palvelimen kautta)
     "map_tiles_attr": DEFAULT_TILES_ATTR,
@@ -213,7 +214,10 @@ class Monitor:
         self.cfg = dict(DEFAULT_CONFIG)
         if cfg_path.exists():
             try:
-                self.cfg.update(json.loads(cfg_path.read_text(encoding="utf-8")))
+                saved = json.loads(cfg_path.read_text(encoding="utf-8"))
+                self.cfg.update(saved)
+                if isinstance(saved, dict) and "onboarded" not in saved:
+                    self.cfg["onboarded"] = True        # 0.30.0b2: aiemmin käyttöön otettu asennus, ei ohjattua aloitusta
             except Exception as e:  # noqa: BLE001
                 log.warning("Asetustiedoston luku epäonnistui: %s", e)
         self.cfg["talkgroups"] = parse_patterns(self.cfg.get("talkgroups", []))
@@ -471,6 +475,61 @@ class Monitor:
                 "has_password": bool(self.lan_hash), "sessions": len(self.lan.sessions), "mode": self.cfg["lan"]["mode"],
                 "platform": sys.platform}
 
+    # ---------------- asetusten varmuuskopio ----------------
+    BACKUP_SKIP = ("lan", "ui", "feedback_url")       # koneen omat (lähiverkon salasana, käyttöliittymä)
+
+    def backup(self) -> dict:
+        """Asetukset yhteen tiedostoon ilman salasanoja ja avaimia."""
+        import copy
+        c = copy.deepcopy(self.cfg)
+        for k in self.BACKUP_SKIP:
+            c.pop(k, None)
+        for path in lanmod.SECRET_FIELDS + (("checkin", "sheet", "key"),):
+            d = c
+            for k in path[:-1]:
+                d = d.get(k) if isinstance(d, dict) else None
+            if isinstance(d, dict) and path[-1] in d:
+                d[path[-1]] = ""
+        for f, _ in QSO_SECRETS.values():
+            (c.get("log") or {}).pop(f, None)
+        return {"app": APP_NAME, "kind": "settings-backup", "format": 1, "version": __version__,
+                "created": int(time.time()), "config": c}
+
+    def restore(self, data: dict) -> dict:
+        """Palautus: osio kerrallaan tavallisen tallennuksen tarkistusten kautta. Salaisuudet ja koneen omat ohitetaan."""
+        if not isinstance(data, dict) or data.get("kind") != "settings-backup" or not isinstance(data.get("config"), dict):
+            raise ValueError(tr("Tiedosto ei ole tämän ohjelman asetusten varmuuskopio."))
+        c = dict(data["config"])
+        for k in self.BACKUP_SKIP:
+            c.pop(k, None)
+        for path in lanmod.SECRET_FIELDS + (("checkin", "sheet", "key"),):
+            d = c if len(path) == 1 else None
+            if len(path) > 1 and isinstance(c.get(path[0]), dict):
+                c[path[0]] = d = dict(c[path[0]])
+                for k in path[1:-1]:
+                    if not isinstance(d.get(k), dict):
+                        d = None
+                        break
+                    d[k] = dict(d[k])
+                    d = d[k]
+            if isinstance(d, dict):
+                d.pop(path[-1], None)
+        if isinstance(c.get("log"), dict):
+            c["log"] = {k: v for k, v in c["log"].items() if k not in [f for f, _ in QSO_SECRETS.values()]}
+        if not c.get("language"):
+            c.pop("language", None)            # tyhjä = kieli valitaan selaimen mukaan, pidetään nykyinen
+        ok, failed = [], []
+        for k, v in c.items():
+            if k not in self.cfg and k not in DEFAULT_CONFIG:
+                continue                        # tuntematon (uudempi tai vanha) asetus ohitetaan
+            try:
+                self.update_config({k: v})
+                ok.append(k)
+            except Exception as e:  # noqa: BLE001
+                failed.append({"key": k, "error": str(e)})
+        log.info("Asetukset palautettu varmuuskopiosta (%s): %d osiota, %d virhettä", data.get("version"), len(ok), len(failed))
+        return {"ok": ok, "failed": failed}
+
     def save_config(self):
         self.cfg_path.write_text(json.dumps(self.cfg, indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -641,6 +700,8 @@ class Monitor:
             if not isinstance(ht, list) or any(t not in HIDEABLE_TABS for t in ht):
                 raise ValueError(tr("Virheellinen valinta"))
             self.cfg["hidden_tabs"] = [t for t in HIDEABLE_TABS if t in ht]
+        if "onboarded" in new:
+            self.cfg["onboarded"] = bool(new["onboarded"])
         if "update_check" in new:
             self.cfg["update_check"] = bool(new["update_check"])
         if "update_beta" in new:
@@ -1492,6 +1553,20 @@ def make_app(mon: Monitor) -> web.Application:
             body.pop("lan", None)               # lähiverkkoasetukset vain /api/lan-kautta
             mon.update_config(body)
             return web.json_response({"ok": True, "config": mon.public_config()})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
+    async def config_backup(_):
+        data = mon.backup()
+        name = time.strftime("monitor-for-amateur-radio-asetukset-%Y%m%d.json")
+        return web.Response(text=json.dumps(data, indent=2, ensure_ascii=False), content_type="application/json",
+                            headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
+
+    async def config_restore(request):
+        try:
+            data = await request.json()
+            res = mon.restore(data)
+            return web.json_response({"ok": True, **res, "config": mon.public_config()})
         except Exception as e:  # noqa: BLE001
             return web.json_response({"ok": False, "error": str(e)}, status=400)
 
@@ -2486,6 +2561,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/clientlog", client_log)
     app.router.add_get("/api/config", get_config)
     app.router.add_post("/api/config", post_config)
+    app.router.add_get("/api/config/export", config_backup)
+    app.router.add_post("/api/config/restore", config_restore)
     app.router.add_post("/api/clear", clear)
     app.router.add_static("/static", STATIC_DIR)
     return app
