@@ -1781,6 +1781,11 @@
     "Verkko → radio: välitetty {n} viestiä, ohitettu {k}": "Network → radio: gated {n} messages, skipped {k}",
     "Radioon välitetyt viestit": "Messages gated to the radio",
     "Hylätty {n} pakettia (ei radioamatöörikutsu tai rajattu)": "Rejected {n} packets (not an amateur callsign or restricted)",
+    "Radioon välitetään vain viestit ja kuittaukset (ei sijainteja eikä muita paketteja) kolmannen osapuolen muodossa iGaten tunnuksella. Ehdot: vastaanottaja on kuultu radiolla valitun ajan sisällä eikä ole itse APRS-IS:ssä, samaa viestiä ei ole jo kuultu radiolla, ja samalle asemalle lähtee enintään 3 viestiä minuutissa. Vaatii radion, jolle lähetys on sallittu. Lähettäjän sijainti välitetään APRS-IS:n iGate-ohjeen mukaan vain viestin jälkeen, enintään kerran 30 minuutissa ja vain, jos lähettäjän oma sijaintipaketti on alle tunnin vanha; muita sijainteja ei välitetä radioon. Tarkista, sallivatko lupaehtosi automaattisen lähetyksen.": "Only messages and acks are gated to the radio (no positions or other packets), in third-party format with the iGate's callsign. Conditions: the recipient was heard on the radio within the chosen time and is not on APRS-IS itself, the same message has not already been heard on the radio, and at most 3 messages per minute go to the same station. Requires a radio with transmit allowed. As the APRS-IS iGate guidelines recommend, the sender's position is gated only after a message, at most once per 30 minutes and only if the sender's own position packet is less than an hour old; no other positions are gated to the radio. Check that your licence conditions allow automatic transmission.",
+    "Välitä viestin perään lähettäjän sijainti (kerran 30 min)": "Gate the sender's position after a message (once per 30 min)",
+    "lähettäjän sijainteja {n}": "sender positions {n}",
+    "sijainti": "position",
+    "Radioon välitetyt": "Gated to the radio",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

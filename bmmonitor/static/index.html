@@ -1368,9 +1368,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="fld"><label for="igMax">Enintään</label><select id="igMax">
               <option value="2">2 viestiä / min</option><option value="4">4 viestiä / min</option><option value="6">6 viestiä / min</option><option value="10">10 viestiä / min</option></select></div>
           </div>
+          <div class="frow"><div class="fld checks"><label><input type="checkbox" id="igSenderPos"> Välitä viestin perään lähettäjän sijainti (kerran 30 min)</label></div></div>
           <div class="hint">Radioon välitetään vain viestit ja kuittaukset (ei sijainteja eikä muita paketteja) kolmannen osapuolen muodossa
             iGaten tunnuksella. Ehdot: vastaanottaja on kuultu radiolla valitun ajan sisällä eikä ole itse APRS-IS:ssä, samaa viestiä ei ole
             jo kuultu radiolla, ja samalle asemalle lähtee enintään 3 viestiä minuutissa. Vaatii radion, jolle lähetys on sallittu.
+            Lähettäjän sijainti välitetään APRS-IS:n iGate-ohjeen mukaan vain viestin jälkeen, enintään kerran 30 minuutissa
+            ja vain, jos lähettäjän oma sijaintipaketti on alle tunnin vanha; muita sijainteja ei välitetä radioon.
             Tarkista, sallivatko lupaehtosi automaattisen lähetyksen.</div>
         </div>
         <h4>Rajaukset (kumpaankin suuntaan)</h4>
@@ -8132,6 +8135,7 @@ function fillStation() {
   $("igIsRf").checked = !!g.is_rf; $("igIsRfBox").style.display = g.is_rf ? "" : "none";
   $("igHeardMin").value = String(g.heard_min || 30); $("igHeardVia").value = g.heard_via || "direct";
   $("igRfPath").value = g.rf_path || ""; $("igMax").value = String(g.max_per_min || 6);
+  $("igSenderPos").checked = g.sender_pos !== false;
   $("igBlock").value = (g.block || []).join(", "); $("igAllow").value = (g.allow || []).join(", ");
   $("igAllowRfIs").checked = !!g.allow_rf_is; $("igAllowIsRf").checked = !!g.allow_is_rf;
   $("bcStatus").value = b.status || "off"; $("bcStatusInt").value = String(b.status_interval || 30);
@@ -8158,9 +8162,11 @@ function renderStation() {
     : esc(T("Radio → verkko: välitetty {n} pakettia, ohitettu {k}", {n: st.gated, k: st.skipped}) + (st.gate_at ? " · " + T("viimeisin {a}", {a: ago(st.gate_at)}) : "") + ` · ${st.igate_login}`)
       + (g.is_rf ? "<br>" + (st.is_rf_error ? `<span class="bad">${esc(T("Verkko → radio"))}: ${esc(st.is_rf_error)}</span>`
           : esc(T("Verkko → radio: välitetty {n} viestiä, ohitettu {k}", {n: st.is_rf || 0, k: st.is_rf_skipped || 0})
+            + (st.is_rf_pos ? " · " + T("lähettäjän sijainteja {n}", {n: st.is_rf_pos}) : "")
             + (st.is_rf_at ? " · " + T("viimeisin {a}", {a: ago(st.is_rf_at)}) : "")))
-        + ((st.is_rf_log || []).length ? ` <details class="igrej"><summary>${esc(T("Radioon välitetyt viestit"))}</summary>`
-          + st.is_rf_log.map(r => `<div>${esc(ago(r.t))}: <b>${esc(r.from)}</b> → <b>${esc(r.to)}</b> ${esc(r.text)}</div>`).join("") + "</details>" : "") : "")
+        + ((st.is_rf_log || []).length ? ` <details class="igrej"><summary>${esc(T("Radioon välitetyt"))}</summary>`
+          + st.is_rf_log.map(r => r.pos ? `<div>${esc(ago(r.t))}: <b>${esc(r.from)}</b> · ${esc(T("sijainti"))}</div>`
+            : `<div>${esc(ago(r.t))}: <b>${esc(r.from)}</b> → <b>${esc(r.to)}</b> ${esc(r.text)}</div>`).join("") + "</details>" : "") : "")
       + (st.rejected ? ` <details class="igrej"><summary>${esc(T("Hylätty {n} pakettia (ei radioamatöörikutsu tai rajattu)", {n: st.rejected}))}</summary>`
         + (st.rejected_calls || []).map(r => `<div><b>${esc(r.call)}</b> ${r.way === "is_rf" ? "↓" : "↑"} – ${esc(r.why)} · ${esc(T("{n} kertaa", {n: r.n}))} · ${esc(ago(r.last))}</div>`).join("")
         + "</details>" : "");
@@ -8172,7 +8178,7 @@ $("btnStationSave").onclick = async () => {
   const j = await saveCfg({aprsrx: {beacon: {enabled: $("bcEnabled").checked, call: $("bcCall").value.trim(), symbol: symFieldValue(),
     comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, status: $("bcStatus").value, status_interval: +$("bcStatusInt").value, status_text: $("bcStatusText").value, precision: $("bcPrecision").value},
     igate: {enabled: $("igEnabled").checked, is_rf: $("igIsRf").checked, heard_min: +$("igHeardMin").value, heard_via: $("igHeardVia").value,
-            rf_path: $("igRfPath").value, max_per_min: +$("igMax").value, block: $("igBlock").value, allow: $("igAllow").value,
+            rf_path: $("igRfPath").value, max_per_min: +$("igMax").value, sender_pos: $("igSenderPos").checked, block: $("igBlock").value, allow: $("igAllow").value,
             allow_rf_is: $("igAllowRfIs").checked, allow_is_rf: $("igAllowIsRf").checked}}});
   if (!j.ok) { $("stErr").textContent = j.error; return; }
   S.config = j.config; fillStation(); $("stErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;

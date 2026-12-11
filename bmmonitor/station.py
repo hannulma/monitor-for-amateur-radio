@@ -28,7 +28,7 @@ STATUS_MAX = 62                  # APRS status ilman aikaleimaa: enintään 62 m
 STATUS_CHANGE_GAP = 120          # s: taajuuden vaihtuessa uusi tilaviesti aikaisintaan näin pian edellisestä
 DEFAULT_IGATE = {"enabled": False,
                  # 0.31: APRS-IS → radio (vain viestit asemille, jotka on kuultu radiolla; oletus pois)
-                 "is_rf": False, "heard_min": 30, "heard_via": "direct", "rf_path": "", "max_per_min": 6,
+                 "is_rf": False, "sender_pos": True, "heard_min": 30, "heard_via": "direct", "rf_path": "", "max_per_min": 6,
                  # omat rajaukset kumpaankin suuntaan: estolista ja halutessa vain sallitut
                  "block": [], "allow": [], "allow_rf_is": False, "allow_is_rf": False}
 HEARD_MINS = (10, 30, 60)
@@ -37,6 +37,9 @@ IS_RF_PATHS = ("", "WIDE1-1")
 IS_RF_MAX = (2, 4, 6, 10)
 IS_RF_PER_DEST = 3                      # samalle vastaanottajalle enintään näin monta / min
 IS_RF_DELAY = 3.0                       # s: odotetaan, kuuluuko sama viesti myös radiolla (silloin ei välitetä)
+POS_EVERY = 1800                        # s: lähettäjän sijainti radioon enintään kerran 30 min (viestin jälkeen)
+POS_FRESH = 3600                        # s: vain tuore sijainti (lähettäjän oma paketti APRS-IS:stä)
+POS_TYPES = "!=/@`'"                    # sijaintipaketit (ei objekteja, säätä tai tilaa)
 IS_FILTER_MAX = 30                      # APRS-IS-suodattimeen enintään näin monta radiolla kuultua asemaa
 PATTERN_RE = re.compile(r"^[A-Z0-9]{1,6}(-([0-9]{1,2}|\*))?\*?$")
 PATHS = ("", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1")
@@ -132,7 +135,7 @@ def call_matches(call: str, patterns: list[str]) -> bool:
 
 def normalize_igate(new: dict, old: dict | None = None) -> dict:
     out = {**DEFAULT_IGATE, **(old or {})}
-    for k in ("enabled", "is_rf", "allow_rf_is", "allow_is_rf"):
+    for k in ("enabled", "is_rf", "sender_pos", "allow_rf_is", "allow_is_rf"):
         if k in new:
             out[k] = bool(new[k])
     if "heard_min" in new:
@@ -241,11 +244,14 @@ class Station:
         self.status = {"beacon_at": None, "beacon_error": None, "beacon_next": None,
                        "status_at": None, "status_error": None, "status_next": None, "status_sent": "",
                        "gated": 0, "skipped": 0, "rejected": 0, "rejected_calls": [], "gate_at": None, "gate_error": None,
-                       "is_rf": 0, "is_rf_skipped": 0, "is_rf_at": None, "is_rf_error": None, "is_rf_log": []}
+                       "is_rf": 0, "is_rf_pos": 0, "is_rf_skipped": 0, "is_rf_at": None, "is_rf_error": None, "is_rf_log": []}
         self.wake = asyncio.Event()
         self.rf_msgs: dict[tuple, float] = {}            # radiolla kuullut viestit (ei välitetä samaa takaisin radioon)
         self.is_local: dict[str, float] = {}             # asemat, jotka ovat itse APRS-IS:ssä (qAC/qAS/qAO/TCPIP)
         self.is_rf_sent: list[tuple[float, str]] = []     # (aika, vastaanottaja) rajoitusta varten
+        self.is_pos: dict[str, tuple[float, str, bytes]] = {}   # APRS-IS:stä nähty viimeisin oma sijainti (aika, kohde, info)
+        self.pos_want: dict[str, float] = {}             # viestin lähettäjä → milloin asti sijaintia odotetaan
+        self.pos_sent: dict[str, float] = {}             # lähettäjän sijainti radioon viimeksi
 
     @property
     def beacon(self) -> dict:
@@ -335,7 +341,13 @@ class Station:
         calls = sorted((c for c, t in src.items() if now - t < secs and hamcall.is_ham_call(c)
                         and c != self.login()), key=lambda c: -src[c])[:IS_FILTER_MAX]
         calls.sort()
-        return f"g/{'/'.join(calls)} b/{'/'.join(calls)}" if calls else ""
+        want = sorted(c for c, t in self.pos_want.items() if t > now and c not in calls)[:10]   # lähettäjien sijainnit
+        parts = []
+        if calls:
+            parts.append(f"g/{'/'.join(calls)}")
+        if calls or want:
+            parts.append(f"b/{'/'.join(calls + want)}")
+        return " ".join(parts)
 
     def note_rf_message(self, src: str, addressee: str, body: str, now: float):
         """Radiolla kuultu viesti: sama viesti APRS-IS:stä ei lähde radioon uudelleen."""
@@ -350,6 +362,17 @@ class Station:
             self.is_local[m[1].upper()] = now
             if len(self.is_local) > 1000:
                 self.is_local = {k: t for k, t in self.is_local.items() if now - t < 3600}
+        if not self.igate.get("is_rf") or not self.igate.get("sender_pos", True):
+            return
+        m = re.match(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([A-Z0-9-]{1,9})((?:,[^:]*)?):(.+)$", line)
+        if not m or m[4][:1] not in POS_TYPES or re.search(r",(NOGATE|RFONLY)(,|$)", m[3]):
+            return
+        src = m[1].upper()
+        if src not in self.pos_want and len(self.is_pos) > 500:
+            return
+        self.is_pos[src] = (now, m[2], m[4].encode("utf-8", "replace")[:256])
+        if self.pos_want.get(src, 0) > now:
+            self._send_pos(src, now)
 
     def gate_is(self, line: str, now: float | None = None) -> str | None:
         """APRS-IS:n viesti radioon, jos ehdot täyttyvät. Palauttaa syyn, jos ei välitetä (None = jonossa)."""
@@ -424,6 +447,44 @@ class Station:
         lg.insert(0, {"t": now, "from": src, "to": to, "text": body[:67]})
         del lg[20:]
         log.info("iGate IS→RF: %s → %s", src, to)
+        if g.get("sender_pos", True) and now - self.pos_sent.get(src, 0) >= POS_EVERY:
+            self.pos_want[src] = now + POS_EVERY          # lähettäjän sijainti perään, jos tuore tai tulee 30 min sisällä
+            if now - self.is_pos.get(src, (0,))[0] < POS_FRESH:
+                self._send_pos(src, now)
+            if len(self.pos_want) > 200:
+                self.pos_want = {k: t for k, t in self.pos_want.items() if t > now}
+        return None
+
+    def _send_pos(self, src: str, now: float) -> str | None:
+        """Viestin lähettäjän sijainti radioon kerran (iGate-ohjeen suositus): kolmannen osapuolen muodossa, sama raja."""
+        g = self.igate
+        pos = self.is_pos.get(src)
+        if not pos or now - pos[0] >= POS_FRESH or now - self.pos_sent.get(src, 0) < POS_EVERY:
+            return "ei sijaintia"
+        if self.user_block(src, g.get("allow_is_rf")) or hamcall.check(src):
+            return "rajattu"
+        self.is_rf_sent = [x for x in self.is_rf_sent if now - x[0] < 60]
+        if len(self.is_rf_sent) >= int(g.get("max_per_min") or 6):
+            return "raja"                                  # yritetään uudelleen seuraavasta sijaintipaketista
+        login = self.login()
+        info = f"}}{src}>{pos[1]},TCPIP,{login}*:".encode() + pos[2]
+        rx = getattr(self.mon, "aprsrx", None)
+        try:
+            if rx is None:
+                raise ConnectionError(tr("Ei radiota, jolla voi lähettää"))
+            from .messaging import TOCALL
+            rx.transmit(login, TOCALL, [x for x in str(g.get("rf_path") or "").split(",") if x], info)
+        except Exception as e:  # noqa: BLE001
+            self.status["is_rf_error"] = str(e)
+            return "virhe"
+        self.is_rf_sent.append((now, "@" + src))
+        self.pos_sent[src] = now
+        self.pos_want.pop(src, None)
+        self.status["is_rf_pos"] += 1
+        lg = self.status["is_rf_log"]
+        lg.insert(0, {"t": now, "from": src, "to": "", "pos": True, "text": ""})
+        del lg[20:]
+        log.info("iGate IS→RF: %s sijainti", src)
         return None
 
     def _reject(self, call: str, why: str, now: float, way: str = "rf_is"):

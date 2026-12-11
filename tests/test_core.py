@@ -4340,3 +4340,39 @@ def test_igate_is_to_rf():
         S.normalize_igate({"block": "OH2ABC/P"})
     assert S.call_matches("OH2ABC", ["OH2ABC"]) and not S.call_matches("OH2ABC-7", ["OH2ABC"])
     assert S.call_matches("OH2ABC-7", ["OH2ABC-*"]) and S.call_matches("OH2ABC-7", ["OH2ABC*"])
+
+
+def test_igate_is_to_rf_sender_position():
+    """0.31.0b2: viestin välittämisen jälkeen lähettäjän tuore sijainti radioon kerran 30 min sisällä (iGate-ohje)."""
+    from types import SimpleNamespace
+    from bmmonitor import station as S
+    sent = []
+    now = 10000.0
+    rx = SimpleNamespace(last_heard={"OH2ABC-7": now - 60}, heard_src={"OH2ABC-7": now - 60},
+                         transmit=lambda *a: sent.append(a))
+    mon = SimpleNamespace(cfg={"aprsrx": {"igate": S.normalize_igate({"enabled": True, "is_rf": True})},
+                               "messaging": {"login": "OH2BEA-3"}}, aprsrx=rx)
+    st = S.Station(mon)
+    pos = "DL1ABC-9>APDR16,TCPIP*,qAC,T2DE:=5230.00N/01324.00E>mobile"
+    st.note_is_line(pos, now - 600)                        # tuore sijainti jo muistissa → heti viestin perään
+    st.note_is_line("DL5OLD>APRS,TCPIP*:!5000.00N/01000.00E-", now - 7200)
+    assert sent == []                                      # sijainteja ei välitetä ilman viestiä
+    assert st.gate_is("DL1ABC-9>APDR16,TCPIP*::OH2ABC-7 :Hi{1", now) is None
+    assert len(sent) == 2 and b"::OH2ABC-7 :Hi{1" in sent[0][3]
+    assert sent[1][3] == b"}DL1ABC-9>APDR16,TCPIP,OH2BEA-3*:=5230.00N/01324.00E>mobile"
+    assert st.status["is_rf_pos"] == 1 and st.status["is_rf_log"][0]["pos"]
+    # toinen viesti 10 min päästä → ei uutta sijaintia (kerran 30 min)
+    st.gate_is("DL1ABC-9>APDR16,TCPIP*::OH2ABC-7 :again{2", now + 600)
+    assert len(sent) == 3
+    # vanha sijainti (yli tunti) → odotetaan uutta; lähettäjä APRS-IS-suodattimeen
+    st.gate_is("DL5OLD>APRS,TCPIP*::OH2ABC-7 :x", now + 700)
+    assert len(sent) == 4 and "DL5OLD" in st.is_filter(now + 700)
+    st.note_is_line("DL5OLD>APRS,TCPIP*,qAC,T2:!5001.00N/01001.00E-", now + 800)
+    assert len(sent) == 5 and sent[-1][3].startswith(b"}DL5OLD>APRS,TCPIP,OH2BEA-3*:!5001")
+    st.note_is_line("DL5OLD>APRS,TCPIP*,qAC,T2:!5002.00N/01002.00E-", now + 900)
+    assert len(sent) == 5                                  # vain kerran
+    # valinta pois → ei sijainteja
+    mon.cfg["aprsrx"]["igate"]["sender_pos"] = False
+    st.note_is_line("DL7NEW>APRS,TCPIP*:!5003.00N/01003.00E-", now + 900)
+    st.gate_is("DL7NEW>APRS,TCPIP*::OH2ABC-7 :y", now + 1000)
+    assert len(sent) == 6 and b"::OH2ABC-7 :y" in sent[-1][3]

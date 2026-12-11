@@ -207,6 +207,10 @@ contact's station on the same band within ±30 min of the contact.
   `note_is_line`), same (src, addressee, text) not heard on RF (`note_rf_message`, also third-party copies) – checked again
   after a 3 s delay; limit `max_per_min` total and 3/min per addressee. Sent with `aprsrx.transmit(login, TOCALL,
   rf_path, b"}SRC>DEST,TCPIP,LOGIN*::ADDRESSEE:text")`; `is_rf_log` keeps the last 20.
+  Sender position (0.31.0b2, `igate.sender_pos`, default on): `note_is_line` caches each station's own position packets
+  (`!=/@` and Mic-E, not NOGATE/RFONLY) from APRS-IS; after a gated message the sender's position is sent once if under
+  1 h old, otherwise the sender is added to the `b/` filter (`pos_want`, 30 min) and its next position is sent; at most
+  once per 30 min per sender (`pos_sent`), counted in `max_per_min`; format `}SRC>DEST,TCPIP,LOGIN*:<position>`.
 - **Status message** (`station.py`): `aprsrx.beacon.status` off/text/freq, `status_text` template (`{freq}` → `144.800MHz`,
   `{mode}`, `{call}`; ≤ 62 chars), `status_interval` 10/15/30/60/120 min. Sent as `>text` with the beacon's call, route
   and path (`Station._send`); `freq` uses `aprsrx.rig_state` (tx radio first) and is skipped without a reading. When the

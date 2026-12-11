@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.31.0b2",
+      "date": "2026-12-11",
+      "new": [
+        {
+          "fi": "iGate (verkko → radio): viestin perään välitetään lähettäjän tuore sijainti kerran 30 minuutissa APRS-IS:n iGate-ohjeen mukaisesti, jotta vastaanottajan radio näyttää lähettäjän ja etäisyyden. Valinta on oletuksena päällä; muita sijainteja ei välitetä radioon.",
+          "en": "iGate (network → radio): after a message the sender's fresh position is gated once per 30 minutes, as the APRS-IS iGate guidelines recommend, so the recipient's radio shows the sender and distance. On by default; no other positions are gated to the radio."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.31.0b1",
       "date": "2026-12-10",
       "new": [

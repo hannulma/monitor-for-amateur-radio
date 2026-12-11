@@ -166,8 +166,9 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 s sisällä.
   Valinnainen *verkko → radio* (oletus pois) lähettää radiolla APRS-IS:n viestit ja kuittaukset asemille, jotka on kuultu
   radiolla (suoraan tai digin kautta) 10/30/60 min sisällä ja jotka eivät ole itse APRS-IS:ssä: kolmannen osapuolen muodossa
-  (`}`), ei sijainteja, sama viesti vain kerran ja ei, jos se kuultiin jo radiolla; enintään 2–10 viestiä minuutissa ja 3 samalle
-  asemalle. Kumpaankin suuntaan voi asettaa estolistan ja halutessa vain sallitut kutsut (OH2ABC, OH2ABC-7, OH2ABC-*);
+  (`}`), sama viesti vain kerran ja ei, jos se kuultiin jo radiolla; enintään 2–10 viestiä minuutissa ja 3 samalle asemalle.
+  Muita sijainteja ei välitetä radioon; iGate-ohjeen mukaan vain viestin lähettäjän tuore sijainti (alle 1 h) välitetään viestin
+  perään kerran 30 minuutissa (valinta, oletus päällä kun verkko → radio on käytössä). Kumpaankin suuntaan voi asettaa estolistan ja halutessa vain sallitut kutsut (OH2ABC, OH2ABC-7, OH2ABC-*);
   radioamatöörikutsujen tarkistus on aina päällä.
 - **APRS-symbolit kuvakkeina:** majakan symboli valitaan kuvakkeista (haku, Yleiset, kaikki symbolit perus- ja
   vaihtoehtoisesta taulukosta). Vaihtoehtoisen taulukon symboleihin voi lisätä kirjaimen tai numeron (esim. iGate R&);
