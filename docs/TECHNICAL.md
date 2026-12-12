@@ -396,7 +396,19 @@ release. `.github/workflows/ci.yml` runs the test suite on all three operating s
 key: `tr("Virheellinen kutsu: {x}", x=c)`. The UI dictionary is `bmmonitor/static/i18n.js`; the page is written
 in Finnish and a `MutationObserver` translates every text node and `placeholder`/`title` attribute, so newly
 rendered parts are translated too. Sentences with variable parts use `T("… {n} …", {n})`. The tests check that
-placeholders match between the languages.
+placeholders match between the languages. The other languages are in `static/i18n.<lang>.js` and
+`bmmonitor/i18n_<lang>.py` with the English text as the key (de, es, fr, it, sv, nb, da, is).
+
+## Help and troubleshooting (assistant)
+
+`#helpBg` is built entirely in the page, without AI or network requests. `helpBuild()` indexes the *translated*
+text of every `h2`/`h3`/`h4`, `label`, `.hint`, `summary` and button inside `main section[data-tab]` (hidden tabs
+and `[data-noi18n]` blocks are skipped), with the tab and heading chain as the path; the index is rebuilt when the
+dialog opens, so it follows the current language. `helpSearch()` normalises diacritics (also ø, æ, ß, þ, ð), requires
+every query word in the text or path and weights headings > labels/buttons > hints. `helpGo()` opens the tab, unfolds
+the parent sections and `details`, scrolls, highlights and focuses the field (a `label` resolves to its control).
+`helpTopics()` returns rule-based checks from the current snapshot `S` and config (`{ok: true|false|null, t, go}`),
+where `go` is `#id` of a field or a `data-fold` key.
 
 ## Settings backup and setup wizard
 

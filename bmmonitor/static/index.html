@@ -421,6 +421,15 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .obtabs .muted { font-size: 12px; }
   .obdots { display: flex; gap: 6px; margin: 0 0 4px; } .obdots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
   .obdots span.on { background: var(--accent); }
+  #helpBtn { font-weight: 700; min-width: 28px; margin-right: 4px; }
+  .helpres { list-style: none; margin: 8px 0; padding: 0; max-height: 40vh; overflow: auto; }
+  .helpres li { padding: 6px 8px; border-radius: 6px; cursor: pointer; } .helpres li:hover, .helpres li:focus { background: var(--bg); outline: none; }
+  .helpres .hp { font-size: 12px; color: var(--muted); } .helpres mark { background: var(--accent); color: var(--bg); border-radius: 3px; padding: 0 2px; }
+  .helptopics { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; } .helptopics button.on { outline: 2px solid var(--accent); }
+  .diag { list-style: none; margin: 6px 0; padding: 0; } .diag li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; }
+  .diag .ic { width: 1.4em; flex: none; text-align: center; } .diag a { white-space: nowrap; }
+  .helpflash { animation: helpflash 2.4s ease-out; border-radius: 6px; }
+  @keyframes helpflash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
   .obnav { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
   .guide { font-size: 13.5px; line-height: 1.55; }
   .guide h3 { margin: 18px 0 6px; font-size: 15px; }
@@ -434,7 +443,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .guide dl.faq dt { font-weight: 600; margin-top: 8px; }
   .guide dl.faq dd { margin: 2px 0 0 14px; color: var(--muted); }
   .guide [lang] { display: none; }
-  .guide.fi [lang="fi"], .guide.en [lang="en"], .guide.de [lang="de"], .guide.es [lang="es"], .guide.fr [lang="fr"], .guide.it [lang="it"], .guide.sv [lang="sv"], .guide.nb [lang="nb"] { display: block; }
+  .guide.fi [lang="fi"], .guide.en [lang="en"], .guide.de [lang="de"], .guide.es [lang="es"], .guide.fr [lang="fr"], .guide.it [lang="it"], .guide.sv [lang="sv"], .guide.nb [lang="nb"], .guide.da [lang="da"], .guide.is [lang="is"] { display: block; }
   .about { font-size: 14px; color: var(--text); margin: 4px 0 6px; }
   .about b { font-weight: 700; }
   .fbform textarea, .fbform input[type=text], .fbform input[type=email] { background: var(--bg); color: var(--text); border: 1px solid var(--line);
@@ -703,7 +712,9 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     fr: ["Démarrage…", "Connexion à l'application…", "Impossible de joindre l'application. Est-elle lancée ?", "La page n'a pas démarré. Essayez de la recharger.", "Recharger"],
     it: ["Avvio…", "Connessione all'app…", "Impossibile raggiungere l'app. È in esecuzione?", "La pagina non si è avviata. Prova a ricaricarla.", "Ricarica"],
     sv: ["Startar…", "Ansluter till programmet…", "Programmet går inte att nå. Körs det?", "Sidan startade inte. Försök ladda om den.", "Ladda om"],
-    nb: ["Starter…", "Kobler til programmet…", "Får ikke kontakt med programmet. Kjører det?", "Siden startet ikke. Prøv å laste den inn på nytt.", "Last inn på nytt"]
+    nb: ["Starter…", "Kobler til programmet…", "Får ikke kontakt med programmet. Kjører det?", "Siden startet ikke. Prøv å laste den inn på nytt.", "Last inn på nytt"],
+    da: ["Starter…", "Forbinder til programmet…", "Kan ikke få kontakt med programmet. Kører det?", "Siden startede ikke. Prøv at genindlæse den.", "Genindlæs"],
+    is: ["Ræsi…", "Tengist forritinu…", "Næ ekki sambandi við forritið. Er það í gangi?", "Síðan ræstist ekki. Reyndu að endurhlaða hana.", "Endurhlaða"]
   };
   var lang = "__BMM_LANG__";
   if (!L[lang]) lang = String(navigator.language || "fi").slice(0, 2).replace(/^(no|nn)$/, "nb");
@@ -762,11 +773,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <button data-tab="aktivoinnit">Aktivoinnit<span class="badge" id="actBadge" style="display:none"></span></button>
   <span class="tabsep" aria-hidden="true"></span>
   <button data-tab="asetukset">Ohjelma<span class="newdot" id="chgBadge" style="display:none" title="Uusia ominaisuuksia: Versio ja päivitykset → Mitä uutta?"></span></button>
-  <span class="foldall"><button id="tabMenuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Valikko" title="Valikko">⋯<span class="newdot" id="tabHiddenHint" style="display:none" title="Osa välilehdistä on piilotettu"></span></button>
+  <span class="foldall"><button id="helpBtn" aria-label="Ohje ja vianetsintä" title="Ohje ja vianetsintä (?)">?</button><button id="tabMenuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Valikko" title="Valikko">⋯<span class="newdot" id="tabHiddenHint" style="display:none" title="Osa välilehdistä on piilotettu"></span></button>
     <span class="tabmenu" id="tabMenu" role="menu" hidden>
       <button role="menuitem" id="foldOpen">Avaa kaikki osiot</button>
       <button role="menuitem" id="foldClose">Pienennä kaikki osiot</button>
       <button role="menuitem" id="tabMenuTabs">Näytettävät välilehdet…</button>
+      <button role="menuitem" id="tabMenuHelp">Ohje ja vianetsintä…</button>
       <button role="menuitem" id="tabMenuOb" class="localonly">Ohjattu käyttöönotto…</button>
     </span></span>
 </nav>
@@ -996,7 +1008,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="inner">
     <div class="row">
       <div><label for="langSel">Käyttöliittymän kieli</label>
-        <select id="langSel" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="sv">Svenska</option><option value="nb">Norsk (bokmål)</option></select></div>
+        <select id="langSel" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="sv">Svenska</option><option value="nb">Norsk (bokmål)</option><option value="da">Dansk</option><option value="is">Íslenska</option></select></div>
       <div><label for="unitSel">Mittayksiköt</label>
         <select id="unitSel"><option value="metric">Metrijärjestelmä (km)</option><option value="imperial">Yhdysvaltalainen (mailit)</option></select></div>
       <div class="hint" style="max-width:560px">Kieli koskee myös ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
@@ -2533,6 +2545,18 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="hint" style="margin-top:8px">Symbolit: aprs.fi-symbolisarja, Heikki Hannikainen OH7LZB (<a href="https://github.com/hessu/aprs-symbols" target="_blank" rel="noopener">github.com/hessu/aprs-symbols</a>).</div>
   </div>
 </div></div>
+<div class="modal-bg" id="helpBg"><div class="modal" style="width:min(720px,100%)" role="dialog" aria-labelledby="helpTitle">
+  <div class="mh"><h2 id="helpTitle">Ohje ja vianetsintä</h2><span class="spacer"></span><button id="helpClose" aria-label="Sulje">✕</button></div>
+  <div class="mb">
+    <label for="helpQ">Mistä löydän…?</label>
+    <input type="search" id="helpQ" placeholder="esim. majakka, passcode, iGate, ilmoitukset" autocomplete="off" style="width:100%">
+    <ul class="helpres" id="helpRes"></ul>
+    <h3>Vianetsintä: mikä ei toimi?</h3>
+    <div class="helptopics" id="helpTopics"></div>
+    <div id="helpDiag"></div>
+    <p class="hint">Haku käy läpi ohjelman asetukset ja ohjetekstit valitulla kielellä, ja vianetsintä tarkistaa ohjelman nykyisen tilan. Mitään ei lähetetä verkkoon.</p>
+  </div>
+</div></div>
 <div class="modal-bg" id="obBg"><div class="modal" style="width:min(620px,100%)" role="dialog" aria-labelledby="obTitle">
   <div class="mh"><h2 id="obTitle">Ohjattu käyttöönotto</h2><span class="spacer"></span><button id="obClose" aria-label="Sulje">✕</button></div>
   <div class="mb">
@@ -2543,7 +2567,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         ja jokaisen vaiheen voi ohittaa.</p>
       <div class="frow">
         <div class="fld"><label for="obLang">Kieli</label>
-          <select id="obLang" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="sv">Svenska</option><option value="nb">Norsk (bokmål)</option></select></div>
+          <select id="obLang" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="sv">Svenska</option><option value="nb">Norsk (bokmål)</option><option value="da">Dansk</option><option value="is">Íslenska</option></select></div>
         <div class="fld"><label for="obUnits">Mittayksiköt</label>
           <select id="obUnits"><option value="metric">Metrijärjestelmä (km)</option><option value="imperial">Yhdysvaltalainen (mailit)</option></select></div>
       </div>
@@ -3317,6 +3341,185 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </dl>
       <p class="muted">Skriptets kildekode og en mer detaljert sikkerhetsbeskrivelse: <a href="https://github.com/hannulma/monitor-for-amateur-radio/tree/main/sheets" target="_blank" rel="noopener">GitHub → sheets</a>.</p>
     </div>
+    <div lang="da" data-noi18n>
+      <p>Når et regneark er forbundet, går check-in-registreringer direkte til Google Sheets. Arket tildeler lognummeret,
+        så flere netledere kan logge samtidig uden dobbelte numre.</p>
+      <p class="who"><b>Hvem gør hvad?</b> Arkets <b>ejer</b> udfører trin 1–9 én gang. Andre <b>netledere</b> udfører kun trin 10:
+        de behøver hverken en Google-konto eller redigeringsadgang til arket.</p>
+
+      <h3>A. Installation af scriptet (ejer)</h3>
+      <ol class="steps">
+        <li><b>Åbn arket.</b> Log på Google i din browser med den konto, der ejer arket, og åbn det.
+          <div class="tip">Tip: prøv det først på en kopi (<b>Filer → Lav en kopi</b>). Når alt virker, gentager du trinnene på det rigtige ark.
+          Arket skal have en skabelonfane, hvis navn begynder med <code>LOGIPOHJA</code> (FinDMR-ark v0.68).</div></li>
+        <li><b>Åbn scripteditoren.</b> Vælg <b>Udvidelser → Apps Script</b> i arkets menu. Editoren åbner i en ny browserfane.
+          Du kan navngive projektet i øverste venstre hjørne, f.eks. <i>Check-in</i>.</li>
+        <li><b>Indsæt Code.gs.</b> Tryk på <b>Kopier Code.gs</b> øverst i dette vindue. Vælg <b>Filer → Code.gs</b> i editorens venstre rude,
+          markér hele indholdet (<kbd>Ctrl</kbd>+<kbd>A</kbd>, på Mac <kbd>Cmd</kbd>+<kbd>A</kbd>), og indsæt den kopierede tekst i stedet
+          (<kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Cmd</kbd>+<kbd>V</kbd>).</li>
+        <li><b>Vis appsscript.json.</b> Vælg <b>Projektindstillinger</b> (tandhjulsikonet) i venstre rude, og sæt flueben ved
+          <b>Vis manifestfilen "appsscript.json" i editoren</b>. Gå tilbage til editoren (ikonet <b>&lt;&gt;</b>).</li>
+        <li><b>Indsæt appsscript.json.</b> Tryk på <b>Kopier appsscript.json</b>, åbn filen <b>appsscript.json</b> i editoren, og erstat
+          hele indholdet som i trin 3. Gem (<kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Cmd</kbd>+<kbd>S</kbd> eller diskikonet).
+          <div class="tip">Denne fil begrænser scriptets adgang til <b>kun dette regneark</b>. Det kan ikke nå ejerens andre filer.</div></li>
+        <li><b>Tjek indstillingerne.</b> Øverst i <code>Code.gs</code> er der en <code>CONFIG</code>-blok. Standardværdierne passer til FinDMR-arket:
+          skabelonfanen <code>LOGIPOHJA</code>, rundefaner <code>Kierros &lt;nummer&gt; &lt;ddmmåå&gt;</code>, data fra række 3 i kolonnerne A–F
+          (NRO, kaldesignal, RPT/HOTSPOT, KUNTA, Lisätietoja, Oper), dato i D1, rundenummer i F1 og operatør i G2.
+          Hvis dit ark er anderledes, så ret værdierne og gem. Ellers lader du dem være.</li>
+        <li><b>Implementer som webapp.</b> Vælg <b>Implementer → Ny implementering</b> i øverste højre hjørne. Tryk på tandhjulet ved
+          <b>Vælg type</b>, og vælg <b>Webapp</b>. Angiv:
+          <ul><li><b>Udfør som:</b> Mig (din adresse)</li>
+              <li><b>Hvem har adgang:</b> Alle</li></ul>
+          og tryk på <b>Implementer</b>.
+          <div class="tip">"Alle" betyder kun, at der kan sendes forespørgsler til adressen uden login. Scriptet accepterer stadig kun
+          forespørgsler signeret med en tilføjet netleders egen nøgle. Uden denne indstilling kan appen ikke forbinde.</div></li>
+        <li><b>Godkend.</b> Google beder om godkendelse: tryk på <b>Godkend adgang</b>, og vælg din konto.
+          Da scriptet er dit eget og ikke gennemgået af Google, ser du advarslen <i>"Google har ikke bekræftet denne app"</i>.
+          Vælg <b>Avanceret → Gå til … (usikker)</b> og derefter <b>Tillad</b>.</li>
+        <li><b>Kopier adressen.</b> Kopier den viste <b>webapp-URL</b>. Den ser sådan ud:
+          <code>https://script.google.com/macros/s/…/exec</code>. Brug adressen, der ender på <code>/exec</code>, ikke <code>/dev</code>.
+          Genindlæs derefter arket i browseren: en <b>Check-in</b>-menu vises i menulinjen (efter et par sekunder).</li>
+      </ol>
+
+      <h3>B. Tilføjelse og forbindelse af en netleder</h3>
+      <ol class="steps" start="10">
+        <li><b>Opret en parringskode, og forbind.</b> Ejeren vælger <b>Check-in → Lisää ylläpitäjä / uusi parituskoodi</b> (tilføj netleder)
+          i arket og indtaster netlederens kaldesignal (også sit eget, hvis ejeren selv logger). Første gang kan Google bede om
+          godkendelse igen som i trin 8. Arket viser en kode, f.eks. <code>K7M-42Q</code>. Koden er gyldig i 15 minutter og virker én gang.
+          <ul><li>Giv netlederen koden og webappens adresse.</li>
+              <li>Netlederen indtaster dem i afsnittet <b>Google-ark</b> på denne fane, i felterne <b>Scriptadresse</b> og <b>Parringskode</b>, og trykker på <b>Forbind</b>.</li>
+              <li>Appen bytter koden til sin egen nøgle, som gemmes i operativsystemets adgangskodelager. Nøglen sendes aldrig over
+                netværket; hver forespørgsel signeres med den.</li></ul></li>
+      </ol>
+
+      <h3>Administration af netledere</h3>
+      <ul>
+        <li><b>Check-in → Poista ylläpitäjä</b> (fjern): netlederens app kan ikke længere logge i arket.</li>
+        <li><b>Check-in → Näytä ylläpitäjät</b> (vis): tilføjede netledere, og hvornår de sidst brugte arket.</li>
+        <li>Hvis en netleder skifter til en anden computer, så opret en ny parringskode til vedkommende. Den gamle nøgle holder så op med at virke.</li>
+        <li>Alle hændelser (parringer, registreringer, ændringer) registreres på den skjulte fane <i>Check-in-tapahtumat</i>.</li>
+      </ul>
+
+      <h3>Under nettet</h3>
+      <p>Start runden i appen som normalt. Hvis rundens fane ikke findes endnu, opretter scriptet den ud fra skabelonen, flytter den forrest og
+        udfylder dato, rundenummer og operatør. Hvis en anden netleder allerede har startet samme runde, logger alle på samme fane.
+        Appen læser arket hvert 5. sekund, så de andres registreringer vises også hos dig.</p>
+
+      <h3>Opdatering af scriptet</h3>
+      <p>Når appen kommer med en ny scriptversion: kopier Code.gs igen, indsæt og gem. Vælg derefter <b>Implementer → Administrer implementeringer</b>,
+        tryk på blyantsikonet, vælg <b>Version: Ny version</b> og <b>Implementer</b>. Adressen forbliver den samme, og netlederne behøver ikke gøre noget.
+        <span class="warnline">Brug ikke "Ny implementering" til opdateringer: det opretter en ny adresse, og alle skulle forbinde igen.</span></p>
+
+      <h3>Almindelige problemer</h3>
+      <dl class="faq">
+        <dt>"Arket svarede uventet (HTTP …)"</dt>
+        <dd>Adressen er forkert, eller adgangen er ikke "Alle". Tjek, at adressen ender på <code>/exec</code>, og ret indstillingen under
+          Implementer → Administrer implementeringer → blyant.</dd>
+        <dt>"Parringskoden er ikke gyldig eller allerede brugt" / "er udløbet"</dt>
+        <dd>En kode virker én gang og i 15 minutter. Opret en ny fra arkets Check-in-menu.</dd>
+        <dt>"Godkendelse mislykkedes" eller "Netleder … er ikke tilføjet"</dt>
+        <dd>Adgangen er fjernet, eller der er oprettet en ny kode til dig på en anden computer. Bed ejeren om en ny parringskode, og forbind igen.</dd>
+        <dt>"Computerens ur går forkert"</dt>
+        <dd>Forespørgsler afvises, hvis uret går mere end 5 minutter forkert. Slå automatisk tid til i dit operativsystem.</dd>
+        <dt>"Skabelonfanen "LOGIPOHJA…" blev ikke fundet"</dt>
+        <dd>Arket har ingen skabelonfane, eller den hedder noget andet. Tilføj fanen, eller ret <code>TEMPLATE_PREFIX</code> i CONFIG.</dd>
+        <dt>Check-in-menuen vises ikke i arket</dt>
+        <dd>Genindlæs arket, og vent et øjeblik. Tjek, at Code.gs er gemt.</dd>
+        <dt>En ændring i scriptet har ingen virkning</dt>
+        <dd>En gemt ændring træder først i kraft, når du implementerer en ny version (se Opdatering af scriptet).</dd>
+      </dl>
+      <p class="muted">Scriptets kildekode og en mere detaljeret sikkerhedsbeskrivelse: <a href="https://github.com/hannulma/monitor-for-amateur-radio/tree/main/sheets" target="_blank" rel="noopener">GitHub → sheets</a>.</p>
+    </div>
+    <div lang="is" data-noi18n>
+      <p>Þegar töflureiknir er tengdur fara innritunarfærslur beint í Google Sheets. Skjalið úthlutar skráningarnúmerinu,
+        svo margir netstjórar geta skráð samtímis án tvítekinna númera.</p>
+      <p class="who"><b>Hver gerir hvað?</b> <b>Eigandi</b> skjalsins gerir skref 1–9 einu sinni. Aðrir <b>netstjórar</b> gera aðeins skref 10:
+        þeir þurfa hvorki Google-aðgang né breytingaheimild að skjalinu.</p>
+      <p class="muted">Heiti valmynda Google eru hér á ensku; Google sýnir þau á tungumáli aðgangsins þíns.</p>
+
+      <h3>A. Uppsetning skriftunnar (eigandi)</h3>
+      <ol class="steps">
+        <li><b>Opnaðu skjalið.</b> Skráðu þig inn á Google í vafranum með aðganginum sem á skjalið og opnaðu það.
+          <div class="tip">Ábending: prófaðu fyrst á afriti (<b>File → Make a copy</b>). Þegar allt virkar skaltu endurtaka skrefin á raunverulega skjalinu.
+          Skjalið verður að hafa sniðmátsflipa sem heitir eitthvað sem byrjar á <code>LOGIPOHJA</code> (FinDMR-skjal v0.68).</div></li>
+        <li><b>Opnaðu skrifturitilinn.</b> Veldu <b>Extensions → Apps Script</b> í valmynd skjalsins. Ritillinn opnast í nýjum vafraflipa.
+          Þú getur gefið verkefninu nafn efst í vinstra horninu, t.d. <i>Check-in</i>.</li>
+        <li><b>Límdu Code.gs.</b> Ýttu á <b>Afrita Code.gs</b> efst í þessum glugga. Veldu <b>Files → Code.gs</b> í vinstri glugga ritilsins,
+          veldu allt innihaldið (<kbd>Ctrl</kbd>+<kbd>A</kbd>, á Mac <kbd>Cmd</kbd>+<kbd>A</kbd>) og límdu afritaða textann í staðinn
+          (<kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Cmd</kbd>+<kbd>V</kbd>).</li>
+        <li><b>Birtu appsscript.json.</b> Veldu <b>Project Settings</b> (tannhjólstákn) í vinstri glugganum og hakaðu við
+          <b>Show "appsscript.json" manifest file in editor</b>. Farðu aftur í ritilinn (táknið <b>&lt;&gt;</b>).</li>
+        <li><b>Límdu appsscript.json.</b> Ýttu á <b>Afrita appsscript.json</b>, opnaðu skrána <b>appsscript.json</b> í ritlinum og skiptu út
+          öllu innihaldi hennar eins og í skrefi 3. Vistaðu (<kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Cmd</kbd>+<kbd>S</kbd> eða disklingstáknið).
+          <div class="tip">Þessi skrá takmarkar aðgang skriftunnar við <b>aðeins þennan töflureikni</b>. Hún nær ekki í aðrar skrár eigandans.</div></li>
+        <li><b>Athugaðu stillingarnar.</b> Efst í <code>Code.gs</code> er <code>CONFIG</code>-blokk. Sjálfgefnu gildin henta FinDMR-skjalinu:
+          sniðmátsflipinn <code>LOGIPOHJA</code>, umferðaflipar <code>Kierros &lt;númer&gt; &lt;ddmmáá&gt;</code>, gögn frá línu 3 í dálkum A–F
+          (NRO, kallmerki, RPT/HOTSPOT, KUNTA, Lisätietoja, Oper), dagsetning í D1, númer umferðar í F1 og stjórnandi í G2.
+          Ef skjalið þitt er öðruvísi skaltu breyta gildunum og vista. Annars skaltu láta þau vera.</li>
+        <li><b>Birtu sem vefforrit.</b> Veldu <b>Deploy → New deployment</b> efst í hægra horninu. Ýttu á tannhjólið við
+          <b>Select type</b> og veldu <b>Web app</b>. Stilltu:
+          <ul><li><b>Execute as:</b> Me (netfangið þitt)</li>
+              <li><b>Who has access:</b> Anyone</li></ul>
+          og ýttu á <b>Deploy</b>.
+          <div class="tip">„Anyone“ þýðir aðeins að hægt er að senda beiðnir á slóðina án innskráningar. Skriftan samþykkir samt aðeins
+          beiðnir sem eru undirritaðar með eigin lykli netstjóra sem bætt hefur verið við. Án þessarar stillingar getur forritið ekki tengst.</div></li>
+        <li><b>Veittu heimild.</b> Google biður um heimild: ýttu á <b>Authorize access</b> og veldu aðganginn þinn.
+          Þar sem skriftan er þín eigin og ekki yfirfarin af Google sérðu viðvörunina <i>„Google hasn't verified this app“</i>.
+          Veldu <b>Advanced → Go to … (unsafe)</b> og síðan <b>Allow</b>.</li>
+        <li><b>Afritaðu slóðina.</b> Afritaðu <b>Web app URL</b> sem birtist. Hún lítur svona út:
+          <code>https://script.google.com/macros/s/…/exec</code>. Notaðu slóðina sem endar á <code>/exec</code>, ekki <code>/dev</code>.
+          Endurhlaðaðu síðan skjalið í vafranum: valmyndin <b>Check-in</b> birtist í valmyndastikunni (eftir nokkrar sekúndur).</li>
+      </ol>
+
+      <h3>B. Að bæta við og tengja netstjóra</h3>
+      <ol class="steps" start="10">
+        <li><b>Búðu til pörunarkóða og tengdu.</b> Eigandinn velur <b>Check-in → Lisää ylläpitäjä / uusi parituskoodi</b> (bæta við netstjóra)
+          í skjalinu og slær inn kallmerki netstjórans (líka sitt eigið ef hann skráir sjálfur). Í fyrsta skiptið gæti Google beðið aftur um
+          heimild eins og í skrefi 8. Skjalið sýnir kóða, t.d. <code>K7M-42Q</code>. Kóðinn gildir í 15 mínútur og virkar einu sinni.
+          <ul><li>Gefðu netstjóranum kóðann og slóð vefforritsins.</li>
+              <li>Netstjórinn slær þau inn í hlutanum <b>Google-skjal</b> á þessum flipa, í reitina <b>Slóð skriftu</b> og <b>Pörunarkóði</b>, og ýtir á <b>Tengja</b>.</li>
+              <li>Forritið skiptir kóðanum út fyrir eigin lykil sem geymdur er í lykilorðageymslu stýrikerfisins. Lykillinn er aldrei sendur um
+                netið; hver beiðni er undirrituð með honum.</li></ul></li>
+      </ol>
+
+      <h3>Umsjón netstjóra</h3>
+      <ul>
+        <li><b>Check-in → Poista ylläpitäjä</b> (fjarlægja): forrit netstjórans getur ekki lengur skráð í skjalið.</li>
+        <li><b>Check-in → Näytä ylläpitäjät</b> (sýna): netstjórar sem bætt hefur verið við og hvenær þeir notuðu skjalið síðast.</li>
+        <li>Ef netstjóri skiptir yfir í aðra tölvu skaltu búa til nýjan pörunarkóða fyrir hann. Gamli lykillinn hættir þá að virka.</li>
+        <li>Öll atvik (paranir, færslur, breytingar) eru skráð á falda flipann <i>Check-in-tapahtumat</i>.</li>
+      </ul>
+
+      <h3>Á meðan netið stendur</h3>
+      <p>Hefðu umferðina í forritinu eins og venjulega. Ef flipi umferðarinnar er ekki til enn býr skriftan hann til úr sniðmátinu, færir hann fremst og
+        fyllir inn dagsetningu, númer umferðar og stjórnanda. Ef annar netstjóri hefur þegar hafið sömu umferð skrá allir á sama flipann.
+        Forritið les skjalið á 5 sekúndna fresti, svo færslur hinna birtast líka hjá þér.</p>
+
+      <h3>Uppfærsla skriftunnar</h3>
+      <p>Þegar forritið kemur með nýja útgáfu skriftunnar: afritaðu Code.gs aftur, límdu og vistaðu. Veldu síðan <b>Deploy → Manage deployments</b>,
+        ýttu á blýantstáknið, veldu <b>Version: New version</b> og <b>Deploy</b>. Slóðin helst óbreytt og netstjórar þurfa ekkert að gera.
+        <span class="warnline">Ekki nota „New deployment“ fyrir uppfærslur: það býr til nýja slóð og allir þyrftu að tengjast aftur.</span></p>
+
+      <h3>Algeng vandamál</h3>
+      <dl class="faq">
+        <dt>„Skjalið svaraði óvænt (HTTP …)“</dt>
+        <dd>Slóðin er röng eða aðgangur er ekki „Anyone“. Athugaðu að slóðin endi á <code>/exec</code> og lagaðu stillinguna undir
+          Deploy → Manage deployments → blýantur.</dd>
+        <dt>„Pörunarkóðinn er ógildur eða þegar notaður“ / „er útrunninn“</dt>
+        <dd>Kóði virkar einu sinni og í 15 mínútur. Búðu til nýjan úr Check-in-valmynd skjalsins.</dd>
+        <dt>„Auðkenning mistókst“ eða „Netstjóra … hefur ekki verið bætt við“</dt>
+        <dd>Aðgangur var fjarlægður eða nýr kóði búinn til fyrir þig á annarri tölvu. Biddu eigandann um nýjan pörunarkóða og tengdu aftur.</dd>
+        <dt>„Klukka tölvunnar er röng“</dt>
+        <dd>Beiðnum er hafnað ef klukkan skeikar meira en 5 mínútum. Kveiktu á sjálfvirkum tíma í stýrikerfinu.</dd>
+        <dt>„Sniðmátsflipinn "LOGIPOHJA…" fannst ekki“</dt>
+        <dd>Skjalið hefur engan sniðmátsflipa eða hann heitir öðru nafni. Bættu flipanum við eða breyttu <code>TEMPLATE_PREFIX</code> í CONFIG.</dd>
+        <dt>Check-in-valmyndin birtist ekki í skjalinu</dt>
+        <dd>Endurhlaðaðu skjalið og bíddu aðeins. Athugaðu að Code.gs hafi verið vistuð.</dd>
+        <dt>Breyting á skriftunni hefur engin áhrif</dt>
+        <dd>Vistuð breyting tekur aðeins gildi eftir að þú birtir nýja útgáfu (sjá Uppfærsla skriftunnar).</dd>
+      </dl>
+      <p class="muted">Frumkóði skriftunnar og nánari öryggislýsing: <a href="https://github.com/hannulma/monitor-for-amateur-radio/tree/main/sheets" target="_blank" rel="noopener">GitHub → sheets</a>.</p>
+    </div>
   </div>
 </div></div>
 
@@ -3340,6 +3543,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
 <script src="/static/i18n.it.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.it.js ladattu";</script>
 <script src="/static/i18n.sv.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.sv.js ladattu";</script>
 <script src="/static/i18n.nb.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.nb.js ladattu";</script>
+<script src="/static/i18n.da.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.da.js ladattu";</script>
+<script src="/static/i18n.is.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.is.js ladattu";</script>
 <script src="/static/i18n.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.js ladattu";</script>
 <script src="/static/player.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "player.js ladattu";</script>
 
@@ -4779,7 +4984,8 @@ $("ciCopyAll").onclick = () => ciCopy(false);
 const DIRS = {fi: ["P", "KO", "I", "KA", "E", "LO", "L", "LU"], en: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
               de: ["N", "NO", "O", "SO", "S", "SW", "W", "NW"], es: ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
               fr: ["N", "NE", "E", "SE", "S", "SO", "O", "NO"], it: ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
-              sv: ["N", "NO", "O", "SO", "S", "SV", "V", "NV"], nb: ["N", "NØ", "Ø", "SØ", "S", "SV", "V", "NV"]};
+              sv: ["N", "NO", "O", "SO", "S", "SV", "V", "NV"], nb: ["N", "NØ", "Ø", "SØ", "S", "SV", "V", "NV"],
+              da: ["N", "NØ", "Ø", "SØ", "S", "SV", "V", "NV"], is: ["N", "NA", "A", "SA", "S", "SV", "V", "NV"]};
 function DIRS8() { return DIRS[LANG] || DIRS.en; }   // ilmansuunnat pohjoisesta myötäpäivään
 function initLang() {
   let l = S.config.language;
@@ -5621,7 +5827,7 @@ $("toLogCfg").onclick = e => { e.preventDefault(); showTab("lokit"); unfold("log
 function openSheetHelp(e) {
   if (e) e.preventDefault();
   const g = document.querySelector("#shBg .guide"); const gl = g.querySelector(`[lang="${LANG}"]`) ? LANG : "en";   // ohje kielellä, jos sellainen on, muuten englanniksi
-  for (const l of ["fi", "en", "de", "es", "fr", "it", "sv", "nb"]) g.classList.toggle(l, l === gl);
+  for (const l of ["fi", "en", "de", "es", "fr", "it", "sv", "nb", "da", "is"]) g.classList.toggle(l, l === gl);
   $("shCopied").textContent = ""; $("shBg").classList.add("open"); $("shBg").scrollTop = 0;
 }
 $("ciSheetHelp").onclick = openSheetHelp; $("ciSheetHelp2").onclick = openSheetHelp;
@@ -8934,6 +9140,212 @@ function maybeOnboard() {
   // vain ohjelman omalla koneella (lähiverkon laitteelle ei avata, vaikka /api/lan/me ei olisi vielä vastannut)
   if (S.config.onboarded === false && /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname) && !LAN_REMOTE) obOpen();
 }
+// ---------------- avustaja: ohjehaku ja vianetsintä (ilman tekoälyä, paikallisesti) ----------------
+const helpNorm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ø]/g, "o").replace(/[æ]/g, "ae").replace(/ß/g, "ss").replace(/þ/g, "th").replace(/ð/g, "d");
+let helpIndex = null;
+function helpPath(el) {
+  const out = [], top = el.closest("main section[data-tab]");
+  if (top) { const b = document.querySelector(`#tabs button[data-tab="${top.dataset.tab}"]`); if (b) out.push(b.firstChild.textContent.trim()); }
+  let s = el.closest("main section");
+  const secs = [];
+  while (s) { const h = s.querySelector(":scope > h2"); if (h) secs.unshift((h.firstElementChild && h.firstElementChild.matches(".fold") ? [...h.childNodes].slice(1) : [...h.childNodes]).map(n => n.nodeType === 3 || !n.matches("button, .gchip, [data-gsaved], .switch, select, input, label") ? n.textContent : "").join("").replace(/[▼▶▾▸►◀]/g, "").replace(/\s+/g, " ").trim()); s = s.parentElement && s.parentElement.closest("main section"); }
+  return out.concat(secs.map(x => x.split("\n")[0].trim().slice(0, 60)));
+}
+function helpBuild() {
+  const items = [];
+  for (const el of document.querySelectorAll("main section[data-tab] h2, main section[data-tab] h3, main section[data-tab] h4, main section[data-tab] label, main section[data-tab] .hint, main section[data-tab] summary, main section[data-tab] button")) {
+    if (el.closest("[data-noi18n], .modal-bg, #obBg")) continue;
+    const top = el.closest("main section[data-tab]");
+    if (top && hiddenTabs().has(top.dataset.tab) && top.dataset.tab !== "asetukset") continue;
+    const t = el.textContent.replace(/\s+/g, " ").trim();
+    if (t.length < 3 || t.length > 600) continue;
+    const kind = /^H/.test(el.tagName) || el.tagName === "SUMMARY" ? 3 : el.tagName === "LABEL" ? 2 : el.tagName === "BUTTON" ? 2 : 1;
+    items.push({el, t, n: helpNorm(t), kind});
+  }
+  for (const it of items) { it.path = helpPath(it.el); it.pn = helpNorm(it.path.join(" ")); }
+  helpIndex = items;
+}
+function helpSearch(q) {
+  const words = helpNorm(q).split(/[\s,]+/).filter(w => w.length >= 2);
+  if (!words.length) return [];
+  const seen = new Set(), out = [];
+  for (const it of helpIndex || []) {
+    if (!words.every(w => it.n.includes(w) || it.pn.includes(w))) continue;
+    let sc = it.kind * 2;
+    for (const w of words) { if (it.n.includes(w)) sc += it.kind + (new RegExp("(^|[^a-z0-9])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(it.n) ? 2 : 0); }
+    const key = it.path.join(">") + "|" + it.t.slice(0, 60);
+    if (seen.has(key)) continue;
+    seen.add(key); out.push({it, sc});
+  }
+  return out.sort((a, b) => b.sc - a.sc).slice(0, 12).map(x => x.it);
+}
+function helpMark(text, q) {
+  if (text.length > 180) {             // pätkä osuman ympäriltä
+    const n = helpNorm(text), w = helpNorm(q).split(/[\s,]+/).filter(x => x.length >= 2)[0] || "";
+    const at = Math.max(0, n.indexOf(w)), st = Math.max(0, Math.min(at - 60, text.length - 177));
+    text = (st > 0 ? "…" : "") + text.slice(st, st + 177) + (st + 177 < text.length ? "…" : "");
+  }
+  let h = esc(text);
+  for (const w of helpNorm(q).split(/[\s,]+/).filter(w => w.length >= 2)) {
+    // korostus tavallisesta tekstistä (ilman aksenttien poistoa näkyvästä tekstistä)
+    h = h.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>");
+  }
+  return h;
+}
+function helpGo(el) {
+  if (!el) return;
+  if (el.tagName === "LABEL") el = (el.htmlFor && document.getElementById(el.htmlFor)) || el.querySelector("input, select, textarea") || el;
+  $("helpBg").classList.remove("open");
+  const top = el.closest("main section[data-tab]");
+  if (top) showTab(top.dataset.tab);
+  let s = el.closest("main section");
+  while (s) { if (s.classList.contains("folded")) setFold(s, false); s = s.parentElement && s.parentElement.closest("main section"); }
+  for (const d of [el.closest("details")].filter(Boolean)) d.open = true;
+  setTimeout(() => {
+    el.scrollIntoView({behavior: "smooth", block: "center"});
+    const f = el.matches("input, select, textarea") ? el : (el.closest(".fld, label, .frow, h2, h3, h4") || el);
+    f.classList.remove("helpflash"); void f.offsetWidth; f.classList.add("helpflash");
+    if (el.matches("input, select, textarea")) setTimeout(() => el.focus({preventScroll: true}), 400);
+  }, 80);
+}
+function helpGoTarget(t) {      // "#id" = kenttä, muuten osion data-fold-avain
+  if (!t) return;
+  const el = t.startsWith("#") ? document.querySelector(t) : document.querySelector(`main section[data-fold="${t}"]`);
+  helpGo(t.startsWith("#") || !el ? el : (el.querySelector(":scope > h2") || el));
+}
+function helpRenderResults() {
+  const q = $("helpQ").value, res = helpSearch(q);
+  $("helpRes").innerHTML = !q.trim() ? "" : !res.length ? `<li class="muted">${esc(T("Ei osumia. Kokeile toista sanaa tai valitse vianetsinnän aihe alta."))}</li>`
+    : res.map((it, i) => `<li tabindex="0" data-i="${i}"><div>${helpMark(it.t, q)}</div><div class="hp">${esc(it.path.join(" › "))}</div></li>`).join("");
+  $("helpRes").querySelectorAll("li[data-i]").forEach(li => {
+    const go = () => helpGo(res[+li.dataset.i].el);
+    li.onclick = go; li.onkeydown = e => { if (e.key === "Enter") go(); };
+  });
+}
+// vianetsintä: tarkistukset ohjelman tilasta. ok: true = kunnossa, false = vika, null = huomio
+function helpTopics() {
+  const c = S.config || {}, m = c.messaging || {}, ma = (S.messaging || {}).aprs || {}, rx = S.aprsrx || {}, ig = (c.aprsrx || {}).igate || {};
+  const st = S.station || {}, loc = c.services && c.services.location, radios = rx.radios || [], act = radios.filter(r => r.active);
+  const loginOk = !!m.login, isOk = ma.connected && ma.verified === true;
+  const isItem = () => !m.enabled ? {ok: false, t: T("APRS-IS-lähetys on pois päältä."), go: "#mEnabled"}
+    : !m.login ? {ok: false, t: T("APRS-IS-tunnus puuttuu."), go: "#mLogin"}
+    : !ma.connected ? {ok: false, t: T("APRS-IS-yhteys ei ole auki: {e}", {e: ma.error || T("ei vielä yhdistetty")}), go: "#mServer"}
+    : ma.verified !== true ? {ok: false, t: T("Passcode ei kelpaa – APRS-IS ei välitä lähetyksiä."), go: "#mPass"}
+    : {ok: true, t: T("APRS-IS-yhteys auki ja passcode hyväksytty ({s}).", {s: ma.server || ""})};
+  const radioItems = () => {
+    const out = [];
+    if (!rx.enabled) out.push({ok: false, t: T("Radioiden vastaanotto on pois päältä."), go: "#rxEnabled"});
+    else if (!act.length) out.push({ok: false, t: T("Yhtään radiota ei ole lisätty tai otettu käyttöön."), go: "#radioList"});
+    else for (const r of act) out.push(r.connected ? {ok: true, t: T("{n}: yhdistetty, {k} pakettia.", {n: r.name || r.id, k: r.count || 0})}
+      : {ok: false, t: T("{n}: ei yhteyttä – {e}", {n: r.name || r.id, e: r.error || T("odottaa")}), go: "#radioList"});
+    return out;
+  };
+  const locItem = () => loc && loc.lat != null ? {ok: true, t: T("Kotisijainti asetettu ({l}).", {l: loc.locator || loc.label || ""})}
+    : {ok: false, t: T("Kotisijaintia ei ole asetettu."), go: "#locText"};
+  return [
+    {t: T("Viestit eivät tule radioon"), run: () => {
+      const out = [isItem()];
+      out.push((m.recipients || []).length ? {ok: true, t: T("Vastaanottajat: {r}", {r: m.recipients.join(", ")})}
+        : {ok: false, t: T("Vastaanottajia ei ole asetettu (radiosi kutsu-SSID, esim. OH2ABC-7)."), go: "#mRecip"});
+      out.push({ok: null, t: T("DMR-radioon viesti kulkee BrandMeisterin kautta: kytke sama kutsu-SSID radiosi DMR-ID:hen BM SelfCaren APRS-asetuksissa.")});
+      return out; }},
+    {t: T("APRS-kartalla ei näy asemia"), run: () => {
+      const out = radioItems();
+      if (rx.enabled && act.some(r => r.connected) && !(rx.count > 0)) out.push({ok: null, t: T("Radio on yhdistetty, mutta paketteja ei ole vielä kuultu: tarkista taajuus (esim. 144,800 MHz) ja äänitaso.")});
+      out.push(locItem());
+      return out; }},
+    {t: T("Radio ei lähetä"), run: () => {
+      const out = radioItems();
+      out.push(rx.can_tx ? {ok: true, t: T("Lähetykseen sallittu radio on yhdistetty.")}
+        : {ok: false, t: T("Yhdelläkään yhdistetyllä radiolla ei ole valintaa Lähetys sallittu."), go: "#radioList"});
+      out.push(m.rf_tx ? {ok: true, t: T("APRS-viestit radiolla on sallittu.")} : {ok: null, t: T("APRS-viestien lähetys radiolla on pois päältä (vain APRS-IS)."), go: "aprs-g-msg"});
+      if (st.beacon_error) out.push({ok: false, t: T("Majakka: {e}", {e: st.beacon_error}), go: "#bcEnabled"});
+      return out; }},
+    {t: T("iGate ei välitä"), run: () => {
+      const out = [];
+      if (!ig.enabled && !ig.is_rf) out.push({ok: false, t: T("iGate on pois päältä."), go: "#igEnabled"});
+      out.push(isItem());
+      out.push(...radioItems());
+      if (st.gate_error) out.push({ok: false, t: st.gate_error, go: "#igEnabled"});
+      if (st.is_rf_error) out.push({ok: false, t: T("Verkko → radio: {e}", {e: st.is_rf_error}), go: "#igIsRf"});
+      if (ig.enabled) out.push({ok: null, t: T("Radio → verkko: välitetty {n} pakettia, ohitettu {k}", {n: st.gated || 0, k: st.skipped || 0})});
+      if (st.rejected) out.push({ok: null, t: T("Hylätty {n} pakettia (ei radioamatöörikutsu tai rajattu)", {n: st.rejected}), go: "#igState"});
+      return out; }},
+    {t: T("Hälytykset eivät tule"), run: () => {
+      const sv = c.services || {}, on = ["lightning", "warnings", "space", "aurora", "radiation", "traffic", "satellites"].filter(k => sv[k] && sv[k].enabled);
+      const out = [locItem()];
+      out.push(on.length ? {ok: true, t: T("Käytössä olevia palveluja: {n}.", {n: on.length})} : {ok: false, t: T("Yhtään hälytyspalvelua ei ole otettu käyttöön (Palvelut-välilehti)."), go: "#locText"});
+      const perm = typeof Notification === "undefined" ? "unsupported" : Notification.permission;
+      out.push(perm === "granted" ? {ok: true, t: T("Työpöytäilmoitukset sallittu.")}
+        : perm === "denied" ? {ok: false, t: T("Työpöytäilmoitukset on estetty selaimen asetuksista.")}
+        : {ok: null, t: T("Työpöytäilmoituksia ei ole vielä sallittu – salli ne, kun selain kysyy.")});
+      out.push({ok: null, t: T("Puhelimeen ja tablettiin: Ohjelma → Ilmoitukset puhelimeen ja tablettiin."), go: "cfg-push"});
+      return out; }},
+    {t: T("BrandMeister-liikennettä ei näy"), run: () => {
+      const s = S.status || {};
+      return [s.connected ? {ok: true, t: T("Yhteys BrandMeisteriin auki.")} : {ok: false, t: T("Ei yhteyttä BrandMeisteriin: {e}", {e: s.error || T("yhdistetään")})},
+        (c.talkgroups || []).length ? {ok: true, t: T("Seurattavat puheryhmät: {g}", {g: c.talkgroups.join(", ")})}
+          : {ok: false, t: T("Seurattavia puheryhmiä ei ole asetettu."), go: "#tgInput"},
+        {ok: null, t: T("Lyhyet painallukset voivat olla piilotettuina asetuksella Älä huomioi lyhyitä painalluksia."), go: "bm-settings"}]; }},
+    {t: T("Laivoja tai lentokoneita ei näy"), run: () => {
+      const a = S.ais || {}, b = S.adsb || {}, out = [locItem()];
+      out.push(!a.enabled ? {ok: null, t: T("Laivat (AIS) eivät ole käytössä."), go: "#aisSource"} : a.error ? {ok: false, t: T("Laivat: {e}", {e: a.error}), go: "#aisSource"} : {ok: true, t: T("Laivat: {n} kpl.", {n: a.count || 0})});
+      out.push(!b.enabled ? {ok: null, t: T("Lentokoneet (ADS-B) eivät ole käytössä."), go: "#adsbSource"} : b.error ? {ok: false, t: T("Lentokoneet: {e}", {e: b.error}), go: "#adsbSource"} : {ok: true, t: T("Lentokoneet: {n} kpl.", {n: b.count || 0})});
+      out.push({ok: null, t: T("Kartalla tasot valitaan oikean yläkulman tasovalinnasta.")});
+      return out; }},
+    {t: T("Winlink-posti ei kulje"), run: () => {
+      const w = S.winlink || {};
+      return [w.found ? {ok: true, t: T("Pat löytyi ({v}).", {v: w.version || ""})} : {ok: false, t: T("Pat-ohjelmaa ei löydy tältä koneelta (getpat.io)."), go: "#wlEnabled"},
+        w.running ? {ok: true, t: T("Pat käynnissä.")} : {ok: false, t: T("Pat ei ole käynnissä."), go: "wl-status"},
+        w.mycall ? {ok: true, t: T("Pat-kutsu: {c}", {c: w.mycall})} : {ok: false, t: T("Patin asetuksista puuttuu kutsu."), go: "wl-status"},
+        w.error ? {ok: false, t: w.error, go: "wl-status"} : {ok: null, t: T("Viimeisin haku: {r}", {r: w.last_result || T("ei vielä")})}]; }},
+    {t: T("Lähiverkon laite ei saa yhteyttä"), run: () => [
+      {ok: null, t: T("Kytke Selainkäyttö lähiverkossa päälle ja aseta salasana; avaa listan osoite laitteen selaimessa."), go: "cfg-lan"},
+      {ok: null, t: T("Windowsissa verkkoprofiilin pitää olla Yksityinen ja portti sallittu palomuurissa (painike asetuksissa)."), go: "cfg-lan"},
+      {ok: null, t: T("Vierasverkko tai reitittimen AP-eristys estää laitteita näkemästä toisiaan.")}]},
+    {t: T("Päivitys ei onnistu"), run: () => {
+      const u = S.update || {};
+      return [u.error ? {ok: false, t: u.error, go: "cfg-update"} : {ok: true, t: T("Päivitystarkistus kunnossa ({t}).", {t: u.checked ? ago(u.checked) : T("ei vielä")})},
+        {ok: null, t: T("Nykyinen versio: {v}", {v: S.version || ""}), go: "cfg-update"}]; }},
+  ];
+}
+let helpTopic = -1;
+function helpRenderTopics() {
+  const tops = helpTopics();
+  $("helpTopics").innerHTML = tops.map((x, i) => `<button data-i="${i}" class="${i === helpTopic ? "on" : ""}">${esc(x.t)}</button>`).join("");
+  $("helpTopics").querySelectorAll("button").forEach(b => b.onclick = () => { helpTopic = +b.dataset.i; helpRenderTopics(); });
+  if (helpTopic < 0 || !tops[helpTopic]) { $("helpDiag").innerHTML = ""; return; }
+  let items;
+  try { items = tops[helpTopic].run(); } catch (e) { items = [{ok: null, t: String(e)}]; }
+  $("helpDiag").innerHTML = `<ul class="diag">` + items.map((x, i) => `<li><span class="ic">${x.ok === true ? "✅" : x.ok === false ? "❌" : "ℹ️"}</span>`
+    + `<span>${esc(String(x.t || "").length > 260 ? String(x.t).slice(0, 257) + "…" : x.t)}</span>${x.go ? ` <a href="#" data-i="${i}">${esc(T("Avaa asetus"))}</a>` : ""}</li>`).join("") + "</ul>";
+  $("helpDiag").querySelectorAll("a[data-i]").forEach(a => a.onclick = e => { e.preventDefault(); helpGoTarget(items[+a.dataset.i].go); });
+}
+function helpOpen(q) {
+  helpBuild();
+  $("helpBg").classList.add("open");
+  if (q != null) $("helpQ").value = q;
+  helpRenderResults(); helpRenderTopics();
+  setTimeout(() => $("helpQ").focus(), 30);
+}
+$("helpBtn").onclick = () => helpOpen();
+$("tabMenuHelp").onclick = () => { tabMenu(false); helpOpen(); };
+$("helpClose").onclick = () => $("helpBg").classList.remove("open");
+$("helpQ").addEventListener("input", helpRenderResults);
+$("helpQ").addEventListener("keydown", e => { if (e.key === "ArrowDown") { const f = $("helpRes").querySelector("li[data-i]"); if (f) { e.preventDefault(); f.focus(); } } });
+$("helpRes").addEventListener("keydown", e => {
+  const li = document.activeElement; if (!li || !li.matches("li[data-i]")) return;
+  if (e.key === "ArrowDown" && li.nextElementSibling) { e.preventDefault(); li.nextElementSibling.focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); (li.previousElementSibling || $("helpQ")).focus(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("helpBg").classList.contains("open")) $("helpBg").classList.remove("open"); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey) return;
+  const a = document.activeElement;
+  if (a && (a.matches("input, textarea, select, [contenteditable]"))) return;
+  if (document.querySelector(".modal-bg.open")) return;
+  e.preventDefault(); helpOpen();
+});
 function aboutLine() {
   const y = (S.date || "").slice(0, 4) || new Date().getFullYear();
   $("aboutLine").innerHTML = `<b>Monitor for Amateur Radio</b> ${esc(S.version || "")}, ${esc(T("tekijä"))} OH2BEA (${esc(y)})`;

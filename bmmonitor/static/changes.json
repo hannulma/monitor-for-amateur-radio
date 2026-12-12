@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.32.0b2",
+      "date": "2026-12-12",
+      "new": [
+        {
+          "fi": "Ohje ja vianetsintä (?-painike välilehtirivillä, ⋯-valikko tai ?-näppäin): Mistä löydän…? -haku käy läpi asetukset ja ohjetekstit valitulla kielellä ja vie suoraan oikeaan asetukseen. Vianetsinnässä on valmiita aiheita (esim. Viestit eivät tule radioon, Radio ei lähetä, iGate ei välitä): kukin tarkistaa ohjelman tilan ja näyttää, mikä on kunnossa ja mikä vialla, sekä linkin asetukseen. Toimii paikallisesti ilman tekoälyä.",
+          "en": "Help and troubleshooting (? button in the tab bar, the ⋯ menu or the ? key): Where do I find…? searches the settings and help texts in the selected language and takes you straight to the setting. Troubleshooting has ready-made topics (e.g. Messages don't reach the radio, Radio doesn't transmit, iGate doesn't gate): each checks the program's state and shows what is OK and what is wrong, with a link to the setting. Runs locally without AI."
+        },
+        {
+          "fi": "Uudet kielet: tanska (Dansk) ja islanti (Íslenska). Käyttöliittymä, ohjelman omat hälytykset, radioon lähtevät vastaukset, APRS-symbolien nimet ja check-in-taulukon ohje. Radioon lähtevät tekstit muunnetaan halutessa ASCII-merkeiksi (tanska å → aa, æ → ae, ø → oe; islanti þ → th, ð → d). Konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla.",
+          "en": "New languages: Danish (Dansk) and Icelandic (Íslenska). The user interface, the program's own alerts, replies to the radio, APRS symbol names and the check-in sheet guide. Text to the radio can be converted to ASCII (Danish å → aa, æ → ae, ø → oe; Icelandic þ → th, ð → d). Machine translation – corrections are welcome through the feedback function."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.32.0b1",
       "date": "2026-12-12",
       "new": [

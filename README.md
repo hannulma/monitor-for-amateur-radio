@@ -19,7 +19,7 @@ internal names still use that name so that updates and saved settings keep worki
 > **Stable release 0.30.0.** New features arrive first in test versions (beta), which you can enable in
 > *App → Version and updates*. Bug reports and feedback are very welcome in
 > [Issues](https://github.com/hannulma/monitor-for-amateur-radio/issues).
-> The user interface is available in **English**, **Finnish**, **German**, **Spanish**, **French**, **Italian**, **Swedish** and **Norwegian (Bokmål)** (App → Language and units). Feature settings are in the *Settings* section at the bottom of each tab.
+> The user interface is available in **English**, **Finnish**, **German**, **Spanish**, **French**, **Italian**, **Swedish**, **Norwegian (Bokmål)**, **Danish** and **Icelandic** (App → Language and units). Feature settings are in the *Settings* section at the bottom of each tab.
 
 ![Monitor view](docs/screenshot-monitor.png)
 
@@ -310,6 +310,12 @@ and undocumented; the integration follows Pat 1.0.
 
 ### App
 
+- **Help and troubleshooting** (the **?** button at the right end of the tab bar, the ⋯ menu or the <kbd>?</kbd> key) –
+  *Where do I find…?* searches the program's settings and help texts in the selected language and takes you straight to
+  the setting (opens the tab and section and highlights the field). *Troubleshooting* has ready-made topics such as
+  *Messages don't reach the radio*, *Radio doesn't transmit*, *iGate doesn't gate* or *Update fails*: each one checks the
+  program's current state (connections, settings, latest errors) and shows what is OK ✅, what is wrong ❌ and a link to
+  the right setting. Everything runs locally without AI; nothing is sent to the network.
 - **Settings backup** (App → Settings backup) – save all settings to a JSON file and restore them on this or another
   computer. Keys and passwords (BrandMeister API key, APRS passcode, logbook service keys) are never written to the file;
   restoring keeps the current ones. LAN access settings and program data (logs, messages) are not included.
@@ -393,11 +399,11 @@ keep the computer to yourself. Updating: `~/bmm/bin/pip install -U <new .whl>` a
   **If a remote device can't connect:** first open the address on the program's computer; check that the Windows
   network profile is *Private*, not *Public*; try the other listed addresses (`ipconfig` in a command prompt shows the
   computer's addresses); make sure the device isn't on a guest network or behind the router's AP isolation.
-- **English, Finnish, German (Deutsch), Spanish (Español), French (Français), Italian (Italiano), Swedish (Svenska) and Norwegian Bokmål (Norsk)** – choose the language on the App tab; on first start it follows the
+- **English, Finnish, German (Deutsch), Spanish (Español), French (Français), Italian (Italiano), Swedish (Svenska), Norwegian Bokmål (Norsk), Danish (Dansk) and Icelandic (Íslenska)** – choose the language on the App tab; on first start it follows the
   operating system language (English otherwise). It covers the user interface, the program's own alerts and the
-  replies sent to your radio (radio commands: `CMD`, `WHO`, `NOW`, in Finnish also `OHJE`, `KUKA`, `NYT`; `WX`, `RST` and `ECHO` are the same in every language). With accented-letter conversion on, Swedish and
-  Norwegian text to the radio becomes ASCII (å → aa, æ → ae, ø → oe, ä → a, ö → o). The German,
-  Spanish, French, Italian, Swedish and Norwegian translations are machine-made – corrections are welcome through the feedback function. FMI warnings and Digitraffic
+  replies sent to your radio (radio commands: `CMD`, `WHO`, `NOW`, in Finnish also `OHJE`, `KUKA`, `NYT`; `WX`, `RST` and `ECHO` are the same in every language). With accented-letter conversion on, Swedish,
+  Norwegian and Danish text to the radio becomes ASCII (å → aa, æ → ae, ø → oe, ä → a, ö → o) and Icelandic þ → th, ð → d. The German,
+  Spanish, French, Italian, Swedish, Norwegian, Danish and Icelandic translations are machine-made – corrections are welcome through the feedback function. FMI warnings and Digitraffic
   bulletins stay in Finnish, their source language.
 - **Light, dark or automatic theme** (follows the operating system).
 - **Automatic updates** – the app checks GitHub for a new version once a day (can be turned off). On Windows

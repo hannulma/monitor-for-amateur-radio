@@ -424,6 +424,12 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
 betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset ennen asennusta) sekä palaute, vikailmoitukset ja
 **Sulje ohjelma**. Käyttämättömät välilehdet voi piilottaa; niiden toiminnot jatkavat taustalla, ja Ohjelma-välilehti on aina näkyvissä.
 
+- **Ohje ja vianetsintä** (välilehtirivin oikean reunan **?**-painike, ⋯-valikko tai <kbd>?</kbd>-näppäin) – *Mistä löydän…?*
+  hakee ohjelman asetuksista ja ohjeteksteistä valitulla kielellä ja vie suoraan asetukseen (avaa välilehden ja osion ja
+  korostaa kentän). *Vianetsintä* sisältää valmiita aiheita, kuten *Viestit eivät tule radioon*, *Radio ei lähetä*,
+  *iGate ei välitä* tai *Päivitys ei onnistu*: kukin tarkistaa ohjelman nykyisen tilan (yhteydet, asetukset, viimeisimmät
+  virheet) ja näyttää, mikä on kunnossa ✅, mikä vialla ❌, sekä linkin oikeaan asetukseen. Kaikki toimii paikallisesti
+  ilman tekoälyä; mitään ei lähetetä verkkoon.
 - **Asetusten varmuuskopio** (Ohjelma → Asetusten varmuuskopio) – kaikki asetukset JSON-tiedostoon ja takaisin tälle
   tai toiselle koneelle. Avaimia ja salasanoja (BrandMeister API-avain, APRS-passcode, lokipalvelujen avaimet) ei
   kirjoiteta tiedostoon, ja palautus säilyttää nykyiset. Lähiverkkokäytön asetukset ja ohjelman tiedot (lokit, viestit)
@@ -508,11 +514,11 @@ pidä kone omassa käytössäsi. Päivitys: `~/bmm/bin/pip install -U <uusi .whl
   **Jos etälaite ei saa yhteyttä:** avaa osoite ensin ohjelman koneella selaimeen; tarkista, että Windowsin
   verkkoprofiili on *Yksityinen* eikä *Julkinen*; kokeile muita listattuja osoitteita (komentokehotteessa `ipconfig`
   näyttää koneen osoitteet); varmista, ettei laite ole vierasverkossa tai reitittimen AP-eristyksen takana.
-- **Kieli (suomi / English / Deutsch / Español / Français / Italiano / Svenska / Norsk bokmål)** koskee käyttöliittymää, ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
+- **Kieli (suomi / English / Deutsch / Español / Français / Italiano / Svenska / Norsk bokmål / Dansk / Íslenska)** koskee käyttöliittymää, ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
   Ensimmäisellä käynnistyksellä kieli valitaan käyttöjärjestelmän kielen mukaan (muuten englanti). Radiokomennot toimivat
   suomeksi ja englanniksi (`OHJE`/`CMD`, `KUKA`/`WHO`, `NYT`/`NOW`; muilla kielillä käytetään englanninkielisiä); `WX`, `RST` ja `ECHO` ovat samat kaikilla kielillä. Radioon lähtevät
-  ruotsin- ja norjankieliset tekstit muunnetaan halutessa ASCII-merkeiksi (å → aa, æ → ae, ø → oe, ä → a, ö → o). Saksan-, espanjan-, ranskan-, italian-,
-  ruotsin- ja norjankielinen käännös on konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla. Ilmatieteen laitoksen varoitukset ja
+  ruotsin-, norjan- ja tanskankieliset tekstit muunnetaan halutessa ASCII-merkeiksi (å → aa, æ → ae, ø → oe, ä → a, ö → o) ja islannin þ → th, ð → d. Saksan-, espanjan-, ranskan-, italian-,
+  ruotsin-, norjan-, tanskan- ja islanninkielinen käännös on konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla. Ilmatieteen laitoksen varoitukset ja
   Digitrafficin tiedotteet ovat lähteen kielellä (suomeksi).
 - **Palaute / lokit** (Ohjelma-välilehti) lähettää viestin ja zip-paketin ylläpidolle. Salaisuudet (API-avain, passcode,
   check-in-avain) poistetaan ja sijainti pyöristetään lokaattoriksi; paketin voi ladata ja tarkistaa ennen lähetystä.

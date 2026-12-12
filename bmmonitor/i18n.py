@@ -1,7 +1,7 @@
-"""Ohjelman omien tekstien kieli (suomi/englanti/saksa/espanja/ranska/italia).
+"""Ohjelman omien tekstien kieli (suomi/englanti/saksa/espanja/ranska/italia/ruotsi/norja/tanska/islanti).
 
 Avaimina ovat suomenkieliset tekstit, joten suomi toimii ilman sanakirjaa. Englanti on tämän
-tiedoston EN-sanakirjassa; muut kielet omissa tiedostoissaan (i18n_de.py, i18n_es.py, i18n_fr.py, i18n_it.py, i18n_sv.py, i18n_nb.py), avaimena
+tiedoston EN-sanakirjassa; muut kielet omissa tiedostoissaan (i18n_de.py, i18n_es.py, i18n_fr.py, i18n_it.py, i18n_sv.py, i18n_nb.py, i18n_da.py, i18n_is.py), avaimena
 englanninkielinen teksti. Puuttuva käännös → englanti.
 Käyttö:  tr("Virheellinen kutsu: {x}", x=call)
 
@@ -11,14 +11,16 @@ tiedotteet) ovat lähteen kielellä.
 """
 from __future__ import annotations
 
+from .i18n_da import DA
 from .i18n_de import DE
 from .i18n_es import ES
 from .i18n_fr import FR
+from .i18n_is import IS
 from .i18n_it import IT
 from .i18n_nb import NB
 from .i18n_sv import SV
 
-LANGS = ("fi", "en", "de", "es", "fr", "it", "sv", "nb")
+LANGS = ("fi", "en", "de", "es", "fr", "it", "sv", "nb", "da", "is")
 _lang = "fi"
 
 
@@ -47,6 +49,10 @@ def tr(text: str, **kw) -> str:
             out = SV.get(out, out)
         elif _lang == "nb":
             out = NB.get(out, out)
+        elif _lang == "da":
+            out = DA.get(out, out)
+        elif _lang == "is":
+            out = IS.get(out, out)
     return out.format(**kw) if kw else out
 
 
@@ -89,6 +95,8 @@ BEARINGS = {
     "it": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
     "sv": ["N", "NO", "O", "SO", "S", "SV", "V", "NV"],
     "nb": ["N", "NØ", "Ø", "SØ", "S", "SV", "V", "NV"],
+    "da": ["N", "NØ", "Ø", "SØ", "S", "SV", "V", "NV"],
+    "is": ["N", "NA", "A", "SA", "S", "SV", "V", "NV"],
 }
 
 

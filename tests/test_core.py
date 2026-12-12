@@ -1106,7 +1106,7 @@ def test_sheet_guide_languages():
     """Check-in-taulukon ohjeikkunassa on oma lohko jokaiselle kielelle (fi, en, de)."""
     html = (Path(__file__).resolve().parent.parent / "bmmonitor" / "static" / "index.html").read_text(encoding="utf-8")
     guide = html[html.index('id="shBg"'):html.index('id="modalBg"')]
-    for lang in ("fi", "en", "de", "es", "fr", "it", "sv", "nb"):
+    for lang in ("fi", "en", "de", "es", "fr", "it", "sv", "nb", "da", "is"):
         assert guide.count(f'<div lang="{lang}" data-noi18n>') == 1, lang
         assert f'.guide.{lang} [lang="{lang}"]' in html
 
@@ -4094,12 +4094,12 @@ def test_aprs_symbol_assets():
     for f in ("symbols-0.png", "symbols-1.png", "symbols-2.png", "COPYRIGHT.md", "symbols.json"):
         assert (d / f).exists(), f
     data = json.loads((d / "symbols.json").read_text("utf-8"))
-    assert data["langs"] == ["en", "fi", "de", "es", "fr", "it", "sv", "nb"]
+    assert data["langs"] == ["en", "fi", "de", "es", "fr", "it", "sv", "nb", "da", "is"]
     names = data["names"]
     assert len(names) > 150 and {"/-", "/>", "\\&", "/#", "/_", "/[", "\\-"} <= set(names)
     for code, row in names.items():
         assert len(code) == 2 and code[0] in "/\\" and 33 <= ord(code[1]) <= 126, code
-        assert len(row) == 8 and all(x.strip() for x in row), code
+        assert len(row) == 10 and all(x.strip() for x in row), code
     html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
     common = re.search(r"const SYM_COMMON = \[([^\]]*)\]", html).group(1)
     for c in re.findall(r'"((?:[^"\\]|\\\\.)*)"', common):
@@ -4378,10 +4378,12 @@ def test_igate_is_to_rf_sender_position():
     assert len(sent) == 6 and b"::OH2ABC-7 :y" in sent[-1][3]
 
 
-def test_swedish_norwegian_translation_complete():
-    """0.32: ruotsi ja norja (bokmål): jokaisella englanninkielisellä tekstillä käännös samoilla paikkamerkeillä;
+def test_nordic_translations_complete():
+    """0.32: ruotsi, norja (bokmål), tanska ja islanti: jokaisella englanninkielisellä tekstillä käännös samoilla paikkamerkeillä;
     tr, numerot, ilmansuunnat, ASCII-muunnos radioon, kielivalikko, oletuskieli (no/nn → nb)."""
     from bmmonitor import i18n
+    from bmmonitor.i18n_da import DA
+    from bmmonitor.i18n_is import IS
     from bmmonitor.i18n_nb import NB
     from bmmonitor.i18n_sv import SV
     from bmmonitor.messaging import clean_text
@@ -4390,7 +4392,7 @@ def test_swedish_norwegian_translation_complete():
     pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*\n?\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.js").read_text("utf-8"))
     en_ui = {json.loads('"' + en + '"') for en in dict(pairs).values()}
     html = (root / "index.html").read_text("utf-8")
-    for lang, py in (("sv", SV), ("nb", NB)):
+    for lang, py in (("sv", SV), ("nb", NB), ("da", DA), ("is", IS)):
         lp = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"', (root / f"i18n.{lang}.js").read_text("utf-8"))
         ui = {json.loads('"' + k + '"'): json.loads('"' + v + '"') for k, v in lp}
         assert not sorted(en_ui - set(ui)), lang
@@ -4402,6 +4404,7 @@ def test_swedish_norwegian_translation_complete():
         assert f'<script src="/static/i18n.{lang}.js' in html and f'<option value="{lang}">' in html
         assert f'{lang}: "{lang}-' in (root / "i18n.js").read_text("utf-8")
     assert '<option value="sv">Svenska</option>' in html and '<option value="nb">Norsk (bokmål)</option>' in html
+    assert '<option value="da">Dansk</option>' in html and '<option value="is">Íslenska</option>' in html
     assert 'nl === "no" || nl === "nn"' in (root / "i18n.js").read_text("utf-8")
     try:
         i18n.set_lang("sv")
@@ -4412,5 +4415,34 @@ def test_swedish_norwegian_translation_complete():
         assert i18n.tr("Tuntematon komento. Laheta OHJE") == "Ukjent kommando. Send CMD"
         assert i18n.bearing(1) == "NØ"
         assert clean_text("Blåbær på Ørland", True) == "Blaabaer paa Oerland"
+        i18n.set_lang("da")
+        assert i18n.tr("Tuntematon komento. Laheta OHJE") == "Ukendt kommando. Send CMD"
+        assert i18n.num(1.25, 2) == "1,25" and i18n.bearing(3) == "SØ"
+        assert clean_text("Rødgrød med fløde på Ærø", True) == "Roedgroed med floede paa Aeroe"
+        i18n.set_lang("is")
+        assert i18n.tr("Tuntematon komento. Laheta OHJE") == "Óþekkt skipun. Sendu CMD"
+        assert i18n.bearing(2) == "A"
+        assert clean_text("Þórður á Hvolsvelli, ævintýri", True) == "Thordur a Hvolsvelli, aevintyri"
     finally:
         i18n.set_lang("fi")
+
+
+def test_help_assistant():
+    """0.32.0b2: Avustaja (ohjehaku ja vianetsintä ilman tekoälyä): ikkuna, ?-painike ja valikkokohta,
+    hakuindeksi ja sääntöpohjaiset vianetsintäaiheet; kaikki Avustajan tekstit on käännetty jokaiselle kielelle."""
+    root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
+    html = (root / "index.html").read_text("utf-8")
+    for el in ('id="helpBg"', 'id="helpBtn"', 'id="tabMenuHelp"', 'id="helpQ"', 'id="helpRes"', 'id="helpTopics"',
+               'id="helpDiag"', "function helpBuild", "function helpSearch", "function helpTopics", "function helpGo"):
+        assert el in html, el
+    start, end = html.index("const helpNorm"), html.index("function aboutLine")
+    code = html[start:end]
+    texts = set(re.findall(r'T\("((?:[^"\\]|\\.)*)"', code))
+    assert len(re.findall(r'\bt: T\("', code)) >= 10            # vähintään 10 vianetsintäaihetta
+    fi_en = dict((json.loads('"' + a + '"'), json.loads('"' + b + '"')) for a, b in
+                 re.findall(r'"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.js").read_text("utf-8")))
+    for t in texts:
+        t = json.loads('"' + t + '"')
+        assert t in fi_en, t
+        for lang in ("de", "es", "fr", "it", "sv", "nb", "da", "is"):
+            assert json.dumps(fi_en[t], ensure_ascii=False) + ":" in (root / f"i18n.{lang}.js").read_text("utf-8"), (lang, t)
