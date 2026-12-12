@@ -1,7 +1,7 @@
 """Ohjelman omien tekstien kieli (suomi/englanti/saksa/espanja/ranska/italia).
 
 Avaimina ovat suomenkieliset tekstit, joten suomi toimii ilman sanakirjaa. Englanti on tämän
-tiedoston EN-sanakirjassa; muut kielet omissa tiedostoissaan (i18n_de.py, i18n_es.py, i18n_fr.py, i18n_it.py), avaimena
+tiedoston EN-sanakirjassa; muut kielet omissa tiedostoissaan (i18n_de.py, i18n_es.py, i18n_fr.py, i18n_it.py, i18n_sv.py, i18n_nb.py), avaimena
 englanninkielinen teksti. Puuttuva käännös → englanti.
 Käyttö:  tr("Virheellinen kutsu: {x}", x=call)
 
@@ -15,8 +15,10 @@ from .i18n_de import DE
 from .i18n_es import ES
 from .i18n_fr import FR
 from .i18n_it import IT
+from .i18n_nb import NB
+from .i18n_sv import SV
 
-LANGS = ("fi", "en", "de", "es", "fr", "it")
+LANGS = ("fi", "en", "de", "es", "fr", "it", "sv", "nb")
 _lang = "fi"
 
 
@@ -41,6 +43,10 @@ def tr(text: str, **kw) -> str:
             out = FR.get(out, out)
         elif _lang == "it":
             out = IT.get(out, out)
+        elif _lang == "sv":
+            out = SV.get(out, out)
+        elif _lang == "nb":
+            out = NB.get(out, out)
     return out.format(**kw) if kw else out
 
 
@@ -81,6 +87,8 @@ BEARINGS = {
     "es": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
     "fr": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
     "it": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
+    "sv": ["N", "NO", "O", "SO", "S", "SV", "V", "NV"],
+    "nb": ["N", "NØ", "Ø", "SØ", "S", "SV", "V", "NV"],
 }
 
 

@@ -434,7 +434,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .guide dl.faq dt { font-weight: 600; margin-top: 8px; }
   .guide dl.faq dd { margin: 2px 0 0 14px; color: var(--muted); }
   .guide [lang] { display: none; }
-  .guide.fi [lang="fi"], .guide.en [lang="en"], .guide.de [lang="de"], .guide.es [lang="es"], .guide.fr [lang="fr"], .guide.it [lang="it"] { display: block; }
+  .guide.fi [lang="fi"], .guide.en [lang="en"], .guide.de [lang="de"], .guide.es [lang="es"], .guide.fr [lang="fr"], .guide.it [lang="it"], .guide.sv [lang="sv"], .guide.nb [lang="nb"] { display: block; }
   .about { font-size: 14px; color: var(--text); margin: 4px 0 6px; }
   .about b { font-weight: 700; }
   .fbform textarea, .fbform input[type=text], .fbform input[type=email] { background: var(--bg); color: var(--text); border: 1px solid var(--line);
@@ -701,10 +701,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     de: ["Wird gestartet…", "Verbindung zur App…", "Die App ist nicht erreichbar. Läuft sie?", "Die Seite ist nicht gestartet. Bitte neu laden.", "Neu laden"],
     es: ["Iniciando…", "Conectando con la aplicación…", "No se puede conectar con la aplicación. ¿Está en ejecución?", "La página no se inició. Prueba a recargarla.", "Recargar"],
     fr: ["Démarrage…", "Connexion à l'application…", "Impossible de joindre l'application. Est-elle lancée ?", "La page n'a pas démarré. Essayez de la recharger.", "Recharger"],
-    it: ["Avvio…", "Connessione all'app…", "Impossibile raggiungere l'app. È in esecuzione?", "La pagina non si è avviata. Prova a ricaricarla.", "Ricarica"]
+    it: ["Avvio…", "Connessione all'app…", "Impossibile raggiungere l'app. È in esecuzione?", "La pagina non si è avviata. Prova a ricaricarla.", "Ricarica"],
+    sv: ["Startar…", "Ansluter till programmet…", "Programmet går inte att nå. Körs det?", "Sidan startade inte. Försök ladda om den.", "Ladda om"],
+    nb: ["Starter…", "Kobler til programmet…", "Får ikke kontakt med programmet. Kjører det?", "Siden startet ikke. Prøv å laste den inn på nytt.", "Last inn på nytt"]
   };
   var lang = "__BMM_LANG__";
-  if (!L[lang]) lang = String(navigator.language || "fi").slice(0, 2);
+  if (!L[lang]) lang = String(navigator.language || "fi").slice(0, 2).replace(/^(no|nn)$/, "nb");
   var t = L[lang] || L.en, ver = "__BMM_VERSION__", st = document.getElementById("splashSt");
   document.getElementById("splashVer").textContent = ver.indexOf("__") === 0 ? "" : "v" + ver;
   st.textContent = t[0];
@@ -994,7 +996,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="inner">
     <div class="row">
       <div><label for="langSel">Käyttöliittymän kieli</label>
-        <select id="langSel" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option></select></div>
+        <select id="langSel" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="sv">Svenska</option><option value="nb">Norsk (bokmål)</option></select></div>
       <div><label for="unitSel">Mittayksiköt</label>
         <select id="unitSel"><option value="metric">Metrijärjestelmä (km)</option><option value="imperial">Yhdysvaltalainen (mailit)</option></select></div>
       <div class="hint" style="max-width:560px">Kieli koskee myös ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
@@ -2541,7 +2543,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         ja jokaisen vaiheen voi ohittaa.</p>
       <div class="frow">
         <div class="fld"><label for="obLang">Kieli</label>
-          <select id="obLang" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option></select></div>
+          <select id="obLang" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="sv">Svenska</option><option value="nb">Norsk (bokmål)</option></select></div>
         <div class="fld"><label for="obUnits">Mittayksiköt</label>
           <select id="obUnits"><option value="metric">Metrijärjestelmä (km)</option><option value="imperial">Yhdysvaltalainen (mailit)</option></select></div>
       </div>
@@ -3135,6 +3137,186 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </dl>
       <p class="muted">Codice sorgente dello script e descrizione più dettagliata della sicurezza: <a href="https://github.com/hannulma/monitor-for-amateur-radio/tree/main/sheets" target="_blank" rel="noopener">GitHub → sheets</a>.</p>
     </div>
+    <div lang="sv" data-noi18n>
+      <p>När ett kalkylark är anslutet går incheckningarna direkt till Google Kalkylark. Arket tilldelar loggnumret,
+        så flera nätledare kan logga samtidigt utan dubbla nummer.</p>
+      <p class="who"><b>Vem gör vad?</b> Arkets <b>ägare</b> gör steg 1–9 en gång. Andra <b>nätledare</b> gör bara steg 10:
+        de behöver varken ett Google-konto eller redigeringsrätt till arket.</p>
+      <p class="muted">Googles menynamn är de från det svenska gränssnittet och kan skilja sig något.</p>
+
+      <h3>A. Installera skriptet (ägaren)</h3>
+      <ol class="steps">
+        <li><b>Öppna arket.</b> Logga in på Google i webbläsaren med kontot som äger arket och öppna det.
+          <div class="tip">Tips: prova först på en kopia (<b>Arkiv → Gör en kopia</b>). När allt fungerar upprepar du stegen på det riktiga arket.
+          Arket måste ha en mallflik vars namn börjar med <code>LOGIPOHJA</code> (FinDMR-arket v0.68).</div></li>
+        <li><b>Öppna skriptredigeraren.</b> Välj <b>Tillägg → Apps Script</b> i arkets meny. Redigeraren öppnas i en ny flik i webbläsaren.
+          Du kan namnge projektet i övre vänstra hörnet, t.ex. <i>Check-in</i>.</li>
+        <li><b>Klistra in Code.gs.</b> Tryck på <b>Kopiera Code.gs</b> högst upp i det här fönstret. Välj <b>Filer → Code.gs</b> i redigerarens vänstra panel,
+          markera allt innehåll (<kbd>Ctrl</kbd>+<kbd>A</kbd>, på Mac <kbd>Cmd</kbd>+<kbd>A</kbd>) och klistra in den kopierade texten i stället
+          (<kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Cmd</kbd>+<kbd>V</kbd>).</li>
+        <li><b>Visa appsscript.json.</b> Välj <b>Projektinställningar</b> (kugghjulsikonen) i vänstra panelen och markera
+          <b>Visa manifestfilen appsscript.json i redigeraren</b>. Gå tillbaka till redigeraren (ikonen <b>&lt;&gt;</b>).</li>
+        <li><b>Klistra in appsscript.json.</b> Tryck på <b>Kopiera appsscript.json</b>, öppna filen <b>appsscript.json</b> i redigeraren och ersätt
+          allt innehåll som i steg 3. Spara (<kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Cmd</kbd>+<kbd>S</kbd> eller diskettikonen).
+          <div class="tip">Den här filen begränsar skriptets åtkomst till <b>endast det här kalkylarket</b>. Det kommer inte åt ägarens andra filer.</div></li>
+        <li><b>Kontrollera inställningarna.</b> Högst upp i <code>Code.gs</code> finns ett <code>CONFIG</code>-block. Standardvärdena passar FinDMR-arket:
+          mallflik <code>LOGIPOHJA</code>, rundflikar <code>Kierros &lt;nummer&gt; &lt;ddmmåå&gt;</code>, data från rad 3 i kolumnerna A–F
+          (NRO, anropssignal, RPT/HOTSPOT, KUNTA, Lisätietoja, Oper), datum i D1, rundans nummer i F1 och operatör i G2.
+          Om ditt ark skiljer sig, ändra värdena och spara. Annars låter du dem vara.</li>
+        <li><b>Implementera som webbapp.</b> Välj <b>Implementera → Ny implementering</b> i övre högra hörnet. Tryck på kugghjulet bredvid
+          <b>Välj typ</b> och välj <b>Webbapp</b>. Ställ in:
+          <ul><li><b>Kör som:</b> Jag (din adress)</li>
+              <li><b>Vem har åtkomst:</b> Alla</li></ul>
+          och tryck på <b>Implementera</b>.
+          <div class="tip">”Alla” betyder bara att förfrågningar kan skickas till adressen utan inloggning. Skriptet godtar ändå bara
+          förfrågningar som är signerade med en tillagd nätledares egen nyckel. Utan den här inställningen kan programmet inte ansluta.</div></li>
+        <li><b>Auktorisera.</b> Google ber om auktorisering: tryck på <b>Auktorisera åtkomst</b> och välj ditt konto.
+          Eftersom skriptet är ditt eget och inte granskat av Google visas varningen <i>”Google har inte verifierat den här appen”</i>.
+          Välj <b>Avancerat → Gå till … (osäker)</b> och sedan <b>Tillåt</b>.</li>
+        <li><b>Kopiera adressen.</b> Kopiera <b>webbappens URL</b> som visas. Den ser ut som
+          <code>https://script.google.com/macros/s/…/exec</code>. Använd adressen som slutar på <code>/exec</code>, inte <code>/dev</code>.
+          Ladda sedan om arket i webbläsaren: en meny <b>Check-in</b> visas i menyraden (efter några sekunder).</li>
+      </ol>
+
+      <h3>B. Lägga till och ansluta en nätledare</h3>
+      <ol class="steps" start="10">
+        <li><b>Skapa en parkopplingskod och anslut.</b> Ägaren väljer <b>Check-in → Lisää ylläpitäjä / uusi parituskoodi</b> (lägg till nätledare)
+          i arket och anger nätledarens anropssignal (även sin egen, om hen loggar själv). Första gången kan Google be om
+          auktorisering igen som i steg 8. Arket visar en kod, t.ex. <code>K7M-42Q</code>. Koden gäller i 15 minuter och fungerar en gång.
+          <ul><li>Ge nätledaren koden och webbappens adress.</li>
+              <li>Nätledaren anger dem i avsnittet <b>Google-ark</b> på den här fliken, i fälten <b>Skriptadress</b> och <b>Parkopplingskod</b>, och trycker på <b>Anslut</b>.</li>
+              <li>Programmet byter koden mot en egen nyckel som lagras i operativsystemets lösenordslager. Nyckeln skickas aldrig över
+                nätverket; varje förfrågan signeras med den.</li></ul></li>
+      </ol>
+
+      <h3>Hantera nätledare</h3>
+      <ul>
+        <li><b>Check-in → Poista ylläpitäjä</b> (ta bort): nätledarens program kan inte längre logga i arket.</li>
+        <li><b>Check-in → Näytä ylläpitäjät</b> (visa): tillagda nätledare och när de senast använde arket.</li>
+        <li>Om en nätledare byter dator, skapa en ny parkopplingskod åt hen. Den gamla nyckeln slutar då fungera.</li>
+        <li>Alla händelser (parkopplingar, poster, ändringar) registreras på den dolda fliken <i>Check-in-tapahtumat</i>.</li>
+      </ul>
+
+      <h3>Under nätet</h3>
+      <p>Starta rundan i programmet som vanligt. Om rundans flik inte finns ännu skapar skriptet den från mallen, flyttar den först och
+        fyller i datum, rundans nummer och operatör. Om en annan nätledare redan har startat samma runda loggar alla på samma flik.
+        Programmet läser arket var 5:e sekund, så de andras poster visas även för dig.</p>
+
+      <h3>Uppdatera skriptet</h3>
+      <p>När programmet har en ny skriptversion: kopiera Code.gs igen, klistra in och spara. Välj sedan <b>Implementera → Hantera implementeringar</b>,
+        tryck på pennikonen, välj <b>Version: Ny version</b> och <b>Implementera</b>. Adressen förblir densamma och nätledarna behöver inte göra något.
+        <span class="warnline">Använd inte ”Ny implementering” för uppdateringar: den skapar en ny adress och alla skulle behöva ansluta igen.</span></p>
+
+      <h3>Vanliga problem</h3>
+      <dl class="faq">
+        <dt>”Arket svarade oväntat (HTTP …)”</dt>
+        <dd>Adressen är fel eller åtkomsten är inte ”Alla”. Kontrollera att adressen slutar på <code>/exec</code> och rätta inställningen under
+          Implementera → Hantera implementeringar → pennan.</dd>
+        <dt>”Pairing code is not valid or already used” / ”has expired”</dt>
+        <dd>En kod fungerar en gång och i 15 minuter. Skapa en ny från arkets Check-in-meny.</dd>
+        <dt>”Autentiseringen misslyckades” eller ”Net controller … has not been added”</dt>
+        <dd>Åtkomsten togs bort eller en ny kod skapades åt dig på en annan dator. Be ägaren om en ny parkopplingskod och anslut igen.</dd>
+        <dt>”Datorns klocka går fel”</dt>
+        <dd>Förfrågningar avvisas om klockan går fel med mer än 5 minuter. Slå på automatisk tid i operativsystemet.</dd>
+        <dt>”Template tab ”LOGIPOHJA…” not found”</dt>
+        <dd>Arket har ingen mallflik, eller så heter den något annat. Lägg till fliken eller ändra <code>TEMPLATE_PREFIX</code> i CONFIG.</dd>
+        <dt>Menyn Check-in visas inte i arket</dt>
+        <dd>Ladda om arket och vänta en stund. Kontrollera att Code.gs har sparats.</dd>
+        <dt>En ändring i skriptet har ingen effekt</dt>
+        <dd>En sparad ändring träder i kraft först när du implementerar en ny version (se Uppdatera skriptet).</dd>
+      </dl>
+      <p class="muted">Skriptets källkod och en mer detaljerad säkerhetsbeskrivning: <a href="https://github.com/hannulma/monitor-for-amateur-radio/tree/main/sheets" target="_blank" rel="noopener">GitHub → sheets</a>.</p>
+    </div>
+    <div lang="nb" data-noi18n>
+      <p>Når et regneark er koblet til, går innsjekkingene rett inn i Google Regneark. Arket tildeler loggnummeret,
+        så flere nettledere kan loggføre samtidig uten doble numre.</p>
+      <p class="who"><b>Hvem gjør hva?</b> Arkets <b>eier</b> gjør trinn 1–9 én gang. Andre <b>nettledere</b> gjør bare trinn 10:
+        de trenger verken en Google-konto eller redigeringstilgang til arket.</p>
+      <p class="muted">Googles menynavn er hentet fra det norske grensesnittet og kan avvike noe.</p>
+
+      <h3>A. Installere skriptet (eier)</h3>
+      <ol class="steps">
+        <li><b>Åpne arket.</b> Logg inn på Google i nettleseren med kontoen som eier arket, og åpne det.
+          <div class="tip">Tips: prøv først på en kopi (<b>Fil → Lag en kopi</b>). Når alt fungerer, gjentar du trinnene på det ekte arket.
+          Arket må ha en malfane med et navn som begynner med <code>LOGIPOHJA</code> (FinDMR-arket v0.68).</div></li>
+        <li><b>Åpne skriptredigeringsprogrammet.</b> Velg <b>Utvidelser → Apps Script</b> i arkets meny. Redigeringsprogrammet åpnes i en ny fane i nettleseren.
+          Du kan gi prosjektet et navn i øvre venstre hjørne, f.eks. <i>Check-in</i>.</li>
+        <li><b>Lim inn Code.gs.</b> Trykk på <b>Kopier Code.gs</b> øverst i dette vinduet. Velg <b>Filer → Code.gs</b> i redigeringsprogrammets venstre panel,
+          merk alt innholdet (<kbd>Ctrl</kbd>+<kbd>A</kbd>, på Mac <kbd>Cmd</kbd>+<kbd>A</kbd>) og lim inn den kopierte teksten i stedet
+          (<kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Cmd</kbd>+<kbd>V</kbd>).</li>
+        <li><b>Vis appsscript.json.</b> Velg <b>Prosjektinnstillinger</b> (tannhjulikonet) i venstre panel og kryss av for
+          <b>Vis manifestfilen «appsscript.json» i redigeringsprogrammet</b>. Gå tilbake til redigeringsprogrammet (ikonet <b>&lt;&gt;</b>).</li>
+        <li><b>Lim inn appsscript.json.</b> Trykk på <b>Kopier appsscript.json</b>, åpne filen <b>appsscript.json</b> i redigeringsprogrammet og erstatt
+          alt innholdet som i trinn 3. Lagre (<kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Cmd</kbd>+<kbd>S</kbd> eller diskettikonet).
+          <div class="tip">Denne filen begrenser skriptets tilgang til <b>bare dette regnearket</b>. Det kommer ikke til eierens andre filer.</div></li>
+        <li><b>Sjekk innstillingene.</b> Øverst i <code>Code.gs</code> finnes en <code>CONFIG</code>-blokk. Standardverdiene passer FinDMR-arket:
+          malfane <code>LOGIPOHJA</code>, rundefaner <code>Kierros &lt;nummer&gt; &lt;ddmmåå&gt;</code>, data fra rad 3 i kolonnene A–F
+          (NRO, kallesignal, RPT/HOTSPOT, KUNTA, Lisätietoja, Oper), dato i D1, rundens nummer i F1 og operatør i G2.
+          Hvis arket ditt er annerledes, endre verdiene og lagre. Ellers lar du dem være.</li>
+        <li><b>Implementer som nettapp.</b> Velg <b>Implementer → Ny implementering</b> i øvre høyre hjørne. Trykk på tannhjulet ved siden av
+          <b>Velg type</b> og velg <b>Nettapp</b>. Still inn:
+          <ul><li><b>Kjør som:</b> Meg (adressen din)</li>
+              <li><b>Hvem har tilgang:</b> Alle</li></ul>
+          og trykk på <b>Implementer</b>.
+          <div class="tip">«Alle» betyr bare at forespørsler kan sendes til adressen uten pålogging. Skriptet godtar likevel bare
+          forespørsler som er signert med en tillagt nettleders egen nøkkel. Uten denne innstillingen kan ikke programmet koble til.</div></li>
+        <li><b>Gi tilgang.</b> Google ber om autorisering: trykk på <b>Gi tilgang</b> og velg kontoen din.
+          Fordi skriptet er ditt eget og ikke gjennomgått av Google, ser du advarselen <i>«Google har ikke bekreftet denne appen»</i>.
+          Velg <b>Avansert → Gå til … (utrygt)</b> og deretter <b>Tillat</b>.</li>
+        <li><b>Kopier adressen.</b> Kopier <b>nettappens URL</b> som vises. Den ser ut som
+          <code>https://script.google.com/macros/s/…/exec</code>. Bruk adressen som slutter på <code>/exec</code>, ikke <code>/dev</code>.
+          Last deretter inn arket på nytt i nettleseren: en meny <b>Check-in</b> vises i menylinjen (etter noen sekunder).</li>
+      </ol>
+
+      <h3>B. Legge til og koble til en nettleder</h3>
+      <ol class="steps" start="10">
+        <li><b>Lag en paringskode og koble til.</b> Eieren velger <b>Check-in → Lisää ylläpitäjä / uusi parituskoodi</b> (legg til nettleder)
+          i arket og oppgir nettlederens kallesignal (også sitt eget, hvis vedkommende loggfører selv). Første gang kan Google be om
+          autorisering igjen som i trinn 8. Arket viser en kode, f.eks. <code>K7M-42Q</code>. Koden gjelder i 15 minutter og fungerer én gang.
+          <ul><li>Gi nettlederen koden og nettappens adresse.</li>
+              <li>Nettlederen oppgir dem i seksjonen <b>Google-ark</b> på denne fanen, i feltene <b>Skriptadresse</b> og <b>Paringskode</b>, og trykker på <b>Koble til</b>.</li>
+              <li>Programmet bytter koden mot en egen nøkkel som lagres i operativsystemets passordlager. Nøkkelen sendes aldri over
+                nettverket; hver forespørsel signeres med den.</li></ul></li>
+      </ol>
+
+      <h3>Administrere nettledere</h3>
+      <ul>
+        <li><b>Check-in → Poista ylläpitäjä</b> (fjern): nettlederens program kan ikke lenger loggføre i arket.</li>
+        <li><b>Check-in → Näytä ylläpitäjät</b> (vis): tillagte nettledere og når de sist brukte arket.</li>
+        <li>Hvis en nettleder bytter datamaskin, lag en ny paringskode til vedkommende. Den gamle nøkkelen slutter da å virke.</li>
+        <li>Alle hendelser (paringer, oppføringer, endringer) registreres på den skjulte fanen <i>Check-in-tapahtumat</i>.</li>
+      </ul>
+
+      <h3>Under nettet</h3>
+      <p>Start runden i programmet som vanlig. Hvis rundens fane ikke finnes ennå, lager skriptet den fra malen, flytter den først og
+        fyller inn dato, rundens nummer og operatør. Hvis en annen nettleder allerede har startet samme runde, loggfører alle i samme fane.
+        Programmet leser arket hvert 5. sekund, så de andres oppføringer vises også for deg.</p>
+
+      <h3>Oppdatere skriptet</h3>
+      <p>Når programmet har en ny skriptversjon: kopier Code.gs igjen, lim inn og lagre. Velg deretter <b>Implementer → Administrer implementeringer</b>,
+        trykk på blyantikonet, velg <b>Versjon: Ny versjon</b> og <b>Implementer</b>. Adressen forblir den samme, og nettlederne trenger ikke gjøre noe.
+        <span class="warnline">Ikke bruk «Ny implementering» for oppdateringer: den lager en ny adresse, og alle måtte koble til på nytt.</span></p>
+
+      <h3>Vanlige problemer</h3>
+      <dl class="faq">
+        <dt>«Arket svarte uventet (HTTP …)»</dt>
+        <dd>Adressen er feil, eller tilgangen er ikke «Alle». Sjekk at adressen slutter på <code>/exec</code>, og rett innstillingen under
+          Implementer → Administrer implementeringer → blyanten.</dd>
+        <dt>«Pairing code is not valid or already used» / «has expired»</dt>
+        <dd>En kode fungerer én gang og i 15 minutter. Lag en ny fra arkets Check-in-meny.</dd>
+        <dt>«Autentiseringen mislyktes» eller «Net controller … has not been added»</dt>
+        <dd>Tilgangen ble fjernet, eller en ny kode ble laget til deg på en annen datamaskin. Be eieren om en ny paringskode og koble til igjen.</dd>
+        <dt>«Datamaskinens klokke går feil»</dt>
+        <dd>Forespørsler avvises hvis klokken går feil med mer enn 5 minutter. Slå på automatisk tid i operativsystemet.</dd>
+        <dt>«Template tab "LOGIPOHJA…" not found»</dt>
+        <dd>Arket har ingen malfane, eller den heter noe annet. Legg til fanen eller endre <code>TEMPLATE_PREFIX</code> i CONFIG.</dd>
+        <dt>Check-in-menyen vises ikke i arket</dt>
+        <dd>Last inn arket på nytt og vent litt. Sjekk at Code.gs er lagret.</dd>
+        <dt>En endring i skriptet har ingen virkning</dt>
+        <dd>En lagret endring trer i kraft først når du implementerer en ny versjon (se Oppdatere skriptet).</dd>
+      </dl>
+      <p class="muted">Skriptets kildekode og en mer detaljert sikkerhetsbeskrivelse: <a href="https://github.com/hannulma/monitor-for-amateur-radio/tree/main/sheets" target="_blank" rel="noopener">GitHub → sheets</a>.</p>
+    </div>
   </div>
 </div></div>
 
@@ -3156,6 +3338,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
 <script src="/static/i18n.es.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.es.js ladattu";</script>
 <script src="/static/i18n.fr.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.fr.js ladattu";</script>
 <script src="/static/i18n.it.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.it.js ladattu";</script>
+<script src="/static/i18n.sv.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.sv.js ladattu";</script>
+<script src="/static/i18n.nb.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.nb.js ladattu";</script>
 <script src="/static/i18n.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "i18n.js ladattu";</script>
 <script src="/static/player.js" onerror="bmmScriptFail(this)"></script><script>window.bmmStage = "player.js ladattu";</script>
 
@@ -4594,7 +4778,8 @@ $("ciCopyAll").onclick = () => ciCopy(false);
 // ---------------- kieli ja päivitykset ----------------
 const DIRS = {fi: ["P", "KO", "I", "KA", "E", "LO", "L", "LU"], en: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
               de: ["N", "NO", "O", "SO", "S", "SW", "W", "NW"], es: ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
-              fr: ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]};
+              fr: ["N", "NE", "E", "SE", "S", "SO", "O", "NO"], it: ["N", "NE", "E", "SE", "S", "SO", "O", "NO"],
+              sv: ["N", "NO", "O", "SO", "S", "SV", "V", "NV"], nb: ["N", "NØ", "Ø", "SØ", "S", "SV", "V", "NV"]};
 function DIRS8() { return DIRS[LANG] || DIRS.en; }   // ilmansuunnat pohjoisesta myötäpäivään
 function initLang() {
   let l = S.config.language;
@@ -5436,7 +5621,7 @@ $("toLogCfg").onclick = e => { e.preventDefault(); showTab("lokit"); unfold("log
 function openSheetHelp(e) {
   if (e) e.preventDefault();
   const g = document.querySelector("#shBg .guide"); const gl = g.querySelector(`[lang="${LANG}"]`) ? LANG : "en";   // ohje kielellä, jos sellainen on, muuten englanniksi
-  for (const l of ["fi", "en", "de", "es", "fr", "it"]) g.classList.toggle(l, l === gl);
+  for (const l of ["fi", "en", "de", "es", "fr", "it", "sv", "nb"]) g.classList.toggle(l, l === gl);
   $("shCopied").textContent = ""; $("shBg").classList.add("open"); $("shBg").scrollTop = 0;
 }
 $("ciSheetHelp").onclick = openSheetHelp; $("ciSheetHelp2").onclick = openSheetHelp;

@@ -19,7 +19,7 @@ internal names still use that name so that updates and saved settings keep worki
 > **Stable release 0.30.0.** New features arrive first in test versions (beta), which you can enable in
 > *App → Version and updates*. Bug reports and feedback are very welcome in
 > [Issues](https://github.com/hannulma/monitor-for-amateur-radio/issues).
-> The user interface is available in **English**, **Finnish**, **German**, **Spanish**, **French** and **Italian** (App → Language and units). Feature settings are in the *Settings* section at the bottom of each tab.
+> The user interface is available in **English**, **Finnish**, **German**, **Spanish**, **French**, **Italian**, **Swedish** and **Norwegian (Bokmål)** (App → Language and units). Feature settings are in the *Settings* section at the bottom of each tab.
 
 ![Monitor view](docs/screenshot-monitor.png)
 
@@ -393,10 +393,11 @@ keep the computer to yourself. Updating: `~/bmm/bin/pip install -U <new .whl>` a
   **If a remote device can't connect:** first open the address on the program's computer; check that the Windows
   network profile is *Private*, not *Public*; try the other listed addresses (`ipconfig` in a command prompt shows the
   computer's addresses); make sure the device isn't on a guest network or behind the router's AP isolation.
-- **English, Finnish, German (Deutsch), Spanish (Español), French (Français) and Italian (Italiano)** – choose the language on the App tab; on first start it follows the
+- **English, Finnish, German (Deutsch), Spanish (Español), French (Français), Italian (Italiano), Swedish (Svenska) and Norwegian Bokmål (Norsk)** – choose the language on the App tab; on first start it follows the
   operating system language (English otherwise). It covers the user interface, the program's own alerts and the
-  replies sent to your radio (radio commands: `CMD`, `WHO`, `NOW`, in Finnish also `OHJE`, `KUKA`, `NYT`; `WX`, `RST` and `ECHO` are the same in every language). The German,
-  Spanish, French and Italian translations are machine-made – corrections are welcome through the feedback function. FMI warnings and Digitraffic
+  replies sent to your radio (radio commands: `CMD`, `WHO`, `NOW`, in Finnish also `OHJE`, `KUKA`, `NYT`; `WX`, `RST` and `ECHO` are the same in every language). With accented-letter conversion on, Swedish and
+  Norwegian text to the radio becomes ASCII (å → aa, æ → ae, ø → oe, ä → a, ö → o). The German,
+  Spanish, French, Italian, Swedish and Norwegian translations are machine-made – corrections are welcome through the feedback function. FMI warnings and Digitraffic
   bulletins stay in Finnish, their source language.
 - **Light, dark or automatic theme** (follows the operating system).
 - **Automatic updates** – the app checks GitHub for a new version once a day (can be turned off). On Windows

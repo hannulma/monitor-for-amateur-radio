@@ -508,10 +508,11 @@ pidä kone omassa käytössäsi. Päivitys: `~/bmm/bin/pip install -U <uusi .whl
   **Jos etälaite ei saa yhteyttä:** avaa osoite ensin ohjelman koneella selaimeen; tarkista, että Windowsin
   verkkoprofiili on *Yksityinen* eikä *Julkinen*; kokeile muita listattuja osoitteita (komentokehotteessa `ipconfig`
   näyttää koneen osoitteet); varmista, ettei laite ole vierasverkossa tai reitittimen AP-eristyksen takana.
-- **Kieli (suomi / English / Deutsch / Español / Français / Italiano)** koskee käyttöliittymää, ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
+- **Kieli (suomi / English / Deutsch / Español / Français / Italiano / Svenska / Norsk bokmål)** koskee käyttöliittymää, ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
   Ensimmäisellä käynnistyksellä kieli valitaan käyttöjärjestelmän kielen mukaan (muuten englanti). Radiokomennot toimivat
-  suomeksi ja englanniksi (`OHJE`/`CMD`, `KUKA`/`WHO`, `NYT`/`NOW`; saksaksi, espanjaksi, ranskaksi ja italiaksi käytetään englanninkielisiä); `WX`, `RST` ja `ECHO` ovat samat kaikilla kielillä. Saksan-, espanjan-, ranskan- ja italiankielinen
-  käännös on konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla. Ilmatieteen laitoksen varoitukset ja
+  suomeksi ja englanniksi (`OHJE`/`CMD`, `KUKA`/`WHO`, `NYT`/`NOW`; muilla kielillä käytetään englanninkielisiä); `WX`, `RST` ja `ECHO` ovat samat kaikilla kielillä. Radioon lähtevät
+  ruotsin- ja norjankieliset tekstit muunnetaan halutessa ASCII-merkeiksi (å → aa, æ → ae, ø → oe, ä → a, ö → o). Saksan-, espanjan-, ranskan-, italian-,
+  ruotsin- ja norjankielinen käännös on konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla. Ilmatieteen laitoksen varoitukset ja
   Digitrafficin tiedotteet ovat lähteen kielellä (suomeksi).
 - **Palaute / lokit** (Ohjelma-välilehti) lähettää viestin ja zip-paketin ylläpidolle. Salaisuudet (API-avain, passcode,
   check-in-avain) poistetaan ja sijainti pyöristetään lokaattoriksi; paketin voi ladata ja tarkistaa ennen lähetystä.

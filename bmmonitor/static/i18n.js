@@ -1797,7 +1797,8 @@
   const LANGS = ["fi", "en", ...Object.keys(OTHER)];
   window.I18N_SUPPORTED = LANGS;
   window.sysLang = function () {                    // käyttöjärjestelmän / selaimen kieli, oletus englanti
-    const nl = (navigator.language || "").toLowerCase().slice(0, 2);
+    let nl = (navigator.language || "").toLowerCase().slice(0, 2);
+    if (nl === "no" || nl === "nn") nl = "nb";                // norja: bokmål
     return LANGS.includes(nl) ? nl : "en";
   };
   let lang = null;
@@ -1828,7 +1829,7 @@
     if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
     return out;
   };
-  const LOCALES = {fi: "fi-FI", en: "en-GB", de: "de-DE", es: "es-ES", fr: "fr-FR", it: "it-IT"};
+  const LOCALES = {fi: "fi-FI", en: "en-GB", de: "de-DE", es: "es-ES", fr: "fr-FR", it: "it-IT", sv: "sv-SE", nb: "nb-NO"};
   window.LOC = () => LOCALES[window.LANG] || "en-GB";
   window.dec = s => (window.LANG === "en" ? String(s) : String(s).replace(".", ","));   // desimaalipilkku muilla kuin englannilla
 

@@ -2,6 +2,22 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.32.0b1",
+      "date": "2026-12-12",
+      "new": [
+        {
+          "fi": "Uudet kielet: ruotsi (Svenska) ja norja (Norsk bokmål). Käyttöliittymä, ohjelman omat hälytykset, radioon lähtevät vastaukset, APRS-symbolien nimet ja check-in-taulukon ohje. Kieli valitaan ensimmäisellä käynnistyksellä käyttöjärjestelmän kielen mukaan. Radioon lähtevät tekstit muunnetaan halutessa ASCII-merkeiksi (å → aa, æ → ae, ø → oe, ä → a, ö → o). Konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla.",
+          "en": "New languages: Swedish (Svenska) and Norwegian Bokmål (Norsk). The user interface, the program's own alerts, replies to the radio, APRS symbol names and the check-in sheet guide. On first start the language follows the operating system. Text to the radio can be converted to ASCII (å → aa, æ → ae, ø → oe, ä → a, ö → o). Machine translation – corrections are welcome through the feedback function."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Ilmansuuntien lyhenteet italiaksi (aiemmin englanniksi).",
+          "en": "Compass direction abbreviations in Italian (previously in English)."
+        }
+      ]
+    },
+    {
       "v": "0.31.0b2",
       "date": "2026-12-11",
       "new": [

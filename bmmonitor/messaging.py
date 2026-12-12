@@ -136,6 +136,9 @@ def clean_text(text: str, ascii_only: bool) -> str:
     text = text.replace("–", "-").replace("—", "-").replace("’", "'") \
         .replace("‘", "'").replace("“", '"').replace("”", '"').replace("…", "...")
     if ascii_only:
+        if get_lang() in ("sv", "nb"):     # ruotsi ja norja: å → aa, æ → ae, ø → oe, ruotsin ä/ö → a/o (NFKD)
+            for x, y in (("å", "aa"), ("Å", "Aa"), ("æ", "ae"), ("Æ", "Ae"), ("ø", "oe"), ("Ø", "Oe")):
+                text = text.replace(x, y)
         if get_lang() == "de":     # saksassa ä → ae, ö → oe, ü → ue, ß → ss
             for x, y in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("Ä", "Ae"), ("Ö", "Oe"), ("Ü", "Ue"), ("ß", "ss")):
                 text = text.replace(x, y)

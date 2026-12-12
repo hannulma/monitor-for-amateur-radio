@@ -97,7 +97,7 @@ DEFAULT_CONFIG = {
     "log_csv": True,
     "calls_limit": 10,          # Viimeisimmät puhelut -listan pituus (10/25/50/100)
     "bm_api_key": "",           # BM SelfCare API-avain (vain laitteen hallintaan)
-    "language": "",             # "fi" / "en" / "de" / "es" / "fr" / "it"; tyhjä = valitaan selaimen kielen mukaan
+    "language": "",             # "fi" / "en" / "de" / "es" / "fr" / "it" / "sv" / "nb"; tyhjä = valitaan selaimen kielen mukaan
     "units": "metric",          # "metric" (km) / "imperial" (mailit); asetukset tallennetaan aina kilometreinä
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
