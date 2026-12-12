@@ -1,25 +1,21 @@
-**Vakaa versio 0.30.0.** Ohjattu käyttöönotto uusille käyttäjille, asetusten varmuuskopio, ⋯-valikko ja uusien merkintöjen selkeämpi logiikka. iGate välittää verkkoon vain radioamatöörikutsujen paketit.
-*Stable release 0.30.0 – a setup wizard for new users, settings backup, a ⋯ menu and clearer "new" markers. The iGate passes only amateur radio callsigns to the network.*
+**Vakaa versio 0.32.0.** Kaksisuuntainen iGate, ohje ja vianetsintä ilman tekoälyä sekä neljä uutta kieltä: ruotsi, norja, tanska ja islanti.
+*Stable release 0.32.0 – a two-way iGate, help and troubleshooting without AI, and four new languages: Swedish, Norwegian, Danish and Icelandic.*
 
-### Uutta 0.29.0:n jälkeen / New since 0.29.0
+### Uutta 0.30.0:n jälkeen / New since 0.30.0
 
-- Ohjattu käyttöönotto: ensimmäisellä käynnistyksellä ohjelma kysyy kielen ja yksiköt, kutsutunnuksen ja kotisijainnin, seurattavat puheryhmät ja näytettävät välilehdet. Ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta.
-  *Setup wizard: on first start the program asks for language and units, your callsign and home location, the talkgroups to monitor and the tabs to show. It can be run again from the ⋯ menu.*
-- Asetusten varmuuskopio (Ohjelma → Asetusten varmuuskopio): asetukset tiedostoon ja palautus tälle tai toiselle koneelle ilman avaimia ja salasanoja.
-  *Settings backup (App → Settings backup): save the settings to a file and restore them on this or another computer, without keys and passwords.*
-- Välilehtirivin ⋯-valikko: Avaa kaikki osiot, Pienennä kaikki osiot, Näytettävät välilehdet ja Ohjattu käyttöönotto.
-  *A ⋯ menu on the tab bar: Expand all sections, Collapse all sections, Visible tabs and Setup wizard.*
-- Uudet APRS-viestit, Winlink-viestit, hälytykset ja aktivoinnit merkitään luetuiksi vasta, kun osio on auki; suljetun osion otsikossa näkyy uusien määrä.
-  *New APRS messages, Winlink messages, alerts and activations are marked as seen only when their section is open; a collapsed section's heading shows how many are new.*
-- Gateway-valvonta (oma Winlink-gateway) siirtyi Laitteet-välilehdelle.
-  *Gateway monitoring (your own Winlink gateway) moved to the Devices tab.*
+- Kaksisuuntainen iGate: valinnainen verkko → radio lähettää radiolla APRS-IS:n viestit asemille, jotka on kuultu radiolla (suoraan tai digin kautta) eivätkä ole itse APRS-IS:ssä. Vain viestit ja kuittaukset, sama viesti kerran, enintään 2–10 viestiä minuutissa; viestin perään lähettäjän tuore sijainti kerran 30 minuutissa APRS-IS:n iGate-ohjeen mukaisesti.
+  *Two-way iGate: optional network → radio transmits APRS-IS messages to stations heard on the radio (directly or via a digipeater) that are not on APRS-IS themselves. Only messages and acks, each message once, at most 2–10 messages per minute; after a message the sender's fresh position once per 30 minutes, as the APRS-IS iGate guidelines recommend.*
+- iGaten rajaukset kumpaankin suuntaan: estolista ja halutessa vain sallitut kutsut (OH2ABC, OH2ABC-7, OH2ABC-*). Radioamatöörikutsujen tarkistus on aina päällä. Tilassa radioon välitetyt viestit sekä hylätyt asemat suunnan ja syyn kanssa.
+  *iGate restrictions in both directions: a block list and optionally only allowed callsigns (OH2ABC, OH2ABC-7, OH2ABC-*). The amateur callsign check is always on. The status lists messages gated to the radio and rejected stations with direction and reason.*
+- Ohje ja vianetsintä (?-painike välilehtirivillä, ⋯-valikko tai ?-näppäin): Mistä löydän…? -haku käy läpi asetukset ja ohjetekstit valitulla kielellä ja vie suoraan oikeaan asetukseen. Vianetsinnässä on valmiita aiheita (esim. Viestit eivät tule radioon, Radio ei lähetä, iGate ei välitä): kukin tarkistaa ohjelman tilan ja näyttää, mikä on kunnossa ja mikä vialla, sekä linkin asetukseen. Toimii paikallisesti ilman tekoälyä.
+  *Help and troubleshooting (? button in the tab bar, the ⋯ menu or the ? key): Where do I find…? searches the settings and help texts in the selected language and takes you straight to the setting. Troubleshooting has ready-made topics (e.g. Messages don't reach the radio, Radio doesn't transmit, iGate doesn't gate): each checks the program's state and shows what is OK and what is wrong, with a link to the setting. Runs locally without AI.*
+- Uudet kielet: ruotsi (Svenska), norja (Norsk bokmål), tanska (Dansk) ja islanti (Íslenska). Käyttöliittymä, ohjelman omat hälytykset, radioon lähtevät vastaukset, APRS-symbolien nimet ja check-in-taulukon ohje. Radioon lähtevät tekstit muunnetaan halutessa ASCII-merkeiksi. Konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla.
+  *New languages: Swedish (Svenska), Norwegian Bokmål (Norsk), Danish (Dansk) and Icelandic (Íslenska). The user interface, the program's own alerts, replies to the radio, APRS symbol names and the check-in sheet guide. Text to the radio can be converted to ASCII. Machine translation – corrections are welcome through the feedback function.*
 
 ### Korjattu / Fixed
 
-- iGate välittää APRS-IS:ään vain radioamatöörikutsujen paketit: kutsun pitää olla oikean muotoinen ja etuliitteen ITU:n jakama (esim. Q5VAN-7, taktiset nimet ja N0CALL hylätään). Hylätyt näkyvät iGaten tilassa.
-  *The iGate passes only packets from amateur radio callsigns to APRS-IS: the callsign must have a valid shape and an ITU-allocated prefix (e.g. Q5VAN-7, tactical names and N0CALL are rejected). Rejected stations are listed in the iGate status.*
-- Radion asetukset tallentuvat automaattisesti myös tyyppiä, nopeutta tai lähettimen avausta vaihdettaessa; Äänitasot ja Testaa lähetys eivät enää pyydä tallentamaan.
-  *Radio settings are saved automatically also when changing the type, speed or PTT; Audio levels and Test transmit no longer ask you to save first.*
+- Ilmansuuntien lyhenteet italiaksi (aiemmin englanniksi).
+  *Compass direction abbreviations in Italian (previously in English).*
 
 ### Lataa / Download
 
