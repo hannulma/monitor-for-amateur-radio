@@ -23,7 +23,7 @@ import re
 import time
 from pathlib import Path
 
-from . import __version__
+from . import __version__, logquiet
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.activations")
@@ -911,10 +911,11 @@ class Activations:
                         continue
                     try:
                         planned += parse(await self._get_json(sess, url))
+                        logquiet.ok(log, f"{prog.upper()}, suunnitellut")
                     except Exception as e:  # noqa: BLE001
                         ok = False
                         planned += [p for p in self.planned if p["prog"] == prog]
-                        log.info("%s, suunnitellut: %s", prog.upper(), e)
+                        logquiet.fail(log, f"{prog.upper()}, suunnitellut", logging.INFO, "%s, suunnitellut: %s", prog.upper(), e)
                 self.planned = sorted(planned, key=lambda p: p["start"])
                 if ok:
                     self._planned_at = now

@@ -220,9 +220,9 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Karttapohja: OpenStreetMap (© OpenStreetMap contributors), tiilet haetaan ohjelman kautta omalla
   tunnisteella ja välimuistitetaan; osoitteen voi vaihtaa.
 - **Offline-kartta** (APRS → Asetukset → Kartta ja tasot → Offline-kartta): lataa vektorikartta maittain (tarkkuus
-  katujen ja kylien tasolle, taso 14; esim. Suomi noin 1,1 Gt, Tanska 0,3 Gt) ja valitse *APRS-kartan pohja: Ladattu
-  kartta*. Tarjolla ovat kaikki maailman maat maanosittain ryhmiteltyinä, ja maata voi hakea nimellä; suurimmat maat
-  (esim. Yhdysvallat, Kanada, Venäjä, Kiina, Saksa, Ranska, Brasilia) ovat osina, ja *Näytä* rajaa kartan alueen APRS-kartalle. Kartta toimii silloin ilman verkkoyhteyttä myös lähiverkon puhelimilla ja tableteilla, vaalealla ja tummalla
+  katujen ja kylien tasolle, taso 14; esim. Suomi noin 1,1 Gt, Tanska 0,3 Gt) ja valitse *Karttojen pohja (APRS-kartta ja Radiosää):
+  Ladattu kartta*. Tarjolla ovat kaikki maailman maat maanosittain ryhmiteltyinä, ja maata voi hakea nimellä; suurimmat maat
+  (esim. Yhdysvallat, Kanada, Venäjä, Kiina, Saksa, Ranska, Brasilia) ovat osina, ja *Näytä* rajaa kartan alueen APRS-kartalle. APRS-kartta ja Radiosään kartta toimivat silloin ilman verkkoyhteyttä myös lähiverkon puhelimilla ja tableteilla, vaalealla ja tummalla
   teemalla, ja paikannimet näkyvät valitulla kielellä, jos sellaiset ovat. Koko maailman karkea kartta (45 Mt) tulee
   aina mukaan. Kartat on koottu Protomapsin OpenStreetMap-pohjakartasta, ja ne ladataan tämän projektin
   GitHub-julkaisusta *maps*; lataus jatkuu katkoksen jälkeen, ja tiedostot tarkistetaan SHA-256-summalla.

@@ -4576,6 +4576,37 @@ def test_offline_map_ui_and_config(tmp_path, monkeypatch):
     assert "static/vendor/maplibre/fonts/*/*" in py and "pmtiles" in py
 
 
+def test_offline_base_all_maps_and_field_use(caplog, monkeypatch):
+    """0.34: offline-pohja APRS-kartalle ja Radiosäälle, vianetsinnän aihe, toistuvat yhteysvirheet lokiin harvoin."""
+    import logging
+
+    from bmmonitor import app as appmod, logquiet
+    root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
+    html = (root / "index.html").read_text("utf-8")
+    assert 'baseRegister("aprs", covMap' in html and 'baseRegister("prop", propMap' in html
+    assert "covSetTiles" not in html and "propTiles" not in html
+    assert 'T("Kartta ei näy ilman verkkoa")' in html and 'go: "#mapBase"' in html
+    # ulkoisia skriptejä tai tyylejä ei ladata (toimii ilman verkkoa)
+    import re as _re
+    assert not _re.search(r'<(script|link)[^>]+(src|href)="https?://', html)
+    assert [appmod.bm_retry_delay(n) for n in range(1, 7)] == [10, 20, 40, 80, 120, 120]
+    log = logging.getLogger("bmmonitor.testquiet")
+    t = [1000.0]
+    monkeypatch.setattr(logquiet.time, "monotonic", lambda: t[0])
+    with caplog.at_level(logging.INFO, logger="bmmonitor.testquiet"):
+        for _ in range(20):
+            logquiet.fail(log, "X", logging.WARNING, "X: %s", "ei verkkoa")
+            t[0] += 15
+        assert [r.getMessage() for r in caplog.records] == ["X: ei verkkoa"] and logquiet.failing("X") == 20
+        t[0] += 3600
+        logquiet.fail(log, "X", logging.WARNING, "X: %s", "ei verkkoa")
+        assert caplog.records[-1].getMessage() == "X: ei verkkoa (toistunut 21 kertaa)"
+        logquiet.ok(log, "X")
+        logquiet.ok(log, "X")                       # vain kerran
+        assert [r.getMessage() for r in caplog.records][2:] == ["X: yhteys palautui (21 epäonnistunutta yritystä)"]
+        assert logquiet.failing("X") == 0
+
+
 def test_maps_build_regions(tmp_path):
     """Karttojen koonti: maan alue laajennetaan merelle, Ahvenanmaa Suomen tiedostoon."""
     pytest.importorskip("shapely")

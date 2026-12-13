@@ -1078,6 +1078,11 @@ def decode_payload(msg):
     return payload if isinstance(payload, dict) else None
 
 
+def bm_retry_delay(n: int) -> int:
+    """Odotus n:nnen peräkkäisen epäonnistuneen yhteysyrityksen jälkeen: 10, 20, 40, 80, 120, 120 … s."""
+    return min(120, 10 * 2 ** max(0, n - 1))
+
+
 def bm_thread(mon: Monitor, loop: asyncio.AbstractEventLoop):
     """Sama synkroninen socket.io-asiakas kuin Brandmeisterin virallisessa
     Python-esimerkissä. Ajetaan omassa säikeessään."""
@@ -1085,6 +1090,7 @@ def bm_thread(mon: Monitor, loop: asyncio.AbstractEventLoop):
                           reconnection_delay_max=30, logger=False, engineio_logger=False,
                           websocket_extra_options=ws_options())
     warned = {"parse": False}
+    fails = {"n": 0}      # peräkkäiset epäonnistuneet yhteydet: odotus kasvaa 10 s → 2 min, lokiin vain harvoin
 
     def call(fn, *a):
         if loop.is_closed():          # ohjelma sulkeutuu: myöhässä tulevat viestit ohitetaan
@@ -1102,7 +1108,8 @@ def bm_thread(mon: Monitor, loop: asyncio.AbstractEventLoop):
 
     @sio.event
     def connect():
-        log.info("Yhdistetty Brandmeisteriin")
+        log.info("Yhdistetty Brandmeisteriin" + (f" ({fails['n']} epäonnistuneen yrityksen jälkeen)" if fails["n"] else ""))
+        fails["n"] = 0
         call(lambda: set_status(connected=True, since=time.time(), error=None))
         # Ilman join-viestiä palvelin ei lähetä mitään. "everything" = koko verkko,
         # jota tarvitaan *-hakuihin ja koko verkon dataliikenteeseen.
@@ -1120,7 +1127,7 @@ def bm_thread(mon: Monitor, loop: asyncio.AbstractEventLoop):
 
     @sio.event
     def connect_error(data):
-        log.warning("Yhteysvirhe: %s", data)
+        (log.warning if fails["n"] == 0 else log.debug)("Yhteysvirhe: %s", data)
         call(lambda: set_status(connected=False, error=str(data)))
 
     @sio.event
@@ -1164,8 +1171,14 @@ def bm_thread(mon: Monitor, loop: asyncio.AbstractEventLoop):
             sio.connect(BM_URL, socketio_path=LH_PATH, transports=["websocket"], wait_timeout=20)
             sio.wait()
         except Exception as e:  # noqa: BLE001
-            log.warning("Yhteysvirhe: %s – yritetään uudelleen 10 s päästä", e)
+            fails["n"] += 1
+            delay = bm_retry_delay(fails["n"])
+            # ilman verkkoa (esim. kentällä) ei täytetä lokia: ensimmäinen virhe ja sitten noin tunnin välein
+            (log.warning if fails["n"] == 1 or fails["n"] % 30 == 0 else log.debug)(
+                "Yhteysvirhe: %s – yritetään uudelleen %d s päästä (%d. yritys)", e, delay, fails["n"])
             call(lambda e=e: set_status(connected=False, error=str(e)))
+            time.sleep(delay)
+            continue
         time.sleep(10)
 
 

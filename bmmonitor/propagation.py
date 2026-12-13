@@ -27,7 +27,7 @@ import re
 import time
 from collections import deque
 
-from . import __version__
+from . import __version__, logquiet
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.propagation")
@@ -401,6 +401,7 @@ class PropFeed:
             writer.write(mqtt_subscribe_packet(1, topics))
             await writer.drain()
             self.state.update(ok=True, error=None, connected=True, since=self.state.get("since") or time.time())
+            logquiet.ok(log, "PSKReporter")
             self.mon.dirty = True
             last = {"rx": time.time(), "push": 0.0}
 
@@ -462,6 +463,7 @@ class PropFeed:
             writer.write(call.encode() + b"\r\n")
             await writer.drain()
             self.rbn_state.update(ok=True, error=None, connected=True)
+            logquiet.ok(log, "RBN")
             self.mon.dirty = True
             last_push = 0.0
             while not self._rbn_wake.is_set():
@@ -500,7 +502,7 @@ class PropFeed:
                     from .messaging import friendly_error
                     self.rbn_state.update(ok=False, error=friendly_error(e), connected=False)
                     self.mon.dirty = True
-                    log.info("RBN: %s", e)
+                    logquiet.fail(log, "RBN", logging.INFO, "RBN: %s", e)
                     wait, delay = delay, min(300, delay * 2)
             elif want:
                 self.rbn_state.update(ok=True, error=None, connected=True, updated=time.time())
@@ -574,7 +576,7 @@ class PropFeed:
                         from .messaging import friendly_error
                         self.state.update(ok=False, error=friendly_error(e), connected=False)
                         self.mon.dirty = True
-                        log.info("PSKReporter: %s", e)
+                        logquiet.fail(log, "PSKReporter", logging.INFO, "PSKReporter: %s", e)
                         wait, delay = delay, min(120, delay * 2)
             elif self.state.get("connected") or self.spots:
                 self.spots.clear()

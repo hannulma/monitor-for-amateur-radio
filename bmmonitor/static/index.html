@@ -1553,7 +1553,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             Kartat ladataan maittain tämän ohjelman GitHub-sivulta ja tallennetaan tälle koneelle; tarkkuus riittää katujen ja
             kylien tasolle (taso 14). Koko maailman karkea kartta tulee aina mukaan, jotta kartta ei katkea ladatun alueen reunalla.</div>
           <div class="frow" style="margin-top:10px">
-            <div class="fld"><label for="mapBase">APRS-kartan pohja</label><select id="mapBase" style="width:340px;max-width:100%">
+            <div class="fld"><label for="mapBase">Karttojen pohja (APRS-kartta ja Radiosää)</label><select id="mapBase" style="width:340px;max-width:100%">
               <option value="online">Verkkokartta (OpenStreetMap)</option>
               <option value="offline">Ladattu kartta (toimii ilman verkkoa)</option></select>
               <div class="hint" id="mapBaseHint"></div></div>
@@ -3688,7 +3688,7 @@ function themeChanged() {   // canvas- ja SVG-piirrokset lukevat värit muuttuji
   if (typeof covLand !== "undefined" && covLand) covLand.setStyle({fillColor: col("--covland")});
   if (typeof rptMap !== "undefined" && rptMap) { rptKey = ""; renderRpt(); }
   if (TAB === "aprs" && typeof covMap !== "undefined" && covMap) { renderCov(); covLoadCells(); }
-  if (typeof covBaseCheck === "function") covBaseCheck();
+  if (typeof baseCheck === "function") baseCheck();
 }
 themeMQ.addEventListener("change", () => { if (THEME === "auto") applyTheme("auto"); });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -3814,7 +3814,7 @@ function render() {
   if (TAB === "checkin") safe(renderCheckin);
   safe(renderQso);
   safe(renderAct);
-  safe(covBaseCheck);
+  safe(baseCheck);
   if (TAB === "aprs") safe(renderMaps);
 
   // Puheryhmät
@@ -7073,7 +7073,7 @@ const PROP_COL = {"160m": "#8e44ad", "80m": "#3b5bdb", "60m": "#1098ad", "40m": 
   "70cm": "#fcc419", "23cm": "#adb5bd"};
 const PROP_LAYERS_KEY = "bmm.propLayers", PROP_BANDS_KEY = "bmm.propBands";
 const PROP_WORLD = [[-50, -165], [78, 175]];   // Radiosään oletusnäkymä: Pohjois-Amerikka–Japani, n. 50° S – 78° N
-let propMap = null, propTiles = null, propMine = null, propHf = null, propVhf = null, propGrey = null, propHome = null;
+let propMap = null, propMine = null, propHf = null, propVhf = null, propGrey = null, propHome = null;
 let propData = null, propTimer = null, propTropo = null, propOval = null, tropoData = null;
 const propCanvas = window.L ? L.canvas({padding: 0.3}) : null;
 function propCfg() { return (S.config && S.config.propagation) || {}; }
@@ -7147,8 +7147,7 @@ async function propInit() {
     propMap.createPane("basePane").style.zIndex = 150;
     L.polygon(polys, {pane: "basePane", stroke: false, fillColor: col("--covland"), fillOpacity: 1, interactive: false}).addTo(propMap);
   } catch (e) { /* ei pohjakarttaa */ }
-  propTiles = L.tileLayer("/tiles/{z}/{x}/{y}.png?u=" + encodeURIComponent((S.config.map_tiles || "").slice(-24)),
-    {maxZoom: 12, minZoom: 1, className: "darktiles", attribution: esc(S.config.map_tiles_attr || "")}).addTo(propMap);
+  baseRegister("prop", propMap, {minZoom: 1, maxZoom: 12});
   propMine = L.layerGroup(); propHf = L.layerGroup(); propVhf = L.layerGroup(); propGrey = L.layerGroup();
   propTropo = L.layerGroup(); propOval = L.layerGroup(); propAct = L.layerGroup();
   const layers = {mine: propMine, hf: propHf, vhf: propVhf, tropo: propTropo, oval: propOval, grey: propGrey, act: propAct};
@@ -7851,7 +7850,7 @@ $("lanHttps").addEventListener("change", () => {
 });
 $("btnLanLogoutAll").onclick = async () => { renderLan(await (await fetch("/api/lan/logout_all", {method: "POST"})).json()); };
 // ---------------- APRS-kuuluvuus (radiot) ----------------
-let covMap = null, covTiles = null, covCells = null, covMarks = null, covVia = null, covRes = 0, covTimer = null, covSum = null;
+let covMap = null, covCells = null, covMarks = null, covVia = null, covRes = 0, covTimer = null, covSum = null;
 let covStations = null, covDigis = null, covStaData = null, covLabels = false;
 let covAct = null, covActKey = "";
 let covWx = null, covObj = null, covIs = null, covGateData = [], covWxData = [], covObjData = [], covIsData = [];
@@ -7890,7 +7889,7 @@ async function covInit() {
     covMap.createPane("basePane").style.zIndex = 150;     // karttatiilten (200) alle: näkyy vain, jos tiilet puuttuvat
     covLand = L.polygon(polys, {pane: "basePane", stroke: false, fillColor: col("--covland"), fillOpacity: 1, interactive: false}).addTo(covMap);
   } catch (e) { /* ei pohjakarttaa */ }
-  covSetTiles();
+  baseRegister("aprs", covMap, {minZoom: 2, maxZoom: 18});
   covCells = L.layerGroup(); covStations = L.layerGroup(); covDigis = L.layerGroup(); covMarks = L.layerGroup().addTo(covMap);
   covWx = L.layerGroup(); covObj = L.layerGroup(); covIs = L.layerGroup(); covAis = L.layerGroup(); covAct = L.layerGroup();
   covAdsb = L.layerGroup();
@@ -7918,7 +7917,7 @@ async function covInit() {
 // ---------- offline-kartta (MapLibre GL + ladatut PMTiles-kartat, ruudut ohjelman kautta /vtiles/…) ----------
 const OM_ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>';
 const OM_LANG = {fi: "fi", en: "en", de: "de", es: "es", fr: "fr", it: "it", sv: "sv", nb: "no", da: "da", is: "en"};
-let omLoading = null, covBaseKey = "";
+let omLoading = null;
 function loadScript(src) {
   return new Promise((ok, fail) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => fail(new Error(src)); document.head.appendChild(e); });
 }
@@ -7941,28 +7940,40 @@ function omStyle() {
               detail: {type: "vector", tiles: [o + "/vtiles/detail/{z}/{x}/{y}.mvt"], minzoom: 7, maxzoom: 14}},
     layers: [...world, ...detail]};
 }
-function covBaseCheck() {   // pohjakartta vaihtuu: tila, ladatut kartat, teema tai kieli
-  if (!covMap || !S) return;
-  const key = omWanted() ? ["om", isLight(), LANG, (S.maps.installed || []).map(x => x.id + x.build).join()].join("|") : "net|" + (S.config.map_tiles || "");
-  if (key !== covBaseKey) covSetTiles();
+// Pohjakartta kaikille Leaflet-kartoille (APRS ja Radiosää): verkkotiilet tai ladattu offline-kartta.
+const BASES = {};   // nimi → {map, layer, key, minZoom, maxZoom}
+function baseKeyNow() {
+  return omWanted() ? ["om", isLight(), LANG, (S.maps.installed || []).map(x => x.id + x.build).join()].join("|") : "net|" + (S.config.map_tiles || "");
 }
-function covSetTiles() {
-  if (!covMap) return;
-  const off = omWanted();
-  covBaseKey = off ? ["om", isLight(), LANG, (S.maps.installed || []).map(x => x.id + x.build).join()].join("|") : "net|" + (S.config.map_tiles || "");
-  if (off) {
-    const want = covBaseKey;
-    omLoad().then(() => {
-      if (covBaseKey !== want || !covMap) return;
-      if (covTiles) covMap.removeLayer(covTiles);
-      covMap.attributionControl && covMap.attributionControl.removeAttribution(OM_ATTR);
-      covTiles = L.maplibreGL({style: omStyle(), interactive: false}).addTo(covMap);
-      covMap.attributionControl && covMap.attributionControl.addAttribution(OM_ATTR);
-      covTiles.bringToBack && covTiles.bringToBack();
-    }).catch(e => { console.error("offline-kartta", e); covBaseKey = "net|fail"; covNetTiles(); });
-    return;
-  }
-  covNetTiles();
+function baseRegister(name, map, opts) { BASES[name] = {map, layer: null, key: "", ...opts}; baseSet(BASES[name]); }
+function baseCheck() {   // pohja vaihtuu: tila, ladatut kartat, teema, kieli tai tiilipalvelu
+  if (!S) return;
+  const k = baseKeyNow();
+  Object.values(BASES).forEach(b => { if (b.key !== k) baseSet(b); });
+}
+function baseDrop(b) {
+  if (b.layer) b.map.removeLayer(b.layer);
+  b.layer = null;
+  b.map.attributionControl && b.map.attributionControl.removeAttribution(OM_ATTR);
+}
+function baseNet(b) {
+  baseDrop(b);
+  b.layer = L.tileLayer("/tiles/{z}/{x}/{y}.png?u=" + encodeURIComponent((S.config.map_tiles || "").slice(-24)),
+    {maxZoom: b.maxZoom, minZoom: b.minZoom, className: "darktiles", attribution: esc(S.config.map_tiles_attr || "")}).addTo(b.map);
+}
+function baseSet(b) {
+  const want = b.key = baseKeyNow();
+  if (!want.startsWith("om|")) return baseNet(b);
+  omLoad().then(() => {
+    if (b.key !== want) return;
+    baseDrop(b);
+    b.layer = L.maplibreGL({style: omStyle(), interactive: false}).addTo(b.map);
+    b.map.attributionControl && b.map.attributionControl.addAttribution(OM_ATTR);
+    b.layer.bringToBack && b.layer.bringToBack();
+  }).catch(e => {   // kirjasto ei latautunut → verkkokartta; ei uutta yritystä ennen kuin tila muuttuu
+    console.error("offline-kartta", e);
+    if (b.key === want) { baseNet(b); b.key = want; }
+  });
 }
 function omName(id) {
   if (id === "world") return T("Koko maailma (karkea, aina mukana)");
@@ -8056,7 +8067,7 @@ function omShow(id) {
 }
 $("mapBase").onchange = async () => {
   const j = await saveCfg({map_base: $("mapBase").value});
-  if (j.ok) { S.config = j.config; covSetTiles(); renderMaps(); } else $("mapBaseHint").textContent = j.error;
+  if (j.ok) { S.config = j.config; baseCheck(); renderMaps(); } else $("mapBaseHint").textContent = j.error;
 };
 $("omRefresh").onclick = async () => {
   $("omRefresh").disabled = true; $("omInfo").textContent = T("Haetaan…");
@@ -8082,13 +8093,6 @@ $("omList").addEventListener("click", async e => {
   }
 });
 $("omJob").addEventListener("click", async e => { if (e.target.id === "omCancel") await api("/api/maps/cancel", {}); });
-function covNetTiles() {
-  if (covTiles) covMap.removeLayer(covTiles);
-  covMap.attributionControl && covMap.attributionControl.removeAttribution(OM_ATTR);
-  const attr = S.config.map_tiles_attr || "";
-  covTiles = L.tileLayer("/tiles/{z}/{x}/{y}.png?u=" + encodeURIComponent((S.config.map_tiles || "").slice(-24)),
-    {maxZoom: 18, minZoom: 2, className: "darktiles", attribution: esc(attr)}).addTo(covMap);
-}
 function covShow() {
   covInit().then(() => { setTimeout(() => covMap && covMap.invalidateSize(), 50); covRefresh(); });
   clearInterval(covTimer); covTimer = setInterval(() => { if (TAB === "aprs") covRefresh(); }, 60000);
@@ -8839,7 +8843,7 @@ async function saveRx() {
   let j; try { j = await saveCfg(collectRx()); } catch (e) { $("rxErr").textContent = String(e); return false; }
   if (!j.ok) { $("rxErr").textContent = j.error; unfold("aprs-g-conn"); return false; }
   radioDirty = false; S.config = j.config; fillRx(); $("rxErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
-  if (S.config.map_tiles !== old) covSetTiles();
+  if (S.config.map_tiles !== old) baseCheck();
   setTimeout(covRefresh, 1500);
   return true;
 }
@@ -9503,6 +9507,24 @@ function helpTopics() {
         : perm === "denied" ? {ok: false, t: T("Työpöytäilmoitukset on estetty selaimen asetuksista.")}
         : {ok: null, t: T("Työpöytäilmoituksia ei ole vielä sallittu – salli ne, kun selain kysyy.")});
       out.push({ok: null, t: T("Puhelimeen ja tablettiin: Ohjelma → Ilmoitukset puhelimeen ja tablettiin."), go: "cfg-push"});
+      return out; }},
+    {t: T("Kartta ei näy ilman verkkoa"), run: () => {
+      const M = S.maps || {}, inst = M.installed || [], areas = inst.filter(x => x.id !== "world");
+      const out = [c.map_base === "offline" ? {ok: true, t: T("Karttojen pohjana on ladattu kartta.")}
+        : {ok: false, t: T("Karttojen pohjana on verkkokartta, joka ei toimi ilman verkkoa: valitse Ladattu kartta."), go: "#mapBase"}];
+      out.push(M.ready ? {ok: true, t: T("Koko maailman karkea kartta on ladattu.")}
+        : {ok: false, t: T("Koko maailman karttaa ei ole ladattu: hae karttaluettelo ja lataa kartta, kun verkko on käytössä."), go: "#omRefresh"});
+      out.push(areas.length ? {ok: true, t: T("Tarkkoja karttoja ladattu: {n}.", {n: areas.map(x => omName(x.id.slice(0, 2)) + (x.id.length > 2 ? " (" + x.id + ")" : "")).join(", ")})}
+        : {ok: false, t: T("Yhtään maata ei ole ladattu: ilman verkkoa näkyy vain karkea maailmankartta."), go: "#omSearch"});
+      if (loc && loc.lat != null && areas.length) {
+        const inside = areas.some(x => x.bbox && loc.lon >= x.bbox[0] && loc.lat >= x.bbox[1] && loc.lon <= x.bbox[2] && loc.lat <= x.bbox[3]);
+        out.push(inside ? {ok: true, t: T("Kotisijainti on ladatun kartan alueella.")}
+          : {ok: null, t: T("Kotisijainti ei ole ladatun kartan alueella – lataa kartta alueelle, jossa liikut."), go: "#omSearch"});
+      }
+      const upd = (M.available || []).filter(x => x.update).length;
+      if (upd) out.push({ok: null, t: T("Päivitys saatavilla {n} kartalle.", {n: upd}), go: "#omList"});
+      out.push({ok: null, t: T("Ilman verkkoa toimivat APRS-kartta ja Radiosää ladatulla pohjalla, radiolla kuullut asemat, oma majakka ja loki. Verkkoa tarvitsevat APRS-IS, BrandMeister, PSKReporter ja RBN, aktivoinnit, lentokoneet verkosta ja hälytyspalvelut.")});
+      out.push({ok: null, t: T("Kentälle: lataa kartat kotona, valitse pohjaksi Ladattu kartta ja tarkista ennen lähtöä, että radio on yhdistetty. Lähiverkon puhelin tai tabletti näkee saman kartan ilman verkkoyhteyttä.")});
       return out; }},
     {t: T("BrandMeister-liikennettä ei näy"), run: () => {
       const s = S.status || {};

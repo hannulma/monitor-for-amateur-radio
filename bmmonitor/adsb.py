@@ -21,7 +21,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from . import __version__
+from . import __version__, logquiet
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.adsb")
@@ -294,6 +294,7 @@ class AdsbFeed:
                 v.pop(0)
         self.last_track = {k: v for k, v in self.last_track.items() if now - v[1] < 3600}
         self.state = {"ok": True, "error": None, "updated": now}
+        logquiet.ok(log, "ADS-B")
         self.check_alerts(now)
         self.mon.dirty = True
 
@@ -371,7 +372,7 @@ class AdsbFeed:
                     from .messaging import friendly_error
                     self.state = {"ok": False, "error": friendly_error(e), "updated": self.state.get("updated")}
                     self.mon.dirty = True
-                    log.info("ADS-B: %s", e)
+                    logquiet.fail(log, "ADS-B", logging.INFO, "ADS-B: %s", e)
                     wait = 60
             elif self.planes:
                 self.planes.clear()

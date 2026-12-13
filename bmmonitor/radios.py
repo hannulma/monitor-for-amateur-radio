@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
+from . import logquiet
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.radios")
@@ -392,6 +393,8 @@ class RadioLink:
         return bool(self.cfg.get("tx")) and bool(self.status["connected"]) and self.cfg.get("type") not in RX_ONLY
 
     def _set(self, **kw):
+        if kw.get("connected"):
+            logquiet.ok(log, f"Radio {self.name}")
         if any(self.status.get(k) != v for k, v in kw.items()):
             self.status.update(kw)
             self.on_change()
@@ -415,7 +418,7 @@ class RadioLink:
                 raise
             except Exception as e:  # noqa: BLE001
                 self._set(connected=False, since=None, error=self.explain(e))
-                log.warning("Radio %s: %s", self.name, e)
+                logquiet.fail(log, f"Radio {self.name}", logging.WARNING, "Radio %s: %s", self.name, e)
             else:
                 self._set(connected=False, since=None)
             await asyncio.sleep(self.retry)

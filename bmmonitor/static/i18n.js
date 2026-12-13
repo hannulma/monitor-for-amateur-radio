@@ -1895,6 +1895,19 @@
     "Etelä-Amerikka": "South America",
     "Oseania": "Oceania",
     "Antarktis": "Antarctica",
+    "Karttojen pohja (APRS-kartta ja Radiosää)": "Map base (APRS map and Propagation)",
+    "Kartta ei näy ilman verkkoa": "The map doesn't show without a network",
+    "Karttojen pohjana on ladattu kartta.": "The maps use the downloaded map as their base.",
+    "Karttojen pohjana on verkkokartta, joka ei toimi ilman verkkoa: valitse Ladattu kartta.": "The maps use the online map, which doesn't work without a network: choose Downloaded map.",
+    "Koko maailman karkea kartta on ladattu.": "The coarse world map is downloaded.",
+    "Koko maailman karttaa ei ole ladattu: hae karttaluettelo ja lataa kartta, kun verkko on käytössä.": "The world map is not downloaded: fetch the map list and download a map while you have a network.",
+    "Tarkkoja karttoja ladattu: {n}.": "Detailed maps downloaded: {n}.",
+    "Yhtään maata ei ole ladattu: ilman verkkoa näkyy vain karkea maailmankartta.": "No country is downloaded: without a network only the coarse world map shows.",
+    "Kotisijainti on ladatun kartan alueella.": "Your home location is within a downloaded map.",
+    "Kotisijainti ei ole ladatun kartan alueella – lataa kartta alueelle, jossa liikut.": "Your home location is not within a downloaded map – download a map for the area where you go.",
+    "Päivitys saatavilla {n} kartalle.": "Update available for {n} maps.",
+    "Ilman verkkoa toimivat APRS-kartta ja Radiosää ladatulla pohjalla, radiolla kuullut asemat, oma majakka ja loki. Verkkoa tarvitsevat APRS-IS, BrandMeister, PSKReporter ja RBN, aktivoinnit, lentokoneet verkosta ja hälytyspalvelut.": "Without a network these work: the APRS map and Propagation on the downloaded base, stations heard on the radio, your own beacon and the log. These need a network: APRS-IS, BrandMeister, PSKReporter and RBN, activations, aircraft from the internet and alert services.",
+    "Kentälle: lataa kartat kotona, valitse pohjaksi Ladattu kartta ja tarkista ennen lähtöä, että radio on yhdistetty. Lähiverkon puhelin tai tabletti näkee saman kartan ilman verkkoyhteyttä.": "For the field: download the maps at home, choose Downloaded map as the base and check before leaving that the radio is connected. A phone or tablet on the local network sees the same map without an internet connection.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -8,8 +8,8 @@ APRS-IS-verkkoon omalla kutsulla ja passcodella.
 from __future__ import annotations
 
 import asyncio
-import inspect
 import html
+import inspect
 import json
 import logging
 import re
@@ -22,6 +22,7 @@ from pathlib import Path
 
 import aiohttp
 
+from . import logquiet
 from .i18n import get_lang, tr
 
 log = logging.getLogger("bmmonitor.msg")
@@ -229,12 +230,14 @@ class AprsClient:
                 await self._session(ver)
             except Exception as e:  # noqa: BLE001
                 self.error = str(e) or e.__class__.__name__
-                log.warning("APRS-IS: %s", self.error)
+                logquiet.fail(log, "APRS-IS", logging.WARNING, "APRS-IS: %s", self.error)
             self.connected = False
             self.hub.touch()
             await self._close()
             if self.hub.config_version == ver:
-                await asyncio.sleep(15)
+                # ilman verkkoa odotus kasvaa 15 s → 2 min (palvelimia ei kuormiteta turhaan)
+                n = logquiet.failing("APRS-IS")
+                await asyncio.sleep(min(120, 15 * 2 ** max(0, n - 1)) if n else 15)
 
     async def _close(self):
         if self.writer:
@@ -264,6 +267,7 @@ class AprsClient:
         self.writer.write(f"user {login} pass {passcode} vers BMMonitor {__version__} filter {self._filter_sent}\r\n".encode())
         await self.writer.drain()
         self.connected = True
+        logquiet.ok(log, "APRS-IS")
         self.error = None
         self.verified = None
         self.hub.touch()

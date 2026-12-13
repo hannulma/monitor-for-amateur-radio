@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.34.0b1",
+      "date": "2026-12-13",
+      "new": [
+        {
+          "fi": "Offline-kartta myös Radiosäähän: asetus Karttojen pohja (APRS-kartta ja Radiosää) vaihtaa molemmat kartat kerralla verkkokartan ja ladatun kartan välillä.",
+          "en": "Offline map for Propagation too: the setting Map base (APRS map and Propagation) switches both maps at once between the online map and the downloaded map."
+        },
+        {
+          "fi": "Ohjeen vianetsintään uusi aihe Kartta ei näy ilman verkkoa: tarkistaa karttojen pohjan, ladatut kartat ja kotisijainnin sekä kertoo, mitkä toiminnot toimivat kentällä ilman verkkoa.",
+          "en": "New troubleshooting topic The map doesn't show without a network: checks the map base, the downloaded maps and your home location, and tells which features work in the field without a network."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Ilman verkkoa (esim. kentällä) toistuvat yhteysvirheet (APRS-IS, radio, BrandMeister, PSKReporter, RBN, lentokoneet, aktivoinnit) kirjataan lokiin vain kerran ja sen jälkeen enintään tunnin välein; APRS-IS ja BrandMeister yrittävät uudelleen harvenevin välein (enintään 2 min).",
+          "en": "Without a network (e.g. in the field), repeating connection errors (APRS-IS, radio, BrandMeister, PSKReporter, RBN, aircraft, activations) are logged once and then at most hourly; APRS-IS and BrandMeister retry at growing intervals (up to 2 min)."
+        }
+      ]
+    },
+    {
       "v": "0.33.0",
       "date": "2026-12-13",
       "stable": true,

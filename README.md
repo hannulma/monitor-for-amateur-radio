@@ -149,10 +149,10 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   only while your own reception works. Base map © OpenStreetMap contributors (tiles fetched through the app
   with its own User-Agent and cached; the tile URL can be changed).
 - **Offline map** (APRS → Settings → Map and layers → Offline map) – download a vector map per country (detail down to
-  streets and villages, zoom 14; e.g. Finland about 1.1 GB, Denmark 0.3 GB) and choose *APRS map base: Downloaded map*.
+  streets and villages, zoom 14; e.g. Finland about 1.1 GB, Denmark 0.3 GB) and choose *Map base (APRS map and Propagation): Downloaded map*.
   All countries of the world are available, grouped by continent and searchable by name; the largest countries
   (e.g. USA, Canada, Russia, China, Germany, France, Brazil) come in parts, and *Show* outlines a map's area on the APRS map.
-  The map then works without a network connection, also on phones and tablets on your local network, in light and dark
+  The APRS map and the Propagation map then work without a network connection, also on phones and tablets on your local network, in light and dark
   themes and with place names in the selected language where available. A coarse map of the whole world (45 MB) is
   always included. Maps are built from Protomaps' OpenStreetMap basemap and downloaded from this project's GitHub
   release *maps*; downloads resume after an interruption and are verified with SHA-256.

@@ -436,13 +436,21 @@ where `go` is `#id` of a field or a `data-fold` key.
   only a compact `maps` state (installed, job, updates); the full list comes from `GET /api/maps`. The settings list is
   grouped by continent (`<details>`, open where maps are installed or for the home country), searchable, and *Show*
   outlines a map's bbox on the APRS map.
-- **Page**: when `map_base` is offline and the world map is installed, `covSetTiles()` loads MapLibre GL 5 (UMD),
+- **Page**: every Leaflet map with a tile base registers with `baseRegister(name, map, {minZoom, maxZoom})` (APRS
+  `aprs`, Propagation `prop`; the repeater map is a bundled Natural Earth choropleth and needs no tiles). When `map_base`
+  is offline and the world map is installed, `baseSet()` loads MapLibre GL 5 (UMD),
   maplibre-gl-leaflet and `@protomaps/basemaps` lazily from `static/vendor/maplibre/` and adds `L.maplibreGL` with a
   style of two sources: `world` (maxzoom 6, all layers) under `detail` (minzoom 7, maxzoom 14, layers without
   background, ids prefixed `d_`), so the map continues coarsely outside the downloaded countries. Glyphs (Noto Sans,
   Latin/Cyrillic ranges) and sprites (light/dark) are bundled. Flavor follows the theme, labels the UI language
-  (`nb` → `no`, `is` → `en`). `covBaseCheck()` rebuilds the layer when mode, installed maps, theme or language change.
+  (`nb` → `no`, `is` → `en`). `baseCheck()` rebuilds the layer of every registered map when mode, installed maps, theme, language or the tile
+  server change; if MapLibre fails to load, the map falls back to network tiles until the state changes.
   OpenStreetMap's own tile server is never used for prefetching (tile usage policy).
+- **Without a network (field use)**: the page loads nothing from outside the app (all scripts, styles, fonts and
+  sprites are bundled). Background services keep retrying; `logquiet.fail()/ok()` writes a repeating connection error
+  of the same source (APRS-IS, radios, PSKReporter, RBN, ADS-B, POTA/WWFF planned) to the log once and then at most
+  hourly, and logs once when it recovers. APRS-IS backs off 15 s → 2 min and the BrandMeister socket 10 s → 2 min
+  (`bm_retry_delay`). Help → troubleshooting has the topic *The map doesn't show without a network*.
 
 ## Settings backup and setup wizard
 
