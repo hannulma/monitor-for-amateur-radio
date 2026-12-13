@@ -1,21 +1,19 @@
-**Vakaa versio 0.32.0.** Kaksisuuntainen iGate, ohje ja vianetsintä ilman tekoälyä sekä neljä uutta kieltä: ruotsi, norja, tanska ja islanti.
-*Stable release 0.32.0 – a two-way iGate, help and troubleshooting without AI, and four new languages: Swedish, Norwegian, Danish and Icelandic.*
+**Vakaa versio 0.33.0.** Offline-kartta APRS-kartalle koko maailmasta ja aktivoinnit APRS-kartalla kohteen kohdalla.
+*Stable release 0.33.0 – an offline map of the whole world for the APRS map, and activations shown at the reference on the APRS map.*
 
-### Uutta 0.30.0:n jälkeen / New since 0.30.0
+### Uutta 0.32.0:n jälkeen / New since 0.32.0
 
-- Kaksisuuntainen iGate: valinnainen verkko → radio lähettää radiolla APRS-IS:n viestit asemille, jotka on kuultu radiolla (suoraan tai digin kautta) eivätkä ole itse APRS-IS:ssä. Vain viestit ja kuittaukset, sama viesti kerran, enintään 2–10 viestiä minuutissa; viestin perään lähettäjän tuore sijainti kerran 30 minuutissa APRS-IS:n iGate-ohjeen mukaisesti.
-  *Two-way iGate: optional network → radio transmits APRS-IS messages to stations heard on the radio (directly or via a digipeater) that are not on APRS-IS themselves. Only messages and acks, each message once, at most 2–10 messages per minute; after a message the sender's fresh position once per 30 minutes, as the APRS-IS iGate guidelines recommend.*
-- iGaten rajaukset kumpaankin suuntaan: estolista ja halutessa vain sallitut kutsut (OH2ABC, OH2ABC-7, OH2ABC-*). Radioamatöörikutsujen tarkistus on aina päällä. Tilassa radioon välitetyt viestit sekä hylätyt asemat suunnan ja syyn kanssa.
-  *iGate restrictions in both directions: a block list and optionally only allowed callsigns (OH2ABC, OH2ABC-7, OH2ABC-*). The amateur callsign check is always on. The status lists messages gated to the radio and rejected stations with direction and reason.*
-- Ohje ja vianetsintä (?-painike välilehtirivillä, ⋯-valikko tai ?-näppäin): Mistä löydän…? -haku käy läpi asetukset ja ohjetekstit valitulla kielellä ja vie suoraan oikeaan asetukseen. Vianetsinnässä on valmiita aiheita (esim. Viestit eivät tule radioon, Radio ei lähetä, iGate ei välitä): kukin tarkistaa ohjelman tilan ja näyttää, mikä on kunnossa ja mikä vialla, sekä linkin asetukseen. Toimii paikallisesti ilman tekoälyä.
-  *Help and troubleshooting (? button in the tab bar, the ⋯ menu or the ? key): Where do I find…? searches the settings and help texts in the selected language and takes you straight to the setting. Troubleshooting has ready-made topics (e.g. Messages don't reach the radio, Radio doesn't transmit, iGate doesn't gate): each checks the program's state and shows what is OK and what is wrong, with a link to the setting. Runs locally without AI.*
-- Uudet kielet: ruotsi (Svenska), norja (Norsk bokmål), tanska (Dansk) ja islanti (Íslenska). Käyttöliittymä, ohjelman omat hälytykset, radioon lähtevät vastaukset, APRS-symbolien nimet ja check-in-taulukon ohje. Radioon lähtevät tekstit muunnetaan halutessa ASCII-merkeiksi. Konekäännös – korjausehdotukset ovat tervetulleita palautetoiminnolla.
-  *New languages: Swedish (Svenska), Norwegian Bokmål (Norsk), Danish (Dansk) and Icelandic (Íslenska). The user interface, the program's own alerts, replies to the radio, APRS symbol names and the check-in sheet guide. Text to the radio can be converted to ASCII. Machine translation – corrections are welcome through the feedback function.*
+- Offline-kartta APRS-kartalle (APRS → Asetukset → Kartta ja tasot → Offline-kartta): lataa vektorikartta maittain (tarkkuus katujen ja kylien tasolle) ja valitse APRS-kartan pohjaksi Ladattu kartta. Kartta toimii ilman verkkoyhteyttä myös lähiverkon puhelimilla ja tableteilla, vaalealla ja tummalla teemalla. Tarjolla kaikki maailman maat maanosittain ryhmiteltyinä ja hakukenttä; suurimmat maat ovat osina, ja Näytä-painike rajaa kartan alueen. Koko maailman karkea kartta tulee aina mukaan. Lataus jatkuu katkoksen jälkeen ja tarkistetaan SHA-256-summalla.
+  *Offline map for the APRS map (APRS → Settings → Map and layers → Offline map): download a vector map per country (detail down to streets and villages) and choose Downloaded map as the APRS map base. Works without a network connection, also on phones and tablets on the local network, in light and dark themes. All countries of the world, grouped by continent, with a search box; the largest countries come in parts, and the Show button outlines a map's area. A coarse world map is always included. Downloads resume after an interruption and are verified with SHA-256.*
+- Kartat päivittyvät palvelimella automaattisesti neljännesvuosittain; päivitys tulee käyttöön vasta kokonaan valmiina, ja ohjelma näyttää päivitettävät kartat listassa.
+  *Maps are updated on the server automatically every quarter; an update goes live only when complete, and the app shows maps with an update in the list.*
+- APRS-kartan Aktivoijat-taso näyttää myös aktivoinnit, joiden aktivoijan APRS-sijaintia ei ole kuultu: käynnissä olevat ja suunnitellut aktivoinnit merkitään kohteen kohdalle (suunniteltu katkoviivalla).
+  *The APRS map's Activators layer also shows activations whose activator has no APRS position heard: running and planned activations are marked at the reference (planned with a dashed outline).*
 
-### Korjattu / Fixed
+### Kartta-aineisto / Map data
 
-- Ilmansuuntien lyhenteet italiaksi (aiemmin englanniksi).
-  *Compass direction abbreviations in Italian (previously in English).*
+Map data © OpenStreetMap contributors (ODbL), basemap [Protomaps](https://protomaps.com). Kartat ladataan projektin GitHub-julkaisusta *maps*.
+*Maps are downloaded from the project's GitHub release* maps.
 
 ### Lataa / Download
 

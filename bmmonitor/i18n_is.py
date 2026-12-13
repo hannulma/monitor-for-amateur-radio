@@ -439,4 +439,5 @@ IS: dict[str, str] = {
     "Checksum mismatch – the file was deleted: {f}": "Gátsumma passar ekki – skránni var eytt: {f}",
     "The file is larger than expected": "Skráin er stærri en búist var við",
     "Unknown map": "Óþekkt kort",
+    "Maps are being updated on the server – please try again later: {f}": "Verið er að uppfæra kortin á þjóninum – reyndu aftur síðar: {f}",
 }

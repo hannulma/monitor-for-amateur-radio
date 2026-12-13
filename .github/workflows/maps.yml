@@ -1,11 +1,16 @@
 name: Offline maps
 
 # Offline-karttojen koonti julkaisuun "maps" (ei versiojulkaisu: tagi ei ala v:llä, joten päivittäjä
-# ja Release-työnkulku ohittavat sen). Ajetaan käsin, esim. neljännesvuosittain.
+# ja Release-työnkulku ohittavat sen). Ajetaan neljännesvuosittain ajastettuna tai käsin.
+# Koko maailman koonti tehdään ensin julkaisuun "maps-next", ja se vaihdetaan "maps"-julkaisun tilalle vasta,
+# kun kaikki maanosat onnistuivat: ohjelma ei koskaan näe puoliksi päivitettyä karttasarjaa. Osittainen
+# ajo (vain osa maanosista) päivittää "maps"-julkaisua suoraan kuten ennenkin.
 # Lähde: Protomapsin päivittäinen OpenStreetMap-pohjakartta (ODbL), ks. tools/maps_build.py.
 # Maanosat koostetaan rinnakkain; jokainen kirjoittaa osamanifestin maps-<maanosa>.json, ja
 # merge-työ kokoaa niistä ohjelman lukeman maps.json-tiedoston.
 on:
+  schedule:
+    - cron: "23 2 7 1,4,7,10 *"     # 7.1., 7.4., 7.7. ja 7.10. klo 02:23 UTC
   workflow_dispatch:
     inputs:
       build:
@@ -27,16 +32,27 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      target: ${{ steps.t.outputs.target }}
+      continents: ${{ steps.t.outputs.continents }}
     env:
       GH_TOKEN: ${{ github.token }}
+      ALL: '["EU","AS","AF","NA","SA","OC","AN"]'
+      CONTINENTS: ${{ inputs.continents }}
     steps:
       - uses: actions/checkout@v4
-      - name: Release "maps"
+      - name: Release
+        id: t
         run: |
-          if ! gh release view maps >/dev/null 2>&1; then
-            gh release create maps --title "Offline maps" --prerelease --latest=false \
+          C="${CONTINENTS:-$ALL}"
+          full=$(python3 -c "import json,sys; print(int(sorted(json.loads(sys.argv[1])) == sorted(json.loads(sys.argv[2]))))" "$C" "$ALL")
+          if [ "$full" = 1 ]; then T=maps-next; gh release delete maps-next --cleanup-tag -y 2>/dev/null || true; else T=maps; fi
+          if ! gh release view "$T" >/dev/null 2>&1; then
+            gh release create "$T" --target "$GITHUB_SHA" --title "Offline maps" --prerelease --latest=false \
               --notes "Offline-kartat Monitor for Amateur Radion APRS-kartalle (ohjelma lataa ne itse). Map data © OpenStreetMap contributors (ODbL), basemap: Protomaps (https://protomaps.com). Ei asennuspaketti / not an app release."
           fi
+          echo "target=$T" >> "$GITHUB_OUTPUT"
+          echo "continents=$C" >> "$GITHUB_OUTPUT"
 
   maps:
     needs: release
@@ -46,7 +62,7 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        continent: ${{ fromJSON(inputs.continents) }}
+        continent: ${{ fromJSON(needs.release.outputs.continents) }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -61,13 +77,15 @@ jobs:
           tar -xzf /tmp/pmt/*.tar.gz -C /tmp/pmt
       - name: Extract and upload
         run: |
-          python tools/maps_build.py --pmtiles /tmp/pmt/pmtiles --out /tmp/maps --upload maps \
+          python tools/maps_build.py --pmtiles /tmp/pmt/pmtiles --out /tmp/maps --upload ${{ needs.release.outputs.target }} \
             --continent ${{ matrix.continent }} ${{ matrix.continent == 'EU' && '--world' || '' }} \
             ${{ inputs.build && format('--build {0}', inputs.build) || '' }}
 
   merge:
     needs: [release, maps]
-    if: ${{ always() && needs.release.result == 'success' }}
+    # Osittainen ajo: kootaan aina (onnistuneet maanosat käyttöön). Täysi ajo: vain jos kaikki onnistuivat,
+    # muuten "maps" jää ennalleen ja "maps-next" jää tarkasteltavaksi (poistetaan seuraavassa ajossa).
+    if: ${{ always() && needs.release.result == 'success' && (needs.release.outputs.target == 'maps' || needs.maps.result == 'success') }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -77,4 +95,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: maps.json
-        run: python tools/maps_build.py --merge --upload maps --out /tmp/merge
+        run: python tools/maps_build.py --merge --upload ${{ needs.release.outputs.target }} --out /tmp/merge
+      - name: Swap maps-next → maps
+        if: ${{ needs.release.outputs.target == 'maps-next' }}
+        run: |
+          gh release download maps-next -p maps.json -D /tmp/check
+          python3 -c "import json; m=json.load(open('/tmp/check/maps.json')); assert len(m['files']) > 200, len(m['files'])"
+          gh release delete maps --cleanup-tag -y 2>/dev/null || true
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/maps -f sha="$GITHUB_SHA" >/dev/null
+          gh release edit maps-next --tag maps --title "Offline maps" --prerelease --latest=false
+          gh release view maps --json tagName,assets -q '"\(.tagName) \(.assets|length) tiedostoa"'
+

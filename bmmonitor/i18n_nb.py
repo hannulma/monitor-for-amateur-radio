@@ -439,4 +439,5 @@ NB: dict[str, str] = {
     "Checksum mismatch – the file was deleted: {f}": "Kontrollsummen stemmer ikke – filen ble slettet: {f}",
     "The file is larger than expected": "Filen er større enn forventet",
     "Unknown map": "Ukjent kart",
+    "Maps are being updated on the server – please try again later: {f}": "Kartene oppdateres på serveren nå – prøv igjen senere: {f}",
 }

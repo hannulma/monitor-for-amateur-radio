@@ -439,4 +439,5 @@ SV: dict[str, str] = {
     "Checksum mismatch – the file was deleted: {f}": "Kontrollsumman stämmer inte – filen togs bort: {f}",
     "The file is larger than expected": "Filen är större än väntat",
     "Unknown map": "Okänd karta",
+    "Maps are being updated on the server – please try again later: {f}": "Kartorna uppdateras just nu på servern – försök igen senare: {f}",
 }

@@ -4520,6 +4520,18 @@ def test_offline_maps(tmp_path, monkeypatch):
         om.start(["SE"])
         await om._task
         assert "SE" not in om.installed and om.job["error"] and not (tmp_path / "maps" / "SE-z14.pmtiles.part").exists()
+        assert "päivitetään" in om.job["error"]           # luettelo haettiin uudelleen, sama summa → myöhemmin
+        # palvelimella vaihtunut tiedosto (karttojen päivitys): luettelo haetaan uudelleen ja ladataan uusi versio
+        _make_pmtiles(rel / "SE-z14.pmtiles", {(7, 68, 36): b"S7"}, 14)
+        se = (rel / "SE-z14.pmtiles").read_bytes()
+        m2 = _json.loads((rel / "maps.json").read_text())
+        m2["files"][2].update(size=len(se), sha256=_h.sha256(se).hexdigest())
+        (rel / "maps.json").write_text(_json.dumps(m2))
+        om.start(["SE"])                                  # om.manifest on vielä vanha
+        await om._task
+        assert om.job["error"] is None and om.installed["SE"]["sha256"] == m2["files"][2]["sha256"]
+        assert om.job["total"] == len(se) and om.job["done"] == len(se)
+        om.delete("SE")
         # tila säilyy uudelleenkäynnistyksen yli (Windows: avoimia tiedostoja ei voi poistaa → suljetaan ensin)
         for r in om.readers.values():
             r.close()

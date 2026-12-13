@@ -256,7 +256,18 @@ class OfflineMaps:
         try:
             for e in todo:
                 self.job["current"] = e["id"]
-                await self._download(e, base_done)
+                try:
+                    await self._download(e, base_done)
+                except _Changed:
+                    # Tiedosto vaihtui palvelimella (karttojen päivitys) → uusi luettelo ja uusi yritys kerran.
+                    await self.refresh()
+                    ne = self._entry(e["id"])
+                    if not ne or ne["sha256"] == e["sha256"]:
+                        raise RuntimeError(tr("Karttoja päivitetään parhaillaan palvelimella – yritä myöhemmin "
+                                              "uudelleen: {f}", f=e["file"])) from None
+                    self.job["total"] += int(ne["size"]) - int(e["size"])
+                    e = ne
+                    await self._download(e, base_done)
                 base_done += int(e["size"])
                 self.job["done"] = base_done
             log.info("Offline-kartat ladattu: %s", ", ".join(self.job["ids"]))
@@ -298,12 +309,14 @@ class OfflineMaps:
                             f.write(chunk)
                             have += len(chunk)
                             if have > size:
-                                raise RuntimeError(tr("Tiedosto on odotettua suurempi"))
+                                f.close()
+                                part.unlink(missing_ok=True)
+                                raise _Changed
                             self.job["done"] = base_done + have
                             if time.time() - last > 0.5:
                                 last = time.time()
                                 self.mon.touch()
-            except (asyncio.CancelledError, RuntimeError):
+            except (asyncio.CancelledError, RuntimeError, _Changed):
                 raise
             except Exception as ex:  # noqa: BLE001
                 log.info("Offline-kartta %s: %s – yritetään uudelleen", name, ex)
@@ -313,7 +326,7 @@ class OfflineMaps:
         got = await asyncio.to_thread(_sha256, part)
         if got != want:
             part.unlink(missing_ok=True)
-            raise RuntimeError(tr("Tarkistussumma ei täsmää – tiedosto poistettiin: {f}", f=name))
+            raise _Changed
         async with self._lock:
             old = self.installed.get(e["id"])
             r = self.readers.pop(e["id"], None)
@@ -371,6 +384,10 @@ class OfflineMaps:
 def _timeout():
     import aiohttp
     return aiohttp.ClientTimeout(total=None, sock_connect=30, sock_read=60)
+
+
+class _Changed(Exception):
+    """Ladattu tiedosto ei vastaa luetteloa (koko tai SHA-256): .part on poistettu."""
 
 
 def _sha256(path: Path) -> str:

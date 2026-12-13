@@ -534,4 +534,5 @@ EN: dict[str, str] = {
     "Tarkistussumma ei täsmää – tiedosto poistettiin: {f}": "Checksum mismatch – the file was deleted: {f}",
     "Tiedosto on odotettua suurempi": "The file is larger than expected",
     "Tuntematon kartta": "Unknown map",
+    "Karttoja päivitetään parhaillaan palvelimella – yritä myöhemmin uudelleen: {f}": "Maps are being updated on the server – please try again later: {f}",
 }

@@ -441,4 +441,5 @@ DE: dict[str, str] = {
     "Checksum mismatch – the file was deleted: {f}": "Prüfsumme stimmt nicht – Datei gelöscht: {f}",
     "The file is larger than expected": "Die Datei ist größer als erwartet",
     "Unknown map": "Unbekannte Karte",
+    "Maps are being updated on the server – please try again later: {f}": "Die Karten werden gerade auf dem Server aktualisiert – bitte später erneut versuchen: {f}",
 }

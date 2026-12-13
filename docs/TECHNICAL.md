@@ -412,7 +412,7 @@ where `go` is `#id` of a field or a `data-fold` key.
 
 ## Offline map (APRS map)
 
-- **Build** (`.github/workflows/maps.yml`, run by hand, e.g. quarterly; `tools/maps_build.py`): picks the latest
+- **Build** (`.github/workflows/maps.yml`, scheduled quarterly on the 7th of Jan/Apr/Jul/Oct or run by hand; `tools/maps_build.py`): picks the latest
   Protomaps daily basemap (`build-metadata.protomaps.dev/builds.json`, `build.protomaps.com/<date>.pmtiles`, ODbL) and
   extracts with `go-pmtiles extract` one file per country to zoom 14 (`FI-z14.pmtiles`; region = Natural Earth country
   polygon from `static/countries.json` + `INCLUDE` territories such as Åland, buffered 0.15° to cover the coast) and the
@@ -422,9 +422,12 @@ where `go` is `#id` of a field or a `data-fold` key.
   max 3 parallel; EU also builds the world file); each writes `maps-<continent>.json`, and the merge job combines them
   into `maps.json` (`format: 2`, `files[]: id, country, continent, part, file, size, sha256, maxzoom, bbox`; Russia's
   parts east of 60° E are listed under Asia). Everything goes to the release **maps** (prerelease, not latest; the tag
-  does not start with `v`, so the updater and Release workflow ignore it).
+  does not start with `v`, so the updater and Release workflow ignore it). A full (all-continent) run builds into
+  **maps-next** first and only when every continent succeeded deletes **maps** and re-tags maps-next as `maps`, so the
+  app never sees a half-updated set; a partial run (subset of continents) updates **maps** in place.
 - **App** (`bmmonitor/offlinemap.py`): `OfflineMaps` keeps files in `<config>/maps/` with `installed.json`; downloads
-  resume from `<file>.part` with HTTP Range, are verified with SHA-256 and swapped in atomically (old build deleted).
+  resume from `<file>.part` with HTTP Range, are verified with SHA-256 and swapped in atomically (old build deleted). If the size or SHA-256 does not match, the
+  list is fetched again and the file downloaded once more when its entry changed (the server's maps were updated).
   `world` is always downloaded first and deleted last. Own small PMTiles v3 reader on `mmap` (directory LRU cache,
   `pmtiles.tile` helpers). Routes: `GET /api/maps`, `POST /api/maps/refresh|download|cancel|delete` (local only,
   `lan.REMOTE_DENY`), `GET /vtiles/world/{z}/{x}/{y}.mvt` (z ≤ 6) and `/vtiles/detail/…` (z ≥ 7, first installed

@@ -439,4 +439,5 @@ DA: dict[str, str] = {
     "Checksum mismatch – the file was deleted: {f}": "Kontrolsummen passer ikke – filen blev slettet: {f}",
     "The file is larger than expected": "Filen er større end forventet",
     "Unknown map": "Ukendt kort",
+    "Maps are being updated on the server – please try again later: {f}": "Kortene opdateres lige nu på serveren – prøv igen senere: {f}",
 }

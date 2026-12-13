@@ -2,6 +2,23 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.33.0",
+      "date": "2026-12-13",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Offline-kartat päivittyvät palvelimella automaattisesti neljännesvuosittain (tammi-, huhti-, heinä- ja lokakuussa). Päivitys tulee käyttöön vasta kokonaan valmiina, ja ohjelma näyttää päivitettävät kartat Offline-kartta-listassa.",
+          "en": "Offline maps are updated on the server automatically every quarter (January, April, July and October). An update goes live only when it is complete, and the app shows maps with an update in the Offline map list."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Offline-kartta: jos kartta vaihtuu palvelimella kesken latauksen, ohjelma hakee karttaluettelon uudelleen ja lataa uuden version tarkistussummavirheen sijaan.",
+          "en": "Offline map: if a map changes on the server during a download, the app fetches the map list again and downloads the new version instead of failing with a checksum error."
+        }
+      ]
+    },
+    {
       "v": "0.33.0b2",
       "date": "2026-12-13",
       "new": [
