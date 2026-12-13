@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.33.0b1",
+      "date": "2026-12-13",
+      "new": [
+        {
+          "fi": "Offline-kartta APRS-kartalle (APRS → Asetukset → Kartta ja tasot → Offline-kartta): lataa vektorikartta maittain (tarkkuus katujen ja kylien tasolle, taso 14) ja valitse APRS-kartan pohjaksi Ladattu kartta. Kartta toimii ilman verkkoyhteyttä myös lähiverkon puhelimilla ja tableteilla, vaalealla ja tummalla teemalla. Koko maailman karkea kartta tulee aina mukaan. Kartat ovat Protomapsin OpenStreetMap-pohjakartasta ja ladataan projektin GitHub-julkaisusta; lataus jatkuu katkoksen jälkeen ja tarkistetaan SHA-256-summalla.",
+          "en": "Offline map for the APRS map (APRS → Settings → Map and layers → Offline map): download a vector map per country (detail down to streets and villages, zoom 14) and choose Downloaded map as the APRS map base. The map works without a network connection, also on phones and tablets on the local network, in light and dark themes. A coarse map of the whole world is always included. Maps come from Protomaps' OpenStreetMap basemap and are downloaded from the project's GitHub release; downloads resume after an interruption and are verified with SHA-256."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.32.0",
       "date": "2026-12-12",
       "stable": true,

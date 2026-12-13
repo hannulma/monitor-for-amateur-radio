@@ -1541,6 +1541,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         </div>
         
         </div>
+        <div class="gsub" id="omBox">
+          <h3>Offline-kartta</h3>
+          <div class="note">Ladattu vektorikartta toimii ilman verkkoyhteyttä, myös lähiverkon laitteilla (puhelin, tabletti).
+            Kartat ladataan maittain tämän ohjelman GitHub-sivulta ja tallennetaan tälle koneelle; tarkkuus riittää katujen ja
+            kylien tasolle (taso 14). Koko maailman karkea kartta tulee aina mukaan, jotta kartta ei katkea ladatun alueen reunalla.</div>
+          <div class="frow" style="margin-top:10px">
+            <div class="fld"><label for="mapBase">APRS-kartan pohja</label><select id="mapBase" style="width:340px;max-width:100%">
+              <option value="online">Verkkokartta (OpenStreetMap)</option>
+              <option value="offline">Ladattu kartta (toimii ilman verkkoa)</option></select>
+              <div class="hint" id="mapBaseHint"></div></div>
+          </div>
+          <div class="row" style="margin:8px 0"><button type="button" id="omRefresh">Hae karttaluettelo</button>
+            <span class="muted" id="omInfo"></span></div>
+          <div class="tblwrap"><table class="tbl" id="omTbl"><thead><tr><th>Alue</th><th>Koko</th><th>Tila</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div id="omJob" class="hint"></div>
+          <div class="hint">Karttadata © OpenStreetMap-tekijät (ODbL), pohjakartta Protomaps. Lataus vain tältä koneelta, ei lähiverkon laitteilta.</div>
+        </div>
         <div class="gsub" data-autosave="btnAisSave">
           <h3>Laivat (AIS)</h3>
 <div class="note">Laivat näkyvät APRS-kartalla omalla tasollaan (Laivat (AIS)), jonka saat päälle kartan oikeasta yläkulmasta.
@@ -3664,6 +3681,7 @@ function themeChanged() {   // canvas- ja SVG-piirrokset lukevat värit muuttuji
   if (typeof covLand !== "undefined" && covLand) covLand.setStyle({fillColor: col("--covland")});
   if (typeof rptMap !== "undefined" && rptMap) { rptKey = ""; renderRpt(); }
   if (TAB === "aprs" && typeof covMap !== "undefined" && covMap) { renderCov(); covLoadCells(); }
+  if (typeof covBaseCheck === "function") covBaseCheck();
 }
 themeMQ.addEventListener("change", () => { if (THEME === "auto") applyTheme("auto"); });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -3789,6 +3807,8 @@ function render() {
   if (TAB === "checkin") safe(renderCheckin);
   safe(renderQso);
   safe(renderAct);
+  safe(covBaseCheck);
+  if (TAB === "aprs") safe(renderMaps);
 
   // Puheryhmät
   const rows = [...S.talkgroups].sort((a, b) => {
@@ -7861,9 +7881,117 @@ async function covInit() {
     if ((covMap.getZoom() >= 10) !== covLabels) { renderStations(); renderExtra(); renderAis(); }
   });
 }
+// ---------- offline-kartta (MapLibre GL + ladatut PMTiles-kartat, ruudut ohjelman kautta /vtiles/…) ----------
+const OM_ATTR = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>';
+const OM_LANG = {fi: "fi", en: "en", de: "de", es: "es", fr: "fr", it: "it", sv: "sv", nb: "no", da: "da", is: "en"};
+let omLoading = null, covBaseKey = "";
+function loadScript(src) {
+  return new Promise((ok, fail) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => fail(new Error(src)); document.head.appendChild(e); });
+}
+function omLoad() {
+  if (!omLoading) {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "/static/vendor/maplibre/maplibre-gl.css"; document.head.appendChild(css);
+    omLoading = loadScript("/static/vendor/maplibre/maplibre-gl.js")
+      .then(() => Promise.all([loadScript("/static/vendor/maplibre/leaflet-maplibre-gl.js"), loadScript("/static/vendor/maplibre/basemaps.js")]))
+      .catch(e => { omLoading = null; throw e; });
+  }
+  return omLoading;
+}
+function omWanted() { return !!(S && S.config.map_base === "offline" && S.maps && S.maps.ready); }
+function omStyle() {
+  const th = isLight() ? "light" : "dark", o = location.origin, fl = basemaps.namedFlavor(th), lang = OM_LANG[LANG] || "en";
+  const world = basemaps.layers("world", fl, {lang});
+  const detail = basemaps.layers("detail", fl, {lang}).filter(l => l.type !== "background").map(l => ({...l, id: "d_" + l.id}));
+  return {version: 8, glyphs: o + "/static/vendor/maplibre/fonts/{fontstack}/{range}.pbf", sprite: o + "/static/vendor/maplibre/sprites/" + th,
+    sources: {world: {type: "vector", tiles: [o + "/vtiles/world/{z}/{x}/{y}.mvt"], minzoom: 0, maxzoom: 6},
+              detail: {type: "vector", tiles: [o + "/vtiles/detail/{z}/{x}/{y}.mvt"], minzoom: 7, maxzoom: 14}},
+    layers: [...world, ...detail]};
+}
+function covBaseCheck() {   // pohjakartta vaihtuu: tila, ladatut kartat, teema tai kieli
+  if (!covMap || !S) return;
+  const key = omWanted() ? ["om", isLight(), LANG, (S.maps.installed || []).map(x => x.id + x.build).join()].join("|") : "net|" + (S.config.map_tiles || "");
+  if (key !== covBaseKey) covSetTiles();
+}
 function covSetTiles() {
   if (!covMap) return;
+  const off = omWanted();
+  covBaseKey = off ? ["om", isLight(), LANG, (S.maps.installed || []).map(x => x.id + x.build).join()].join("|") : "net|" + (S.config.map_tiles || "");
+  if (off) {
+    const want = covBaseKey;
+    omLoad().then(() => {
+      if (covBaseKey !== want || !covMap) return;
+      if (covTiles) covMap.removeLayer(covTiles);
+      covMap.attributionControl && covMap.attributionControl.removeAttribution(OM_ATTR);
+      covTiles = L.maplibreGL({style: omStyle(), interactive: false}).addTo(covMap);
+      covMap.attributionControl && covMap.attributionControl.addAttribution(OM_ATTR);
+      covTiles.bringToBack && covTiles.bringToBack();
+    }).catch(e => { console.error("offline-kartta", e); covBaseKey = "net|fail"; covNetTiles(); });
+    return;
+  }
+  covNetTiles();
+}
+function omName(id) {
+  if (id === "world") return T("Koko maailma (karkea, aina mukana)");
+  try { return new Intl.DisplayNames([LOC()], {type: "region"}).of(id) || id; } catch (e) { return id; }
+}
+function omSize(n) { return n >= 1e9 ? (n / 1e9).toLocaleString(LOC(), {maximumFractionDigits: 1}) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB"; }
+let omKey = "";
+function renderMaps() {
+  const M = S.maps; if (!M || !$("omTbl")) return;
+  const job = M.job, busy = !!(job && !job.finished), remote = LAN_REMOTE;
+  if (document.activeElement !== $("mapBase")) $("mapBase").value = S.config.map_base || "online";
+  $("mapBaseHint").textContent = S.config.map_base === "offline" && !M.ready
+    ? T("Lataa ensin vähintään yksi kartta alta – siihen asti käytetään verkkokarttaa.") : "";
+  $("omInfo").textContent = M.error ? T("Virhe: {e}", {e: M.error})
+    : M.build ? T("Kartat {d} · vapaata levytilaa {f}", {d: M.build.replace(/^(\d{4})(\d\d)(\d\d)$/, "$3.$2.$1"), f: M.free != null ? omSize(M.free) : "?"})
+    : T("Hae luettelo nähdäksesi ladattavat kartat.");
+  $("omRefresh").disabled = remote;
+  const inst = Object.fromEntries((M.installed || []).map(x => [x.id, x]));
+  const rows = (M.available && M.available.length ? M.available : (M.installed || []).map(x => ({...x, installed: true})));
+  const key = JSON.stringify([rows, busy, job && job.ids, remote, LANG]);
+  if (key !== omKey) {
+    omKey = key;
+    $("omTbl").querySelector("tbody").innerHTML = rows.map(r => {
+      const st = r.installed ? (r.update ? T("Päivitys saatavilla") : T("Ladattu")) : "";
+      const btn = remote ? "" : r.installed
+        ? (r.update ? `<button type="button" data-omget="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Päivitä"))}</button> ` : "")
+          + `<button type="button" data-omdel="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Poista"))}</button>`
+        : `<button type="button" data-omget="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Lataa"))}</button>`;
+      return `<tr><td>${esc(omName(r.id))}</td><td class="num">${esc(omSize(r.size || (inst[r.id] || {}).size || 0))}</td><td>${esc(st)}</td><td>${btn}</td></tr>`;
+    }).join("") || `<tr><td colspan="4" class="muted">${esc(T("Ei ladattuja karttoja."))}</td></tr>`;
+  }
+  if (busy) {
+    const pct = job.total ? Math.floor(100 * job.done / job.total) : 0;
+    $("omJob").innerHTML = esc(T("Ladataan {a}: {p} % ({d} / {t})", {a: omName(job.current || job.ids[0]), p: pct, d: omSize(job.done), t: omSize(job.total)}))
+      + (remote ? "" : ` <button type="button" id="omCancel">${esc(T("Keskeytä"))}</button>`);
+  } else if (job && job.error) $("omJob").textContent = T("Lataus ei onnistunut: {e}", {e: job.error}) + " " + T("Lataus jatkuu kohdasta, johon se jäi, kun yrität uudelleen.");
+  else if (job && job.finished) $("omJob").textContent = T("Valmis: kartat ladattu.");
+  else $("omJob").textContent = "";
+}
+$("mapBase").onchange = async () => {
+  const j = await saveCfg({map_base: $("mapBase").value});
+  if (j.ok) { S.config = j.config; covSetTiles(); renderMaps(); } else $("mapBaseHint").textContent = j.error;
+};
+$("omRefresh").onclick = async () => {
+  $("omRefresh").disabled = true; $("omInfo").textContent = T("Haetaan…");
+  const j = await api("/api/maps/refresh", {}); $("omRefresh").disabled = false;
+  if (j && j.available) { S.maps = j; omKey = ""; renderMaps(); } else $("omInfo").textContent = T("Virhe: {e}", {e: (j && j.error) || "?"});
+};
+$("omTbl").addEventListener("click", async e => {
+  const g = e.target.closest("[data-omget]"), d = e.target.closest("[data-omdel]");
+  if (g) {
+    const j = await api("/api/maps/download", {ids: [g.dataset.omget]});
+    if (j.ok) { S.maps = j; omKey = ""; renderMaps(); } else $("omJob").textContent = j.error;
+  } else if (d) {
+    if (!confirm(T("Poistetaanko kartta {a}?", {a: omName(d.dataset.omdel)}))) return;
+    const j = await api("/api/maps/delete", {id: d.dataset.omdel});
+    if (j.ok) { S.maps = j; omKey = ""; renderMaps(); } else $("omJob").textContent = j.error;
+  }
+});
+$("omJob").addEventListener("click", async e => { if (e.target.id === "omCancel") await api("/api/maps/cancel", {}); });
+function covNetTiles() {
   if (covTiles) covMap.removeLayer(covTiles);
+  covMap.attributionControl && covMap.attributionControl.removeAttribution(OM_ATTR);
   const attr = S.config.map_tiles_attr || "";
   covTiles = L.tileLayer("/tiles/{z}/{x}/{y}.png?u=" + encodeURIComponent((S.config.map_tiles || "").slice(-24)),
     {maxZoom: 18, minZoom: 2, className: "darktiles", attribution: esc(attr)}).addTo(covMap);

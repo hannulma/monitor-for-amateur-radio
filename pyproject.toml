@@ -35,6 +35,7 @@ dependencies = [
     "tzdata",                  # aikavyöhyketiedot Windowsille (kalenterit)
     "pyserial>=3.5",           # APRS: KISS-TNC sarjaportissa (USB / Bluetooth)
     "segno>=1.5",              # QR-koodi lähiverkko-osoitteelle
+    "pmtiles>=3.4",            # offline-kartat (PMTiles-lukija)
     "pywebview>=5.3; sys_platform == 'win32' or sys_platform == 'darwin'",   # oma ikkuna
     "pystray>=0.19; sys_platform == 'win32'",                                # kuvake ilmaisinalueella
 ]
@@ -57,7 +58,8 @@ packages = ["bmmonitor"]
 version = { attr = "bmmonitor.__version__" }
 
 [tool.setuptools.package-data]
-bmmonitor = ["static/*", "static/icons/*", "static/sheets/*", "static/aprs-symbols/*", "static/vendor/leaflet/*", "static/vendor/leaflet/images/*"]
+bmmonitor = ["static/*", "static/icons/*", "static/sheets/*", "static/aprs-symbols/*", "static/vendor/leaflet/*", "static/vendor/leaflet/images/*",
+             "static/vendor/maplibre/*", "static/vendor/maplibre/fonts/*", "static/vendor/maplibre/fonts/*/*", "static/vendor/maplibre/sprites/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

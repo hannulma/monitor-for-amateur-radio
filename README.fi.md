@@ -219,6 +219,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   (esim. iGate) hiljenee – vain silloin, kun oma vastaanotto toimii. Paketit säilytetään koneella 30 vrk.
   Karttapohja: OpenStreetMap (© OpenStreetMap contributors), tiilet haetaan ohjelman kautta omalla
   tunnisteella ja välimuistitetaan; osoitteen voi vaihtaa.
+- **Offline-kartta** (APRS → Asetukset → Kartta ja tasot → Offline-kartta): lataa vektorikartta maittain (tarkkuus
+  katujen ja kylien tasolle, taso 14; esim. Suomi noin 1,1 Gt, Tanska 0,3 Gt) ja valitse *APRS-kartan pohja: Ladattu
+  kartta*. Kartta toimii silloin ilman verkkoyhteyttä myös lähiverkon puhelimilla ja tableteilla, vaalealla ja tummalla
+  teemalla, ja paikannimet näkyvät valitulla kielellä, jos sellaiset ovat. Koko maailman karkea kartta (45 Mt) tulee
+  aina mukaan. Kartat on koottu Protomapsin OpenStreetMap-pohjakartasta, ja ne ladataan tämän projektin
+  GitHub-julkaisusta *maps*; lataus jatkuu katkoksen jälkeen, ja tiedostot tarkistetaan SHA-256-summalla.
 - **APRS-IS-yhteys ja vastaanottajat:** oma APRS-IS-tunnus, passcode, palvelin, radioiden kutsut,
   viestiasetukset ja testiviesti.
 - **Komennot radiosta:** ks. alempana.
@@ -636,3 +642,9 @@ APRS-symbolien kuvat ovat Heikki Hannikaisen (OH7LZB) aprs.fi-symbolisarjasta ([
 jonka tekijä on antanut kaikkien APRS-ohjelmien vapaaseen käyttöön; yksittäisten symbolien lähteet ja lisenssit ovat
 tiedostossa bmmonitor/static/aprs-symbols/COPYRIGHT.md. Symbolien englanninkieliset nimet perustuvat luetteloon
 [hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index) (CC BY-SA 4.0).
+
+Offline-kartan piirtää [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) Leaflet-liitännällä
+[maplibre-gl-leaflet](https://github.com/maplibre/maplibre-gl-leaflet) (ISC); karttatyylit ovat
+[@protomaps/basemaps](https://github.com/protomaps/basemaps)-paketista (BSD-3-Clause), fontit Noto Sans (SIL OFL 1.1) ja
+kuvakkeet tangrams/iconsista (MIT). Lisenssit ovat kansiossa bmmonitor/static/vendor/maplibre. Karttadata
+© OpenStreetMap contributors (ODbL), pohjakartta [Protomaps](https://protomaps.com).

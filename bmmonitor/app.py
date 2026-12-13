@@ -107,6 +107,7 @@ DEFAULT_CONFIG = {
     "hidden_tabs": [],          # piilotetut välilehdet (data-tab); Ohjelma-välilehteä ei voi piilottaa
     "map_tiles": DEFAULT_TILES,           # karttatiilten osoite (haetaan paikallisen palvelimen kautta)
     "map_tiles_attr": DEFAULT_TILES_ATTR,
+    "map_base": "online",       # APRS-kartan pohja: "online" (karttatiilet verkosta) / "offline" (ladatut vektorikartat)
 }
 CALLS_LIMITS = (10, 25, 50, 100)      # 0.17: 150 poistettu (tallennettu 150 → 100)
 # välilehdet, jotka käyttäjä voi piilottaa (Ohjelma = "asetukset" on aina näkyvissä)
@@ -320,6 +321,8 @@ class Monitor:
         self.act = Activations(self, STATIC_DIR / "countries.json", cfg_path.parent / "activations_state.json", demo=demo)
         self.hub.act = self.act
         self.tropo = TropoFeed(self, demo=demo)
+        from .offlinemap import OfflineMaps
+        self.maps = OfflineMaps(self, cfg_path.parent / "maps", demo=demo)
         self.tile_sem = asyncio.Semaphore(4)
         self.tile_fail, self.tile_down_until = 0, 0.0
 
@@ -477,7 +480,7 @@ class Monitor:
                 "platform": sys.platform}
 
     # ---------------- asetusten varmuuskopio ----------------
-    BACKUP_SKIP = ("lan", "ui", "feedback_url")       # koneen omat (lähiverkon salasana, käyttöliittymä)
+    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat)
 
     def backup(self) -> dict:
         """Asetukset yhteen tiedostoon ilman salasanoja ja avaimia."""
@@ -688,6 +691,10 @@ class Monitor:
             self.cfg["map_tiles"] = t
             self.cfg["map_tiles_attr"] = str(new.get("map_tiles_attr") or "").strip()[:200] or (
                 DEFAULT_TILES_ATTR if t == DEFAULT_TILES else "")
+        if "map_base" in new:
+            if new["map_base"] not in ("online", "offline"):
+                raise ValueError(tr("Virheellinen valinta"))
+            self.cfg["map_base"] = new["map_base"]
         if "theme" in new:
             if new["theme"] not in ("dark", "light", "auto"):
                 raise ValueError(tr("Virheellinen valinta"))
@@ -995,6 +1002,7 @@ class Monitor:
             "aprsrx": self.aprsrx.snapshot(),
             "station": self.station.snapshot(),
             "ais": self.ais.snapshot(),
+            "maps": self.maps.snapshot(),
             "adsb": self.adsb.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
@@ -2293,6 +2301,48 @@ def make_app(mon: Monitor) -> web.Application:
             raise web.HTTPNotFound()
         return web.FileResponse(path, headers={"Cache-Control": "max-age=86400"})
 
+    async def vtile(request):
+        layer = request.match_info["layer"]
+        try:
+            z, x, y = (int(request.match_info[k]) for k in ("z", "x", "y"))
+        except ValueError:
+            raise web.HTTPNotFound()
+        if layer not in ("world", "detail") or not (0 <= z <= 20 and 0 <= x < 2 ** z and 0 <= y < 2 ** z):
+            raise web.HTTPNotFound()
+        data, gz = await asyncio.to_thread(mon.maps.tile, layer, z, x, y)
+        if not data:
+            return web.Response(status=204, headers={"Cache-Control": "max-age=3600"})
+        hd = {"Content-Type": "application/vnd.mapbox-vector-tile", "Cache-Control": "max-age=86400"}
+        if gz:
+            hd["Content-Encoding"] = "gzip"
+        return web.Response(body=data, headers=hd)
+
+    async def maps_get(request):
+        return web.json_response(mon.maps.snapshot())
+
+    async def maps_refresh(request):
+        return web.json_response(await mon.maps.refresh())
+
+    async def maps_download(request):
+        b = await request.json()
+        try:
+            mon.maps.start(list(b.get("ids") or []))
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+        return web.json_response({"ok": True, **mon.maps.snapshot()})
+
+    async def maps_cancel(request):
+        mon.maps.cancel()
+        return web.json_response({"ok": True})
+
+    async def maps_delete(request):
+        b = await request.json()
+        try:
+            mon.maps.delete(str(b.get("id") or ""))
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+        return web.json_response({"ok": True, **mon.maps.snapshot()})
+
     async def nets_list(request):
         if request.query.get("refresh"):
             await mon.nets.refresh(force=True)
@@ -2364,6 +2414,12 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/log/hamqth/test", log_hamqth_test)
     app.router.add_post("/api/log/{svc:(eqsl|hamqth)}/retry", log_svc_retry)
     app.router.add_get("/tiles/{z}/{x}/{y}.png", tile)
+    app.router.add_get("/vtiles/{layer}/{z}/{x}/{y}.mvt", vtile)
+    app.router.add_get("/api/maps", maps_get)
+    app.router.add_post("/api/maps/refresh", maps_refresh)
+    app.router.add_post("/api/maps/download", maps_download)
+    app.router.add_post("/api/maps/cancel", maps_cancel)
+    app.router.add_post("/api/maps/delete", maps_delete)
     app.router.add_get("/api/station", station)
     app.router.add_get("/api/stats", stats)
     app.router.add_get("/api/stats/bm", stats_bm)

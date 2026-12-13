@@ -148,6 +148,12 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   common paths, and an alert when a known digipeater or a station you choose (e.g. an iGate) goes silent –
   only while your own reception works. Base map © OpenStreetMap contributors (tiles fetched through the app
   with its own User-Agent and cached; the tile URL can be changed).
+- **Offline map** (APRS → Settings → Map and layers → Offline map) – download a vector map per country (detail down to
+  streets and villages, zoom 14; e.g. Finland about 1.1 GB, Denmark 0.3 GB) and choose *APRS map base: Downloaded map*.
+  The map then works without a network connection, also on phones and tablets on your local network, in light and dark
+  themes and with place names in the selected language where available. A coarse map of the whole world (45 MB) is
+  always included. Maps are built from Protomaps' OpenStreetMap basemap and downloaded from this project's GitHub
+  release *maps*; downloads resume after an interruption and are verified with SHA-256.
 - **Radio commands** – send `CMD`, `TG244`, `WHO OH2ABC`, `NOW`, `WX`, `RST`, `ECHO` or a feed command from your DMR
   radio and get the answer back as a text message (in Finnish also `OHJE`, `KUKA`, `NYT`).
 - **News feeds → DMR SMS** – new RSS/Atom/JSON Feed items sent to your radio as short text messages.
@@ -568,3 +574,9 @@ The APRS symbol graphics are the aprs.fi symbol set by Heikki Hannikainen, OH7LZ
 which its author has made free for any APRS application; sources and licences of individual symbols are in
 bmmonitor/static/aprs-symbols/COPYRIGHT.md. The English symbol names are based on
 [hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index) (CC BY-SA 4.0).
+
+The offline map is drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) through
+[maplibre-gl-leaflet](https://github.com/maplibre/maplibre-gl-leaflet) (ISC); map styles come from
+[@protomaps/basemaps](https://github.com/protomaps/basemaps) (BSD-3-Clause), fonts are Noto Sans (SIL OFL 1.1) and icons
+from tangrams/icons (MIT). Licenses are in bmmonitor/static/vendor/maplibre. Map data © OpenStreetMap contributors
+(ODbL), basemap [Protomaps](https://protomaps.com).

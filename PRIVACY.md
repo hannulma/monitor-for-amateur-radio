@@ -34,6 +34,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | Open-Meteo (WX-radiokomento) | vain kun lähetät radiosta komennon `WX`, enintään 10 min välein | kotisijaintisi 0,1°:een pyöristettynä; radioon palaavassa vastauksessa (julkinen APRS-IS) vain 4-merkkinen lokaattori | älä käytä komentoa tai kytke komennot pois |
 | Pat (Winlink-ohjelma, oletus localhost:8080) | vain kun Winlink on päällä, 20 s välein | ei mitään ulos koneelta: BM Monitor lukee ja kirjoittaa viestejä Patin kautta; Pat itse ottaa yhteyden Winlinkin palvelimiin tai radioasemiin, kun haet postin (Patin omat asetukset); gateway-valvonnassa Pat hakee Winlinkin julkisen gateway-listan (api.winlink.org) asetetuin välein; sijaintiraportti (vain jos lähetät sen tai valitset automaattisen) lähtee Winlinkiin ja näkyy julkisesti, oletuksena lokaattoriruudun tarkkuudella | Winlink pois / gateway-valvonnasta kutsut pois |
 | OpenStreetMap-karttatiilet (tile.openstreetmap.org tai itse valittu) | kun katsot APRS-kuuluvuuskarttaa | katsotut karttatiilet; ohjelman nimi ja versio User-Agentissa | älä avaa karttaa; tiilipalvelimen voi vaihtaa |
+| GitHub (github.com, projektin julkaisu *maps*) | vain kun haet offline-karttojen luettelon tai lataat kartan | ei mitään omaa tietoa: ladattavan tiedoston nimi sekä ohjelman nimi ja versio User-Agentissa; ladatun kartan käyttö ei ota yhteyttä minnekään | älä lataa karttoja |
 | PSK Reporter (mqtt.pskreporter.info) | vain kun Radiosää on päällä | tilaukset omaan kutsuusi ja 4-merkkiseen lokaattoriruutuusi; asiakastunnuksessa ohjelman nimi, versio ja kutsu | Radiosää pois |
 | Reverse Beacon Network (telnet.reversebeacon.net) | vain kun Radiosää ja RBN ovat päällä | kirjautuminen omalla kutsullasi; ohjelma lukee koko CW/RTTY-syötteen ja suodattaa sen itse | Radiosää → Asetukset → RBN pois |
 | Open-Meteo (tropoarvio) ja NOAA SWPC OVATION (revontuliovaali) | vain kun Radiosää on päällä, enintään 3 h / 10 min välein | ruudukko kotisijaintisi ympäriltä (0,1° tarkkuus) | Radiosää pois |
@@ -97,6 +98,8 @@ and what is requested, as with any internet connection; their own privacy polici
 - **WX radio command** – Open-Meteo, only when you send `WX` from your radio (at most every 10 min): your home location
   rounded to 0.1°; the reply over the public APRS-IS shows only your 4-character locator.
 - **OpenStreetMap tiles** – only when you view the APRS coverage map; the tile server can be changed.
+- **Offline maps** – GitHub (this project's release *maps*), only when you fetch the map list or download a map: the
+  file name and the program's name and version in the User-Agent. Using a downloaded map contacts nothing.
 - **Propagation** – only while the Propagation tab is switched on: PSK Reporter's MQTT feed (subscriptions to your own
   callsign and 4-character locator square; the client ID contains the program name, version and your callsign), the
   Reverse Beacon Network (login with your callsign; the program reads the CW/RTTY feed and filters it itself, can be

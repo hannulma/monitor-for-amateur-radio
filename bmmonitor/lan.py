@@ -35,7 +35,9 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
                ("/api/winlink/radio/apply", "POST"), ("/api/winlink/radio/rigtest", "POST"),
                ("/api/winlink/radio/modemtest", "POST"), ("/api/aprsrx/findradio", "POST"), ("/api/aprsrx/rig/test", "POST"),
                ("/api/aprsrx/audiodevices", "GET"), ("/api/aprsrx/mixer", "GET"), ("/api/aprsrx/mixer", "POST"),
-               ("/api/aprsrx/txtest", "POST"), ("/api/config/export", "GET"), ("/api/config/restore", "POST")}
+               ("/api/aprsrx/txtest", "POST"), ("/api/config/export", "GET"), ("/api/config/restore", "POST"),
+               ("/api/maps/refresh", "POST"), ("/api/maps/download", "POST"), ("/api/maps/cancel", "POST"),
+               ("/api/maps/delete", "POST")}
 # iOS hakee kotiruudun kuvakkeen myös juuresta (ilman kirjautumista) → kuvakkeet julkisia
 TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/favicon.ico")
 REMOTE_PUBLIC = {"/login", "/api/lan/login", CA_PATH, "/sw.js", *TOUCH_ICONS}

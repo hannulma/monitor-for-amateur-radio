@@ -410,6 +410,30 @@ the parent sections and `details`, scrolls, highlights and focuses the field (a 
 `helpTopics()` returns rule-based checks from the current snapshot `S` and config (`{ok: true|false|null, t, go}`),
 where `go` is `#id` of a field or a `data-fold` key.
 
+## Offline map (APRS map)
+
+- **Build** (`.github/workflows/maps.yml`, run by hand, e.g. quarterly; `tools/maps_build.py`): picks the latest
+  Protomaps daily basemap (`build-metadata.protomaps.dev/builds.json`, `build.protomaps.com/<date>.pmtiles`, ODbL) and
+  extracts with `go-pmtiles extract` one file per country to zoom 14 (`FI-z14.pmtiles`; region = Natural Earth country
+  polygon from `static/countries.json` + `INCLUDE` territories such as Åland, buffered 0.15° to cover the coast) and the
+  whole world to zoom 6 (`world-z6.pmtiles`). Each file must stay under GitHub's 2 GiB asset limit (Sweden ~1.8 GB).
+  Assets and `maps.json` (`build`, `files[]: id, file, size, sha256, maxzoom, bbox`) are uploaded to the release
+  **maps** (prerelease, not latest; the tag does not start with `v`, so the updater and Release workflow ignore it).
+- **App** (`bmmonitor/offlinemap.py`): `OfflineMaps` keeps files in `<config>/maps/` with `installed.json`; downloads
+  resume from `<file>.part` with HTTP Range, are verified with SHA-256 and swapped in atomically (old build deleted).
+  `world` is always downloaded first and deleted last. Own small PMTiles v3 reader on `mmap` (directory LRU cache,
+  `pmtiles.tile` helpers). Routes: `GET /api/maps`, `POST /api/maps/refresh|download|cancel|delete` (local only,
+  `lan.REMOTE_DENY`), `GET /vtiles/world/{z}/{x}/{y}.mvt` (z ≤ 6) and `/vtiles/detail/…` (z ≥ 7, first installed
+  country whose bbox intersects the tile); gzip MVT is passed through with `Content-Encoding: gzip`, missing tiles 204.
+  Config `map_base` = `online` / `offline` (not in settings backups: the maps are per machine).
+- **Page**: when `map_base` is offline and the world map is installed, `covSetTiles()` loads MapLibre GL 5 (UMD),
+  maplibre-gl-leaflet and `@protomaps/basemaps` lazily from `static/vendor/maplibre/` and adds `L.maplibreGL` with a
+  style of two sources: `world` (maxzoom 6, all layers) under `detail` (minzoom 7, maxzoom 14, layers without
+  background, ids prefixed `d_`), so the map continues coarsely outside the downloaded countries. Glyphs (Noto Sans,
+  Latin/Cyrillic ranges) and sprites (light/dark) are bundled. Flavor follows the theme, labels the UI language
+  (`nb` → `no`, `is` → `en`). `covBaseCheck()` rebuilds the layer when mode, installed maps, theme or language change.
+  OpenStreetMap's own tile server is never used for prefetching (tile usage policy).
+
 ## Settings backup and setup wizard
 
 `GET /api/config/export` returns `{"app", "kind": "settings-backup", "format": 1, "version", "created", "config"}`.

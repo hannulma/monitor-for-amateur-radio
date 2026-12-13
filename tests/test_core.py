@@ -4446,3 +4446,130 @@ def test_help_assistant():
         assert t in fi_en, t
         for lang in ("de", "es", "fr", "it", "sv", "nb", "da", "is"):
             assert json.dumps(fi_en[t], ensure_ascii=False) + ":" in (root / f"i18n.{lang}.js").read_text("utf-8"), (lang, t)
+
+
+def _make_pmtiles(path, tiles, maxzoom):
+    """Pieni PMTiles-arkisto testejä varten: tiles = {(z, x, y): bytes} (gzip-pakattuina)."""
+    import gzip as _gz
+
+    from pmtiles.tile import Compression, TileType, zxy_to_tileid
+    from pmtiles.writer import Writer
+    with open(path, "wb") as f:
+        w = Writer(f)
+        for (z, x, y), data in sorted(tiles.items(), key=lambda kv: zxy_to_tileid(*kv[0])):
+            w.write_tile(zxy_to_tileid(z, x, y), _gz.compress(data))
+        w.finalize({"tile_type": TileType.MVT, "tile_compression": Compression.GZIP, "min_zoom": 0, "max_zoom": maxzoom,
+                    "min_lon_e7": -1800000000, "min_lat_e7": -850000000, "max_lon_e7": 1800000000, "max_lat_e7": 850000000,
+                    "center_zoom": 0, "center_lon_e7": 0, "center_lat_e7": 0}, {"name": "test"})
+
+
+def test_offline_maps(tmp_path, monkeypatch):
+    """0.33: offline-kartat – luettelo, lataus (jatkuu .part-tiedostosta), SHA-256, ruudut, poisto, etäkiellot."""
+    import gzip as _gz
+    import hashlib as _h
+    import json as _json
+
+    from aiohttp import web as _web
+
+    from bmmonitor import lan, offlinemap
+    rel = tmp_path / "rel"
+    rel.mkdir()
+    _make_pmtiles(rel / "world-z6.pmtiles", {(0, 0, 0): b"W0", (6, 36, 17): b"W6"}, 6)
+    _make_pmtiles(rel / "FI-z14.pmtiles", {(7, 72, 35): b"F7", (14, 9330, 4740): b"F14"}, 14)
+    files = []
+    for fid, name, bbox in (("world", "world-z6.pmtiles", [-180, -85, 180, 85]), ("FI", "FI-z14.pmtiles", [19.5, 59.6, 31.7, 70.2])):
+        data = (rel / name).read_bytes()
+        files.append({"id": fid, "file": name, "size": len(data), "sha256": _h.sha256(data).hexdigest(), "maxzoom": 14, "bbox": bbox})
+    files.append({"id": "SE", "file": "SE-z14.pmtiles", "size": 10, "sha256": "0" * 64, "maxzoom": 14, "bbox": [11, 55, 24, 69]})
+    (rel / "SE-z14.pmtiles").write_bytes(b"x" * 10)
+    (rel / "maps.json").write_text(_json.dumps({"format": 1, "build": "20261212", "files": files}))
+
+    class M:
+        cfg = {"map_base": "offline"}
+        def touch(self):
+            pass
+
+    async def scenario():
+        app = _web.Application()
+        app.router.add_static("/", rel)
+        runner = _web.AppRunner(app)
+        await runner.setup()
+        site = _web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        monkeypatch.setattr(offlinemap, "MAPS_URL", f"http://127.0.0.1:{port}/")
+        om = offlinemap.OfflineMaps(M(), tmp_path / "maps")
+        assert not om.ready() and om.snapshot()["available"] == []
+        snap = await om.refresh()
+        assert [a["id"] for a in snap["available"]] == ["world", "FI", "SE"] and snap["build"] == "20261212"
+        # osittain ladattu tiedosto jatkuu (Range)
+        half = (rel / "FI-z14.pmtiles").read_bytes()[:100]
+        (tmp_path / "maps" / "FI-z14.pmtiles.part").write_bytes(half)
+        om.start(["FI"])                                  # maailmankartta lisätään automaattisesti
+        assert om.job["ids"] == ["world", "FI"]
+        with pytest.raises(ValueError):
+            om.start(["FI"])                              # lataus jo käynnissä
+        await om._task
+        assert om.job["error"] is None and om.ready() and set(om.installed) == {"world", "FI"}
+        d, gz = om.tile("world", 0, 0, 0)
+        assert gz and _gz.decompress(d) == b"W0" and om.tile("world", 7, 0, 0) == (None, False)
+        assert _gz.decompress(om.tile("detail", 14, 9330, 4740)[0]) == b"F14"
+        assert om.tile("detail", 6, 36, 17) == (None, False)          # yksityiskohdat vasta tasolta 7
+        assert om.tile("detail", 14, 0, 0) == (None, False)           # alueen ulkopuolella
+        # väärä tarkistussumma: ei asenneta, .part poistetaan
+        om.start(["SE"])
+        await om._task
+        assert "SE" not in om.installed and om.job["error"] and not (tmp_path / "maps" / "SE-z14.pmtiles.part").exists()
+        # tila säilyy uudelleenkäynnistyksen yli
+        om2 = offlinemap.OfflineMaps(M(), tmp_path / "maps")
+        assert om2.ready() and _gz.decompress(om2.tile("detail", 7, 72, 35)[0]) == b"F7"
+        with pytest.raises(ValueError):
+            om2.delete("world")                           # maailmankartta poistetaan viimeisenä
+        om2.delete("FI")
+        assert not (tmp_path / "maps" / "FI-z14.pmtiles").exists() and set(om2.installed) == {"world"}
+        with pytest.raises(ValueError):
+            om2.start(["../etc"])
+        for r in list(om.readers.values()) + list(om2.readers.values()):
+            r.close()
+        await runner.cleanup()
+
+    asyncio.run(scenario())
+    for path in ("/api/maps/refresh", "/api/maps/download", "/api/maps/delete", "/api/maps/cancel"):
+        assert (path, "POST") in lan.REMOTE_DENY
+
+
+def test_offline_map_ui_and_config(tmp_path, monkeypatch):
+    """0.33: APRS-kartan pohja (verkko / ladattu), MapLibre-tiedostot paketissa, asetus ei kulje varmuuskopiossa."""
+    from bmmonitor.app import Monitor
+    mon = Monitor(tmp_path / "c.json", demo=True)
+    assert mon.cfg["map_base"] == "online"
+    mon.update_config({"map_base": "offline"})
+    assert mon.cfg["map_base"] == "offline" and "map_base" not in mon.backup()["config"]
+    with pytest.raises(ValueError):
+        mon.update_config({"map_base": "satellite"})
+    assert "maps" in mon.snapshot() and mon.snapshot()["maps"]["mode"] == "offline"
+    root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
+    v = root / "vendor" / "maplibre"
+    for f in ("maplibre-gl.js", "maplibre-gl.css", "leaflet-maplibre-gl.js", "basemaps.js", "LICENSE.txt", "README.txt",
+              "fonts/OFL.txt", "fonts/Noto Sans Regular/0-255.pbf", "fonts/Noto Sans Medium/0-255.pbf",
+              "fonts/Noto Sans Italic/0-255.pbf", "sprites/light.json", "sprites/dark@2x.png", "sprites/LICENSE.md"):
+        assert (v / f).exists(), f
+    html = (root / "index.html").read_text("utf-8")
+    for el in ('id="mapBase"', 'id="omRefresh"', 'id="omTbl"', "function omStyle", "/vtiles/world/", "/vtiles/detail/"):
+        assert el in html, el
+    py = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text("utf-8")
+    assert "static/vendor/maplibre/fonts/*/*" in py and "pmtiles" in py
+
+
+def test_maps_build_regions(tmp_path):
+    """Karttojen koonti: maan alue laajennetaan merelle, Ahvenanmaa Suomen tiedostoon."""
+    pytest.importorskip("shapely")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("maps_build", Path(__file__).resolve().parent.parent / "tools" / "maps_build.py")
+    mb = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mb)
+    bbox = mb.region_geojson("FI", tmp_path / "fi.geojson")
+    assert bbox[0] < 19.7 and bbox[2] > 31.5 and bbox[3] > 70     # Ahvenanmaa ja Utsjoki mukana
+    import json as _json
+    assert _json.loads((tmp_path / "fi.geojson").read_text())["type"] in ("Polygon", "MultiPolygon")
+    assert mb.MAXZOOM == 14 and mb.WORLD_MAXZOOM == 6
