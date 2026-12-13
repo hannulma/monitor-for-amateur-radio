@@ -3,6 +3,8 @@ name: Offline maps
 # Offline-karttojen koonti julkaisuun "maps" (ei versiojulkaisu: tagi ei ala v:llä, joten päivittäjä
 # ja Release-työnkulku ohittavat sen). Ajetaan käsin, esim. neljännesvuosittain.
 # Lähde: Protomapsin päivittäinen OpenStreetMap-pohjakartta (ODbL), ks. tools/maps_build.py.
+# Maanosat koostetaan rinnakkain; jokainen kirjoittaa osamanifestin maps-<maanosa>.json, ja
+# merge-työ kokoaa niistä ohjelman lukeman maps.json-tiedoston.
 on:
   workflow_dispatch:
     inputs:
@@ -10,10 +12,10 @@ on:
         description: "Protomaps-versio (esim. 20261212); tyhjä = uusin"
         required: false
         default: ""
-      regions:
-        description: "Maat (ISO-koodit välilyönnein)"
+      continents:
+        description: "Maanosat JSON-listana"
         required: false
-        default: "FI SE NO DK IS EE LV LT"
+        default: '["EU","AS","AF","NA","SA","OC","AN"]'
 
 permissions:
   contents: write
@@ -23,9 +25,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  maps:
+  release:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release "maps"
+        run: |
+          if ! gh release view maps >/dev/null 2>&1; then
+            gh release create maps --title "Offline maps" --prerelease --latest=false \
+              --notes "Offline-kartat Monitor for Amateur Radion APRS-kartalle (ohjelma lataa ne itse). Map data © OpenStreetMap contributors (ODbL), basemap: Protomaps (https://protomaps.com). Ei asennuspaketti / not an app release."
+          fi
+
+  maps:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        continent: ${{ fromJSON(inputs.continents) }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -38,14 +59,22 @@ jobs:
           pip install shapely==2.*
           gh release download -R protomaps/go-pmtiles --pattern '*_Linux_x86_64.tar.gz' -D /tmp/pmt
           tar -xzf /tmp/pmt/*.tar.gz -C /tmp/pmt
-          /tmp/pmt/pmtiles version || true
-      - name: Release "maps"
-        run: |
-          if ! gh release view maps >/dev/null 2>&1; then
-            gh release create maps --title "Offline maps" --prerelease --latest=false \
-              --notes "Offline-kartat Monitor for Amateur Radion APRS-kartalle (ohjelma lataa ne itse). Map data © OpenStreetMap contributors (ODbL), basemap: Protomaps (https://protomaps.com). Ei asennuspaketti / not an app release."
-          fi
       - name: Extract and upload
         run: |
           python tools/maps_build.py --pmtiles /tmp/pmt/pmtiles --out /tmp/maps --upload maps \
-            ${{ inputs.build && format('--build {0}', inputs.build) || '' }} --regions ${{ inputs.regions }}
+            --continent ${{ matrix.continent }} ${{ matrix.continent == 'EU' && '--world' || '' }} \
+            ${{ inputs.build && format('--build {0}', inputs.build) || '' }}
+
+  merge:
+    needs: [release, maps]
+    if: ${{ always() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: maps.json
+        run: python tools/maps_build.py --merge --upload maps --out /tmp/merge
