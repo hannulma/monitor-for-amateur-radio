@@ -76,6 +76,12 @@ class PMTiles:
         return d
 
     def get(self, z: int, x: int, y: int) -> bytes | None:
+        try:
+            return self._get(z, x, y)
+        except (ValueError, OSError):          # tiedosto suljettiin kesken (poisto tai päivitys)
+            return None
+
+    def _get(self, z: int, x: int, y: int) -> bytes | None:
         from pmtiles.tile import find_tile, zxy_to_tileid
         if not (self.h["min_zoom"] <= z <= self.h["max_zoom"]):
             return None

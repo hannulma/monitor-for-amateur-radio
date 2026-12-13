@@ -4520,7 +4520,9 @@ def test_offline_maps(tmp_path, monkeypatch):
         om.start(["SE"])
         await om._task
         assert "SE" not in om.installed and om.job["error"] and not (tmp_path / "maps" / "SE-z14.pmtiles.part").exists()
-        # tila säilyy uudelleenkäynnistyksen yli
+        # tila säilyy uudelleenkäynnistyksen yli (Windows: avoimia tiedostoja ei voi poistaa → suljetaan ensin)
+        for r in om.readers.values():
+            r.close()
         om2 = offlinemap.OfflineMaps(M(), tmp_path / "maps")
         assert om2.ready() and _gz.decompress(om2.tile("detail", 7, 72, 35)[0]) == b"F7"
         with pytest.raises(ValueError):
@@ -4529,7 +4531,7 @@ def test_offline_maps(tmp_path, monkeypatch):
         assert not (tmp_path / "maps" / "FI-z14.pmtiles").exists() and set(om2.installed) == {"world"}
         with pytest.raises(ValueError):
             om2.start(["../etc"])
-        for r in list(om.readers.values()) + list(om2.readers.values()):
+        for r in om2.readers.values():
             r.close()
         await runner.cleanup()
 
