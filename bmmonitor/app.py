@@ -1002,7 +1002,7 @@ class Monitor:
             "aprsrx": self.aprsrx.snapshot(),
             "station": self.station.snapshot(),
             "ais": self.ais.snapshot(),
-            "maps": self.maps.snapshot(),
+            "maps": self.maps.snapshot(full=False),
             "adsb": self.adsb.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),

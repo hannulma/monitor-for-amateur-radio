@@ -35,8 +35,9 @@ REPO = "hannulma/monitor-for-amateur-radio"
 MAPS_URL = os.environ.get("BMM_MAPS_URL") or f"https://github.com/{REPO}/releases/download/maps/"
 WORLD_MAXZOOM = 6
 DETAIL_MINZOOM = WORLD_MAXZOOM + 1
-ID_RE = re.compile(r"^(world|[A-Z]{2})$")
-FILE_RE = re.compile(r"^(world|[A-Z]{2})-z\d{1,2}\.pmtiles$")
+ID_RE = re.compile(r"^(world|[A-Z]{2}(-\d{1,2})?)$")          # FI, US-3 (suuret maat osina)
+FILE_RE = re.compile(r"^(world|[A-Z]{2}(-\d{1,2})?)-z\d{1,2}\.pmtiles$")
+CONTINENTS = ("EU", "AS", "AF", "NA", "SA", "OC", "AN")
 UA = {"User-Agent": f"MonitorForAmateurRadio/{__version__} (+https://github.com/{REPO})"}
 
 
@@ -162,7 +163,8 @@ class OfflineMaps:
     def ready(self) -> bool:
         return "world" in self.readers
 
-    def snapshot(self) -> dict:
+    def snapshot(self, full: bool = True) -> dict:
+        """full=False: tiivis tila pääsnapshotiin (ilman koko luetteloa, joka haetaan erikseen /api/maps)."""
         avail = []
         man = self.manifest or {}
         for f in man.get("files") or []:
@@ -170,12 +172,21 @@ class OfflineMaps:
             if not isinstance(fid, str) or not ID_RE.match(fid):
                 continue
             inst = self.installed.get(fid)
+            upd = bool(inst and inst.get("sha256") != f.get("sha256"))
+            if not full:
+                if upd:
+                    avail.append({"id": fid, "update": True})
+                continue
+            part = f.get("part") if isinstance(f.get("part"), dict) else None
             avail.append({"id": fid, "size": int(f.get("size") or 0), "maxzoom": f.get("maxzoom"),
-                          "bbox": f.get("bbox"), "installed": bool(inst),
-                          "update": bool(inst and inst.get("sha256") != f.get("sha256"))})
+                          "bbox": f.get("bbox"), "installed": bool(inst), "update": upd,
+                          "country": str(f.get("country") or ("" if fid == "world" else fid[:2]))[:2],
+                          "continent": f.get("continent") if f.get("continent") in CONTINENTS else "",
+                          "part": {"n": int(part.get("n") or 0), "of": int(part.get("of") or 0)} if part else None})
         return {
             "mode": self.mode, "ready": self.ready(),
-            "installed": [{"id": k, "size": v.get("size", 0), "build": v.get("build", ""), "maxzoom": v.get("maxzoom")}
+            "installed": [{"id": k, "size": v.get("size", 0), "build": v.get("build", ""), "maxzoom": v.get("maxzoom"),
+                           "bbox": v.get("bbox")}
                           for k, v in sorted(self.installed.items(), key=lambda kv: (kv[0] != "world", kv[0]))],
             "available": avail, "build": man.get("build", ""), "checked": self.manifest_time,
             "error": self.manifest_error, "job": dict(self.job) if self.job else None,
@@ -313,6 +324,7 @@ class OfflineMaps:
             if old and old.get("file") != name:
                 (self.dir / old["file"]).unlink(missing_ok=True)
             self.installed[e["id"]] = {"file": name, "size": size, "sha256": want, "maxzoom": e.get("maxzoom"),
+                                       "country": e.get("country", ""), "part": e.get("part"),
                                        "bbox": e.get("bbox"), "build": (self.manifest or {}).get("build", ""),
                                        "time": time.time()}
             self._save_state()

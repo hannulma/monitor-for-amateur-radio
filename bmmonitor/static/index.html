@@ -526,6 +526,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .propsum small { color: var(--muted); }
   #covMap { height: 540px; border-radius: 8px; background: var(--covmap); border: 1px solid var(--line); }
   #covMap .leaflet-control-attribution { background: var(--overlay); color: var(--muted); }
+  #omList details { border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; }
+  #omList summary { cursor: pointer; padding: 6px 10px; font-weight: 600; }
+  #omList summary .muted { font-weight: 400; }
+  #omList table { margin: 0; table-layout: fixed; width: 100%; }
+  #omList td:nth-child(1) { width: 46%; } #omList td:nth-child(2) { width: 12%; } #omList td:nth-child(3) { width: 18%; }
+  #omList .omrow td:last-child { white-space: nowrap; text-align: right; }
   #covMap .leaflet-control-attribution a { color: var(--accent); }
   #covMap .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
   html[data-theme="light"] .darktiles { filter: saturate(.85); }
@@ -1552,9 +1558,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
               <option value="offline">Ladattu kartta (toimii ilman verkkoa)</option></select>
               <div class="hint" id="mapBaseHint"></div></div>
           </div>
-          <div class="row" style="margin:8px 0"><button type="button" id="omRefresh">Hae karttaluettelo</button>
+          <div class="row" style="margin:8px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button type="button" id="omRefresh">Hae karttaluettelo</button>
+            <input type="search" id="omSearch" placeholder="Etsi maata" autocomplete="off" style="width:200px">
             <span class="muted" id="omInfo"></span></div>
-          <div class="tblwrap"><table class="tbl" id="omTbl"><thead><tr><th>Alue</th><th>Koko</th><th>Tila</th><th></th></tr></thead><tbody></tbody></table></div>
+          <div id="omList"></div>
           <div id="omJob" class="hint"></div>
           <div class="hint">Karttadata © OpenStreetMap-tekijät (ODbL), pohjakartta Protomaps. Lataus vain tältä koneelta, ei lähiverkon laitteilta.</div>
         </div>
@@ -7435,12 +7442,39 @@ function renderSpReplies() {
 const covActSvg = (c, fr) => `<svg width="18" height="18" viewBox="0 0 18 18"><path d="M3.5 1.5v15" stroke="${col("--bg")}" stroke-width="3.2"/>`
   + `<path d="M3.5 1.5v15" stroke="${c}" stroke-width="1.6"/><path d="M4.3 2h11l-3 3.6 3 3.6h-11z" fill="${c}" stroke="${col("--bg")}" stroke-width="${fr ? 2 : 1.1}"/></svg>`;
 // APRS-kartan Aktivoijat-taso: APRS:ssä näkyvät asemat, joilla on käynnissä oleva tai pian alkava aktivointi
+// Aktivoinnit ilman APRS-sijaintia (käynnissä olevat spotit ja suunnitellut): merkki kohteen kohdalle
+const actBase = c => String(c || "").toUpperCase().split("/").filter(Boolean).sort((x, y) => y.length - x.length)[0] || "";
+function covActRefs() {
+  const withPos = new Set(((S.act && S.act.aprs) || []).map(a => actBase(a.call.split("-")[0])));
+  const out = [], seen = new Set();
+  for (const [x, planned] of [...((S.act && S.act.spots) || []).map(x => [x, false]), ...((S.act && S.act.planned) || []).map(x => [x, true])]) {
+    if (x.lat == null || x.lon == null || withPos.has(actBase(x.call))) continue;
+    const k = x.prog + "|" + x.ref + "|" + actBase(x.call);
+    if (seen.has(k)) continue;
+    seen.add(k); out.push({...x, planned});
+  }
+  return out.slice(0, 200);
+}
+const covActRefSvg = (c, fr, planned) => `<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="${planned ? col("--bg") : c}" fill-opacity="${planned ? 0.85 : 0.35}" stroke="${c}" stroke-width="${fr ? 2.6 : 1.8}"${planned ? ' stroke-dasharray="3 2"' : ""}/>`
+  + `<path d="M6 4.2v7.6M6.4 4.5h4.4l-1.2 1.5 1.2 1.5H6.4z" stroke="${c}" stroke-width="1.1" fill="${c}"/></svg>`;
 function covActDraw() {
   if (!covAct) return;
-  const L2 = (S.act && S.act.aprs) || [];
-  const key = L2.map(a => [a.call, a.lat, a.lon, a.ts, a.ref, a.at_ref].join(",")).join("|") + IMPERIAL() + LANG + covLabels;
+  const L2 = (S.act && S.act.aprs) || [], R = covActRefs();
+  const key = L2.map(a => [a.call, a.lat, a.lon, a.ts, a.ref, a.at_ref].join(",")).join("|")
+    + "#" + R.map(x => [x.call, x.ref, x.planned, x.start || x.time].join(",")).join("|") + IMPERIAL() + LANG + covLabels;
   if (key === covActKey) return; covActKey = key;
   covAct.clearLayers();
+  R.forEach(x => {
+    const c = x.prog === "pota" ? "#1d9e75" : "#ef9f27";
+    const what = x.planned ? T("Suunniteltu aktivointi {t}", {t: actWhen(x.start)}) + (x.freqs ? " · " + x.freqs : "")
+      : [x.khz ? (x.khz / 1000).toFixed(3) + " MHz" : "", x.mode || "", T("ilmoitettu {a}", {a: ago(x.time)})].filter(Boolean).join(" · ");
+    const html = `<b>${esc(x.call)}</b>${x.friend ? " ★" : ""} <span class="prog ${esc(x.prog)}">${esc(x.prog.toUpperCase())}</span><br>`
+      + `<b>${esc(x.ref)}</b> ${esc(x.name || "")}<br>${esc(what)}<br><span class="muted">${esc(T("Merkki kohteen kohdalla – aktivoijan omaa APRS-sijaintia ei ole kuultu."))}</span>`;
+    L.marker([x.lat, x.lon], {icon: L.divIcon({className: "stamark", iconSize: [16, 16], iconAnchor: [8, 8],
+      html: covActRefSvg(c, x.friend, x.planned)}), keyboard: false, zIndexOffset: 400})
+      .bindTooltip(`${esc(x.call)} · ${esc(x.ref)}${x.planned ? " · " + esc(actWhen(x.start)) : ""}`, {permanent: covLabels, direction: "right", offset: [8, 0], className: "covlbl"})
+      .bindPopup(html).addTo(covAct);
+  });
   L2.forEach(a => {
     const c = a.prog === "pota" ? "#1d9e75" : "#ef9f27";
     if (a.rlat != null && a.rlon != null && !a.at_ref) {
@@ -7935,38 +7969,90 @@ function omName(id) {
   try { return new Intl.DisplayNames([LOC()], {type: "region"}).of(id) || id; } catch (e) { return id; }
 }
 function omSize(n) { return n >= 1e9 ? (n / 1e9).toLocaleString(LOC(), {maximumFractionDigits: 1}) + " GB" : Math.max(1, Math.round(n / 1e6)) + " MB"; }
-let omKey = "";
+let omKey = "", omFull = null, omFullLoading = false;
+const omOpen = new Set();
+const OM_CONT = {EU: "Eurooppa", AS: "Aasia", AF: "Afrikka", NA: "Pohjois-Amerikka", SA: "Etelä-Amerikka", OC: "Oseania", AN: "Antarktis"};
+function omLabel(r) {
+  const base = r.id === "world" ? omName("world") : omName(r.country || r.id.slice(0, 2));
+  return r.part && r.part.of > 1 ? base + " · " + T("osa {n}/{m}", {n: r.part.n, m: r.part.of}) : base;
+}
+async function omFetchFull() {
+  if (omFullLoading) return;
+  omFullLoading = true;
+  try { omFull = await (await fetchT("/api/maps", 20000)).json(); omKey = ""; renderMaps(); } catch (e) { /* yritetään myöhemmin */ }
+  omFullLoading = false;
+}
 function renderMaps() {
-  const M = S.maps; if (!M || !$("omTbl")) return;
-  const job = M.job, busy = !!(job && !job.finished), remote = LAN_REMOTE;
+  const M = S.maps; if (!M || !$("omList")) return;
+  if (!omFull) { omFetchFull(); }
+  const F = omFull || M, job = M.job, busy = !!(job && !job.finished), remote = LAN_REMOTE;
   if (document.activeElement !== $("mapBase")) $("mapBase").value = S.config.map_base || "online";
   $("mapBaseHint").textContent = S.config.map_base === "offline" && !M.ready
     ? T("Lataa ensin vähintään yksi kartta alta – siihen asti käytetään verkkokarttaa.") : "";
-  $("omInfo").textContent = M.error ? T("Virhe: {e}", {e: M.error})
-    : M.build ? T("Kartat {d} · vapaata levytilaa {f}", {d: M.build.replace(/^(\d{4})(\d\d)(\d\d)$/, "$3.$2.$1"), f: M.free != null ? omSize(M.free) : "?"})
+  $("omInfo").textContent = F.error ? T("Virhe: {e}", {e: F.error})
+    : F.build ? T("Kartat {d} · vapaata levytilaa {f}", {d: F.build.replace(/^(\d{4})(\d\d)(\d\d)$/, "$3.$2.$1"), f: M.free != null ? omSize(M.free) : "?"})
     : T("Hae luettelo nähdäksesi ladattavat kartat.");
   $("omRefresh").disabled = remote;
   const inst = Object.fromEntries((M.installed || []).map(x => [x.id, x]));
-  const rows = (M.available && M.available.length ? M.available : (M.installed || []).map(x => ({...x, installed: true})));
-  const key = JSON.stringify([rows, busy, job && job.ids, remote, LANG]);
-  if (key !== omKey) {
-    omKey = key;
-    $("omTbl").querySelector("tbody").innerHTML = rows.map(r => {
-      const st = r.installed ? (r.update ? T("Päivitys saatavilla") : T("Ladattu")) : "";
-      const btn = remote ? "" : r.installed
-        ? (r.update ? `<button type="button" data-omget="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Päivitä"))}</button> ` : "")
-          + `<button type="button" data-omdel="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Poista"))}</button>`
-        : `<button type="button" data-omget="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Lataa"))}</button>`;
-      return `<tr><td>${esc(omName(r.id))}</td><td class="num">${esc(omSize(r.size || (inst[r.id] || {}).size || 0))}</td><td>${esc(st)}</td><td>${btn}</td></tr>`;
-    }).join("") || `<tr><td colspan="4" class="muted">${esc(T("Ei ladattuja karttoja."))}</td></tr>`;
+  const upd = new Set((M.available || []).filter(x => x.update).map(x => x.id));
+  let rows = (F.available && F.available.length ? F.available : (M.installed || []).map(x => ({...x, country: x.id.slice(0, 2)})))
+    .map(r => ({...r, installed: !!inst[r.id], update: upd.has(r.id) || (r.update && !!inst[r.id]), label: omLabel(r)}));
+  const q = ($("omSearch").value || "").trim().toLowerCase();
+  if (q) rows = rows.filter(r => r.label.toLowerCase().includes(q) || r.id.toLowerCase().startsWith(q));
+  const key = JSON.stringify([rows.map(r => [r.id, r.installed, r.update, r.size]), busy, job && job.ids, remote, LANG, q, [...omOpen]]);
+  if (key === omKey) { omJobLine(M, job, busy, remote); return; }
+  omKey = key;
+  const row = r => {
+    const st = r.installed ? (r.update ? T("Päivitys saatavilla") : T("Ladattu")) : "";
+    const show = r.bbox && r.id !== "world" ? `<button type="button" class="linkbtn" data-omshow="${esc(r.id)}" title="${esc(T("Näytä rajaus APRS-kartalla"))}">${esc(T("Näytä"))}</button> ` : "";
+    const btn = remote ? "" : r.installed
+      ? (r.update ? `<button type="button" data-omget="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Päivitä"))}</button> ` : "")
+        + `<button type="button" data-omdel="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Poista"))}</button>`
+      : `<button type="button" data-omget="${esc(r.id)}"${busy ? " disabled" : ""}>${esc(T("Lataa"))}</button>`;
+    return `<tr class="omrow"><td>${esc(r.label)}</td><td class="num">${esc(omSize(r.size || 0))}</td><td>${esc(st)}</td><td>${show}${btn}</td></tr>`;
+  };
+  const tbl = list => `<table class="tbl"><tbody>${list.sort((a, b) => a.label.localeCompare(b.label, LOC())).map(row).join("")}</tbody></table>`;
+  const world = rows.filter(r => r.id === "world"), rest = rows.filter(r => r.id !== "world");
+  const homeCc = S.act && S.act.home_cc;
+  const groups = Object.keys(OM_CONT).map(c => [c, rest.filter(r => (r.continent || "") === c)])
+    .concat([["", rest.filter(r => !OM_CONT[r.continent])]]).filter(([, l]) => l.length);
+  let html = world.length ? tbl(world) : "";
+  if (!rows.length) html = `<div class="muted">${esc(q ? T("Ei osumia.") : T("Ei ladattuja karttoja."))}</div>`;
+  for (const [c, l] of groups) {
+    const n = l.filter(r => r.installed).length;
+    const open = q || omOpen.has(c) || (!omOpen.has("_init") && (n || l.some(r => r.country === homeCc)));
+    if (open && !q) omOpen.add(c);
+    html += `<details data-omgrp="${esc(c)}"${open ? " open" : ""}><summary>${esc(c ? T(OM_CONT[c]) : T("Muut"))} <span class="muted">(${l.length}${n ? " · " + esc(T("ladattu {n}", {n})) : ""})</span></summary>${tbl(l)}</details>`;
   }
+  omOpen.add("_init");
+  $("omList").innerHTML = html;
+  omJobLine(M, job, busy, remote);
+}
+function omJobLine(M, job, busy, remote) {
   if (busy) {
     const pct = job.total ? Math.floor(100 * job.done / job.total) : 0;
-    $("omJob").innerHTML = esc(T("Ladataan {a}: {p} % ({d} / {t})", {a: omName(job.current || job.ids[0]), p: pct, d: omSize(job.done), t: omSize(job.total)}))
-      + (remote ? "" : ` <button type="button" id="omCancel">${esc(T("Keskeytä"))}</button>`);
-  } else if (job && job.error) $("omJob").textContent = T("Lataus ei onnistunut: {e}", {e: job.error}) + " " + T("Lataus jatkuu kohdasta, johon se jäi, kun yrität uudelleen.");
-  else if (job && job.finished) $("omJob").textContent = T("Valmis: kartat ladattu.");
-  else $("omJob").textContent = "";
+    const cur = job.current || job.ids[0], r = ((omFull && omFull.available) || []).find(x => x.id === cur) || {id: cur, country: cur.slice(0, 2)};
+    const txt = T("Ladataan {a}: {p} % ({d} / {t})", {a: omLabel(r), p: pct, d: omSize(job.done), t: omSize(job.total)});
+    if ($("omJob").dataset.t !== txt + remote) {
+      $("omJob").dataset.t = txt + remote;
+      $("omJob").innerHTML = esc(txt) + (remote ? "" : ` <button type="button" id="omCancel">${esc(T("Keskeytä"))}</button>`);
+    }
+  } else {
+    $("omJob").dataset.t = "";
+    $("omJob").textContent = job && job.error ? T("Lataus ei onnistunut: {e}", {e: job.error}) + " " + T("Lataus jatkuu kohdasta, johon se jäi, kun yrität uudelleen.")
+      : job && job.finished ? T("Valmis: kartat ladattu.") : "";
+  }
+}
+let omRect = null;
+function omShow(id) {
+  const r = (((omFull && omFull.available) || []).concat(S.maps.installed || [])).find(x => x.id === id);
+  if (!r || !r.bbox || !covMap) return;
+  const [w, s, e, n] = r.bbox, b = [[s, w], [n, e]];
+  if (omRect) covMap.removeLayer(omRect);
+  omRect = L.rectangle(b, {color: col("--accent"), weight: 2, fill: false, dashArray: "6 4", interactive: false}).addTo(covMap);
+  covMap.fitBounds(b, {padding: [20, 20]});
+  $("covMap").scrollIntoView({behavior: "smooth", block: "center"});
+  setTimeout(() => { if (omRect) { covMap.removeLayer(omRect); omRect = null; } }, 10000);
 }
 $("mapBase").onchange = async () => {
   const j = await saveCfg({map_base: $("mapBase").value});
@@ -7975,17 +8061,24 @@ $("mapBase").onchange = async () => {
 $("omRefresh").onclick = async () => {
   $("omRefresh").disabled = true; $("omInfo").textContent = T("Haetaan…");
   const j = await api("/api/maps/refresh", {}); $("omRefresh").disabled = false;
-  if (j && j.available) { S.maps = j; omKey = ""; renderMaps(); } else $("omInfo").textContent = T("Virhe: {e}", {e: (j && j.error) || "?"});
+  if (j && j.available) { omFull = j; omKey = ""; renderMaps(); } else $("omInfo").textContent = T("Virhe: {e}", {e: (j && j.error) || "?"});
 };
-$("omTbl").addEventListener("click", async e => {
-  const g = e.target.closest("[data-omget]"), d = e.target.closest("[data-omdel]");
-  if (g) {
+$("omSearch").addEventListener("input", () => renderMaps());
+$("omList").addEventListener("toggle", e => {
+  const d = e.target.closest("[data-omgrp]"); if (!d) return;
+  if (d.open) omOpen.add(d.dataset.omgrp); else omOpen.delete(d.dataset.omgrp);
+}, true);
+$("omList").addEventListener("click", async e => {
+  const g = e.target.closest("[data-omget]"), d = e.target.closest("[data-omdel]"), sh = e.target.closest("[data-omshow]");
+  if (sh) omShow(sh.dataset.omshow);
+  else if (g) {
     const j = await api("/api/maps/download", {ids: [g.dataset.omget]});
-    if (j.ok) { S.maps = j; omKey = ""; renderMaps(); } else $("omJob").textContent = j.error;
+    if (j.ok) { omFull = j; omKey = ""; renderMaps(); } else $("omJob").textContent = j.error;
   } else if (d) {
-    if (!confirm(T("Poistetaanko kartta {a}?", {a: omName(d.dataset.omdel)}))) return;
+    const r = ((omFull && omFull.available) || []).find(x => x.id === d.dataset.omdel) || {id: d.dataset.omdel, country: d.dataset.omdel.slice(0, 2)};
+    if (!confirm(T("Poistetaanko kartta {a}?", {a: omLabel(r)}))) return;
     const j = await api("/api/maps/delete", {id: d.dataset.omdel});
-    if (j.ok) { S.maps = j; omKey = ""; renderMaps(); } else $("omJob").textContent = j.error;
+    if (j.ok) { omFull = j; omKey = ""; renderMaps(); } else $("omJob").textContent = j.error;
   }
 });
 $("omJob").addEventListener("click", async e => { if (e.target.id === "omCancel") await api("/api/maps/cancel", {}); });
@@ -8119,9 +8212,11 @@ function renderStations() {
     : ["fixed", "mobile", "igate", "wx", "obj", ...(covMap && covMap.hasLayer(covIs) ? ["is"] : [])].map(k =>
     `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND[k][2]}" fill="${col(STA_KIND[k][1])}"/></svg>${esc(T(STA_KIND[k][0]))}</span>`).join("")
     + `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND.fixed[2]}" fill="none" stroke="${col("--sta-fixed")}" stroke-width="1.8"/></svg>${esc(T("iGaten kautta"))}</span>`)
-    + (covMap && covMap.hasLayer(covAct) && ((S.act && S.act.aprs) || []).length
+    + (covMap && covMap.hasLayer(covAct) && (((S.act && S.act.aprs) || []).length || covActRefs().length)
       ? `<span>${covActSvg("#1d9e75").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (POTA)"))}</span>`
-        + `<span>${covActSvg("#ef9f27").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (WWFF)"))}</span>` : "")
+        + `<span>${covActSvg("#ef9f27").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (WWFF)"))}</span>`
+        + `<span>${covActRefSvg("#888", false, false).replace('width="16" height="16"', 'width="12" height="12"')}${esc(T("Aktivointi kohteessa"))}</span>`
+        + `<span>${covActRefSvg("#888", false, true).replace('width="16" height="16"', 'width="12" height="12"')}${esc(T("Suunniteltu aktivointi"))}</span>` : "")
     + `</span><span class="muted">${esc(T("{n} asemaa kartalla", {n: shown.length + gate.length}))}</span>`;
 }
 async function covLoadSummary() {

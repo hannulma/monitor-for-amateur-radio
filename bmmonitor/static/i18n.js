@@ -1880,6 +1880,21 @@
     "Päivitys saatavilla": "Update available",
     "Päivitä": "Update",
     "Valmis: kartat ladattu.": "Done: maps downloaded.",
+    "Aktivointi kohteessa": "Activation at the reference",
+    "Merkki kohteen kohdalla – aktivoijan omaa APRS-sijaintia ei ole kuultu.": "Marker at the reference – the activator's own APRS position has not been heard.",
+    "Näytä": "Show",
+    "Näytä rajaus APRS-kartalla": "Show the area on the APRS map",
+    "Suunniteltu aktivointi": "Planned activation",
+    "ilmoitettu {a}": "spotted {a}",
+    "ladattu {n}": "{n} downloaded",
+    "osa {n}/{m}": "part {n}/{m}",
+    "Etsi maata": "Find a country",
+    "Aasia": "Asia",
+    "Afrikka": "Africa",
+    "Pohjois-Amerikka": "North America",
+    "Etelä-Amerikka": "South America",
+    "Oseania": "Oceania",
+    "Antarktis": "Antarctica",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

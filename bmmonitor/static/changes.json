@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.33.0b2",
+      "date": "2026-12-13",
+      "new": [
+        {
+          "fi": "Offline-kartta: tarjolla kaikki maailman maat maanosittain ryhmiteltyinä (Eurooppa, Aasia, Afrikka, Pohjois- ja Etelä-Amerikka, Oseania, Antarktis) ja hakukenttä maan nimelle. Suurimmat maat (esim. Yhdysvallat, Kanada, Venäjä, Kiina, Saksa) ovat osina, ja Näytä-painike rajaa kartan alueen APRS-kartalle.",
+          "en": "Offline map: all countries of the world, grouped by continent (Europe, Asia, Africa, North and South America, Oceania, Antarctica), with a search box for the country name. The largest countries (e.g. USA, Canada, Russia, China, Germany) come in parts, and the Show button outlines a map's area on the APRS map."
+        },
+        {
+          "fi": "APRS-kartan Aktivoijat-taso näyttää nyt myös aktivoinnit, joiden aktivoijan APRS-sijaintia ei ole kuultu: käynnissä olevat ja suunnitellut aktivoinnit merkitään kohteen kohdalle (suunniteltu katkoviivalla).",
+          "en": "The APRS map's Activators layer now also shows activations whose activator has no APRS position heard: running and planned activations are marked at the reference (planned with a dashed outline)."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Offline-kartta: kartan poisto tai päivitys kesken karttaruudun haun ei enää aiheuta virhettä.",
+          "en": "Offline map: deleting or updating a map while tiles are being loaded no longer causes an error."
+        }
+      ]
+    },
+    {
       "v": "0.33.0b1",
       "date": "2026-12-13",
       "new": [

@@ -4536,6 +4536,7 @@ def test_offline_maps(tmp_path, monkeypatch):
         await runner.cleanup()
 
     asyncio.run(scenario())
+    assert offlinemap.ID_RE.match("US-12") and offlinemap.FILE_RE.match("US-12-z14.pmtiles") and not offlinemap.ID_RE.match("USA")
     for path in ("/api/maps/refresh", "/api/maps/download", "/api/maps/delete", "/api/maps/cancel"):
         assert (path, "POST") in lan.REMOTE_DENY
 
@@ -4557,7 +4558,7 @@ def test_offline_map_ui_and_config(tmp_path, monkeypatch):
               "fonts/Noto Sans Italic/0-255.pbf", "sprites/light.json", "sprites/dark@2x.png", "sprites/LICENSE.md"):
         assert (v / f).exists(), f
     html = (root / "index.html").read_text("utf-8")
-    for el in ('id="mapBase"', 'id="omRefresh"', 'id="omTbl"', "function omStyle", "/vtiles/world/", "/vtiles/detail/"):
+    for el in ('id="mapBase"', 'id="omRefresh"', 'id="omList"', 'id="omSearch"', "function omStyle", "/vtiles/world/", "/vtiles/detail/"):
         assert el in html, el
     py = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text("utf-8")
     assert "static/vendor/maplibre/fonts/*/*" in py and "pmtiles" in py
@@ -4575,3 +4576,5 @@ def test_maps_build_regions(tmp_path):
     import json as _json
     assert _json.loads((tmp_path / "fi.geojson").read_text())["type"] in ("Polygon", "MultiPolygon")
     assert mb.MAXZOOM == 14 and mb.WORLD_MAXZOOM == 6
+    assert all(c in mb.CONTINENT for c in mb.all_codes())          # jokainen maa jonkin maanosan alla
+    assert "AX" not in mb.all_codes() and mb.CONTINENT["US"] == "NA"
