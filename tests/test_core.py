@@ -4621,3 +4621,207 @@ def test_maps_build_regions(tmp_path):
     assert mb.MAXZOOM == 14 and mb.WORLD_MAXZOOM == 6
     assert all(c in mb.CONTINENT for c in mb.all_codes())          # jokainen maa jonkin maanosan alla
     assert "AX" not in mb.all_codes() and mb.CONTINENT["US"] == "NA"
+
+
+def _nmea(body: str) -> str:
+    x = 0
+    for ch in body:
+        x ^= ord(ch)
+    return f"${body}*{x:02X}"
+
+
+GPS_LINES = [_nmea("GNRMC,123519.00,A,6010.2000,N,02456.4000,E,27.00,45.0,141226,,,A"),
+             _nmea("GNGGA,123519.00,6010.2000,N,02456.4000,E,1,09,0.9,23.0,M,17.0,M,,"),
+             _nmea("GNGSA,A,3,01,02,03,04,05,06,07,08,09,,,,1.6,0.9,1.3"),
+             _nmea("GPGSV,2,1,08,01,40,083,46,02,17,308,41,03,07,344,39,04,22,228,45"),
+             _nmea("GLGSV,1,1,04,65,40,083,46,66,17,308,41,67,07,344,39,68,22,228,45")]
+
+
+def test_gps_nmea_and_smartbeaconing():
+    """0.34.0b2: NMEA 0183 -jäsennin, gpsd-JSON, SmartBeaconing ja majakan suunta/nopeus/korkeus."""
+    from bmmonitor import gps as G, station as ST
+    assert G.nmea_fields(GPS_LINES[0])[0] == "GNRMC"
+    assert G.nmea_fields(GPS_LINES[0][:-2] + "00") is None          # väärä tarkistussumma
+    assert G.nmea_fields("$GPRMC,1,2,3") is None                     # ei tarkistussummaa
+    f = G.Fix()
+    assert not f.valid(1000)
+    for ln in GPS_LINES:
+        assert f.feed(ln + "\r\n", now=1000)
+    snap = f.snapshot(1001)
+    assert snap["fix"] == 3 and snap["sats"] == 9 and snap["view"] == 12 and snap["hdop"] == 0.9
+    assert abs(snap["lat"] - 60.17) < 1e-6 and abs(snap["lon"] - 24.94) < 1e-6 and snap["locator"] == "KP20LE"
+    assert abs(snap["speed"] - 50.0) < 0.1 and snap["course"] == 45 and snap["alt"] == 23.0
+    assert not f.valid(1000 + G.STALE + 1) and f.snapshot(1020)["lat"] is None     # vanhenee
+    f.feed(_nmea("GNRMC,123520.00,V,,,,,,,141226,,,N"), now=1021)
+    assert f.fix == 0
+    # eteläinen/läntinen pallonpuolisko ja GP-talker ilman GGA:ta (vain RMC → 2D)
+    f2 = G.Fix(); f2.feed(_nmea("GPRMC,010203,A,3351.1234,S,15112.5678,W,0.0,,010127,,"), now=5)
+    assert f2.fix == 2 and f2.lat < 0 and f2.lon < 0 and abs(f2.lat + 33.852057) < 1e-5
+    # gpsd
+    g = G.Fix()
+    assert g.feed_gpsd({"class": "TPV", "mode": 3, "lat": 60.1, "lon": 24.9, "altMSL": 12.5, "speed": 10.0, "track": 270.0,
+                        "time": "2026-12-14T12:00:00.000Z"}, now=10)
+    g.feed_gpsd({"class": "SKY", "hdop": 1.2, "satellites": [{"used": True}, {"used": True}, {"used": False}]}, now=10)
+    s = g.snapshot(11)
+    assert s["fix"] == 3 and s["speed"] == 36.0 and s["course"] == 270 and s["sats"] == 2 and s["view"] == 3 and s["utc"] == "12:00:00"
+    # asetukset
+    c = G.normalize_gps({"enabled": True, "source": "gpsd", "tcp_port": 2947, "baud": 0, "home_km": 5})
+    assert c["source"] == "gpsd" and c["home_km"] == 5
+    for bad in ({"source": "usb"}, {"baud": 1234}, {"tcp_port": 0}, {"host": "a b"}, {"home_km": 3}):
+        with pytest.raises(ValueError):
+            G.normalize_gps(bad)
+    # SmartBeaconing
+    b = {**ST.DEFAULT_BEACON, "smart": True}
+    assert ST.smart_rate(0, b, 1800) == 1800 and ST.smart_rate(4.9, b, 1800) == 1800     # paikallaan = oma väli
+    assert ST.smart_rate(90, b, 1800) == 120 and ST.smart_rate(130, b, 1800) == 120
+    assert ST.smart_rate(45, b, 1800) == 240                                             # 120 · 90 / 45
+    assert not ST.smart_turn(0, 20, 50, b) and ST.smart_turn(0, 40, 50, b)               # kynnys ~28,8° @ 50 km/h
+    assert ST.smart_turn(350, 30, 50, b) and not ST.smart_turn(0, 90, 3, b)               # yli pohjoisen; paikallaan ei
+    assert not ST.smart_turn(0, 30, 10, b) and ST.smart_turn(0, 30, 50, b)               # hitaasti kynnys ~32°, nopeasti ~29°
+    ST.normalize_beacon({"pos_source": "gps", "smart": True, "sb_fast_rate": 60, "sb_fast_speed": 110, "sb_slow_speed": 3})
+    for bad in ({"pos_source": "x"}, {"sb_fast_rate": 30}, {"sb_fast_speed": 1}):
+        with pytest.raises(ValueError):
+            ST.normalize_beacon(bad)
+    info = ST.position_info(60.17, 24.94, "/>", "Mobile", course=45, speed_kmh=50, alt_m=23)
+    assert info == "=6010.20N/02456.40E>045/027/A=000075Mobile"
+    assert ST.position_info(60.17, 24.94, "/>", "", course=0, speed_kmh=0) == "=6010.20N/02456.40E>360/000"
+    assert ST.position_info(60.17, 24.94, "/>", "", precision="2km", course=45, speed_kmh=50) == "=601 .  N/0245 .  E>"   # epätarkka: ei CSE/SPD
+
+
+def test_gps_receiver_sources_and_beacon(tmp_path):
+    """GPS-vastaanotin TCP:n (NMEA), gpsd:n ja sarjaportin (pty, automaattinen nopeus) kautta; kotisijainnin päivitys,
+    porttikonflikti radion kanssa ja GPS-majakka (SmartBeaconing, käännös)."""
+    from bmmonitor import gps as G, station as ST
+
+    class Mon:
+        def __init__(self, gcfg):
+            self.cfg = {"gps": {**G.DEFAULT_GPS, **gcfg}, "services": {"location": {"lat": 61.5, "lon": 23.8, "label": "Tampere"}},
+                        "aprsrx": {"radios": [{"id": "r1", "name": "TNC", "serial": "/dev/ttyUSB9"}],
+                                   "beacon": {**ST.DEFAULT_BEACON, "enabled": True, "call": "OH2BEA-9", "pos_source": "gps", "smart": True}},
+                        "messaging": {"login": "OH2BEA"}}
+            self.updates = []
+
+        def touch(self):
+            pass
+
+        def update_config(self, new):
+            self.updates.append(new)
+            self.cfg["services"]["location"] = dict(new["services"]["location"])
+
+    async def serve(handler):
+        srv = await asyncio.start_server(handler, "127.0.0.1", 0)
+        return srv, srv.sockets[0].getsockname()[1]
+
+    async def run_until(gps, cond, secs=6.0):
+        t = asyncio.ensure_future(gps.run())
+        try:
+            end = time.time() + secs
+            while time.time() < end and not cond():
+                await asyncio.sleep(0.1)
+        finally:
+            t.cancel()
+            try:
+                await t
+            except asyncio.CancelledError:
+                pass
+
+    async def scenario():
+        # --- NMEA TCP:n yli + kotisijainnin päivitys ---
+        async def nmea(r, w):
+            for ln in GPS_LINES:
+                w.write((ln + "\r\n").encode())
+            await w.drain()
+            await asyncio.sleep(3)
+            w.close()
+        srv, port = await serve(nmea)
+        mon = Mon({"enabled": True, "source": "tcp", "tcp_port": port, "update_home": True, "home_km": 2})
+        g = G.Gps(mon)
+        await run_until(g, lambda: g.fix.valid())
+        snap = g.snapshot()
+        assert snap["connected"] and snap["fix"] == 3 and snap["locator"] == "KP20LE"
+        assert mon.updates and mon.cfg["services"]["location"]["label"] == "GPS KP20LE"     # 61.5 → 60.17: yli 2 km
+        # majakka GPS:stä: suunta, nopeus ja korkeus mukana
+        mon.gps = g
+        st = ST.Station(mon)
+        call, info = st.beacon_packet()
+        assert call == "OH2BEA-9" and info.startswith("=6010.20N/02456.40E-045/027/A=000075")
+        due, tick = st.beacon_due(time.time())
+        assert tick == 1.0 and st.status["smart_rate"] == 216                                  # 120 · 90 / 50 km/h
+        st.status["beacon_at"], st.sb_course = time.time() - 60, 45
+        assert st.beacon_due(time.time())[0] > time.time()                                    # ei käännöstä
+        st.sb_course = 300                                                                    # 105° käännös
+        assert st.beacon_due(time.time())[0] <= time.time()
+        srv.close()
+        # --- GPS ilman sijaintia: majakka odottaa ---
+        g.fix = G.Fix()
+        assert st.beacon_due(time.time()) == (None, 5.0) and "GPS" in st.status["beacon_error"]
+        with pytest.raises(ValueError):
+            st.beacon_packet()
+
+        # --- gpsd ---
+        got = []
+
+        async def gpsd(r, w):
+            got.append(await r.readline())
+            w.write(b'{"class":"VERSION","release":"3.25"}\n')
+            w.write(b'{"class":"TPV","mode":2,"lat":59.33,"lon":18.06,"speed":0.2,"track":10}\n')
+            await w.drain()
+            await asyncio.sleep(3)
+            w.close()
+        srv, port = await serve(gpsd)
+        mon2 = Mon({"enabled": True, "source": "gpsd", "tcp_port": port})
+        g2 = G.Gps(mon2)
+        await run_until(g2, lambda: g2.fix.valid())
+        assert got and got[0].startswith(b"?WATCH=") and g2.snapshot()["fix"] == 2 and g2.snapshot()["locator"].startswith("JO99")
+        assert not mon2.updates                                       # kotisijainnin päivitys pois
+        srv.close()
+
+        # --- ei yhteyttä → virhe, porttikonflikti radion kanssa ---
+        mon3 = Mon({"enabled": True, "source": "tcp", "tcp_port": 1})
+        g3 = G.Gps(mon3)
+        await run_until(g3, lambda: g3.status["error"], 4)
+        assert g3.status["error"] and not g3.status["connected"]
+        mon4 = Mon({"enabled": True, "source": "serial", "port": "/dev/ttyUSB9"})
+        g4 = G.Gps(mon4)
+        await run_until(g4, lambda: g4.status["error"], 3)
+        assert "TNC" in g4.status["error"]
+
+        # --- sarjaportti (pty): nopeus tunnistetaan ---
+        if hasattr(os, "openpty"):
+            pytest.importorskip("serial")
+            m, s = os.openpty()
+            name = os.ttyname(s)
+
+            async def feed():
+                while True:
+                    for ln in GPS_LINES:
+                        os.write(m, (ln + "\r\n").encode())
+                    await asyncio.sleep(0.3)
+            ft = asyncio.ensure_future(feed())
+            mon5 = Mon({"enabled": True, "source": "serial", "port": name})
+            g5 = G.Gps(mon5)
+            await run_until(g5, lambda: g5.fix.valid(), 8)
+            ft.cancel()
+            assert g5.snapshot()["fix"] == 3 and g5.status["baud"] in G.AUTO_BAUDS
+            os.close(m)
+            os.close(s)
+
+    asyncio.run(scenario())
+
+
+def test_gps_ui_and_config(tmp_path, monkeypatch):
+    from bmmonitor import app as appmod, lan
+    root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
+    html = (root / "index.html").read_text("utf-8")
+    for x in ('id="gpsEnabled"', 'id="gpsSource"', 'id="bcPosSrc"', 'id="bcSmart"', "function covTools", "function measureAdd",
+              "function distBear", 'T("GPS ei anna sijaintia")', "renderGpsMark", "function dec(v)"):
+        assert x in html, x
+    assert "gps" in appmod.Monitor.BACKUP_SKIP
+    assert ("gps", "host") in lan.ADDRESS_FIELDS and ("gps", "source") in lan.ADDRESS_FIELDS
+    monkeypatch.setenv("BMM_CONFIG_DIR", str(tmp_path))
+    mon = appmod.Monitor(tmp_path / "config.json", demo=True)
+    assert mon.cfg["gps"]["enabled"] is False and mon.snapshot()["gps"]["enabled"] is False
+    mon.update_config({"gps": {"enabled": True, "source": "tcp", "host": "127.0.0.1", "tcp_port": 10110}})
+    assert mon.cfg["gps"]["source"] == "tcp" and json.loads((tmp_path / "config.json").read_text())["gps"]["tcp_port"] == 10110
+    with pytest.raises(ValueError):
+        mon.update_config({"gps": {"source": "bluetooth"}})

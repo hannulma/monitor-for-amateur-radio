@@ -535,4 +535,10 @@ EN: dict[str, str] = {
     "Tiedosto on odotettua suurempi": "The file is larger than expected",
     "Tuntematon kartta": "Unknown map",
     "Karttoja päivitetään parhaillaan palvelimella – yritä myöhemmin uudelleen: {f}": "Maps are being updated on the server – please try again later: {f}",
+    "Valitse GPS:n sarjaportti": "Choose the GPS serial port",
+    "Sarjaportti {p} on jo radion {r} käytössä": "Serial port {p} is already used by radio {r}",
+    "Portista {p} ei tule NMEA-dataa: tarkista portti (GPS-vastaanotin?)": "No NMEA data from port {p}: check the port (is it the GPS receiver?)",
+    "GPS-vastaanotin lakkasi lähettämästä": "The GPS receiver stopped sending",
+    "Yhteys katkesi": "Connection lost",
+    "GPS-sijainti puuttuu: majakkaa ei lähetetä ennen kuin GPS:llä on sijainti": "No GPS position: the beacon is not sent until the GPS has a fix",
 }

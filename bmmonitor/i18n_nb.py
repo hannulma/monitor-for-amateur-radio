@@ -440,4 +440,10 @@ NB: dict[str, str] = {
     "The file is larger than expected": "Filen er større enn forventet",
     "Unknown map": "Ukjent kart",
     "Maps are being updated on the server – please try again later: {f}": "Kartene oppdateres på serveren nå – prøv igjen senere: {f}",
+    "Choose the GPS serial port": "Velg GPS-ens serieport",
+    "Serial port {p} is already used by radio {r}": "Serieporten {p} brukes allerede av radioen {r}",
+    "No NMEA data from port {p}: check the port (is it the GPS receiver?)": "Ingen NMEA-data fra porten {p}: sjekk porten (er det GPS-mottakeren?)",
+    "The GPS receiver stopped sending": "GPS-mottakeren sluttet å sende",
+    "Connection lost": "Forbindelsen ble brutt",
+    "No GPS position: the beacon is not sent until the GPS has a fix": "Ingen GPS-posisjon: baken sendes ikke før GPS-en har posisjon",
 }

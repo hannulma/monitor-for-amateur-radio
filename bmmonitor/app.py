@@ -39,6 +39,7 @@ from .rptmap import RepeaterMap
 from .qso import DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
+from .gps import DEFAULT_GPS, Gps, normalize_gps
 from . import rigctl
 from .winlink import DEFAULT_WINLINK, PatError, Winlink, find_pat, normalize_winlink, normalize_radio
 from .activations import DEFAULT_ACT, Activations, in_jota, normalize_act
@@ -232,6 +233,7 @@ class Monitor:
         self.cfg["nets"] = {**DEFAULT_NETS, **(self.cfg.get("nets") or {})}
         self.cfg["log"] = {**DEFAULT_LOG, **(self.cfg.get("log") or {})}
         self.cfg["ais"] = {**DEFAULT_AIS, **(self.cfg.get("ais") or {})}
+        self.cfg["gps"] = {**DEFAULT_GPS, **(self.cfg.get("gps") or {})}
         self.cfg["adsb"] = {**DEFAULT_ADSB, **(self.cfg.get("adsb") or {})}
         # 0.29.0b2: Kaverit-välilehti poistui (kaverit Laitteet-välilehdellä, hälytykset Valvonnassa)
         if "kaverit" in (self.cfg.get("hidden_tabs") or []):
@@ -323,6 +325,7 @@ class Monitor:
         self.tropo = TropoFeed(self, demo=demo)
         from .offlinemap import OfflineMaps
         self.maps = OfflineMaps(self, cfg_path.parent / "maps", demo=demo)
+        self.gps = Gps(self)                   # GPS-vastaanotin (NMEA: sarjaportti, gpsd tai TCP)
         self.tile_sem = asyncio.Semaphore(4)
         self.tile_fail, self.tile_down_until = 0, 0.0
 
@@ -480,7 +483,7 @@ class Monitor:
                 "platform": sys.platform}
 
     # ---------------- asetusten varmuuskopio ----------------
-    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat)
+    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base", "gps")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat, GPS-portti)
 
     def backup(self) -> dict:
         """Asetukset yhteen tiedostoon ilman salasanoja ja avaimia."""
@@ -669,6 +672,11 @@ class Monitor:
             self.dirty = True
         elif "services" in new:
             self.act.reconfigure()             # kotisijainti voi vaihtua → alue
+        if "gps" in new:
+            self.cfg["gps"] = normalize_gps(dict(new["gps"] or {}), self.cfg["gps"])
+            self.gps.reconfigure()
+            self.station.reconfigure()
+            self.dirty = True
         if "propagation" in new:
             self.cfg["propagation"] = normalize_prop(new["propagation"] or {}, self.cfg["propagation"])
             self.prop.reconfigure()
@@ -1003,6 +1011,7 @@ class Monitor:
             "station": self.station.snapshot(),
             "ais": self.ais.snapshot(),
             "maps": self.maps.snapshot(full=False),
+            "gps": self.gps.snapshot(),
             "adsb": self.adsb.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
@@ -2762,6 +2771,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.checkin.run()))
     tasks.append(asyncio.create_task(mon.aprsrx.run()))
     tasks.append(asyncio.create_task(mon.station.run()))
+    tasks.append(asyncio.create_task(mon.gps.run()))
     tasks.append(asyncio.create_task(mon.nets.run()))
     tasks.append(asyncio.create_task(mon.qso.run()))
     tasks.append(asyncio.create_task(mon.pskr.run()))

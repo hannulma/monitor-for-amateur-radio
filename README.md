@@ -88,8 +88,19 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   programs (e.g. NeoAPRS) can use it over KISS TCP, default port 8002. Every heard packet and the app's own transmissions
   go to the clients, and their frames are transmitted on the radio (at most one every 2 s; optionally receive only).
   By default only from this computer (127.0.0.1); the local network can be allowed separately, with a warning.
+- **GPS receiver** (APRS → Settings → Own station) – any GPS that sends standard NMEA 0183, not tied to one model: a USB
+  stick or Bluetooth GPS as a serial port (speed detected automatically), gpsd (Linux, Mac) or NMEA over the network
+  (TCP, e.g. a phone GPS-sharing app). Shows fix, satellites, HDOP, locator, altitude, speed and course. The beacon can
+  send the GPS position, and the home location can optionally follow the GPS when you have moved 1–25 km (weather alerts,
+  lightning and distances move with you).
+- **SmartBeaconing** – with the GPS position the beacon is sent more often the faster you move (fastest interval 1–5
+  min from a chosen speed), always on a clear turn (at least 30 s apart) and at the normal interval when stationary;
+  while moving it includes course, speed and altitude.
+- **Distance and bearing on the APRS map** – every map popup shows the distance and bearing from your GPS position (or
+  home); the 📏 tool measures distance and bearing between points you click, ⌖ centres the map on your position, and
+  your GPS position is shown as an arrow pointing in your direction of travel.
 - **Own station: beacon and iGate** (APRS → Settings) – the app can replace NeoAPRS or Graywolf entirely. The *position
-  beacon* sends your home position with the chosen callsign (empty = APRS-IS login), symbol and comment every 10–240
+  beacon* sends your home position (or the GPS position) with the chosen callsign (empty = APRS-IS login), symbol and comment every 10–240
   minutes on the radio, to APRS-IS or both; path and position precision (exact / ~200 m / ~2 km / ~20 km) can be chosen,
   *Send now*. The *iGate* passes packets heard on the radio to APRS-IS over the app's own APRS-IS connection (qAR; login
   and passcode needed). Only amateur radio callsigns are gated: the callsign must have a valid shape and an

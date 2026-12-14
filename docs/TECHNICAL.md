@@ -410,6 +410,28 @@ the parent sections and `details`, scrolls, highlights and focuses the field (a 
 `helpTopics()` returns rule-based checks from the current snapshot `S` and config (`{ok: true|false|null, t, go}`),
 where `go` is `#id` of a field or a `data-fold` key.
 
+## GPS receiver and SmartBeaconing
+
+- `bmmonitor/gps.py`, config key `gps` (`enabled`, `source` serial/gpsd/tcp, `port`, `baud` 0 = auto, `host`,
+  `tcp_port`, `update_home`, `home_km`). Not in the settings backup (machine-specific port). From the LAN `host`,
+  `tcp_port` and `source` cannot be changed (address fields).
+- Standard NMEA 0183 only, no vendor binary protocols: `nmea_fields()` requires a valid checksum; `Fix.feed()` reads
+  RMC (position, speed, course), GGA (quality, satellites used, HDOP, altitude), GSA (2D/3D), GSV (satellites in view,
+  per talker) and VTG from any talker (GP, GN, GL, GA, BD …). gpsd: `?WATCH={"enable":true,"json":true}`, TPV and SKY.
+  A fix older than 10 s is not valid. Serial: pyserial in a thread, auto baud tries 9600, 4800, 38400, 115200, 19200,
+  57600 (2.5 s each, first valid NMEA sentence wins); no data for 15 s → error and reconnect. A serial port used by a
+  radio is refused. Repeated errors go through `logquiet`.
+- `update_home`: when the fix is ≥ `home_km` from the home location, at most every 5 min, `update_config(services.location)`
+  with the label `GPS <locator>`; services, activations and propagation then reconfigure as for a manual change.
+- Beacon (`station.py`): `pos_source` home/gps. With GPS and no valid fix the beacon is not sent (error shown).
+  `smart`: `smart_rate()` = slow interval (the beacon's own interval) below `sb_slow_speed`, `sb_fast_rate` at or above
+  `sb_fast_speed`, else `sb_fast_rate · sb_fast_speed / speed`; `smart_turn()` triggers when the course change exceeds
+  28° + 26 / speed(mph), at least 30 s after the previous beacon (HamHUD/TinyTrak defaults). While moving the packet
+  carries `CSE/SPD` (knots) and `/A=` (feet); not with position ambiguity.
+- Page: `gpsPos()` / `myPos()` (GPS, else home); APRS map: own arrow (`renderGpsMark`), ⌖ centre, 📏 measure
+  (`measureAdd`, per-segment distance and bearing, total, back bearing for two points), and every popup on the APRS map
+  gets a distance/bearing line from `myPos()` (`popupopen`, content string with one `.dbline`).
+
 ## Offline map (APRS map)
 
 - **Build** (`.github/workflows/maps.yml`, scheduled quarterly on the 7th of Jan/Apr/Jul/Oct or run by hand; `tools/maps_build.py`): picks the latest

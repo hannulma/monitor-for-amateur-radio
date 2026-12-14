@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.34.0b2",
+      "date": "2026-12-14",
+      "new": [
+        {
+          "fi": "GPS-vastaanotin oman sijainnin lähteeksi (APRS → Asetukset → Oma asema): mikä tahansa NMEA-standardia lähettävä GPS, USB-tikku tai Bluetooth-GPS sarjaporttina (nopeus tunnistetaan automaattisesti), gpsd (Linux, Mac) tai NMEA verkon yli (TCP). Tilassa sijainti, satelliitit, tarkkuus, lokaattori, korkeus, nopeus ja suunta.",
+          "en": "GPS receiver as the source of your own position (APRS → Settings → Own station): any GPS that sends standard NMEA, a USB stick or Bluetooth GPS as a serial port (speed detected automatically), gpsd (Linux, Mac) or NMEA over the network (TCP). The status shows fix, satellites, accuracy, locator, altitude, speed and course."
+        },
+        {
+          "fi": "Majakka voi lähettää GPS-sijainnin, ja SmartBeaconing lähettää sen sitä tiheämmin, mitä nopeammin liikut, sekä aina selvässä käännöksessä; liikkeessä mukana suunta, nopeus ja korkeus. Kotisijainti voi halutessa seurata GPS:ää.",
+          "en": "The beacon can send the GPS position, and SmartBeaconing sends it more often the faster you move and always on a clear turn; while moving it includes course, speed and altitude. The home location can optionally follow the GPS."
+        },
+        {
+          "fi": "APRS-kartalla etäisyys ja suunta omasta sijainnista jokaisessa ponnahdusikkunassa, mittatyökalu (📏) etäisyyden ja suunnan mittaamiseen pisteiden välillä, oma GPS-sijainti kulkusuuntaan osoittavana nuolena ja ⌖-painike kartan keskittämiseen.",
+          "en": "On the APRS map, distance and bearing from your own position in every popup, a measuring tool (📏) for distance and bearing between points, your GPS position as an arrow pointing in your direction of travel, and a ⌖ button to centre the map."
+        },
+        {
+          "fi": "Vianetsintään uusi aihe GPS ei anna sijaintia.",
+          "en": "New troubleshooting topic The GPS gives no position."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Satelliittien nopeuden näyttö ei enää kaadu (puuttuva desimaalierottimen muotoilu).",
+          "en": "The satellite speed display no longer fails (missing decimal separator formatting)."
+        }
+      ]
+    },
+    {
       "v": "0.34.0b1",
       "date": "2026-12-13",
       "new": [

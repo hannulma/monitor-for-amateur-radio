@@ -442,4 +442,10 @@ FR: dict[str, str] = {
     "The file is larger than expected": "Le fichier est plus grand que prévu",
     "Unknown map": "Carte inconnue",
     "Maps are being updated on the server – please try again later: {f}": "Les cartes sont en cours de mise à jour sur le serveur – réessayez plus tard : {f}",
+    "Choose the GPS serial port": "Choisissez le port série du GPS",
+    "Serial port {p} is already used by radio {r}": "Le port série {p} est déjà utilisé par la radio {r}",
+    "No NMEA data from port {p}: check the port (is it the GPS receiver?)": "Aucune donnée NMEA sur le port {p} : vérifiez le port (est-ce le récepteur GPS ?)",
+    "The GPS receiver stopped sending": "Le récepteur GPS n'envoie plus rien",
+    "Connection lost": "Connexion perdue",
+    "No GPS position: the beacon is not sent until the GPS has a fix": "Pas de position GPS : la balise n'est pas envoyée tant que le GPS n'a pas de position",
 }

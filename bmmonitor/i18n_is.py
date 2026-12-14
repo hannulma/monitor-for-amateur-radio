@@ -440,4 +440,10 @@ IS: dict[str, str] = {
     "The file is larger than expected": "Skráin er stærri en búist var við",
     "Unknown map": "Óþekkt kort",
     "Maps are being updated on the server – please try again later: {f}": "Verið er að uppfæra kortin á þjóninum – reyndu aftur síðar: {f}",
+    "Choose the GPS serial port": "Veldu raðtengi GPS-tækisins",
+    "Serial port {p} is already used by radio {r}": "Raðtengið {p} er þegar í notkun hjá talstöðinni {r}",
+    "No NMEA data from port {p}: check the port (is it the GPS receiver?)": "Engin NMEA-gögn frá tenginu {p}: athugaðu tengið (er það GPS-móttakarinn?)",
+    "The GPS receiver stopped sending": "GPS-móttakarinn hætti að senda",
+    "Connection lost": "Tengingin rofnaði",
+    "No GPS position: the beacon is not sent until the GPS has a fix": "Engin GPS-staðsetning: vitinn er ekki sendur fyrr en GPS-tækið hefur staðsetningu",
 }

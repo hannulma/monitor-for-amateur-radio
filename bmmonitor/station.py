@@ -20,6 +20,8 @@ log = logging.getLogger("bmmonitor.station")
 
 DEFAULT_BEACON = {"enabled": False, "call": "", "symbol": "/-", "comment": "", "interval": 30, "path": "WIDE2-1",
                   "route": "rf", "precision": "exact",
+                  # 0.34: sijainti kotisijainnista tai GPS:stä; GPS:llä halutessa SmartBeaconing (nopeus ja käännökset)
+                  "pos_source": "home", "smart": False, "sb_fast_rate": 120, "sb_fast_speed": 90, "sb_slow_speed": 5,
                   # tilaviesti (APRS status '>'): pois / oma teksti / radion taajuus ({freq} {mode} radion ohjauksesta)
                   "status": "off", "status_text": "QRV {freq} {mode}", "status_interval": 30}
 STATUS_KINDS = ("off", "text", "freq")
@@ -49,7 +51,35 @@ SYMBOL_RE = re.compile(r"^[/\\A-Z0-9][!-~]$")
 CALL_RE = re.compile(r"^[A-Z0-9]{1,6}(-([0-9]|1[0-5]))?$")
 NO_GATE = re.compile(r"^(TCPIP|TCPXX|NOGATE|RFONLY)\*?$", re.I)
 DUP_SECS = 30
-MIN_INTERVAL_RF = 10            # min (RF-majakka ei tiheämmin)
+MIN_INTERVAL_RF = 10            # min (RF-majakka ei tiheämmin; SmartBeaconing liikkeessä tiheämmin)
+POS_SOURCES = ("home", "gps")
+SB_FAST_RATES = (60, 90, 120, 180, 300)     # s: majakan väli suurella nopeudella
+SB_FAST_SPEEDS = (30, 50, 70, 90, 110, 130)  # km/h: tästä nopeudesta ylöspäin nopein väli
+SB_SLOW_SPEEDS = (2, 3, 5, 8, 10, 15)        # km/h: tätä hitaammin = paikallaan (väli = majakan väli)
+SB_TURN_ANGLE = 28              # °: pienin käännös, joka laukaisee majakan (HamHUD/TinyTrak-oletukset)
+SB_TURN_SLOPE = 26              # ° · mph: hitaammin ajaessa käännöksen pitää olla jyrkempi
+SB_TURN_TIME = 30               # s: käännösmajakoiden väli vähintään
+
+
+def smart_rate(speed_kmh: float | None, b: dict, slow_secs: float) -> float:
+    """SmartBeaconing: majakan väli nopeuden mukaan (paikallaan = majakan oma väli, nopeasti = sb_fast_rate)."""
+    v = float(speed_kmh or 0)
+    slow, fast = float(b.get("sb_slow_speed") or 5), float(b.get("sb_fast_speed") or 90)
+    fast_rate = float(b.get("sb_fast_rate") or 120)
+    if v < slow:
+        return slow_secs
+    if v >= fast:
+        return fast_rate
+    return min(slow_secs, fast_rate * fast / v)
+
+
+def smart_turn(last_course: float | None, course: float | None, speed_kmh: float | None, b: dict) -> bool:
+    """Käännös: suunnan muutos yli kynnyksen (kynnys kasvaa hitaammilla nopeuksilla), vain liikkeessä."""
+    v = float(speed_kmh or 0)
+    if last_course is None or course is None or v < float(b.get("sb_slow_speed") or 5):
+        return False
+    d = abs((course - last_course + 180) % 360 - 180)
+    return d > SB_TURN_ANGLE + SB_TURN_SLOPE / (v / 1.609344)
 
 
 def normalize_beacon(new: dict, old: dict | None = None) -> dict:
@@ -94,7 +124,18 @@ def normalize_beacon(new: dict, old: dict | None = None) -> dict:
         if v not in STATUS_INTERVALS:
             raise ValueError(tr("Sallitut arvot: {v}", v=", ".join(map(str, STATUS_INTERVALS))))
         out["status_interval"] = v
-    for k, allowed in (("path", PATHS), ("route", ROUTES), ("precision", tuple(PRECISION))):
+    if "smart" in new:
+        out["smart"] = bool(new["smart"])
+    for k, allowed in (("sb_fast_rate", SB_FAST_RATES), ("sb_fast_speed", SB_FAST_SPEEDS), ("sb_slow_speed", SB_SLOW_SPEEDS)):
+        if k in new:
+            try:
+                v = int(new[k])
+            except (TypeError, ValueError):
+                v = -1
+            if v not in allowed:
+                raise ValueError(tr("Sallitut arvot: {v}", v=", ".join(map(str, allowed))))
+            out[k] = v
+    for k, allowed in (("path", PATHS), ("route", ROUTES), ("precision", tuple(PRECISION)), ("pos_source", POS_SOURCES)):
         if k in new:
             v = str(new[k] or "")
             if v not in allowed:
@@ -195,10 +236,18 @@ def _dm(v: float, width: int, pos: str, neg: str, ambiguity: int) -> str:
     return s + h
 
 
-def position_info(lat: float, lon: float, symbol: str, comment: str = "", precision: str = "exact") -> str:
-    """APRS-sijainti ilman aikaleimaa, viestikykyinen asema ('='): =DDMM.mmN/DDDMM.mmE-kommentti."""
+def position_info(lat: float, lon: float, symbol: str, comment: str = "", precision: str = "exact",
+                  course: float | None = None, speed_kmh: float | None = None, alt_m: float | None = None) -> str:
+    """APRS-sijainti ilman aikaleimaa, viestikykyinen asema ('='): =DDMM.mmN/DDDMM.mmE-kommentti.
+    GPS:ltä halutessa suunta ja nopeus (CSE/SPD, solmuina) sekä korkeus kommentissa (/A=jalkoina)."""
     amb = PRECISION.get(precision, 0)
-    return f"={_dm(lat, 2, 'N', 'S', amb)}{symbol[0]}{_dm(lon, 3, 'E', 'W', amb)}{symbol[1]}{comment}"
+    ext = ""
+    if course is not None and speed_kmh is not None and amb == 0:
+        cse = int(round(course)) % 360 or 360
+        ext = f"{cse:03d}/{min(999, int(round(speed_kmh / 1.852))):03d}"
+    if alt_m is not None and amb == 0:
+        ext += f"/A={max(-99999, min(999999, int(round(alt_m / 0.3048)))):06d}"
+    return f"={_dm(lat, 2, 'N', 'S', amb)}{symbol[0]}{_dm(lon, 3, 'E', 'W', amb)}{symbol[1]}{ext}{comment}"
 
 
 def gate_line(p: dict, login: str) -> str | None:
@@ -241,7 +290,7 @@ class Station:
     def __init__(self, mon):
         self.mon = mon
         self.recent: dict[tuple, float] = {}
-        self.status = {"beacon_at": None, "beacon_error": None, "beacon_next": None,
+        self.status = {"beacon_at": None, "beacon_error": None, "beacon_next": None, "beacon_retry": 0, "smart_rate": None,
                        "status_at": None, "status_error": None, "status_next": None, "status_sent": "",
                        "gated": 0, "skipped": 0, "rejected": 0, "rejected_calls": [], "gate_at": None, "gate_error": None,
                        "is_rf": 0, "is_rf_pos": 0, "is_rf_skipped": 0, "is_rf_at": None, "is_rf_error": None, "is_rf_log": []}
@@ -252,6 +301,7 @@ class Station:
         self.is_pos: dict[str, tuple[float, str, bytes]] = {}   # APRS-IS:stä nähty viimeisin oma sijainti (aika, kohde, info)
         self.pos_want: dict[str, float] = {}             # viestin lähettäjä → milloin asti sijaintia odotetaan
         self.pos_sent: dict[str, float] = {}             # lähettäjän sijainti radioon viimeksi
+        self.sb_course: float | None = None              # SmartBeaconing: suunta edellisessä majakassa
 
     @property
     def beacon(self) -> dict:
@@ -501,14 +551,29 @@ class Station:
         del lst[20:]
 
     # ---------------- majakka ----------------
+    def gps_pos(self) -> dict | None:
+        g = getattr(self.mon, "gps", None)
+        return g.position() if g else None
+
     def beacon_packet(self) -> tuple[str, str]:
+        b = self.beacon
+        call = self.beacon_call()
+        if b.get("pos_source") == "gps":
+            pos = self.gps_pos()
+            if not pos:
+                raise ValueError(tr("GPS-sijainti puuttuu: majakkaa ei lähetetä ennen kuin GPS:llä on sijainti"))
+            if not call or not CALL_RE.match(call):
+                raise ValueError(tr("Aseta majakan kutsu tai APRS-IS-tunnus"))
+            moving = (pos.get("speed") or 0) >= float(b.get("sb_slow_speed") or 5)
+            return call, position_info(pos["lat"], pos["lon"], b.get("symbol") or "/-", b.get("comment") or "",
+                                       b.get("precision") or "exact",
+                                       course=pos.get("course") if moving else None,
+                                       speed_kmh=pos.get("speed") if moving else None, alt_m=pos.get("alt"))
         loc = self.mon.cfg["services"]["location"]
         if loc.get("lat") is None:
             raise ValueError(tr("Aseta kotisijainti (Palvelut → Sijainti) majakkaa varten"))
-        call = self.beacon_call()
         if not call or not CALL_RE.match(call):
             raise ValueError(tr("Aseta majakan kutsu tai APRS-IS-tunnus"))
-        b = self.beacon
         return call, position_info(float(loc["lat"]), float(loc["lon"]), b.get("symbol") or "/-",
                                    b.get("comment") or "", b.get("precision") or "exact")
 
@@ -519,6 +584,8 @@ class Station:
         if not sent:
             raise ConnectionError(self.status["beacon_error"] or tr("Majakkaa ei lähetetty"))
         self.status["beacon_at"] = time.time()
+        pos = self.gps_pos() if self.beacon.get("pos_source") == "gps" else None
+        self.sb_course = pos.get("course") if pos else None
         log.info("Majakka %s (%s): %s", call, ", ".join(sent), info)
         self.mon.touch()
         return ", ".join(sent)
@@ -590,17 +657,17 @@ class Station:
             b = self.beacon
             wait = 60.0
             if b.get("enabled"):
-                last = self.status["beacon_at"] or 0
-                due = last + int(b.get("interval") or 30) * 60
-                if time.time() >= due:
+                due, tick = self.beacon_due(time.time())
+                if due is not None and time.time() >= due:
                     try:
                         self.send_beacon()
-                        due = time.time() + int(b.get("interval") or 30) * 60
+                        due, tick = self.beacon_due(time.time())
                     except Exception as e:  # noqa: BLE001
                         self.status["beacon_error"] = str(e)
-                        due = time.time() + 300            # uusi yritys 5 min päästä
+                        self.status["beacon_retry"] = time.time() + 300   # uusi yritys 5 min päästä
+                        due = self.status["beacon_retry"]
                 self.status["beacon_next"] = due
-                wait = max(5.0, min(300.0, due - time.time()))
+                wait = tick if due is None else max(1.0, min(tick, due - time.time()))
             else:
                 self.status["beacon_next"] = None
             wait = min(wait, self._status_tick())
@@ -609,6 +676,31 @@ class Station:
                 await asyncio.wait_for(self.wake.wait(), wait)
             except asyncio.TimeoutError:
                 pass
+
+    def beacon_due(self, now: float) -> tuple[float | None, float]:
+        """Seuraavan majakan aika ja tarkistusväli. GPS + SmartBeaconing: väli nopeuden mukaan, käännöksessä heti."""
+        b = self.beacon
+        last = self.status["beacon_at"] or 0
+        interval = int(b.get("interval") or 30) * 60
+        retry = self.status.get("beacon_retry") or 0
+        if b.get("pos_source") != "gps":
+            return max(last + interval, retry), 300.0
+        pos = self.gps_pos()
+        self.status["smart_rate"] = None
+        if not pos:
+            self.status["beacon_error"] = tr("GPS-sijainti puuttuu: majakkaa ei lähetetä ennen kuin GPS:llä on sijainti")
+            return None, 5.0
+        if self.status.get("beacon_error") and "GPS" in self.status["beacon_error"]:
+            self.status["beacon_error"] = None
+            retry = self.status["beacon_retry"] = 0
+        if not b.get("smart"):
+            return max(last + interval, retry), 5.0
+        rate = smart_rate(pos.get("speed"), b, interval)
+        self.status["smart_rate"] = round(rate)
+        due = last + rate
+        if last and now - last >= SB_TURN_TIME and smart_turn(self.sb_course, pos.get("course"), pos.get("speed"), b):
+            due = now
+        return max(due, retry), 1.0
 
     def _status_tick(self) -> float:
         """Tilaviesti välin mukaan; radion taajuuden vaihtuessa uusi viesti aikaisintaan STATUS_CHANGE_GAP:n kuluttua."""

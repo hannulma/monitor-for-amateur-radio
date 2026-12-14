@@ -48,7 +48,7 @@ SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"), ("a
 ADDRESS_FIELDS = (("map_tiles",), ("feedback_url",), ("messaging", "server"), ("messaging", "port"),
                   ("aprsrx", "host"), ("aprsrx", "port"), ("winlink", "url"), ("winlink", "pat_path"), ("winlink", "autostart"),
                   ("winlink", "connect"), ("winlink", "radio"), ("adsb", "url"),
-                  ("aprsrx", "kiss_server"))
+                  ("aprsrx", "kiss_server"), ("gps", "host"), ("gps", "tcp_port"), ("gps", "source"))
 
 
 def host_url(ip: str) -> str:

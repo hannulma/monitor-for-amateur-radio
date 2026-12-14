@@ -440,4 +440,10 @@ SV: dict[str, str] = {
     "The file is larger than expected": "Filen är större än väntat",
     "Unknown map": "Okänd karta",
     "Maps are being updated on the server – please try again later: {f}": "Kartorna uppdateras just nu på servern – försök igen senare: {f}",
+    "Choose the GPS serial port": "Välj GPS:ens serieport",
+    "Serial port {p} is already used by radio {r}": "Serieporten {p} används redan av radion {r}",
+    "No NMEA data from port {p}: check the port (is it the GPS receiver?)": "Ingen NMEA-data från porten {p}: kontrollera porten (är det GPS-mottagaren?)",
+    "The GPS receiver stopped sending": "GPS-mottagaren slutade skicka",
+    "Connection lost": "Anslutningen bröts",
+    "No GPS position: the beacon is not sent until the GPS has a fix": "Ingen GPS-position: baken skickas inte förrän GPS:en har en position",
 }

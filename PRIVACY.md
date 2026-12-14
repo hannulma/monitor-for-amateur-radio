@@ -56,6 +56,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | HamQTH (www.hamqth.com) | vain jos kytket HamQTH-lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet, muokkaukset ja halutessasi poistot sekä oma API-avaimesi | Lokit → HamQTH → lähetys pois |
 | Radiot ja TNC:t (Graywolf / Dire Wolf KISS TCP tai AGWPE, oletus 127.0.0.1; KISS-TNC sarjaportissa) | kun vastaanotto on päällä | ei mitään; vain jos sallit APRS-viestien lähetyksen radiolla, viestit ja kuittaukset lähetetään radiolla (ja Graywolfin iGate voi välittää ne APRS-IS:ään) | APRS → Asetukset → Radiot ja TNC:t pois tai Asetukset → APRS-viestit radiolla pois |
 | iGate (APRS → Asetukset → Oma asema) | kun iGate on päällä | radio → verkko: radiolla kuullut radioamatöörien paketit APRS-IS:ään (julkisia); verkko → radio (valinnainen): APRS-IS:n viestit radiolla kuulluille asemille lähetetään radiolla iGaten tunnuksella (ja viestin perään lähettäjän sijainti enintään kerran 30 min) | iGaten valinnat pois |
+| GPS-vastaanotin (APRS → Asetukset → Oma asema) | kun GPS on päällä | ei mitään ulos koneelta: sijainti luetaan omasta GPS:stäsi (sarjaportti, gpsd tai valitsemasi TCP-osoite); se lähtee eteenpäin vain majakassa (GPS-sijainti, SmartBeaconingilla liikkeessä myös suunta, nopeus ja korkeus) tai kotisijaintina palveluille, jos valitset kotisijainnin päivityksen GPS:stä | GPS pois |
 
 Ohjelman lähettämät APRS- ja DMR-viestit ovat radioamatööriliikennettä, joka on luonteeltaan julkista.
 
@@ -114,8 +115,10 @@ and what is requested, as with any internet connection; their own privacy polici
   locator, published on the PSK Reporter map.
 - **Built-in Direwolf (sound-card radio)** – runs only on your computer and talks to the app over 127.0.0.1; it opens
   the sound card you choose (on macOS this is asked as microphone permission) and makes no network connections.
-- **Position beacon and iGate** (only if you turn them on) – the beacon publishes your home position (at the precision
-  you choose) with your callsign on the radio and/or APRS-IS, where it is public (e.g. aprs.fi). The iGate forwards
+- **GPS receiver** (only if you turn it on) – the position is read from your own GPS (serial port, gpsd or a TCP
+  address you choose) and stays on your computer unless the beacon sends it.
+- **Position beacon and iGate** (only if you turn them on) – the beacon publishes your home or GPS position (at the precision
+  you choose; with SmartBeaconing also course, speed and altitude while moving) with your callsign on the radio and/or APRS-IS, where it is public (e.g. aprs.fi). The iGate forwards
   packets that your radio hears to APRS-IS, where they are public (only amateur radio callsigns). If you also turn on
   *network → radio*, APRS-IS messages addressed to stations your radio has heard are transmitted on your radio with your
   iGate callsign, followed (at most once per 30 minutes) by the sender's latest position. The optional status message publishes the text you set

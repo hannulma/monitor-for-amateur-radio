@@ -538,6 +538,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .darktiles { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6); }
   .leaflet-tooltip.covlbl { background: var(--overlay); color: var(--text); border: 1px solid var(--line); box-shadow: none; font-size: 11px; padding: 1px 5px; }
   .leaflet-tooltip.covlbl::before { display: none; }
+  .leaflet-container.measuring, .leaflet-container.measuring .leaflet-interactive { cursor: crosshair; }
+  .fsbtn a.on { background: var(--accent, #3b82f6); color: #fff; }
+  .leaflet-tooltip.mslbl { background: var(--overlay); color: var(--text); border: 1px solid var(--line); box-shadow: none; font-size: 11px; padding: 1px 5px; font-variant-numeric: tabular-nums; }
+  .leaflet-tooltip.mslbl::before { display: none; }
+  .dbline { margin-top: 4px; }
   .leaflet-control-layers { background: var(--panel); color: var(--text); border: 1px solid var(--line) !important; box-shadow: 0 2px 8px var(--shadow) !important; }
   .leaflet-control-layers-expanded { padding: 6px 14px 6px 8px; font-size: 12px; }
   .leaflet-control-layers label span { white-space: nowrap; }
@@ -1342,8 +1347,29 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="inner form msgform">
         <div class="gsub" data-autosave="btnStationSave">
 <div class="hint">Näillä ohjelma toimii itsenäisenä APRS-asemana ilman NeoAPRS:ää tai Graywolfia: majakka lähettää kotisijaintisi
-          (Palvelut → Sijainti), ja iGate välittää radiolla kuullut paketit APRS-IS:ään (aprs.fi). Älä käytä näitä yhtä aikaa toisen
+          (Palvelut → Sijainti) tai GPS-vastaanottimen sijainnin, ja iGate välittää radiolla kuullut paketit APRS-IS:ään (aprs.fi). Älä käytä näitä yhtä aikaa toisen
           ohjelman majakan tai iGaten kanssa samalla kutsulla.</div>
+        <h3>GPS-vastaanotin</h3>
+        <div class="hint">Mikä tahansa NMEA-standardia lähettävä GPS: USB-tikku tai Bluetooth-GPS sarjaporttina, gpsd (Linux, Mac)
+          tai NMEA verkon yli (esim. puhelimen GPS-jakosovellus). GPS-sijaintia käyttävät majakka (valinta alla), APRS-kartta
+          sekä etäisyydet ja suunnat.</div>
+        <div class="frow">
+          <div class="fld checks"><label><input type="checkbox" id="gpsEnabled"> Käytä GPS-vastaanotinta</label></div>
+          <div class="fld"><label for="gpsSource">Lähde</label><select id="gpsSource">
+            <option value="serial">Sarjaportti / USB</option><option value="gpsd">gpsd (Linux, Mac)</option><option value="tcp">NMEA verkon yli (TCP)</option></select></div>
+          <div class="fld" data-gpsrc="serial"><label for="gpsPort">Portti</label><input type="text" id="gpsPort" list="serialList" placeholder="COM5 / /dev/ttyACM0" style="width:190px" autocomplete="off"></div>
+          <div class="fld" data-gpsrc="serial"><label for="gpsBaud">Nopeus</label><select id="gpsBaud">
+            <option value="0">automaattinen</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></div>
+          <div class="fld" data-gpsrc="net"><label for="gpsHost">Osoite</label><input type="text" id="gpsHost" placeholder="127.0.0.1" style="width:150px"></div>
+          <div class="fld" data-gpsrc="net"><label for="gpsTcpPort">Portti</label><input type="number" id="gpsTcpPort" min="1" max="65535" style="width:90px"></div>
+        </div>
+        <div class="frow">
+          <div class="fld checks"><label><input type="checkbox" id="gpsHome"> Päivitä kotisijainti GPS:stä, kun olet siirtynyt</label></div>
+          <div class="fld"><select id="gpsHomeKm" aria-label="Siirtymä"><option value="1">1 km</option><option value="2">2 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option></select></div>
+        </div>
+        <div class="hint">Kotisijainnin päivitys siirtää myös säähälytykset, salamat, etäisyydet ja muut kotisijaintiin perustuvat
+          toiminnot mukanasi (enintään 5 minuutin välein).</div>
+        <div class="hint" id="gpsState"></div>
         <h3>Sijaintimajakka</h3>
         <div class="frow">
           <div class="fld checks"><label><input type="checkbox" id="bcEnabled"> Lähetä majakkaa</label></div>
@@ -1366,6 +1392,19 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <option value="exact">tarkka</option><option value="200m">noin 200 m</option><option value="2km">noin 2 km</option><option value="20km">noin 20 km</option></select></div>
           <div class="fld" style="align-self:end"><button id="btnBeaconNow">Lähetä nyt</button></div>
         </div>
+        <div class="frow">
+          <div class="fld"><label for="bcPosSrc">Majakan sijainti</label><select id="bcPosSrc">
+            <option value="home">Kotisijainti (Palvelut → Sijainti)</option><option value="gps">GPS-vastaanotin</option></select></div>
+          <div class="fld checks" data-bcgps><label><input type="checkbox" id="bcSmart"> SmartBeaconing: väli nopeuden ja käännösten mukaan</label></div>
+        </div>
+        <div class="frow" data-bcsmart>
+          <div class="fld"><label for="bcSbFastRate">Väli suurella nopeudella</label><select id="bcSbFastRate">
+            <option value="60">1 min</option><option value="90">1½ min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></div>
+          <div class="fld"><label for="bcSbFastSpeed">Suuri nopeus alkaen</label><select id="bcSbFastSpeed"></select></div>
+          <div class="fld"><label for="bcSbSlowSpeed">Paikallaan, kun alle</label><select id="bcSbSlowSpeed"></select></div>
+        </div>
+        <div class="hint" data-bcsmart>SmartBeaconing lähettää majakan sitä tiheämmin, mitä nopeammin liikut, ja aina selvässä käännöksessä
+          (aikaisintaan 30 s edellisestä). Paikallaan majakka lähtee Väli-asetuksen mukaan. Liikkeessä majakassa on mukana suunta ja nopeus.</div>
         <div class="hint" id="bcState"></div>
         <h3>iGate (radio ↔ APRS-IS)</h3>
         <div class="frow">
@@ -3708,6 +3747,7 @@ function ago(ts) {
   if (s < 86400) return T("{h} h {m} min sitten", {h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60)});
   return T("{n} pv sitten", {n: Math.floor(s / 86400)});
 }
+function dec(v) { return String(v).replace(".", (1.5).toLocaleString(LOC()).charAt(1)); }   // desimaalierotin kielen mukaan
 function dur(sec) {
   if (sec == null) return "";
   sec = Math.round(sec);
@@ -4062,8 +4102,10 @@ function renderAprsGroups() {
     !m.enabled ? ["muted", T("APRS-IS pois")] : a.connected ? ["ok", "● APRS-IS"] : ["bad", "● " + T("APRS-IS ei yhteyttä")],
     (rx.kiss_server || {}).enabled ? ["muted", T("KISS {n} asiakasta", {n: ((S.aprsrx && S.aprsrx.kiss) || {}).clients || 0})] : null]);
   const b = rx.beacon || {}, g = rx.igate || {};
+  const gp = S.config.gps || {}, gs = S.gps || {};
   gchip("gcStation", [
-    b.enabled ? ["ok", T("majakka {n} min", {n: b.interval || 30})] : ["muted", T("majakka pois")],
+    gp.enabled ? (gs.fix >= 2 ? ["ok", "● GPS " + (gs.locator || "")] : ["bad", "● " + T("GPS ei sijaintia")]) : null,
+    b.enabled ? ["ok", b.pos_source === "gps" && b.smart ? T("majakka SmartBeaconing") : T("majakka {n} min", {n: b.interval || 30})] : ["muted", T("majakka pois")],
     g.enabled ? ["ok", T("iGate päällä")] : ["muted", T("iGate pois")],
     b.status && b.status !== "off" ? ["ok", T("tilaviesti {n} min", {n: b.status_interval || 30})] : null,
     b.symbol ? ["muted", b.symbol] : null]);
@@ -6393,7 +6435,7 @@ function renderAprs() {
   if ($("rFrom").dataset.opts !== opts) { const cur = $("rFrom").value; $("rFrom").innerHTML = opts; $("rFrom").dataset.opts = opts; if (cur && own.has(cur)) $("rFrom").value = cur; }
   $("aprsReply").style.display = login ? "" : "none";
   fillSvc();
-  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderKissState(); renderAprsGroups(); }
+  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderGps(); safe(renderGpsMark); renderKissState(); renderAprsGroups(); }
   const rf = M.rf || {};
   if ($("rRouteFld").dataset.on !== String(!!rf.enabled)) {
     $("rRouteFld").dataset.on = String(!!rf.enabled); $("rRouteFld").style.display = rf.enabled ? "" : "none";
@@ -7549,6 +7591,95 @@ async function fsToggle(sec) {
   fsAfter();
 }));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && fsSec && !fsElement()) fsSet(fsSec, false); });
+// ---------- APRS-kartta: oma GPS-sijainti, etäisyys ja suunta, mittatyökalu ----------
+function bearingDeg(a, b) {
+  const r = Math.PI / 180, f1 = a[0] * r, f2 = b[0] * r, dl = (b[1] - a[1]) * r;
+  const y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+  return (Math.round(Math.atan2(y, x) / r) + 360) % 360;
+}
+function distBear(a, b) {      // "12,3 km · 245° LO"
+  const km = kmFrom(a, b[0], b[1]), d = bearingDeg(a, b);
+  return `${D(km, km < 10 ? 1 : 0)} · ${d}° ${DIRS8()[Math.round(d / 45) % 8]}`;
+}
+let covGpsMark = null, covGpsKind = "", covMeasure = null;
+function gpsArrowIcon(course) {
+  const svg = course == null
+    ? `<svg width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="#2f7df6" stroke="#fff" stroke-width="2.5"/></svg>`
+    : `<svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${course}deg)"><path d="M12 2 L19 21 L12 16.5 L5 21 Z" fill="#2f7df6" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  const n = course == null ? 18 : 24;
+  return L.divIcon({html: svg, className: "", iconSize: [n, n], iconAnchor: [n / 2, n / 2]});
+}
+function renderGpsMark() {
+  if (!covMap) return;
+  const p = gpsPos(), g = S.gps || {};
+  if (!p) { if (covGpsMark) { covMap.removeLayer(covGpsMark); covGpsMark = null; covGpsKind = ""; } return; }
+  const course = g.speed != null && g.speed >= 2 && g.course != null ? g.course : null;
+  const kind = course == null ? "dot" : "arrow" + Math.round(course / 5);
+  if (!covGpsMark) {
+    covGpsMark = L.marker(p, {icon: gpsArrowIcon(course), keyboard: false, zIndexOffset: 1000})
+      .bindTooltip("", {className: "covlbl", direction: "right", offset: [10, 0]}).addTo(covMap);
+    covGpsKind = kind;
+  } else {
+    covGpsMark.setLatLng(p);
+    if (kind !== covGpsKind) { covGpsMark.setIcon(gpsArrowIcon(course)); covGpsKind = kind; }
+  }
+  covGpsMark.setTooltipContent(T("Oma sijainti (GPS)") + (g.speed != null && g.speed >= 2 ? " · " + KMH(g.speed) : "") + (g.locator ? " · " + g.locator : ""));
+}
+function covTools(map) {
+  const C = L.Control.extend({options: {position: "topleft"}, onAdd() {
+    const d = L.DomUtil.create("div", "leaflet-bar leaflet-control fsbtn");
+    const me = L.DomUtil.create("a", "", d), ms = L.DomUtil.create("a", "", d);
+    me.href = ms.href = "#"; me.textContent = "⌖"; ms.textContent = "📏";
+    me.title = T("Keskitä omaan sijaintiin"); ms.title = T("Mittaa etäisyys ja suunta: klikkaa pisteitä kartalla, lopeta painikkeesta tai Esc-näppäimellä");
+    me.setAttribute("role", "button"); ms.setAttribute("role", "button");
+    L.DomEvent.disableClickPropagation(d);
+    L.DomEvent.on(me, "click", e => { L.DomEvent.preventDefault(e); const p = myPos(); if (p) map.setView(p, Math.max(map.getZoom(), 12)); });
+    L.DomEvent.on(ms, "click", e => { L.DomEvent.preventDefault(e); measureToggle(map, ms); });
+    return d;
+  }});
+  new C().addTo(map);
+  map.on("click", e => { if (covMeasure && covMeasure.active) measureAdd(map, e.latlng); });
+  map.on("popupopen", e => {      // etäisyys ja suunta omasta sijainnista jokaiseen ponnahdusikkunaan
+    const src = e.popup._source, me = myPos();
+    if (!src || !src.getLatLng || !me || src === covGpsMark) return;
+    const ll = src.getLatLng(), c = e.popup.getContent();
+    if (typeof c !== "string" || (Math.abs(ll.lat - me[0]) < 1e-6 && Math.abs(ll.lng - me[1]) < 1e-6)) return;
+    const line = `<div class="dbline muted">📏 ${esc(gpsPos() ? T("Sinusta (GPS)") : T("Kotisijainnista"))}: ${esc(distBear(me, [ll.lat, ll.lng]))}</div>`;
+    e.popup.setContent(c.replace(/<div class="dbline[^]*$/, "") + line);   // sisältö päivittyy, rivi vain kerran
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && covMeasure && covMeasure.active) measureStop(map); });
+}
+function measureToggle(map, btn) {
+  if (covMeasure && covMeasure.active) { measureStop(map); return; }
+  if (covMeasure) covMeasure.layer.remove();
+  covMeasure = {active: true, pts: [], layer: L.layerGroup().addTo(map), btn};
+  btn.classList.add("on"); map.getContainer().classList.add("measuring"); map.doubleClickZoom.disable();
+}
+function measureStop(map) {
+  if (!covMeasure) return;
+  covMeasure.active = false; covMeasure.btn.classList.remove("on");
+  map.getContainer().classList.remove("measuring"); map.doubleClickZoom.enable();
+  if (covMeasure.pts.length < 2) { covMeasure.layer.remove(); covMeasure = null; }
+}
+function measureAdd(map, ll) {
+  const m = covMeasure, pts = m.pts; pts.push([ll.lat, ll.lng]);
+  m.layer.clearLayers();
+  L.polyline(pts, {color: "#2f7df6", weight: 3, dashArray: "6 6", interactive: false}).addTo(m.layer);
+  let total = 0;
+  pts.forEach((p, i) => {
+    let txt = i === 0 ? T("Alku") : "";
+    if (i > 0) {
+      const seg = kmFrom(pts[i - 1], p[0], p[1]); total += seg;
+      txt = `${distBear(pts[i - 1], p)}` + (i > 1 ? ` · ${T("yhteensä {d}", {d: D(total, total < 10 ? 1 : 0)})}` : "");
+      if (i === pts.length - 1 && i === 1) {
+        const back = bearingDeg(p, pts[0]);
+        txt += ` · ${T("takaisin {d}°", {d: back})}`;
+      }
+    }
+    L.circleMarker(p, {radius: 4, color: "#fff", weight: 2, fillColor: "#2f7df6", fillOpacity: 1, interactive: false})
+      .bindTooltip(txt, {permanent: true, direction: "auto", offset: [8, 0], className: "mslbl"}).addTo(m.layer);
+  });
+}
 function fsControl(map) {      // Leaflet-painike zoomauspainikkeiden alle
   const C = L.Control.extend({options: {position: "topleft"}, onAdd() {
     const d = L.DomUtil.create("div", "leaflet-bar leaflet-control fsbtn"), a = L.DomUtil.create("a", "", d);
@@ -7882,7 +8013,7 @@ async function covInit() {
   if (covMap || !window.L) return;
   symLoad();     // nimet ponnahdusikkunoihin
   covMap = L.map("covMap", {zoomControl: true, worldCopyJump: true, attributionControl: true, trackResize: false}).setView(covHome() || [60.2, 24.9], 8);
-  fsControl(covMap); watchMapSize(covMap);
+  fsControl(covMap); watchMapSize(covMap); covTools(covMap);
   try {   // ilman verkkoa näkyy ainakin maailmankartta
     const w = await (await fetchT("/static/world.json", 20000)).json();
     const polys = w.land.map(r => { const ll = []; for (let i = 0; i + 1 < r.length; i += 2) ll.push([r[i + 1], r[i]]); return ll; });
@@ -8164,7 +8295,7 @@ function renderExtra() {
     L.marker([w.lat, w.lon], {icon: staIcon("wx", false, false, w.sym), keyboard: false})
       .bindTooltip(covLabels ? `${w.name}${t ? " · " + t : ""}` : t || w.name, {permanent: covLabels || !!t, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(`<b>${esc(w.name)}</b> <span class="muted">${esc(T("Sääasema"))}</span><br>${wxText(w.data) || esc(T("Ei säätietoja"))}<br>`
-        + `<span class="muted">${esc(T("Havainto {a}", {a: ago(w.time)}))} · ${esc(extraHow(w))}${w.km != null ? " · " + esc(D(w.km)) : ""}</span>`).addTo(covWx);
+        + `<span class="muted">${esc(T("Havainto {a}", {a: ago(w.time)}))} · ${esc(extraHow(w))}${w.km != null && !myPos() ? " · " + esc(D(w.km)) : ""}</span>`).addTo(covWx);
   });
   covObjData.forEach(o => {
     L.marker([o.lat, o.lon], {icon: staIcon("obj", false, false, o.sym), keyboard: false})
@@ -8177,7 +8308,7 @@ function renderExtra() {
     L.marker([st.lat, st.lon], {icon: staIcon("is", false, false, st.sym), keyboard: false})
       .bindTooltip(st.name, {permanent: covLabels, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(`<b>${esc(st.name)}</b> <span class="muted">APRS-IS${st.sym ? " · " + esc(st.sym) : ""}</span><br>`
-        + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.time)}))} · ${esc(extraHow(st))}${st.km != null ? " · " + esc(D(st.km)) : ""}</span>`).addTo(covIs);
+        + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.time)}))} · ${esc(extraHow(st))}${st.km != null && !myPos() ? " · " + esc(D(st.km)) : ""}</span>`).addTo(covIs);
   });
 }
 function staPopup(st) {
@@ -8186,7 +8317,7 @@ function staPopup(st) {
   return `<b>${esc(st.call)}</b> <span class="muted">${esc(T(k[0]))}${st.sym ? " · " + esc(symName(st.sym) || st.sym) : ""}</span><br>`
     + `${esc(T("Viimeksi kuultu"))}: ${esc(ago(st.last))} (${esc(how)})<br>`
     + `${esc(T("Paketteja"))}: ${esc(st.packets)}${st.direct ? " · " + esc(T("suoraan {n}", {n: st.direct})) : ""}<br>`
-    + (st.km != null ? `${esc(T("Etäisyys"))}: ${esc(D(st.km))}<br>` : "")
+    + (st.km != null && !myPos() ? `${esc(T("Etäisyys"))}: ${esc(D(st.km))}<br>` : "")
     + (st.path ? `${esc(T("Polku"))}: <code>${esc(st.path)}</code><br>` : "")
     + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.pos_time)}))}</span>`;
 }
@@ -8208,7 +8339,7 @@ function renderStations() {
     L.marker([g.lat, g.lon], {icon: staIcon(g.kind, false, true, g.sym), keyboard: false})
       .bindTooltip(g.name, {permanent: covLabels, direction: "right", offset: [6, 0], className: "covlbl"})
       .bindPopup(`<b>${esc(g.name)}</b> <span class="muted">${esc(T((STA_KIND[g.kind] || STA_KIND.fixed)[0]))}${g.sym ? " · " + esc(g.sym) : ""}</span><br>`
-        + `${esc(extraHow(g))}<br>${g.km != null ? esc(T("Etäisyys")) + ": " + esc(D(g.km)) + "<br>" : ""}`
+        + `${esc(extraHow(g))}<br>${g.km != null && !myPos() ? esc(T("Etäisyys")) + ": " + esc(D(g.km)) + "<br>" : ""}`
         + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(g.time)}))} · ${esc(T("ei mukana RF-kuuluvuudessa"))}</span>`).addTo(covStations);
   });
   $("covStaLegend").innerHTML = `<span class="stalegend">` + (covSymOn()
@@ -8756,6 +8887,14 @@ function fillStation() {
   $("igSenderPos").checked = g.sender_pos !== false;
   $("igBlock").value = (g.block || []).join(", "); $("igAllow").value = (g.allow || []).join(", ");
   $("igAllowRfIs").checked = !!g.allow_rf_is; $("igAllowIsRf").checked = !!g.allow_is_rf;
+  $("bcPosSrc").value = b.pos_source || "home"; $("bcSmart").checked = !!b.smart;
+  sbSpeedOpts(); $("bcSbFastRate").value = String(b.sb_fast_rate || 120);
+  $("bcSbFastSpeed").value = String(b.sb_fast_speed || 90); $("bcSbSlowSpeed").value = String(b.sb_slow_speed || 5);
+  const gp = S.config.gps || {};
+  $("gpsEnabled").checked = !!gp.enabled; $("gpsSource").value = gp.source || "serial"; $("gpsPort").value = gp.port || "";
+  $("gpsBaud").value = String(gp.baud || 0); $("gpsHost").value = gp.host || "127.0.0.1"; $("gpsTcpPort").value = gp.tcp_port || 2947;
+  $("gpsHome").checked = !!gp.update_home; $("gpsHomeKm").value = String(gp.home_km || 2);
+  gpsVis();
   $("bcStatus").value = b.status || "off"; $("bcStatusInt").value = String(b.status_interval || 30);
   $("bcStatusText").value = b.status_text ?? "QRV {freq} {mode}"; statusPreview();
   $("bcCall").placeholder = (S.config.messaging && S.config.messaging.login) || "OH2ABC-10";
@@ -8766,7 +8905,8 @@ function renderStation() {
   const bh = !b.enabled ? T("Majakka pois päältä")
     : [st.beacon_at ? T("Viimeksi lähetetty {a} ({c})", {a: ago(st.beacon_at), c: st.beacon_call}) : T("Ei vielä lähetetty"),
        st.beacon_next ? T("seuraava {t}", {t: new Date(st.beacon_next * 1000).toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit"})}) : ""].filter(Boolean).join(" · ");
-  const bhtml = esc(bh) + (st.beacon_error ? ` <span class="bad">${esc(st.beacon_error)}</span>` : "");
+  const bhtml = esc(bh) + (b.enabled && st.smart_rate ? " · " + esc(T("SmartBeaconing: väli nyt {t}", {t: dur(st.smart_rate)})) : "")
+    + (st.beacon_error ? ` <span class="bad">${esc(st.beacon_error)}</span>` : "");
   if ($("bcState").dataset.h !== bhtml) { $("bcState").innerHTML = bhtml; $("bcState").dataset.h = bhtml; }
   const sk = b.status || "off";
   const sh = sk === "off" ? esc(T("Tilaviesti pois päältä"))
@@ -8791,13 +8931,65 @@ function renderStation() {
   if ($("igState").dataset.h !== ih) { $("igState").innerHTML = ih; $("igState").dataset.h = ih; }
 }
 $("igIsRf").addEventListener("change", () => { $("igIsRfBox").style.display = $("igIsRf").checked ? "" : "none"; });
+// ---------- GPS ja SmartBeaconing ----------
+function KMH(v, dp = 0) {   // km/h valitussa yksikössä
+  if (v == null || isNaN(v)) return "";
+  return `${(IMPERIAL() ? v / KM_PER_MI : v).toLocaleString(LOC(), {maximumFractionDigits: dp})} ${IMPERIAL() ? "mph" : "km/h"}`;
+}
+function sbSpeedOpts() {
+  const opt = (id, vals) => { const el = $(id), cur = el.value; el.innerHTML = vals.map(v => `<option value="${v}">${esc(KMH(v))}</option>`).join(""); if (cur) el.value = cur; };
+  opt("bcSbFastSpeed", [30, 50, 70, 90, 110, 130]); opt("bcSbSlowSpeed", [2, 3, 5, 8, 10, 15]);
+}
+function gpsVis() {
+  const src = $("gpsSource").value;
+  document.querySelectorAll("[data-gpsrc]").forEach(el => { el.style.display = (el.dataset.gpsrc === "serial") === (src === "serial") ? "" : "none"; });
+  const gps = $("bcPosSrc").value === "gps";
+  document.querySelectorAll("[data-bcgps]").forEach(el => { el.style.display = gps ? "" : "none"; });
+  document.querySelectorAll("[data-bcsmart]").forEach(el => { el.style.display = gps && $("bcSmart").checked ? "" : "none"; });
+}
+$("gpsSource").addEventListener("change", () => {
+  const p = $("gpsTcpPort");
+  if ($("gpsSource").value === "gpsd" && (+p.value === 10110 || !p.value)) p.value = 2947;
+  if ($("gpsSource").value === "tcp" && (+p.value === 2947 || !p.value)) p.value = 10110;
+  gpsVis();
+});
+["bcPosSrc", "bcSmart"].forEach(id => $(id).addEventListener("change", gpsVis));
+$("gpsPort").addEventListener("focus", () => { if (!serialPorts.length) loadSerialPorts(); });
+function gpsPos() {          // voimassa oleva GPS-sijainti [lat, lon] tai null
+  const g = S && S.gps; return g && g.enabled && g.fix >= 2 && g.lat != null ? [g.lat, g.lon] : null;
+}
+function myPos() { return gpsPos() || covHome(); }     // etäisyyksien ja suuntien lähtöpiste
+function gpsLine(g) {
+  if (!g || !g.enabled) return esc(T("GPS pois päältä"));
+  if (g.error) return `<span class="bad">${esc(g.error)}</span>`;
+  if (!g.connected) return esc(T("Yhdistetään…"));
+  const sat = g.view != null || g.sats != null ? T("satelliitteja {u}/{v}", {u: g.sats ?? "–", v: g.view ?? "–"}) : "";
+  if (!(g.fix >= 2)) return `<span class="warn">${esc(T("Ei sijaintia – GPS etsii satelliitteja (tarvitsee näkymän taivaalle)"))}</span>`
+    + (sat ? " · " + esc(sat) : "") + (g.data ? "" : " · " + esc(T("ei dataa")));
+  const parts = [`<span class="ok">● ${esc(g.fix === 3 ? T("Sijainti 3D") : T("Sijainti 2D"))}</span>`, esc(sat),
+    g.hdop != null ? "HDOP " + esc(dec(g.hdop.toFixed(1))) : "",
+    `${esc(dec(g.lat.toFixed(5)))}, ${esc(dec(g.lon.toFixed(5)))} (${esc(g.locator)})`,
+    g.alt != null ? esc(T("korkeus {m} m", {m: Math.round(g.alt)})) : "",
+    g.speed != null ? esc(KMH(g.speed)) + (g.course != null && g.speed >= 2 ? ` · ${esc(String(g.course))}° ${esc(DIRS8()[Math.round(g.course / 45) % 8])}` : "") : "",
+    g.baud ? esc(`${g.baud} bit/s`) : ""];
+  return parts.filter(Boolean).join(" · ");
+}
+function renderGps() {
+  const h = gpsLine(S.gps);
+  if ($("gpsState").dataset.h !== h) { $("gpsState").innerHTML = h; $("gpsState").dataset.h = h; }
+}
 $("btnStationSave").onclick = async () => {
   $("stErr").textContent = "";
   const j = await saveCfg({aprsrx: {beacon: {enabled: $("bcEnabled").checked, call: $("bcCall").value.trim(), symbol: symFieldValue(),
-    comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, status: $("bcStatus").value, status_interval: +$("bcStatusInt").value, status_text: $("bcStatusText").value, precision: $("bcPrecision").value},
+    comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, status: $("bcStatus").value, status_interval: +$("bcStatusInt").value, status_text: $("bcStatusText").value, precision: $("bcPrecision").value,
+    pos_source: $("bcPosSrc").value, smart: $("bcSmart").checked, sb_fast_rate: +$("bcSbFastRate").value,
+    sb_fast_speed: +$("bcSbFastSpeed").value, sb_slow_speed: +$("bcSbSlowSpeed").value},
     igate: {enabled: $("igEnabled").checked, is_rf: $("igIsRf").checked, heard_min: +$("igHeardMin").value, heard_via: $("igHeardVia").value,
             rf_path: $("igRfPath").value, max_per_min: +$("igMax").value, sender_pos: $("igSenderPos").checked, block: $("igBlock").value, allow: $("igAllow").value,
-            allow_rf_is: $("igAllowRfIs").checked, allow_is_rf: $("igAllowIsRf").checked}}});
+            allow_rf_is: $("igAllowRfIs").checked, allow_is_rf: $("igAllowIsRf").checked}},
+    gps: {enabled: $("gpsEnabled").checked, source: $("gpsSource").value, port: $("gpsPort").value.trim(), baud: +$("gpsBaud").value,
+          host: $("gpsHost").value.trim() || "127.0.0.1", tcp_port: +$("gpsTcpPort").value || 2947,
+          update_home: $("gpsHome").checked, home_km: +$("gpsHomeKm").value}});
   if (!j.ok) { $("stErr").textContent = j.error; return; }
   S.config = j.config; fillStation(); $("stErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
@@ -9507,6 +9699,22 @@ function helpTopics() {
         : perm === "denied" ? {ok: false, t: T("Työpöytäilmoitukset on estetty selaimen asetuksista.")}
         : {ok: null, t: T("Työpöytäilmoituksia ei ole vielä sallittu – salli ne, kun selain kysyy.")});
       out.push({ok: null, t: T("Puhelimeen ja tablettiin: Ohjelma → Ilmoitukset puhelimeen ja tablettiin."), go: "cfg-push"});
+      return out; }},
+    {t: T("GPS ei anna sijaintia"), run: () => {
+      const gc = c.gps || {}, g = S.gps || {}, out = [];
+      if (!gc.enabled) return [{ok: false, t: T("GPS-vastaanotin ei ole käytössä: laita Käytä GPS-vastaanotinta päälle."), go: "#gpsEnabled"}];
+      out.push({ok: true, t: T("GPS-vastaanotin on käytössä.")});
+      if (gc.source === "serial" && !gc.port) return [...out, {ok: false, t: T("Sarjaporttia ei ole valittu: valitse GPS-tikun portti (Windows COM-portti, Linux /dev/ttyACM0 tai ttyUSB0, Mac /dev/cu.usbmodem…)."), go: "#gpsPort"}];
+      if (g.error) out.push({ok: false, t: g.error, go: gc.source === "serial" ? "#gpsPort" : "#gpsHost"});
+      else if (!g.connected) out.push({ok: null, t: T("Yhdistetään vastaanottimeen…")});
+      else out.push({ok: true, t: gc.source === "serial" ? T("Portti on auki ({b} bit/s).", {b: g.baud || "–"}) : T("Yhteys on auki.")});
+      if (g.connected) out.push(g.data ? {ok: true, t: T("NMEA-dataa tulee ({n} lausetta).", {n: g.lines || 0})}
+        : {ok: false, t: T("Vastaanottimelta ei tule dataa: tarkista portti ja nopeus (automaattinen kokeilee tavallisimmat).")});
+      if (g.data) out.push(g.fix >= 2 ? {ok: true, t: T("Sijainti on kiinni: {l}.", {l: g.locator})}
+        : {ok: false, t: T("Ei sijaintia: vastaanotin näkee {v} satelliittia. Vie GPS ulos tai ikkunan lähelle; kylmäkäynnistys voi kestää useita minuutteja.", {v: g.view ?? 0})});
+      const b = (c.aprsrx || {}).beacon || {};
+      if (b.pos_source === "gps") out.push({ok: null, t: T("Majakka käyttää GPS-sijaintia eikä lähde, ennen kuin sijainti on kiinni.")});
+      if (gc.source === "serial") out.push({ok: null, t: T("Vain yksi ohjelma voi käyttää sarjaporttia kerrallaan. Jos GPS:ää käyttää myös toinen ohjelma, valitse lähteeksi gpsd (Linux, Mac).")});
       return out; }},
     {t: T("Kartta ei näy ilman verkkoa"), run: () => {
       const M = S.maps || {}, inst = M.installed || [], areas = inst.filter(x => x.id !== "world");

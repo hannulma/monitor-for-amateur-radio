@@ -157,8 +157,19 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   ohjelmat (esim. NeoAPRS) voivat käyttää sitä KISS TCP:llä, oletusportti 8002. Kaikki kuullut paketit ja ohjelman omat
   lähetykset välitetään asiakkaille, ja niiden kehykset lähetetään radiolla (enintään yksi 2 s välein; valinnaisesti
   vain vastaanotto). Oletuksena vain tältä koneelta (127.0.0.1); lähiverkon voi sallia erikseen varoituksen kera.
+- **GPS-vastaanotin** (APRS → Asetukset → Oma asema): mikä tahansa NMEA 0183 -standardia lähettävä GPS, ei sidottu
+  tiettyyn malliin: USB-tikku tai Bluetooth-GPS sarjaporttina (nopeus tunnistetaan automaattisesti), gpsd (Linux, Mac)
+  tai NMEA verkon yli (TCP, esim. puhelimen GPS-jakosovellus). Näyttää sijainnin tilan, satelliitit, HDOP:n, lokaattorin,
+  korkeuden, nopeuden ja suunnan. Majakka voi lähettää GPS-sijainnin, ja kotisijainti voi halutessa seurata GPS:ää, kun
+  olet siirtynyt 1–25 km (säähälytykset, salamat ja etäisyydet kulkevat mukanasi).
+- **SmartBeaconing**: GPS-sijainnilla majakka lähtee sitä tiheämmin, mitä nopeammin liikut (nopein väli 1–5 min
+  valitusta nopeudesta alkaen), aina selvässä käännöksessä (vähintään 30 s välein) ja paikallaan tavallisella välillä;
+  liikkeessä mukana suunta, nopeus ja korkeus.
+- **Etäisyys ja suunta APRS-kartalla**: jokainen kartan ponnahdusikkuna näyttää etäisyyden ja suunnan GPS-sijainnistasi
+  (tai kotoa); 📏-työkalu mittaa etäisyyden ja suunnan klikkaamiesi pisteiden välillä, ⌖ keskittää kartan sijaintiisi,
+  ja GPS-sijaintisi näkyy kulkusuuntaan osoittavana nuolena.
 - **Oma asema: majakka ja iGate** (APRS → Asetukset): ohjelma voi korvata NeoAPRS:n tai Graywolfin kokonaan.
-  *Sijaintimajakka* lähettää kotisijainnin valitulla kutsulla (tyhjä = APRS-IS-tunnus), symbolilla ja kommentilla
+  *Sijaintimajakka* lähettää kotisijainnin (tai GPS-sijainnin) valitulla kutsulla (tyhjä = APRS-IS-tunnus), symbolilla ja kommentilla
   10–240 min välein radiolla, APRS-IS:ään tai molempiin; polku ja sijainnin tarkkuus (tarkka / ~200 m / ~2 km / ~20 km)
   valittavissa, *Lähetä nyt*. *iGate* välittää radiolla kuullut paketit APRS-IS:ään ohjelman omalla APRS-IS-yhteydellä
   (qAR; tunnus ja passcode tarvitaan). Vain radioamatöörikutsujen paketit välitetään: kutsun pitää olla oikean
