@@ -553,4 +553,12 @@ EN: dict[str, str] = {
     "ei JSON-vastausta": "no JSON response",
     "hylätty": "rejected",
     "oli jo lokissa": "was already in the log",
+    "ANSRVR sallii ryhmään yhden viestin 30 minuutissa: odota vielä {m} min": "ANSRVR allows one message per group every 30 minutes: wait {m} more min",
+    "Aseta oma APRS-IS-tunnus ensin": "Set your APRS-IS login first",
+    "Enintään {n} omaa tiedotetta kerrallaan": "At most {n} own bulletins at a time",
+    "Ryhmätiedotteen tunnus on 0–9 ja ryhmän nimi enintään 5 kirjainta tai numeroa": "A group bulletin ID is 0–9 and the group name up to 5 letters or digits",
+    "Tiedotteen teksti puuttuu": "The bulletin text is missing",
+    "Tiedotteen tunnus on 0–9 (tiedote) tai A–Z (ilmoitus)": "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)",
+    "Viestin teksti puuttuu": "The message text is missing",
+    "Virheellinen ryhmän nimi: {x}": "Invalid group name: {x}",
 }

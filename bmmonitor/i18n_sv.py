@@ -458,4 +458,12 @@ SV: dict[str, str] = {
     "no JSON response": "inget JSON-svar",
     "rejected": "avvisad",
     "was already in the log": "fanns redan i loggen",
+    "ANSRVR allows one message per group every 30 minutes: wait {m} more min": "ANSRVR tillåter ett meddelande per grupp var 30:e minut: vänta {m} min till",
+    "Set your APRS-IS login first": "Ange ditt APRS-IS-ID först",
+    "At most {n} own bulletins at a time": "Högst {n} egna bulletiner åt gången",
+    "A group bulletin ID is 0–9 and the group name up to 5 letters or digits": "En gruppbulletins ID är 0–9 och gruppnamnet högst 5 bokstäver eller siffror",
+    "The bulletin text is missing": "Bulletinens text saknas",
+    "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)": "ID är 0–9 (bulletin) eller A–Z (meddelande)",
+    "The message text is missing": "Meddelandets text saknas",
+    "Invalid group name: {x}": "Ogiltigt gruppnamn: {x}",
 }

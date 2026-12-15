@@ -322,6 +322,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .prog { font-size: 11px; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
   .prog.pota { background: rgba(29,158,117,.18); color: var(--live); }
   .prog.wwff { background: rgba(239,159,39,.2); color: var(--warn); }
+  .prog.grp { background: rgba(59,130,246,.18); color: var(--accent, #3b82f6); }
   .prog.sota { background: rgba(127,119,221,.22); color: #9a93ff; }
   .tabpick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 0 8px; }
   .tabpick label { display: inline-flex; align-items: center; gap: 5px; margin: 0; font-size: 13px; }
@@ -1206,6 +1207,53 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div><button class="primary" id="rSend">Lähetä</button></div>
       </div>
       <div class="hint" id="rMsg"></div>
+    </div>
+  </section>
+  <section class="wide" data-tab="aprs" data-fold="aprs-bln">
+    <h2>Tiedotteet ja ryhmät <span class="count" id="blnHead"></span></h2>
+    <div class="scroll" style="max-height:300px">
+      <table><thead><tr><th>Kuultu</th><th>Lähettäjä</th><th>Tiedote</th><th>Teksti</th><th>Reitti</th></tr></thead><tbody id="blnBody"></tbody></table>
+      <div class="empty" id="blnEmpty"></div>
+    </div>
+    <div class="form" style="border-top:1px solid var(--line); padding:10px 14px">
+      <h3 style="margin-top:0">Oma tiedote</h3>
+      <div class="row" style="align-items:flex-end">
+        <div><label for="blnLine">Tunnus</label><select id="blnLine" style="width:70px"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="G">G</option><option value="H">H</option><option value="I">I</option><option value="J">J</option><option value="K">K</option><option value="L">L</option><option value="M">M</option><option value="N">N</option><option value="O">O</option><option value="P">P</option><option value="Q">Q</option><option value="R">R</option><option value="S">S</option><option value="T">T</option><option value="U">U</option><option value="V">V</option><option value="W">W</option><option value="X">X</option><option value="Y">Y</option><option value="Z">Z</option></select></div>
+        <div><label for="blnGroup">Ryhmä (valinnainen)</label><input type="text" id="blnGroup" maxlength="5" placeholder="WX" style="width:90px;text-transform:uppercase" autocomplete="off"></div>
+        <div style="flex:1;min-width:200px"><label for="blnText" style="display:flex;gap:8px">Teksti <span class="msgcount" id="blnCount"></span></label>
+          <input type="text" id="blnText" maxlength="67" style="width:100%" autocomplete="off"></div>
+        <div><label for="blnRoute">Reitti</label><select id="blnRoute"><option value="is">APRS-IS</option><option value="rf">Radio (RF)</option><option value="both">Radio (RF) ja APRS-IS</option></select></div>
+        <div><label for="blnHours">Kesto</label><select id="blnHours"><option value="1">1 h</option><option value="2">2 h</option><option value="4" selected>4 h</option><option value="8">8 h</option><option value="12">12 h</option><option value="24">24 h</option></select></div>
+        <div><button class="primary" id="blnSend">Lähetä tiedote</button></div>
+      </div>
+      <div class="hint">Tunnus 0–9 = tiedote, A–Z = ilmoitus; ryhmätiedote (esim. WX tai kerhon lyhenne, enintään 5 merkkiä) vaatii numerotunnuksen.
+        Tiedote toistetaan heti, 2 ja 10 minuutin kuluttua ja sen jälkeen 20 minuutin (radio) tai 30 minuutin (APRS-IS) välein valitun ajan. Uusi tiedote samalla tunnuksella korvaa vanhan.
+        Kaikki kuulevat tiedotteen: älä lähetä yksityisiä asioita.</div>
+      <div class="err" id="blnErr"></div>
+      <div id="blnOwn"></div>
+      <h3>Ryhmäviestit (ANSRVR)</h3>
+      <div class="hint">ANSRVR välittää ryhmälle lähetetyn viestin kaikille jäsenille maailmanlaajuisesti (esim. HOTG = #APRSThursday, JOTA, oma kerho).
+        Ryhmän viestit tulevat APRS-viestit-osioon ryhmän nimellä merkittyinä; vastaa suoraan lähettäjälle. Jäsenyys vanhenee 12 tunnissa ilman toimintaa.</div>
+      <div class="row" style="align-items:flex-end;margin-top:6px">
+        <div><label for="grpName">Ryhmä</label><input type="text" id="grpName" maxlength="9" style="width:110px;text-transform:uppercase" autocomplete="off" list="grpList"><datalist id="grpList"></datalist></div>
+        <div><button id="grpJoin">Liity</button></div>
+        <div style="flex:1;min-width:200px"><label for="grpText">Viesti ryhmälle</label><input type="text" id="grpText" maxlength="60" style="width:100%" autocomplete="off"></div>
+        <div><button class="primary" id="grpSend">Lähetä ryhmälle</button></div>
+      </div>
+      <div class="err" id="grpErr"></div>
+      <div id="grpList2" style="margin-top:6px"></div>
+      <h3>Asetukset</h3>
+      <div class="frow">
+        <div class="fld checks"><label><input type="checkbox" id="blnOn"> Näytä tiedotteet</label>
+          <label><input type="checkbox" id="blnIs"> Tiedotteet myös APRS-IS:stä</label>
+          <label><input type="checkbox" id="blnNotify"> Ilmoitus uudesta tiedotteesta</label>
+          <label><input type="checkbox" id="grpKeep"> Jatka ryhmien jäsenyyttä automaattisesti (6 tunnin välein)</label></div>
+        <div class="fld"><label for="blnKm">APRS-IS-tiedotteet enintään</label><select id="blnKm"><option value="300">300 km</option><option value="1000">1 000 km</option><option value="3000">3 000 km</option><option value="0">kaikki</option></select>
+          <div class="hint">lähettäjän kutsun maan mukaan</div></div>
+        <div class="fld"><label for="blnGroups">Vain nämä ryhmätiedotteet</label><input type="text" id="blnGroups" placeholder="WX OHDMR" style="width:160px;text-transform:uppercase" autocomplete="off">
+          <div class="hint">tyhjä = kaikki</div></div>
+      </div>
+      <div class="frow svcsave"><button class="primary" id="blnSave">Tallenna</button><span class="err" id="blnCfgErr"></span></div>
     </div>
   </section>
   <section class="wide" data-tab="aprs" data-fold="aprs-cov">
@@ -6606,7 +6654,7 @@ function renderAprs() {
     return `<tr class="aprsrow${aprsSel === key ? " live" : ""}${other ? " other" : ""}" data-key="${esc(key)}" data-i="${i}" style="cursor:pointer">
       <td>${fmtTime(m.time)}</td>
       <td style="white-space:nowrap"><span class="call clk" data-q="${esc((m.from || "").split("-")[0])}">${esc(m.from)}</span> <span class="muted">→</span> <span class="call">${esc(m.to)}</span></td>
-      <td class="wrap">${mine ? '<span class="muted">↑</span> ' : ""}${esc(m.text)}</td>
+      <td class="wrap">${mine ? '<span class="muted">↑</span> ' : ""}${m.group ? `<span class="prog grp" title="${esc(T("Ryhmäviesti (ANSRVR)"))}">${esc(m.group)}</span> ` : ""}${esc(m.text)}</td>
       <td class="${cls}" style="white-space:nowrap">${esc(T(st))}${m.tries > 1 ? ` (${esc(m.tries)}×)` : ""}${m.copies > 1 ? ` <span class="muted">(${esc(m.copies)}×)</span>` : ""}${routeTag(m.route)}</td></tr>`;
   }).join("");
   if ($("aprsBody").dataset.html !== html) { $("aprsBody").innerHTML = html; $("aprsBody").dataset.html = html; }
@@ -6618,13 +6666,101 @@ function renderAprs() {
   if ($("rFrom").dataset.opts !== opts) { const cur = $("rFrom").value; $("rFrom").innerHTML = opts; $("rFrom").dataset.opts = opts; if (cur && own.has(cur)) $("rFrom").value = cur; }
   $("aprsReply").style.display = login ? "" : "none";
   fillSvc();
-  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderGps(); safe(renderGpsMark); renderKissState(); renderAprsGroups(); }
+  if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderGps(); safe(renderGpsMark); renderKissState(); renderAprsGroups(); safe(renderBln); }
+  safe(blnNotify);
   const rf = M.rf || {};
   if ($("rRouteFld").dataset.on !== String(!!rf.enabled)) {
     $("rRouteFld").dataset.on = String(!!rf.enabled); $("rRouteFld").style.display = rf.enabled ? "" : "none";
     $("rRoute").value = S.config.messaging.route || "auto";
   }
 }
+// ---------- Tiedotteet (BLN) ja ryhmät (ANSRVR) ----------
+let blnNotified = null, blnFilled = false;
+function blnName(b) {
+  const k = b.kind === "ann" ? T("Ilmoitus {l}", {l: b.line}) : T("Tiedote {l}", {l: b.line});   // ryhmä näkyy merkkinä
+  return k;
+}
+function renderBln() {
+  const B = (S.messaging && S.messaging.bln) || {rx: [], own: [], groups: []}, m = S.config.messaging || {};
+  if (!blnFilled) {
+    blnFilled = true;
+    $("blnOn").checked = m.bln !== false; $("blnIs").checked = m.bln_is !== false; $("blnNotify").checked = !!m.bln_notify;
+    $("grpKeep").checked = m.groups_keep !== false; $("blnKm").value = String(m.bln_km ?? 1000);
+    $("blnGroups").value = (m.bln_groups || []).join(" ");
+    $("blnRoute").value = (S.messaging.rf || {}).enabled ? "both" : "is";
+  }
+  const rx = B.rx || [];
+  $("blnHead").textContent = rx.length ? T("· {n} tiedotetta", {n: rx.length}) : "";
+  const html = rx.map(b => `<tr${b.changed ? ' class="live"' : ""}><td style="white-space:nowrap">${fmtTime(b.last)}${b.count > 1 ? ` <span class="muted">(${esc(b.count)}×)</span>` : ""}</td>
+    <td><span class="call clk" data-q="${esc((b.from || "").split("-")[0])}">${esc(b.from)}</span></td>
+    <td style="white-space:nowrap">${b.group ? `<span class="prog grp">${esc(b.group)}</span> ` : ""}${esc(blnName(b))}</td>
+    <td class="wrap">${esc(b.text)}</td><td>${routeTag(b.route)}</td></tr>`).join("");
+  if ($("blnBody").dataset.html !== html) { $("blnBody").innerHTML = html; $("blnBody").dataset.html = html; }
+  $("blnEmpty").style.display = rx.length ? "none" : "";
+  $("blnEmpty").textContent = m.bln === false ? T("Tiedotteiden näyttö on pois päältä.") : T("Ei tiedotteita viimeisen vuorokauden ajalta.");
+  const own = (B.own || []).map(b => `<div class="hint" style="margin:4px 0"><b>${esc(b.addr)}</b> · ${esc(b.text)} · <span class="muted">${esc(T("lähetetty {n}×", {n: b.sent}))}
+    · ${esc(T("seuraava {t}", {t: fmtTime(b.next)}))} · ${esc(T("päättyy {t}", {t: fmtTime(b.until)}))} · ${esc(b.route === "both" ? "RF+IS" : b.route === "rf" ? "RF" : "IS")}</span>
+    <button class="linkbtn" data-blnstop="${esc(b.addr)}">${esc(T("Lopeta"))}</button></div>`).join("");
+  if ($("blnOwn").dataset.html !== own) { $("blnOwn").innerHTML = own; $("blnOwn").dataset.html = own; }
+  const gl = (B.groups || []).map(g => `<span class="prog grp" style="margin-right:4px">${esc(g.name)}</span><span class="muted">${g.last_msg ? esc(T("viimeisin viesti {a}", {a: ago(g.last_msg)})) : ""}${g.cq_wait ? " · " + esc(T("seuraava viesti {m} min päästä", {m: Math.ceil(g.cq_wait / 60)})) : ""}</span>
+    <button class="linkbtn" data-grpleave="${esc(g.name)}">${esc(T("Eroa"))}</button>`).join(" &nbsp; ");
+  const gh = gl || `<span class="muted">${esc(T("Et ole liittynyt ryhmiin."))}</span>`;
+  if ($("grpList2").dataset.html !== gh) { $("grpList2").innerHTML = gh; $("grpList2").dataset.html = gh; }
+  const dl = ["HOTG", "JOTA", ...(B.groups || []).map(g => g.name)].filter((x, i, a) => a.indexOf(x) === i).map(x => `<option value="${esc(x)}">`).join("");
+  if ($("grpList").dataset.html !== dl) { $("grpList").innerHTML = dl; $("grpList").dataset.html = dl; }
+}
+function blnNotify() {
+  const B = S.messaging && S.messaging.bln; if (!B) return;
+  const newest = (B.rx || []).reduce((t, b) => Math.max(t, b.first || 0), 0);
+  if (blnNotified === null) { blnNotified = newest; return; }
+  const fresh = (B.rx || []).filter(b => (b.first || 0) > blnNotified);
+  if (!fresh.length) return;
+  blnNotified = newest;
+  if (!S.config.messaging.bln_notify) return;
+  fresh.slice(0, 3).forEach(b => {
+    const title = T("APRS-tiedote: {c}", {c: b.from}), body = (b.group ? b.group + ": " : "") + (b.text || "");
+    if (desk()) desk().notify(title, body);
+    else if ("Notification" in window && Notification.permission === "granted") {
+      try { const n = new Notification(title, {body, tag: "bln-" + b.from + b.addr}); n.onclick = () => { window.focus(); showTab("aprs"); }; } catch (e) { /* */ }
+    }
+  });
+}
+$("blnText").addEventListener("input", () => { $("blnCount").textContent = `${$("blnText").value.length}/67`; });
+$("blnGroup").addEventListener("input", () => {
+  if ($("blnGroup").value.trim() && !/^[0-9]$/.test($("blnLine").value)) $("blnLine").value = "1";
+});
+$("blnSend").onclick = async () => {
+  $("blnErr").textContent = "";
+  const j = await api("/api/aprs/bln/send", {line: $("blnLine").value, group: $("blnGroup").value.trim().toUpperCase(),
+    text: $("blnText").value, route: $("blnRoute").value, hours: +$("blnHours").value});
+  if (!j.ok) { $("blnErr").textContent = j.error || "?"; return; }
+  $("blnText").value = ""; $("blnCount").textContent = "";
+  $("blnErr").innerHTML = `<span class="ok">${esc(T("Tiedote {a} lähetetty", {a: j.bulletin.addr}))}</span>`;
+};
+$("blnOwn").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-blnstop]"); if (!b) return;
+  await api("/api/aprs/bln/stop", {addr: b.dataset.blnstop});
+});
+async function grpCmd(action, group, text) {
+  $("grpErr").textContent = "";
+  const j = await api("/api/aprs/group", {action, group, text});
+  if (!j.ok) { $("grpErr").textContent = j.error || "?"; return false; }
+  $("grpErr").innerHTML = `<span class="ok">${esc(T("Lähetetty ANSRVR:lle: {b}", {b: j.body}))}</span>`;
+  return true;
+}
+$("grpJoin").onclick = () => grpCmd("join", $("grpName").value.trim().toUpperCase());
+$("grpSend").onclick = async () => { if (await grpCmd("cq", $("grpName").value.trim().toUpperCase(), $("grpText").value)) $("grpText").value = ""; };
+$("grpList2").addEventListener("click", e => {
+  const b = e.target.closest("button[data-grpleave]"); if (b) grpCmd("leave", b.dataset.grpleave);
+});
+$("blnSave").onclick = async () => {
+  $("blnCfgErr").textContent = "";
+  const j = await saveCfg({messaging: {bln: $("blnOn").checked, bln_is: $("blnIs").checked, bln_notify: $("blnNotify").checked,
+    groups_keep: $("grpKeep").checked, bln_km: +$("blnKm").value, bln_groups: $("blnGroups").value}});
+  if (!j.ok) { $("blnCfgErr").textContent = j.error; return; }
+  S.config = j.config; $("blnCfgErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+  if ($("blnNotify").checked && !desk() && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
+};
 function routeTag(r) {
   if (!r) return "";
   if (r === "both") return ` <span class="muted" title="${esc(T("Radio (RF) ja APRS-IS"))}">· RF+IS</span>`;

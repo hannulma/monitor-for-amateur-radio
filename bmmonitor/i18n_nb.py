@@ -458,4 +458,12 @@ NB: dict[str, str] = {
     "no JSON response": "ikke noe JSON-svar",
     "rejected": "avvist",
     "was already in the log": "var allerede i loggen",
+    "ANSRVR allows one message per group every 30 minutes: wait {m} more min": "ANSRVR tillater én melding per gruppe hvert 30. minutt: vent {m} min til",
+    "Set your APRS-IS login first": "Angi APRS-IS-ID-en din først",
+    "At most {n} own bulletins at a time": "Høyst {n} egne bulletiner om gangen",
+    "A group bulletin ID is 0–9 and the group name up to 5 letters or digits": "En gruppebulletins ID er 0–9 og gruppenavnet høyst 5 bokstaver eller sifre",
+    "The bulletin text is missing": "Bulletinteksten mangler",
+    "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)": "ID er 0–9 (bulletin) eller A–Z (kunngjøring)",
+    "The message text is missing": "Meldingsteksten mangler",
+    "Invalid group name: {x}": "Ugyldig gruppenavn: {x}",
 }

@@ -179,6 +179,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **Etäisyys ja suunta APRS-kartalla**: jokainen kartan ponnahdusikkuna näyttää etäisyyden ja suunnan GPS-sijainnistasi
   (tai kotoa); 📏-työkalu mittaa etäisyyden ja suunnan klikkaamiesi pisteiden välillä, ⌖ keskittää kartan sijaintiisi,
   ja GPS-sijaintisi näkyy kulkusuuntaan osoittavana nuolena.
+- **APRS-tiedotteet ja ryhmät** (APRS → Tiedotteet ja ryhmät): tiedotteet (BLN0–9), ilmoitukset (BLNA–Z) ja
+  ryhmätiedotteet (esim. BLN1WX) radiolta sekä APRS-IS:stä lähialueelta (lähettäjän kutsun maa, 300/1000/3000 km) tai
+  valitsemistasi ryhmistä yhdellä taululla (toistot yhdistetään, uusi teksti korvaa vanhan). Oma tiedote radioon,
+  APRS-IS:ään tai molempiin: toisto heti, 2 ja 10 min kuluttua ja sitten 20/30 min välein 1–24 h. **ANSRVR-ryhmäviestit**:
+  liity ryhmään, lähetä kaikille jäsenille (yksi viesti 30 minuutissa ANSRVR:n sääntöjen mukaan), jäsenyys jatkuu
+  automaattisesti, ja saapuvat ryhmäviestit merkitään APRS-viesteihin ryhmän nimellä.
 - **Oma asema: majakka ja iGate** (APRS → Asetukset): ohjelma voi korvata NeoAPRS:n tai Graywolfin kokonaan.
   *Sijaintimajakka* lähettää kotisijainnin (tai GPS-sijainnin) valitulla kutsulla (tyhjä = APRS-IS-tunnus), symbolilla ja kommentilla
   10–240 min välein radiolla, APRS-IS:ään tai molempiin; polku ja sijainnin tarkkuus (tarkka / ~200 m / ~2 km / ~20 km)

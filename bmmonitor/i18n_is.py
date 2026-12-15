@@ -458,4 +458,12 @@ IS: dict[str, str] = {
     "no JSON response": "ekkert JSON-svar",
     "rejected": "hafnað",
     "was already in the log": "var þegar í dagbókinni",
+    "ANSRVR allows one message per group every 30 minutes: wait {m} more min": "ANSRVR leyfir ein skilaboð á hóp á 30 mínútna fresti: bíddu {m} mín í viðbót",
+    "Set your APRS-IS login first": "Settu fyrst inn APRS-IS-auðkennið þitt",
+    "At most {n} own bulletins at a time": "Mest {n} eigin tilkynningar í einu",
+    "A group bulletin ID is 0–9 and the group name up to 5 letters or digits": "Auðkenni hópatilkynningar er 0–9 og nafn hópsins mest 5 stafir eða tölustafir",
+    "The bulletin text is missing": "Texta tilkynningarinnar vantar",
+    "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)": "Auðkennið er 0–9 (tilkynning) eða A–Z (auglýsing)",
+    "The message text is missing": "Texta skilaboðanna vantar",
+    "Invalid group name: {x}": "Ógilt nafn hóps: {x}",
 }

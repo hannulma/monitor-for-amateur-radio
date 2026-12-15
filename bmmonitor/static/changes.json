@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.35.0b1",
+      "date": "2026-12-15",
+      "new": [
+        {
+          "fi": "APRS-tiedotteet (APRS → Tiedotteet ja ryhmät): radiolla ja APRS-IS:ssä kuullut tiedotteet, ilmoitukset ja ryhmätiedotteet yhdellä taululla (APRS-IS:stä lähialueelta tai valituista ryhmistä), ilmoitus uudesta tiedotteesta ja oman tiedotteen lähetys radioon, APRS-IS:ään tai molempiin harvenevin toistoin 1–24 tunnin ajan.",
+          "en": "APRS bulletins (APRS → Bulletins and groups): bulletins, announcements and group bulletins heard on the radio and APRS-IS on one board (from APRS-IS nearby or from chosen groups), a notification for new bulletins, and sending your own bulletin to the radio, APRS-IS or both with decaying repeats for 1–24 hours."
+        },
+        {
+          "fi": "ANSRVR-ryhmäviestit: liity ryhmään (esim. HOTG, JOTA, oma kerho), lähetä viesti kaikille jäsenille ja eroa; jäsenyys jatkuu automaattisesti, ja ryhmän viestit merkitään APRS-viesteihin ryhmän nimellä.",
+          "en": "ANSRVR group messages: join a group (e.g. HOTG, JOTA, your club), send a message to all members and leave; membership is kept alive automatically, and group messages are marked with the group name among APRS messages."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.34.0b3",
       "date": "2026-12-15",
       "new": [

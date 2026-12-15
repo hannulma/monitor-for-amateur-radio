@@ -279,6 +279,7 @@ class Monitor:
         self.raw_log = d / "raw_data_events.jsonl"
         self.names_cache = d / "tg_names.json"
         self.hub = MessagingHub(self.cfg["messaging"], d, self.touch)
+        self.hub.bln.home_fn = self._home_latlon          # tiedotteiden lähialue
         self.heard = Heard()
         self.watcher = Watcher(self)
         self.push = PushHub(self, self.cfg_path.parent)
@@ -336,6 +337,10 @@ class Monitor:
         self.dirty = True
 
     # ---------------- asetukset ----------------
+    def _home_latlon(self):
+        loc = self.cfg["services"]["location"]
+        return (loc["lat"], loc["lon"]) if loc.get("lat") is not None else None
+
     def public_config(self) -> dict:
         """Asetukset sivulle: salaisuudet vain peitettyinä."""
         return {**self.cfg, "bm_api_key": "********" if self.bm_key else "",
@@ -2509,7 +2514,50 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "chars": len(text), "max": APRS_MSG_MAX, "max_parts": SEND_PARTS,
                                   "parts": parts, "truncated": cut})
 
+    async def bln_send(request):
+        """Oma tiedote: tunnus, ryhmä, teksti, reitti (rf/is/both), kesto tunteina."""
+        try:
+            body = await request.json()
+            b = mon.hub.bln.add_own(str(body.get("line", "")), str(body.get("group", "")), str(body.get("text", "")),
+                                    str(body.get("route") or "is"), int(body.get("hours") or 4))
+            if b["route"] in ("rf", "both") and not mon.hub.rf_ready():
+                if b["route"] == "rf":
+                    mon.hub.bln.stop_own(b["addr"])
+                    raise ValueError(tr("Ei yhteyttä Graywolfiin – viestiä ei voi lähettää radiolla"))
+            mon.hub.bln_tick()
+            return web.json_response({"ok": True, "bulletin": b})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
+    async def bln_stop(request):
+        body = await request.json()
+        mon.hub.bln.stop_own(str(body.get("addr", "")))
+        return web.json_response({"ok": True})
+
+    async def bln_seen(request):
+        mon.hub.bln.new_count = 0
+        mon.touch()
+        return web.json_response({"ok": True})
+
+    async def aprs_group(request):
+        """ANSRVR: join / leave / cq / keep."""
+        try:
+            body = await request.json()
+            a = mon.hub.aprs
+            if not a.connected and not mon.hub.rf_ready():
+                raise ValueError(tr("APRS-IS-yhteys ei ole auki"))
+            res = mon.hub.bln.group_cmd(str(body.get("action", "")), str(body.get("group", "")), str(body.get("text", "")))
+            mon.save_config()
+            mon.touch()
+            return web.json_response({"ok": True, **res})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
     app.router.add_post("/api/aprs/send", aprs_send)
+    app.router.add_post("/api/aprs/bln/send", bln_send)
+    app.router.add_post("/api/aprs/bln/stop", bln_stop)
+    app.router.add_post("/api/aprs/bln/seen", bln_seen)
+    app.router.add_post("/api/aprs/group", aprs_group)
     app.router.add_post("/api/aprs/preview", aprs_preview)
     app.router.add_post("/api/test_message", test_message)
     app.router.add_post("/api/feeds/check", check_feeds)

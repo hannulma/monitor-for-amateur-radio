@@ -410,6 +410,22 @@ the parent sections and `details`, scrolls, highlights and focuses the field (a 
 `helpTopics()` returns rule-based checks from the current snapshot `S` and config (`{ok: true|false|null, t, go}`),
 where `go` is `#id` of a field or a `data-fold` key.
 
+## APRS bulletins and ANSRVR groups
+
+- `bmmonitor/bulletins.py` (`MessagingHub.bln`). `handle_message` sends addressees `BLN[0-9A-Z][A-Z0-9]{0,5}` to the
+  board (group bulletins need a numeric line); with `bln` off they fall back to "all heard traffic" as before.
+  Received bulletins are keyed by sender + addressee (new text replaces, repeats counted, routes merged), shown 24 h.
+- APRS-IS filter adds `g/BLN*` when `bln` and `bln_is` are on. APRS-IS bulletins are kept only if the sender's prefix
+  location (`prefixes.call_latlon`) is within `bln_km` (300/1000/3000, 0 = all) of home, or the group is in
+  `bln_groups`; NWS/SKY/CWA/BOM are skipped. Radio bulletins are always kept (subject to `bln_groups`).
+- Own bulletins (max 10, `bulletins.json` in the config dir): unnumbered `:BLNxxxxxx:text` (ASCII, ≤ 67 chars) at
+  0 s, 120 s, 600 s and then every 1200 s (RF/both) or 1800 s (IS) until the chosen 1–24 h end; `MessagingHub._bln_loop`
+  every 15 s (`bln_tick`); RF via the normal radio queue (`("bln", from, info)`, same rate limits).
+- ANSRVR: `group_cmd` sends `J`, `U`, `CQ group text` (locally limited to once per 30 min per group, as ANSRVR allows)
+  or `K` as normal acked messages to ANSRVR; `messaging.groups` holds joined groups; `keepalive` sends one
+  `K g1 g2 …` every 6 h (ANSRVR drops members after 12 h). Incoming messages to the own call starting `CQ <group>` for a
+  joined group get `group` in `aprs_msgs` (badge in the UI).
+
 ## Log services: Wavelog / Cloudlog, Club Log, HRDLog.net
 
 - `qso.SERVICES` = qrz, eqsl, hamqth, wavelog, clublog, hrdlog; every service has `<svc>_status/logid/error/time`

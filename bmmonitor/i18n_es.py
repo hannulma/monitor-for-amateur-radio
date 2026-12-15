@@ -460,4 +460,12 @@ ES: dict[str, str] = {
     "no JSON response": "sin respuesta JSON",
     "rejected": "rechazado",
     "was already in the log": "ya estaba en el log",
+    "ANSRVR allows one message per group every 30 minutes: wait {m} more min": "ANSRVR permite un mensaje por grupo cada 30 minutos: espera {m} min más",
+    "Set your APRS-IS login first": "Primero indica tu usuario de APRS-IS",
+    "At most {n} own bulletins at a time": "Como máximo {n} boletines propios a la vez",
+    "A group bulletin ID is 0–9 and the group name up to 5 letters or digits": "El identificador de un boletín de grupo es 0–9 y el nombre del grupo hasta 5 letras o dígitos",
+    "The bulletin text is missing": "Falta el texto del boletín",
+    "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)": "El identificador es 0–9 (boletín) o A–Z (anuncio)",
+    "The message text is missing": "Falta el texto del mensaje",
+    "Invalid group name: {x}": "Nombre de grupo no válido: {x}",
 }

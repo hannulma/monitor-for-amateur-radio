@@ -62,6 +62,13 @@ DEFAULT_MESSAGING = {
     "route": "auto",           # oletusreitti: auto (RF, jos vastaanottaja kuultu radiolla äskettäin) / is / rf / both
     "rf_path": "WIDE1-1,WIDE2-1",
     "rf_heard_min": 30,        # automaattireitti: vastaanottaja kuultu radiolla näin monen minuutin sisällä
+    "bln": True,               # näytä tiedotteet (BLN)
+    "bln_is": True,            # tiedotteet myös APRS-IS:stä (lähialue ja tilatut ryhmät)
+    "bln_km": 1000,            # APRS-IS-tiedotteiden lähettäjä enintään näin kaukana (etuliitteen sijainti); 0 = kaikki
+    "bln_groups": [],          # tilatut ryhmätiedotteet (tyhjä = kaikki)
+    "bln_notify": False,       # ilmoitus uudesta tiedotteesta
+    "groups": [],              # ANSRVR-ryhmät, joihin olet liittynyt
+    "groups_keep": True,       # jatka jäsenyyttä automaattisesti (K 6 h välein)
 }
 
 _SSL_CTX = None
@@ -250,6 +257,8 @@ class AprsClient:
     def _filter(self) -> str:
         pats = "/".join(f"{b}*" for b in sorted(self.hub.watch_bases()))
         f = f"g/{pats} b/{pats}"
+        if self.hub.cfg.get("bln", True) and self.hub.cfg.get("bln_is", True):
+            f += " g/BLN*"                    # tiedotteet (lähialue ja tilatut ryhmät suodatetaan ohjelmassa)
         area = self.hub.rf.is_filter() if self.hub.rf is not None else ""     # APRS-kartan APRS-IS-taso
         act = self.hub.act.is_filter() if self.hub.act is not None else ""    # aktivoijat APRS-kartalle
         st = self.hub.station.is_filter() if self.hub.station is not None else ""   # iGate: viestit radioon
@@ -529,6 +538,8 @@ class MessagingHub:
         self.rf_queue: asyncio.Queue = asyncio.Queue()
         self.rf_sent: deque[float] = deque()
         self.acked: dict[tuple[str, str], float] = {}   # (viestin lähettäjä, msgid) → kuitattu (aika)
+        from .bulletins import Bulletins
+        self.bln = Bulletins(self, state_dir)            # tiedotteet (BLN) ja ryhmät (ANSRVR)
 
     # ---------------- reitti: APRS-IS vai radio ----------------
     def rf_ready(self) -> bool:
@@ -581,7 +592,11 @@ class MessagingHub:
                 if wait <= 0:
                     break
                 await asyncio.sleep(wait)
-            if item[0] == "ack":
+            if item[0] == "bln":                    # tiedote (ei viestinumeroa, ei kuittausta)
+                _, frm, info = item
+                if not self.rf_ready():
+                    continue
+            elif item[0] == "ack":
                 _, frm, to, mid = item
                 if not self.rf_ready():
                     continue
@@ -651,6 +666,8 @@ class MessagingHub:
         self.acked[(to, mid)] = now
 
     def handle_message(self, src: str, addressee: str, body: str, route: str):
+        if addressee.startswith("BLN") and self.bln.receive(src, addressee, body, route):
+            return                       # tiedote: taululle, ei kuitata
         login = (self.cfg.get("login") or "").upper()
         bases = self.watch_bases()
         if src.split("-")[0] not in bases and addressee.split("-")[0] not in bases:
@@ -678,6 +695,10 @@ class MessagingHub:
             self._send_ack(login, src, mid, route)
         if not self.add_aprs(src, addressee, txt, mid, route):
             return          # uudelleenlähetys tai sama viesti toista reittiä, jo käsitelty
+        if login and addressee.split("-")[0] == login.split("-")[0]:
+            g = self.bln.group_message(src, txt)
+            if g:
+                self.aprs_msgs[0]["group"] = g          # ANSRVR-ryhmän viesti
         if login and addressee.split("-")[0] == login.split("-")[0]:
             self.add_log({"time": time.time(), "dir": "in", "to": addressee, "from": src,
                           "text": txt, "status": "vastaanotettu", "route": route})
@@ -815,15 +836,46 @@ class MessagingHub:
             "log": list(self.log)[:100],
             "rf": {"enabled": bool(self.cfg.get("rf_tx")), "ready": self.rf_ready(),
                    "connected": bool(self.rf and self.rf.can_transmit())},
-            "aprs_msgs": [{k: e.get(k) for k in ("time", "dir", "from", "to", "text", "msgid", "status", "tries", "copies", "route", "cmd")}
+            "aprs_msgs": [{k: e.get(k) for k in ("time", "dir", "from", "to", "text", "msgid", "status", "tries", "copies", "route", "cmd", "group")}
                           for e in list(self.aprs_msgs)[:150]],
             "other_msgs": [{k: e.get(k) for k in ("time", "dir", "from", "to", "text", "msgid", "status", "copies", "route")}
                            for e in list(self.other_msgs)[:150]],
             "watch_bases": sorted(self.watch_bases()),
+            "bln": self.bln.snapshot(),
         }
 
+    async def _bln_loop(self):
+        """Omat tiedotteet toistoaikataulun mukaan ja ANSRVR-jäsenyyksien jatko."""
+        while True:
+            await asyncio.sleep(15)
+            try:
+                self.bln_tick()
+            except Exception:  # noqa: BLE001
+                log.exception("Tiedotteet")
+
+    def bln_tick(self, now: float | None = None) -> int:
+        now = now or time.time()
+        login = (self.cfg.get("login") or "").upper()
+        sent = 0
+        if login:
+            for b in self.bln.due(now):
+                info = f":{b['addr']:<9}:{b['text']}"
+                ok = False
+                if b["route"] in ("rf", "both") and self.rf_ready():
+                    self.rf_queue.put_nowait(("bln", login, info))
+                    ok = True
+                if b["route"] in ("is", "both") and self.aprs.connected and self.aprs.verified is not False:
+                    self.aprs.queue.put_nowait(("raw", f"{login}>{TOCALL},TCPIP*:{info}"))
+                    ok = True
+                if ok:
+                    self.bln.mark_sent(b, now)
+                    sent += 1
+        if self.aprs.connected:
+            self.bln.keepalive(now)
+        return sent
+
     async def run(self):
-        await asyncio.gather(self.aprs.run(), self.feeds.run(), self._rf_sender())
+        await asyncio.gather(self.aprs.run(), self.feeds.run(), self._rf_sender(), self._bln_loop())
 
 
 def validate_passcode(value) -> str:
@@ -890,6 +942,8 @@ def normalize_messaging(new: dict, old: dict) -> dict:
             feeds.append({"name": str(f.get("name", "")).strip()[:20], "url": url,
                           "enabled": bool(f.get("enabled", True)), "cmd": cmd})
         out["feeds"] = feeds
+    from .bulletins import normalize_bln
+    out = normalize_bln(new, out)
     if out.get("enabled") and not out.get("login"):
         raise ValueError(tr("Anna oma kutsu (APRS-IS-tunnus) ennen kuin otat lähetyksen käyttöön"))
     return out

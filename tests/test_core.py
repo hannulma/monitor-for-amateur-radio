@@ -2936,15 +2936,18 @@ def test_aprs_other_traffic(tmp_path):
     hub.handle_message("OH2RDK-7", "BLN1", "Kokous torstaina", "rf")
     hub.handle_message("OH2RDK-7", "OH2RDK-7", "PARM.Volt,Temp", "rf")
     o = list(hub.other_msgs)
-    assert [m["to"] for m in o] == ["BLN1", "KB5LNC-19"]
-    assert o[0]["status"] == "tiedote"
-    m = o[1]
+    assert [m["to"] for m in o] == ["KB5LNC-19"]                            # 0.35: tiedote tiedotetaululle
+    assert [b["addr"] for b in hub.bln.snapshot()["rx"]] == ["BLN1"]
+    m = o[0]
     assert m["text"] == "Hello there" and m["route"] == "rf+is" and m.get("copies") == 2 and m["status"] == "kuitattu"
     assert not list(hub.aprs_msgs) and not sent                             # ei omiin eikä kuittausta
     hub.handle_message("OH2ABC", "OH2BEA-10", "Moi{3", "is")                 # oma viesti ennallaan
-    assert [x["text"] for x in hub.aprs_msgs if x["dir"] == "in"] == ["Moi"] and len(hub.other_msgs) == 2
+    assert [x["text"] for x in hub.aprs_msgs if x["dir"] == "in"] == ["Moi"] and len(hub.other_msgs) == 1
     st = hub.status()
-    assert [x["to"] for x in st["other_msgs"]] == ["BLN1", "KB5LNC-19"]
+    assert [x["to"] for x in st["other_msgs"]] == ["KB5LNC-19"]
+    cfg["bln"] = False                                                      # tiedotteet pois → kuultuun liikenteeseen
+    hub.handle_message("OH2RDK-7", "BLN2", "Toinen", "rf")
+    assert hub.other_msgs[0]["to"] == "BLN2" and hub.other_msgs[0]["status"] == "tiedote"
 
 
 def test_activations_parsers_and_country():
@@ -5047,3 +5050,81 @@ def test_wsjtx_udp(tmp_path):
     # PSK Reporterin omat raportit ohitetaan, kun WSJT-X antaa ne suoraan
     assert not mon.prop.add_spot({"sq": 1, "sc": "DL1AAA", "rc": "OH2BEA", "t": time.time(), "sl": "JO62", "rl": "KP20", "b": "20m"})
     mon.qso.close()
+
+
+def test_bulletins_and_groups(tmp_path):
+    """0.35.0b1: APRS-tiedotteet (BLN) ja ANSRVR-ryhmäviestit."""
+    from bmmonitor import bulletins as BL
+    from bmmonitor.messaging import DEFAULT_MESSAGING, MessagingHub, normalize_messaging
+    assert BL.parse_addressee("BLN1") == ("1", "") and BL.parse_addressee("BLN1WX") == ("1", "WX")
+    assert BL.parse_addressee("BLNA") == ("A", "") and BL.parse_addressee("BLNAWX") is None and BL.parse_addressee("OH2BEA") is None
+    cfg = normalize_messaging({"login": "OH2BEA-3", "enabled": True, "bln_groups": "wx ohdmr", "groups": ["hotg"]}, dict(DEFAULT_MESSAGING))
+    assert cfg["bln_groups"] == ["WX", "OHDMR"] and cfg["groups"] == ["HOTG"]
+    with pytest.raises(ValueError):
+        normalize_messaging({"bln_groups": "TOOLONG"}, cfg)
+    with pytest.raises(ValueError):
+        normalize_messaging({"bln_km": 5}, cfg)
+    hub = MessagingHub(cfg, tmp_path, lambda: None)
+    hub.bln.home_fn = lambda: (60.17, 24.94)
+    assert "g/BLN*" in hub.aprs._filter()
+    # vastaanotto: radio aina, APRS-IS lähialueelta (etuliite) ja tilatut ryhmät
+    hub.handle_message("OH2ABC", "BLN1", "Kerhoilta torstaina klo 18", "rf")
+    hub.handle_message("OH2ABC", "BLN1", "Kerhoilta torstaina klo 18", "is")          # sama → yksi rivi, reitti RF+IS
+    hub.handle_message("VK2XYZ", "BLN2", "Far away", "is")                            # yli 1000 km
+    hub.handle_message("SM5XYZ", "BLN3", "Lähellä", "is")
+    hub.handle_message("W1AAA", "BLN1OHDMR", "Tilattu ryhmä kaukaa", "is")
+    hub.handle_message("OH3XYZ", "BLN1SPORT", "Ei tilattu ryhmä", "rf")
+    hub.handle_message("OH1NWS", "NWS-WARN", "x", "is")                               # ei BLN → muu liikenne
+    rx = hub.bln.snapshot()["rx"]
+    froms = {b["from"]: b for b in rx}
+    assert set(froms) == {"OH2ABC", "SM5XYZ", "W1AAA"} and froms["OH2ABC"]["route"] == "rf+is" and froms["OH2ABC"]["count"] == 2
+    assert froms["W1AAA"]["kind"] == "group" and froms["W1AAA"]["group"] == "OHDMR"
+    assert not hub.aprs_msgs and hub.bln.new_count == 3
+    hub.handle_message("OH2ABC", "BLN1", "Kerhoilta PERUTTU", "rf")                    # sama tunnus, uusi teksti
+    assert hub.bln.snapshot()["rx"][0]["text"] != froms["SM5XYZ"]["text"]
+    assert [b for b in hub.bln.snapshot()["rx"] if b["from"] == "OH2ABC"][0]["text"] == "Kerhoilta PERUTTU"
+    # omat tiedotteet: toistoaikataulu, tallennus, korvaus, lopetus
+    with pytest.raises(ValueError):
+        hub.bln.add_own("A", "WX", "x", "is", 4)            # ryhmä vaatii numeron
+    with pytest.raises(ValueError):
+        hub.bln.add_own("1", "", "", "is", 4)
+    b = hub.bln.add_own("1", "wx", "Myrskyvaroitus rannikolle tänään 18-24", "is", 2)
+    assert b["addr"] == "BLN1WX" and b["text"] == "Myrskyvaroitus rannikolle tanaan 18-24"
+    hub.aprs.connected, hub.aprs.verified = True, True
+    t0 = b["created"]
+    assert hub.bln_tick(t0) == 1
+    item = hub.aprs.queue.get_nowait()
+    assert item == ("raw", "OH2BEA-3>APZBMM,TCPIP*::BLN1WX   :Myrskyvaroitus rannikolle tanaan 18-24")
+    assert hub.bln_tick(t0 + 60) == 0 and hub.bln_tick(t0 + 125) == 1 and hub.bln_tick(t0 + 601) == 1
+    assert hub.bln_tick(t0 + 601 + 1700) == 0 and hub.bln_tick(t0 + 601 + 1801) == 1
+    assert hub.bln_tick(t0 + 2 * 3600 + 1) == 0 and not hub.bln.own                  # vanheni
+    hub.bln.add_own("2", "", "Testi", "is", 4)
+    hub2 = MessagingHub(cfg, tmp_path, lambda: None)                                    # säilyy uudelleenkäynnistyksen yli
+    assert [x["addr"] for x in hub2.bln.own] == ["BLN2"]
+    hub2.handle_message("OH2BEA-3", "BLN2", "Testi", "rf")                              # oma tiedote palasi digiltä
+    assert not hub2.bln.snapshot()["rx"]
+    hub2.bln.stop_own("BLN2")
+    assert not hub2.bln.own
+    # ANSRVR: liittyminen, CQ (30 min raja), saapuvat ryhmäviestit, jäsenyyden jatko
+    while not hub.aprs.queue.empty():
+        hub.aprs.queue.get_nowait()
+    r = hub.bln.group_cmd("cq", "jota", "Terveiset Helsingistä")
+    assert r["body"] == "CQ JOTA Terveiset Helsingistä" and "JOTA" in cfg["groups"]
+    sent = hub.aprs.queue.get_nowait()[1]
+    assert sent["to"] == "ANSRVR" and sent["text"].startswith("CQ JOTA")
+    with pytest.raises(ValueError):
+        hub.bln.group_cmd("cq", "JOTA", "uudelleen heti")
+    hub.handle_message("K1ABC", "OH2BEA-3", "CQ JOTA hello from Maine{12", "is")
+    assert hub.aprs_msgs[0]["group"] == "JOTA"
+    hub.handle_message("K1ABC", "OH2BEA-3", "CQ OTHER not a member", "is")
+    assert "group" not in hub.aprs_msgs[0] or hub.aprs_msgs[0]["group"] is None
+    assert "group" in hub.status()["aprs_msgs"][0]
+    hub.bln.group_cmd("leave", "JOTA")
+    q = []
+    while not hub.aprs.queue.empty():
+        q.append(hub.aprs.queue.get_nowait())
+    assert "JOTA" not in cfg["groups"] and [x[1]["text"] for x in q if x[0] == "msg"] == ["U JOTA"]
+    assert any(x[0] == "raw" and ":ack12" in x[1] for x in q)                          # ryhmäviesti kuitattiin
+    for k in list(hub.bln.group_state):
+        hub.bln.group_state[k]["last_keep"] = 0
+    assert hub.bln.keepalive(time.time()) == "K HOTG" and hub.bln.keepalive(time.time() + 60) is None

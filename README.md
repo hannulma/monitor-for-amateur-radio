@@ -99,6 +99,12 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
 - **Distance and bearing on the APRS map** – every map popup shows the distance and bearing from your GPS position (or
   home); the 📏 tool measures distance and bearing between points you click, ⌖ centres the map on your position, and
   your GPS position is shown as an arrow pointing in your direction of travel.
+- **APRS bulletins and groups** (APRS → Bulletins and groups): bulletins (BLN0–9), announcements (BLNA–Z) and group
+  bulletins (e.g. BLN1WX) heard on the radio and – from nearby senders (by callsign country, 300/1000/3000 km) or the
+  groups you choose – from APRS-IS, on one board (repeats merged, newest text replaces). Send your own bulletin on the
+  radio, APRS-IS or both: repeated at once, after 2 and 10 min and then every 20/30 min for 1–24 h. **ANSRVR group
+  messages**: join a group, send to all members (one message per 30 min as ANSRVR allows), membership kept alive
+  automatically, and incoming group messages are marked with the group name among APRS messages.
 - **Own station: beacon and iGate** (APRS → Settings) – the app can replace NeoAPRS or Graywolf entirely. The *position
   beacon* sends your home position (or the GPS position) with the chosen callsign (empty = APRS-IS login), symbol and comment every 10–240
   minutes on the radio, to APRS-IS or both; path and position precision (exact / ~200 m / ~2 km / ~20 km) can be chosen,
