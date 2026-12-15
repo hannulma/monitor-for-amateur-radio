@@ -40,6 +40,7 @@ from .qso import DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_fil
 from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from .gps import DEFAULT_GPS, Gps, normalize_gps
+from .wsjtx import DEFAULT_WSJTX, WsjtxFeed, normalize_wsjtx
 from . import rigctl
 from .winlink import DEFAULT_WINLINK, PatError, Winlink, find_pat, normalize_winlink, normalize_radio
 from .activations import DEFAULT_ACT, Activations, in_jota, normalize_act
@@ -234,6 +235,7 @@ class Monitor:
         self.cfg["log"] = {**DEFAULT_LOG, **(self.cfg.get("log") or {})}
         self.cfg["ais"] = {**DEFAULT_AIS, **(self.cfg.get("ais") or {})}
         self.cfg["gps"] = {**DEFAULT_GPS, **(self.cfg.get("gps") or {})}
+        self.cfg["wsjtx"] = {**DEFAULT_WSJTX, **(self.cfg.get("wsjtx") or {})}
         self.cfg["adsb"] = {**DEFAULT_ADSB, **(self.cfg.get("adsb") or {})}
         # 0.29.0b2: Kaverit-välilehti poistui (kaverit Laitteet-välilehdellä, hälytykset Valvonnassa)
         if "kaverit" in (self.cfg.get("hidden_tabs") or []):
@@ -326,6 +328,7 @@ class Monitor:
         from .offlinemap import OfflineMaps
         self.maps = OfflineMaps(self, cfg_path.parent / "maps", demo=demo)
         self.gps = Gps(self)                   # GPS-vastaanotin (NMEA: sarjaportti, gpsd tai TCP)
+        self.wsjtx = WsjtxFeed(self)           # WSJT-X / JTDX: UDP-viestit (lokiin ja Radiosäähän)
         self.tile_sem = asyncio.Semaphore(4)
         self.tile_fail, self.tile_down_until = 0, 0.0
 
@@ -672,6 +675,10 @@ class Monitor:
             self.dirty = True
         elif "services" in new:
             self.act.reconfigure()             # kotisijainti voi vaihtua → alue
+        if "wsjtx" in new:
+            self.cfg["wsjtx"] = normalize_wsjtx(dict(new["wsjtx"] or {}), self.cfg["wsjtx"])
+            self.wsjtx.reconfigure()
+            self.dirty = True
         if "gps" in new:
             self.cfg["gps"] = normalize_gps(dict(new["gps"] or {}), self.cfg["gps"])
             self.gps.reconfigure()
@@ -1012,6 +1019,7 @@ class Monitor:
             "ais": self.ais.snapshot(),
             "maps": self.maps.snapshot(full=False),
             "gps": self.gps.snapshot(),
+            "wsjtx": self.wsjtx.snapshot(),
             "adsb": self.adsb.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
@@ -2263,6 +2271,14 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": tr("Tuntematon toiminto")})
         return web.json_response({"ok": True})
 
+    async def log_wavelog_test(request):
+        try:
+            st = await mon.qso.wavelog_test()
+            return web.json_response({"ok": bool(st.get("ok")), "state": st, "stations": st.get("stations") or [],
+                                      "error": st.get("error")})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": friendly_error(e)})
+
     async def log_hamqth_test(request):
         try:
             st = await mon.qso.hamqth_test()
@@ -2434,7 +2450,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/log/qrz/test", log_qrz_test)
     app.router.add_post("/api/log/qrz/retry", log_qrz_retry)
     app.router.add_post("/api/log/hamqth/test", log_hamqth_test)
-    app.router.add_post("/api/log/{svc:(eqsl|hamqth)}/retry", log_svc_retry)
+    app.router.add_post("/api/log/wavelog/test", log_wavelog_test)
+    app.router.add_post("/api/log/{svc:(eqsl|hamqth|wavelog|clublog|hrdlog)}/retry", log_svc_retry)
     app.router.add_get("/tiles/{z}/{x}/{y}.png", tile)
     app.router.add_get("/vtiles/{layer}/{z}/{x}/{y}.mvt", vtile)
     app.router.add_get("/api/maps", maps_get)
@@ -2772,6 +2789,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.aprsrx.run()))
     tasks.append(asyncio.create_task(mon.station.run()))
     tasks.append(asyncio.create_task(mon.gps.run()))
+    tasks.append(asyncio.create_task(mon.wsjtx.run()))
     tasks.append(asyncio.create_task(mon.nets.run()))
     tasks.append(asyncio.create_task(mon.qso.run()))
     tasks.append(asyncio.create_task(mon.pskr.run()))

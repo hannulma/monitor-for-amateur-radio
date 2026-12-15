@@ -231,9 +231,17 @@ and undocumented; the integration follows Pat 1.0.
   The log is stored locally; optional upload to **QRZ Logbook** (requires a QRZ subscription, XML level or higher),
   **eQSL** (free account; note that eQSL's interface does not accept passwords longer than 14 characters) and
   **HamQTH** (free; your own API key from HamQTH → Settings → Apps and API keys – *log upload provided by
-  [HamQTH.com](https://www.hamqth.com/)*). Contacts recognised from BrandMeister are marked as internet-assisted
+  [HamQTH.com](https://www.hamqth.com/)*), **Wavelog / Cloudlog** (your own or a hosted server; API key and station
+  profile, the Test button lists your profiles), **Club Log** (email and an *app password*; real-time upload one at a
+  time, a queue of several goes as one batch; a rejected login stops uploading at once, as Club Log requires) and
+  **HRDLog.net** (callsign and upload code; edits and deletions too). Contacts recognised from BrandMeister are marked as internet-assisted
   (ADIF `PROP_MODE=INTERNET`, also DMR/D-STAR/C4FM/M17 by default); each service can be set to skip them, since they do
-  not count for most awards. The log can be filtered by propagation mode.
+  not count for most awards (Club Log skips them by default). The log can be filtered by propagation mode.
+- **WSJT-X / JTDX / MSHV** (Logs → Settings): the app listens to WSJT-X's UDP messages (default 127.0.0.1:2237, or a
+  multicast address shared with GridTracker/JTAlert). When you log a contact in WSJT-X it comes straight into this log
+  and on to the log services you chose (once only); stations you decode appear on the Propagation map (from their
+  locator, or the country from the prefix), also without an internet connection. The status shows the program,
+  frequency, band, mode and decode count. The app only listens; it never controls WSJT-X.
   **Confirmations (QSL)** are fetched from **QRZ Logbook** (same API key), **eQSL** incoming cards (same account) and
   **LoTW** (username and password; no TQSL needed) and shown in the log's QSL column – matched by callsign, band and a
   time difference of at most 30 min; automatically every 12 hours or with *Fetch confirmations now*. Filter confirmed /

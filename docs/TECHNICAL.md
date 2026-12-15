@@ -410,6 +410,42 @@ the parent sections and `details`, scrolls, highlights and focuses the field (a 
 `helpTopics()` returns rule-based checks from the current snapshot `S` and config (`{ok: true|false|null, t, go}`),
 where `go` is `#id` of a field or a `data-fold` key.
 
+## Log services: Wavelog / Cloudlog, Club Log, HRDLog.net
+
+- `qso.SERVICES` = qrz, eqsl, hamqth, wavelog, clublog, hrdlog; every service has `<svc>_status/logid/error/time`
+  columns (migration in `QsoLog.__init__`), the same queue (`queued` → ok / error (retry after 5 min) / failed / auth /
+  skip for internet-assisted) and ↻ retry. `NO_EDIT` (eqsl, wavelog, clublog): an edited contact stays `ok` (no edit API).
+  Secrets in the keyring: `wavelog-api-key`, `clublog-app-password`, `clublog-api-key` (own, optional),
+  `hrdlog-upload-code`.
+- **Wavelog / Cloudlog** (API v1): `POST {url}/index.php/api/qso` JSON `{key, station_profile_id, type: "adif", string}`;
+  201 `status: created` (with `adif_errors` > 0 and "Duplicate" = already there → ok), 401 → auth. Test:
+  `GET {url}/index.php/api/station_info/{key}` lists station profiles. `wavelog_url` is normalised (`wavelog_base`);
+  a LAN client cannot change it (address field).
+- **Club Log**: `realtime.php` (email, password = app password, callsign, adif = one record, api) – at most one per sync
+  round (60 s); 4 or more queued → one `putlogs.php` multipart upload (Club Log asks not to send batches serially).
+  200 = OK/Duplicate/Modified → ok, 400 → failed, 500 → retry, **403 → `clublog_stop`**: nothing is sent until the email,
+  app password, callsign or own API key changes (Club Log blocks IPs that ignore 403). The app's API key comes from
+  the GitHub secret `CLUBLOG_API_KEY` via `tools/write_build_keys.py` into the packaged builds only (`keys.built_in("CLUBLOG")`);
+  the user's own key overrides it.
+- **HRDLog.net**: `POST robot.hrdlog.net/NewEntry.aspx` form `Callsign, Code, App, ADIFData`; `<insert>1` ok, `<insert>0`
+  already there (ok), `<error>` with code/user/callsign → auth. Edit = `Cmd=DELETE` with `ADIFKey` (CALL, QSO_DATE,
+  TIME_ON, BAND kept in `hrdlog_logid`) + insert; remote delete the same way.
+
+## WSJT-X / JTDX (UDP)
+
+- `bmmonitor/wsjtx.py`, config `wsjtx` (`enabled`, `port` 2237, `bind` 127.0.0.1, `multicast` "", `log`, `spots`).
+  Listens only (no Reply/Halt/… messages are sent). Multicast: bind "" with SO_REUSEADDR/SO_REUSEPORT and
+  IP_ADD_MEMBERSHIP, so GridTracker/JTAlert can share the stream.
+- QDataStream big-endian: magic 0xADBCCBDA, schema, type, id; QByteArray utf8 (0xFFFFFFFF = null); QDateTime = Julian
+  day (qint64) + ms (quint32) + timespec (quint8; 2 = + offset). Parsed: Heartbeat 0, Status 1, Decode 2, QSO Logged 5,
+  Close 6, Logged ADIF 12; others ignored.
+- 5 and 12 both arrive for one contact: `QsoLog.add_adif()` (via `qsl.record_to_qso` + `clean_import`) adds once (same
+  call, band and start ±120 s), source `wsjtx`, queued to the services, not to PSK Reporter (WSJT-X reports itself).
+- Decodes (not off-air): `sender_of()` picks the sender and 4-character locator (CQ …, "TO FROM GRID", "TO FROM report")
+  and adds a `heard` spot (src `wsjtx`) to the Propagation feed when Propagation is on; without a locator the country
+  from the prefix (`loc: false`). Own call is skipped. While WSJT-X decodes arrive (10 min), PSK Reporter MQTT spots
+  received by the own call are skipped so the same reception is not counted twice.
+
 ## GPS receiver and SmartBeaconing
 
 - `bmmonitor/gps.py`, config key `gps` (`enabled`, `source` serial/gpsd/tcp, `port`, `baud` 0 = auto, `host`,

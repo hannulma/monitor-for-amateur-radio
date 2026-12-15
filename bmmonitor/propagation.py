@@ -223,6 +223,7 @@ class PropFeed:
         self._open_alerted: dict = {}
         self.rbn_state = {"ok": None, "error": None, "connected": False, "updated": None}
         self._rbn_wake = asyncio.Event()
+        self.wsjtx_last = 0.0      # WSJT-X:n viimeisin vastaanotto (omat PSK Reporter -raportit tulevat silloin suoraan)
 
     @property
     def cfg(self) -> dict:
@@ -259,6 +260,8 @@ class PropFeed:
         key = (src, d.get("sq")) if d.get("sq") is not None else (src, sc, rc, d.get("b"), int(t))
         if key in self._seen:
             return False
+        if src == "pskr" and time.time() - self.wsjtx_last < 600 and base_call(rc) == self.my_call():
+            return False           # sama vastaanotto tulee jo suoraan WSJT-X:ltä (ei kahteen kertaan)
         sp, rp = d.get("_sp") or loc_latlon(d.get("sl")), d.get("_rp") or loc_latlon(d.get("rl"))
         if not sp or not rp:
             return False
@@ -368,7 +371,8 @@ class PropFeed:
             if not cur or s["t"] > cur["t"]:
                 best[k] = {"kind": kind, "b": s["b"], "md": s["md"], "call": fcall, "near": s["sc"] if kind != "heard" else s["rc"],
                            "lat": far[0], "lon": far[1], "olat": origin[0], "olon": origin[1], "km": round(km),
-                           "az": round(az), "rp": s["rp"], "t": s["t"], "f": s["f"], "src": s["src"], "wpm": s.get("wpm")}
+                           "az": round(az), "rp": s["rp"], "t": s["t"], "f": s["f"], "src": s["src"], "wpm": s.get("wpm"),
+                           "loc": bool(s["rl"] if kind in ("mine", "sent") else s["sl"])}
             b = summ.setdefault(s["b"], {"b": s["b"], "n": 0, "mine": 0, "far": 0, "farcall": "", "sect": [0] * 8,
                                           "last": 0, "modes": {}})
             b["n"] += 1

@@ -15,7 +15,7 @@ def mask(value: str) -> str:
     return base64.b64encode(bytes(b ^ _MASK[i % len(_MASK)] for i, b in enumerate(raw))).decode()
 
 
-KEYS = {"WWFF": "WWFF_API_KEY"}
+KEYS = {"WWFF": "WWFF_API_KEY", "CLUBLOG": "CLUBLOG_API_KEY"}
 out = Path(os.environ.get("BUILD_KEYS_OUT", "")) if os.environ.get("BUILD_KEYS_OUT") else Path(__file__).resolve().parent.parent / "bmmonitor" / "_build_keys.py"
 lines = ['"""Julkaisun koonnissa luotu – ei repoon."""']
 for name, env in KEYS.items():

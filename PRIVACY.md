@@ -54,6 +54,10 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | eQSL (www.eqsl.cc) | vain jos kytket eQSL-lähetyksen päälle (Lokit-välilehti); vahvistusten haku, kun salasana on asetettu | lokiin lisäämäsi yhteydet sekä eQSL-käyttäjätunnuksesi ja -salasanasi (HTTPS); vahvistusten haussa tunnus ja salasana (saapuneet kortit ladataan) | Lokit → eQSL → lähetys pois; Lokit → Vahvistukset → automaattinen haku pois |
 | LoTW (lotw.arrl.org) | vain jos asetat LoTW-tunnuksen (Lokit → Vahvistukset) | LoTW-käyttäjätunnuksesi ja -salasanasi (HTTPS); ohjelma lataa vain vahvistuksesi, ei lähetä yhteyksiä | poista tunnus tai automaattinen haku |
 | HamQTH (www.hamqth.com) | vain jos kytket HamQTH-lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet, muokkaukset ja halutessasi poistot sekä oma API-avaimesi | Lokit → HamQTH → lähetys pois |
+| Wavelog / Cloudlog (asettamasi palvelimen osoite) | vain jos kytket lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet, API-avaimesi ja asemaprofiilin numero | Lokit → Wavelog / Cloudlog → lähetys pois |
+| Club Log (clublog.org) | vain jos kytket Club Log -lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet, Club Login sähköpostisi, sovellussalasana ja kutsu sekä ohjelman Club Log -API-avain | Lokit → Club Log → lähetys pois |
+| HRDLog.net (robot.hrdlog.net) | vain jos kytket HRDLog-lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet, muokkaukset ja halutessasi poistot, kutsusi ja upload code | Lokit → HRDLog.net → lähetys pois |
+| WSJT-X / JTDX (UDP, oletus 127.0.0.1:2237) | kun WSJT-X-liitäntä on päällä | ei mitään ulos: ohjelma vain vastaanottaa WSJT-X:n viestit omalla koneellasi (tai lähiverkossa, jos valitset 0.0.0.0 tai monilähetyksen); kirjatut yhteydet menevät vain valitsemiisi palveluihin | Lokit → WSJT-X / JTDX pois |
 | Radiot ja TNC:t (Graywolf / Dire Wolf KISS TCP tai AGWPE, oletus 127.0.0.1; KISS-TNC sarjaportissa) | kun vastaanotto on päällä | ei mitään; vain jos sallit APRS-viestien lähetyksen radiolla, viestit ja kuittaukset lähetetään radiolla (ja Graywolfin iGate voi välittää ne APRS-IS:ään) | APRS → Asetukset → Radiot ja TNC:t pois tai Asetukset → APRS-viestit radiolla pois |
 | iGate (APRS → Asetukset → Oma asema) | kun iGate on päällä | radio → verkko: radiolla kuullut radioamatöörien paketit APRS-IS:ään (julkisia); verkko → radio (valinnainen): APRS-IS:n viestit radiolla kuulluille asemille lähetetään radiolla iGaten tunnuksella (ja viestin perään lähettäjän sijainti enintään kerran 30 min) | iGaten valinnat pois |
 | GPS-vastaanotin (APRS → Asetukset → Oma asema) | kun GPS on päällä | ei mitään ulos koneelta: sijainti luetaan omasta GPS:stäsi (sarjaportti, gpsd tai valitsemasi TCP-osoite); se lähtee eteenpäin vain majakassa (GPS-sijainti, SmartBeaconingilla liikkeessä myös suunta, nopeus ja korkeus) tai kotisijaintina palveluille, jos valitset kotisijainnin päivityksen GPS:stä | GPS pois |
@@ -153,6 +157,14 @@ and what is requested, as with any internet connection; their own privacy polici
   confirmations are downloaded; nothing is uploaded.
 - **HamQTH** (www.hamqth.com) – only if you switch HamQTH upload on (Logs tab): the contacts you add, edits and optionally
   deletions, and your own API key.
+- **Wavelog / Cloudlog** (the server address you set) – only if you switch it on: the contacts you add, your API key
+  and station profile number.
+- **Club Log** (clublog.org) – only if you switch it on: the contacts you add, your Club Log email, app password and
+  callsign, and the app's Club Log API key.
+- **HRDLog.net** (robot.hrdlog.net) – only if you switch it on: the contacts you add, edits and optionally deletions,
+  your callsign and upload code.
+- **WSJT-X / JTDX** – the app only receives WSJT-X's UDP messages on your computer (or local network if you choose
+  0.0.0.0 or multicast) and sends nothing to WSJT-X or elsewhere; logged contacts go only to the services you chose.
 - **Radios and TNCs** (Graywolf / Dire Wolf KISS TCP or AGWPE, KISS TNC on a serial port) – receive only, unless you allow APRS messages on the radio (Settings);
   then your messages and acks are transmitted on the radio (and an iGate may pass them to APRS-IS).
 

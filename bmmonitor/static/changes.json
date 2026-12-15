@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.34.0b3",
+      "date": "2026-12-15",
+      "new": [
+        {
+          "fi": "WSJT-X / JTDX / MSHV -liitäntä (Lokit → Asetukset): WSJT-X:ssä kirjattu FT8- tai FT4-yhteys tulee suoraan lokiin ja valittuihin lokipalveluihin, ja vastaanotetut asemat näkyvät Radiosään kartalla myös ilman verkkoyhteyttä. Toimii myös GridTrackerin tai JTAlertin rinnalla monilähetysosoitteella.",
+          "en": "WSJT-X / JTDX / MSHV link (Logs → Settings): a FT8 or FT4 contact logged in WSJT-X comes straight into the log and on to the chosen log services, and decoded stations appear on the Propagation map, also without an internet connection. Works alongside GridTracker or JTAlert with a multicast address."
+        },
+        {
+          "fi": "Uudet lokipalvelut: Wavelog / Cloudlog (oma palvelin, asemaprofiilit haetaan testissä), Club Log (reaaliaikainen lähetys, useampi kerralla erässä) ja HRDLog.net (myös muokkaukset ja poistot).",
+          "en": "New log services: Wavelog / Cloudlog (own server, station profiles fetched by the test), Club Log (real-time upload, several at once in a batch) and HRDLog.net (edits and deletions too)."
+        },
+        {
+          "fi": "Vianetsintään uusi aihe WSJT-X:n yhteydet eivät tule lokiin.",
+          "en": "New troubleshooting topic WSJT-X contacts do not reach the log."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.34.0b2",
       "date": "2026-12-14",
       "new": [

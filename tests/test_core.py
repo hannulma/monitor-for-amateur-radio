@@ -4825,3 +4825,225 @@ def test_gps_ui_and_config(tmp_path, monkeypatch):
     assert mon.cfg["gps"]["source"] == "tcp" and json.loads((tmp_path / "config.json").read_text())["gps"]["tcp_port"] == 10110
     with pytest.raises(ValueError):
         mon.update_config({"gps": {"source": "bluetooth"}})
+
+
+def test_log_services_wavelog_clublog_hrdlog(tmp_path, monkeypatch):
+    """0.34.0b3: Wavelog/Cloudlog, Club Log ja HRDLog.net paikallista jäljitelmää vasten."""
+    from types import SimpleNamespace
+
+    from aiohttp import web
+
+    from bmmonitor import qso as Q
+    got = {"wl": [], "cl": [], "clb": [], "hrd": []}
+    replies = {"cl": [200], "hrd": ["<insert>1</insert>"]}
+
+    async def wl_stations(request):
+        if request.match_info["key"] != "wlkey":
+            return web.json_response({"status": "failed", "reason": "missing api key"}, status=401)
+        return web.json_response([{"station_id": "3", "station_profile_name": "Koti", "station_callsign": "OH2BEA",
+                                   "station_gridsquare": "KP20LE", "station_active": "1"}])
+
+    async def wl_qso(request):
+        b = await request.json()
+        got["wl"].append(b)
+        if b["key"] != "wlkey":
+            return web.json_response({"status": "failed", "reason": "missing api key"}, status=401)
+        dup = sum(1 for x in got["wl"] if x["string"] == b["string"]) > 1
+        return web.json_response({"status": "created", "type": "adif", "adif_count": 1, "adif_errors": 1 if dup else 0,
+                                  "messages": ["Duplicate for OH2ABC"] if dup else []}, status=201)
+
+    async def cl_rt(request):
+        d = await request.post()
+        got["cl"].append(dict(d))
+        st = replies["cl"].pop(0) if replies["cl"] else 200
+        return web.Response(status=st, text={200: "QSO OK", 403: "Forbidden: bad password", 400: "Rejected"}[st])
+
+    async def cl_batch(request):
+        d = await request.post()
+        got["clb"].append(d["file"].file.read().decode())
+        return web.Response(text="OK")
+
+    async def hrd(request):
+        d = await request.post()
+        got["hrd"].append(dict(d))
+        if d.get("Cmd") == "DELETE":
+            return web.Response(text="<HrdLog><NewEntry><delete>1</delete></NewEntry></HrdLog>")
+        return web.Response(text="<HrdLog><NewEntry>" + (replies["hrd"].pop(0) if replies["hrd"] else "<insert>1</insert>") + "</NewEntry></HrdLog>")
+
+    app = web.Application()
+    app.router.add_get("/wl/index.php/api/station_info/{key}", wl_stations)
+    app.router.add_post("/wl/index.php/api/qso", wl_qso)
+    app.router.add_post("/clublog/realtime.php", cl_rt)
+    app.router.add_post("/clublog/putlogs.php", cl_batch)
+    app.router.add_post("/hrdlog", hrd)
+
+    async def go():
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        base = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
+        monkeypatch.setattr(Q, "CLUBLOG_RT", base + "/clublog/realtime.php")
+        monkeypatch.setattr(Q, "CLUBLOG_BATCH", base + "/clublog/putlogs.php")
+        monkeypatch.setattr(Q, "HRDLOG_URL", base + "/hrdlog")
+        assert Q.wavelog_base(base + "/wl/index.php/api/qso") == base + "/wl"
+        for bad in ("ftp://x", "http://a b", "javascript:alert(1)"):
+            with pytest.raises(ValueError):
+                Q.wavelog_base(bad)
+        cfg = Q.normalize_log({"wavelog": True, "wavelog_url": base + "/wl/", "clublog": True, "clublog_inet": True,
+                               "clublog_email": "oh2bea@example.org", "hrdlog": True}, dict(Q.DEFAULT_LOG))
+        with pytest.raises(ValueError):
+            Q.normalize_log({"clublog_email": "ei-osoite"}, cfg)
+        mon = SimpleNamespace(cfg={"log": cfg, "devices": {"my_call": "OH2BEA"}, "messaging": {}},
+                              dirty=False, save_config=lambda: None, devmon=SimpleNamespace(state={}))
+        monkeypatch.setattr(Q.secret_store, "save_field", lambda *a, **k: None)
+        lg = Q.QsoLog(mon, tmp_path / "log.sqlite")
+        lg.secrets.update(wavelog="wlkey", clublog="apppw", hrdlog="code123", clublog_api="")
+        # Wavelog: testi hakee asemaprofiilit; ilman profiilia ei lähetetä
+        st = await lg.wavelog_test()
+        assert st["ok"] and st["stations"][0]["id"] == "3" and st["stations"][0]["active"]
+        # Club Log: ei avainta tässä ajossa → ei lähetetä
+        a = lg.add({"call": "OH2ABC", "start": 1_800_000_000, "mode_label": "FT8", "freq": "14.074", "prop_mode": ""})
+        await lg.sync_once()
+        r = lg.get(a)
+        assert r["wavelog_status"] == "queued" and "asemaprofiili" in lg.svc_state["wavelog"]["error"]
+        assert r["clublog_status"] == "queued" and "API" in lg.svc_state["clublog"]["error"] and not got["cl"]
+        assert r["hrdlog_status"] == "ok" and got["hrd"][0]["Callsign"] == "OH2BEA" and "<CALL:6>OH2ABC" in got["hrd"][0]["ADIFData"]
+        assert json.loads(r["hrdlog_logid"])["CALL"] == "OH2ABC"
+        mon.cfg["log"]["wavelog_station"] = "3"
+        lg.secrets["clublog_api"] = "own-api"
+        await lg.sync_once()
+        r = lg.get(a)
+        assert r["wavelog_status"] == "ok" and got["wl"][0]["station_profile_id"] == "3" and got["wl"][0]["type"] == "adif"
+        assert r["clublog_status"] == "ok" and got["cl"][0]["api"] == "own-api" and got["cl"][0]["email"] == "oh2bea@example.org"
+        assert got["cl"][0]["callsign"] == "OH2BEA" and got["cl"][0]["adif"].endswith("<eor>")
+        # muokkaus: HRDLog poisto + lisäys, Wavelog ja Club Log ennallaan (ei rajapintaa)
+        lg.update(a, {"name": "Matti"})
+        r = lg.get(a)
+        assert r["hrdlog_status"] == "queued" and r["wavelog_status"] == "ok" and r["clublog_status"] == "ok"
+        await lg.sync_once()
+        assert got["hrd"][-2]["Cmd"] == "DELETE" and "<CALL:6>OH2ABC" in got["hrd"][-2]["ADIFKey"]
+        assert "NAME" in got["hrd"][-1]["ADIFData"] and lg.get(a)["hrdlog_status"] == "ok"
+        # Wavelog: kaksoiskappale = ok; väärä avain = auth
+        assert Q.QsoLog.wavelog_result(201, json.dumps({"status": "created", "adif_errors": 1, "messages": ["Duplicate for X"]}))[0] == "ok"
+        assert Q.QsoLog.wavelog_result(401, json.dumps({"status": "failed", "reason": "missing api key"})) == ("auth", "missing api key")
+        assert Q.QsoLog.hrdlog_result(200, "<error>Unknown user or upload code</error>")[0] == "auth"
+        assert Q.QsoLog.hrdlog_result(200, "<insert>0</insert>")[0] == "ok"
+        # Club Log 403 → pysäytys; ei uusia pyyntöjä ennen tunnusten muutosta
+        replies["cl"] = [403]
+        b = lg.add({"call": "OH2DEF", "start": 1_800_000_500, "mode_label": "FT8", "freq": "14.074"})
+        await lg.sync_once()
+        n = len(got["cl"])
+        assert lg.get(b)["clublog_status"] == "auth" and lg.clublog_stop and lg.snapshot()["clublog"]["stopped"]
+        lg.retry("clublog", b)
+        await lg.sync_once()
+        assert len(got["cl"]) == n
+        lg.set_secret("clublog", "newpw")
+        assert not lg.clublog_stop
+        # useampi jonossa → eräsiirto putlogs.php:llä
+        ids = [lg.add({"call": f"OH{i}ZZZ", "start": 1_800_001_000 + i * 300, "mode_label": "FT8", "freq": "14.074"}) for i in range(1, 5)]
+        await lg.sync_once()
+        assert got["clb"] and all(f"OH{i}ZZZ" in got["clb"][-1] for i in range(1, 5))
+        assert all(lg.get(i)["clublog_status"] == "ok" for i in ids) and lg.get(b)["clublog_status"] == "ok"
+        # poisto palvelusta: HRDLog
+        lg.delete(a, remote=True)
+        await lg.sync_once()
+        assert got["hrd"][-1].get("Cmd") == "DELETE"
+        # CSV:ssä uudet sarakkeet
+        assert "wavelog;clublog;hrdlog" in Q.csv_file([])
+        lg.close()
+        await runner.cleanup()
+    asyncio.run(go())
+
+
+def test_wsjtx_udp(tmp_path):
+    """WSJT-X:n UDP-viestit: jäsennys, kirjaus lokiin (5 ja 12, kerran), vastaanotot Radiosäähän."""
+    import socket as _s
+    import struct as _st
+    from types import SimpleNamespace
+
+    from bmmonitor import qso as Q, wsjtx as W
+    from bmmonitor.propagation import DEFAULT_PROP, PropFeed
+
+    def s(v):
+        e = v.encode()
+        return _st.pack(">I", len(e)) + e
+
+    def hdr(t):
+        return _st.pack(">III", 0xADBCCBDA, 3, t) + s("WSJT-X")
+
+    def qdt(ts):
+        return _st.pack(">qIB", int(ts // 86400) + 2440588, int((ts % 86400) * 1000), 1)
+
+    def b(v):
+        return bytes([1 if v else 0])
+    status = (hdr(1) + _st.pack(">Q", 14074000) + s("FT8") + s("") + s("") + s("FT8") + b(0) + b(0) + b(1) + _st.pack(">II", 1500, 1500)
+              + s("OH2BEA") + s("KP20LE") + s(""))
+
+    def decode(msg, snr=-10):
+        return hdr(2) + b(1) + _st.pack(">Iid", 43200000, snr, 0.1) + _st.pack(">I", 1200) + s("~") + s(msg) + b(0) + b(0)
+    t0 = time.time() - 120
+    logged = (hdr(5) + qdt(t0 + 60) + s("K1ABC") + s("FN42") + _st.pack(">Q", 14075200) + s("FT8") + s("-10") + s("-12")
+              + s("50") + s("") + s("John") + qdt(t0) + s("OH2BEA") + s("OH2BEA") + s("KP20LE") + s("") + s("") + s(""))
+    d, tm = time.strftime("%Y%m%d", time.gmtime(t0)), time.strftime("%H%M%S", time.gmtime(t0))
+    adif = hdr(12) + s(f"<EOH><call:5>K1ABC <qso_date:8>{d} <time_on:6>{tm} <band:3>20m <mode:3>FT8 <freq:9>14.075200 <EOR>"
+                       f"<call:6>JA1XYZ <qso_date:8>{d} <time_on:6>{tm} <band:3>20m <mode:4>MFSK <submode:3>FT4 <EOR>")
+    assert W.parse(b"\x00" * 12) is None and W.parse(logged)["dx_call"] == "K1ABC"
+    assert abs(W.parse(logged)["time_on"] - t0) < 0.01
+    assert W.sender_of("CQ DX JA1XYZ PM95") == ("JA1XYZ", "PM95") and W.sender_of("K1ABC OH2BEA -12") == ("OH2BEA", "")
+    assert W.sender_of("TNX 73 GL") == ("", "") and W.sender_of("OH2BEA K1ABC RR73") == ("K1ABC", "")
+    assert W.logged_to_adif({"dx_call": "x1abc", "mode": "FT4", "time_on": t0})["SUBMODE"] == "FT4"
+    with pytest.raises(ValueError):
+        W.normalize_wsjtx({"multicast": "10.0.0.1"})
+    with pytest.raises(ValueError):
+        W.normalize_wsjtx({"port": 80})
+    assert W.normalize_wsjtx({"multicast": "224.0.0.1", "bind": "0.0.0.0"})["multicast"] == "224.0.0.1"
+
+    mon = SimpleNamespace(cfg={"log": dict(Q.DEFAULT_LOG), "devices": {"my_call": "OH2BEA"}, "messaging": {},
+                               "propagation": {**DEFAULT_PROP, "enabled": True},
+                               "services": {"location": {"lat": 60.17, "lon": 24.94}}, "activations": {},
+                               "wsjtx": {**W.DEFAULT_WSJTX, "enabled": True, "port": 0}},
+                          dirty=False, save_config=lambda: None, devmon=SimpleNamespace(state={}))
+    mon.qso = Q.QsoLog(mon, tmp_path / "log.sqlite")
+    mon.prop = PropFeed(mon)
+    feed = W.WsjtxFeed(mon)
+
+    async def go():
+        # todellinen UDP-portti
+        sock = _s.socket(_s.AF_INET, _s.SOCK_DGRAM)
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        sock.close()
+        mon.cfg["wsjtx"]["port"] = port
+        task = asyncio.ensure_future(feed.run())
+        for _ in range(50):
+            if feed.state["listening"]:
+                break
+            await asyncio.sleep(0.05)
+        tx = _s.socket(_s.AF_INET, _s.SOCK_DGRAM)
+        for m in (status, decode("CQ K1ABC FN42"), decode("CQ JA1XYZ"), decode("EA3XX OH2BEA -10"), logged, adif, logged):
+            tx.sendto(m, ("127.0.0.1", port))
+        for _ in range(50):
+            if feed.state["logged"] >= 2:
+                break
+            await asyncio.sleep(0.05)
+        tx.close()
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+    asyncio.run(go())
+    snap = feed.snapshot()
+    assert snap["active"] and snap["band"] == "20m" and snap["mode"] == "FT8" and snap["decodes15"] == 3
+    rows = mon.qso.list(0)
+    assert sorted(r["call"] for r in rows) == ["JA1XYZ", "K1ABC"] and snap["logged"] == 2
+    k = [r for r in rows if r["call"] == "K1ABC"][0]
+    assert k["source"] == "wsjtx" and k["mode_label"] == "FT8" and k["grid"] == "FN42" and k["rst_rcvd"] == "-12" and k["pskr"] is None
+    assert [r for r in rows if r["call"] == "JA1XYZ"][0]["mode_label"] == "FT4"
+    pts = {p["call"]: p for p in mon.prop.query(60)["points"]}
+    assert pts["K1ABC"]["src"] == "wsjtx" and pts["K1ABC"]["loc"] and pts["K1ABC"]["kind"] == "heard"
+    assert "JA1XYZ" in pts and not pts["JA1XYZ"]["loc"] and "OH2BEA" not in pts           # oma kutsu ei kartalle
+    # PSK Reporterin omat raportit ohitetaan, kun WSJT-X antaa ne suoraan
+    assert not mon.prop.add_spot({"sq": 1, "sc": "DL1AAA", "rc": "OH2BEA", "t": time.time(), "sl": "JO62", "rl": "KP20", "b": "20m"})
+    mon.qso.close()

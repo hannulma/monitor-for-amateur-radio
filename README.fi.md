@@ -115,6 +115,17 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **HamQTH:** lokiin lisätyt yhteydet lähetetään HamQTH.comin lokikirjaan heti; myös muokkaukset ja poistot päivittyvät. Tarvitset
   oman API-avaimen (HamQTH → Settings → Apps and API keys, alkaa `hqk_`); salasanaa ei tarvita. *Lokin lähetys: [HamQTH.com](https://www.hamqth.com/)*
   – HamQTH toivoo, että rekisteröidyt ja pidät profiilisi ajan tasalla.
+- **Wavelog / Cloudlog:** oma tai palveluntarjoajan palvelin; osoite, API-avain ja asemaprofiili (Testaa-painike hakee profiilit).
+  Rajapinta ei tue muokkausta eikä poistoa.
+- **Club Log:** sähköposti ja Club Login *sovellussalasana*; yhteydet lähtevät yksi kerrallaan heti, useampi jonossa oleva
+  yhtenä eränä. Jos Club Log hylkää tunnukset, lähetys pysähtyy heti (Club Login vaatimus). Internetin kautta pidettyjä
+  yhteyksiä ei oletuksena lähetetä.
+- **HRDLog.net:** kutsu ja upload code (profiilisivulta); myös muokkaukset ja poistot päivittyvät.
+- **WSJT-X / JTDX / MSHV:** ohjelma kuuntelee WSJT-X:n UDP-viestejä (oletus 127.0.0.1:2237 tai GridTrackerin/JTAlertin
+  kanssa jaettu monilähetysosoite). Kun kirjaat yhteyden WSJT-X:ssä, se tulee suoraan tähän lokiin ja valittuihin
+  lokipalveluihin (vain kerran); vastaanottamasi asemat näkyvät Radiosään kartalla (lokaattorista tai etuliitteen
+  maasta), myös ilman verkkoyhteyttä. Tilassa ohjelma, taajuus, bandi, tila ja vastaanottojen määrä. Ohjelma vain
+  kuuntelee eikä ohjaa WSJT-X:ää.
 - **Vahvistukset (QSL):** ohjelma hakee vahvistukset **QRZ Logbookista** (sama API-avain), **eQSL:n** saapuneista
   korteista (sama tunnus) ja **LoTW:stä** (Logbook of the World: käyttäjätunnus ja salasana; TQSL:ää ei tarvita) ja
   merkitsee ne lokin QSL-sarakkeeseen. Vahvistus liitetään yhteyteen, kun kutsu ja kaista ovat samat ja aikaero on

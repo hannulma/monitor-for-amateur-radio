@@ -119,6 +119,7 @@ jobs:
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
+          CLUBLOG_API_KEY: ${{ secrets.CLUBLOG_API_KEY }}
         run: python tools/write_build_keys.py
       - name: Build exe
         run: >
@@ -317,6 +318,7 @@ jobs:
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
+          CLUBLOG_API_KEY: ${{ secrets.CLUBLOG_API_KEY }}
         run: python3 tools/write_build_keys.py
       - name: Build app
         run: >
@@ -416,6 +418,7 @@ jobs:
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
+          CLUBLOG_API_KEY: ${{ secrets.CLUBLOG_API_KEY }}
         run: python tools/write_build_keys.py
       - name: Build
         run: >

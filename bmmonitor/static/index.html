@@ -2030,6 +2030,30 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button class="primary" id="btnLogCfgSave">Tallenna</button><span class="err" id="logCfgErr"></span></div>
       </div>
     </section>
+    <section class="cfg form" data-tab="lokit" data-fold="log-wsjtx">
+      <h2>WSJT-X / JTDX <span class="count" id="wsjtxHead"></span></h2>
+      <div class="inner">
+      <div class="note">FT8-, FT4- ja muiden WSJT-X-, JTDX- tai MSHV-yhteyksien kirjaus: kun painat ohjelmassa <i>Log QSO</i>, yhteys tulee tähän lokiin
+        ja lähtee valitsemiisi lokipalveluihin. Vastaanotetut asemat näkyvät Radiosään kartalla (kun Radiosää on päällä), myös ilman verkkoyhteyttä.
+        Ohjelma vain kuuntelee: se ei ohjaa WSJT-X:ää eikä lähetä sille mitään.</div>
+      <div class="note">WSJT-X:ssä: <b>File → Settings → Reporting</b>: <i>UDP Server</i> = sama osoite ja portti kuin alla (oletus 127.0.0.1 ja 2237),
+        <i>Accept UDP requests</i> ei tarvita. JTDX:ssä vastaava kohta on <b>Settings → Reporting</b>.
+        Jos samaa porttia käyttää myös GridTracker tai JTAlert, aseta WSJT-X:n osoitteeksi monilähetysosoite (esim. 224.0.0.1) ja sama osoite tähän.</div>
+      <div class="frow" style="margin-top:10px;margin-bottom:8px">
+        <div class="fld checks"><label><input type="checkbox" id="wsjtxOn"> Kuuntele WSJT-X:ää / JTDX:ää</label>
+          <label><input type="checkbox" id="wsjtxLog"> Kirjaa yhteydet lokiin</label>
+          <label><input type="checkbox" id="wsjtxSpots"> Näytä vastaanotetut asemat Radiosään kartalla</label></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="wsjtxPort">UDP-portti</label><input id="wsjtxPort" type="number" min="1024" max="65535" style="width:90px"></div>
+        <div class="fld"><label for="wsjtxBind">Kuunteluosoite</label><input id="wsjtxBind" type="text" style="width:130px" placeholder="127.0.0.1">
+          <div class="hint">0.0.0.0 = myös toiselta koneelta</div></div>
+        <div class="fld"><label for="wsjtxMcast">Monilähetysosoite (valinnainen)</label><input id="wsjtxMcast" type="text" style="width:130px" placeholder="224.0.0.1"></div>
+      </div>
+      <div class="frow svcsave"><button class="primary" id="btnWsjtxSave">Tallenna</button><span class="err" id="wsjtxErr"></span></div>
+      <div class="hint" id="wsjtxState"></div>
+      </div>
+    </section>
     <section class="cfg form" data-tab="lokit" data-fold="log-qrz">
       <h2>QRZ Logbook <span class="count" id="qrzHead"></span></h2>
       <div class="inner">
@@ -2113,6 +2137,72 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button class="primary" id="btnHamqthSave">Tallenna</button><button id="btnHamqthTest">Testaa yhteys</button>
         <button id="btnHamqthRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="hamqthErr"></span></div>
       <div class="hint" id="hamqthState"></div>
+      </div>
+    </section>
+    <section class="cfg form" data-tab="lokit" data-fold="log-wavelog">
+      <h2>Wavelog / Cloudlog <span class="count" id="wavelogHead"></span></h2>
+      <div class="inner">
+      <div class="note">Lokiin lisätyt yhteydet lähetetään omaan <a href="https://www.wavelog.org/" target="_blank" rel="noopener">Wavelog</a>- tai
+        <a href="https://www.magicbug.co.uk/cloudlog/" target="_blank" rel="noopener">Cloudlog</a>-lokiisi (oma palvelin tai palveluntarjoaja).
+        API-avaimen luot Wavelogissa kohdassa <b>käyttäjävalikko → API Keys</b> (oikeus <i>Read &amp; Write</i>). Testaa-painike hakee asemaprofiilisi valittaviksi.
+        Rajapinta ei tue muokkausta eikä poistoa: muuta tai poista yhteys tarvittaessa myös Wavelogissa.</div>
+      <div class="frow" style="margin-top:10px;margin-bottom:8px">
+        <div class="fld checks"><label><input type="checkbox" id="wavelogOn"> Lähetä lokiin lisätyt yhteydet Wavelogiin / Cloudlogiin</label>
+          <label><input type="checkbox" id="wavelogNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="wavelogUrl">Osoite</label><input id="wavelogUrl" type="url" autocomplete="off" placeholder="https://log.example.org" style="width:260px"></div>
+        <div class="fld"><label for="wavelogKey">API-avain</label><input id="wavelogKey" type="password" autocomplete="off" style="width:200px"></div>
+        <div class="fld"><label for="wavelogStation">Asemaprofiili</label><select id="wavelogStation" style="min-width:180px"></select></div>
+      </div>
+      <div class="frow svcsave"><button class="primary" id="btnWavelogSave">Tallenna</button><button id="btnWavelogTest">Testaa ja hae asemaprofiilit</button>
+        <button id="btnWavelogRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="wavelogErr"></span></div>
+      <div class="hint" id="wavelogState"></div>
+      </div>
+    </section>
+    <section class="cfg form" data-tab="lokit" data-fold="log-clublog">
+      <h2>Club Log <span class="count" id="clublogHead"></span></h2>
+      <div class="inner">
+      <div class="note">Lokiin lisätyt yhteydet lähetetään <a href="https://clublog.org/" target="_blank" rel="noopener">Club Logiin</a> yksi kerrallaan heti kirjauksen jälkeen;
+        jos jonossa on useampia (esim. kenttäpäivän jälkeen), ne lähtevät yhtenä eränä Club Login ohjeen mukaisesti.
+        Käytä Club Login <b>sovellussalasanaa</b> (Settings → App Passwords), ei tavallista salasanaa. Jos Club Log hylkää tunnukset, lähetys pysähtyy heti,
+        kunnes muutat ne – muuten Club Log voi estää osoitteesi. Club Log ei tue muokkausta: muutokset tehdään Club Login Log Inspectorissa.
+        Internetin kautta pidetyt yhteydet (esim. BrandMeister) eivät kelpaa DXCC-diplomeihin, joten niitä ei oletuksena lähetetä.</div>
+      <div class="frow" style="margin-top:10px;margin-bottom:8px">
+        <div class="fld checks"><label><input type="checkbox" id="clublogOn"> Lähetä lokiin lisätyt yhteydet Club Logiin</label>
+          <label><input type="checkbox" id="clublogNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="clublogEmail">Club Login sähköposti</label><input id="clublogEmail" type="email" autocomplete="off" style="width:220px"></div>
+        <div class="fld"><label for="clublogPass">Sovellussalasana</label><input id="clublogPass" type="password" autocomplete="off" style="width:180px"></div>
+        <div class="fld"><label for="clublogCall">Kutsu Club Logissa</label><input id="clublogCall" type="text" autocomplete="off" style="width:120px;text-transform:uppercase">
+          <div class="hint">tyhjä = oma kutsu</div></div>
+      </div>
+      <details class="hint" style="margin-top:6px"><summary>Oma Club Log -API-avain (valinnainen)</summary>
+        <div class="frow" style="margin-top:6px"><div class="fld"><label for="clublogApi">API-avain</label><input id="clublogApi" type="password" autocomplete="off" style="width:240px"></div></div>
+        <div class="hint">Valmiissa asennuspaketeissa on ohjelman oma avain. Omaa avainta tarvitset vain, jos ajat ohjelmaa lähdekoodista.</div></details>
+      <div class="frow svcsave"><button class="primary" id="btnClublogSave">Tallenna</button>
+        <button id="btnClublogRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="clublogErr"></span></div>
+      <div class="hint" id="clublogState"></div>
+      </div>
+    </section>
+    <section class="cfg form" data-tab="lokit" data-fold="log-hrdlog">
+      <h2>HRDLog.net <span class="count" id="hrdlogHead"></span></h2>
+      <div class="inner">
+      <div class="note">Lokiin lisätyt yhteydet lähetetään <a href="https://www.hrdlog.net/" target="_blank" rel="noopener">HRDLog.net</a>-lokiisi; myös muokkaukset ja poistot päivittyvät.
+        <b>Upload code</b> löytyy HRDLog.netin profiilisivulta (se ei ole salasanasi).</div>
+      <div class="frow" style="margin-top:10px;margin-bottom:8px">
+        <div class="fld checks"><label><input type="checkbox" id="hrdlogOn"> Lähetä lokiin lisätyt yhteydet HRDLog.netiin</label>
+          <label><input type="checkbox" id="hrdlogNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="hrdlogCall">Kutsu HRDLogissa</label><input id="hrdlogCall" type="text" autocomplete="off" style="width:120px;text-transform:uppercase">
+          <div class="hint">tyhjä = oma kutsu</div></div>
+        <div class="fld"><label for="hrdlogCode">Upload code</label><input id="hrdlogCode" type="password" autocomplete="off" style="width:180px"></div>
+      </div>
+      <div class="frow svcsave"><button class="primary" id="btnHrdlogSave">Tallenna</button>
+        <button id="btnHrdlogRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="hrdlogErr"></span></div>
+      <div class="hint" id="hrdlogState"></div>
       </div>
     </section>
     <section class="cfg form" data-tab="lokit" data-fold="log-pskr">
@@ -4438,7 +4528,7 @@ function renderQso() {
       <td style="white-space:nowrap"><button class="primary" data-qadd="${esc(q.id)}">${esc(T("Lisää lokiin"))}</button>
         <button data-qskip="${esc(q.id)}">${esc(T("Ohita"))}</button></td></tr>`).join("");
   if ($("qsoBody").dataset.html !== h) { $("qsoBody").innerHTML = h; $("qsoBody").dataset.html = h; }
-  if (TAB === "lokit") { renderQrzState(); if (L.rev !== logRev) loadLog(); }
+  if (TAB === "lokit") { renderQrzState(); renderWsjtx(); if (L.rev !== logRev) loadLog(); }
   if (TAB === "winlink") renderWinlink();
   if (TAB === "laitteet") safe(renderWlGw);
 }
@@ -4504,7 +4594,7 @@ function openQso(q) {
   if (!q.id) qRefLookup();
   $("qProp").value = q.prop_mode != null ? q.prop_mode : modeProp(mode); $("qProp").dataset.user = q.id ? "1" : "";
   $("qDelete").style.display = q.id ? "" : "none";
-  const remote = [q.qrz_logid && "QRZ", q.hamqth_logid && "HamQTH"].filter(Boolean);
+  const remote = [q.qrz_logid && "QRZ", q.hamqth_logid && "HamQTH", q.hrdlog_logid && "HRDLog"].filter(Boolean);
   $("qDelRemoteL").style.display = q.id && remote.length ? "" : "none"; $("qDelRemote").checked = false;
   $("qDelRemoteT").textContent = T("poista myös palvelusta: {s}", {s: remote.join(", ")});
   $("qInfo").textContent = q.id ? SVCS.filter(s => q[s + "_status"]).map(s => `${SVC_NAME[s]}: ${svcLabel(q, s)[1]}`).join(" · ") : "";
@@ -4557,12 +4647,14 @@ $("qDelete").onclick = async () => {
 const PSKR_ST = {queued: ["muted", "odottaa", "Lähtee seuraavassa paketissa (noin 5 min välein)"], sent: ["ok", "✓", "Ilmoitettu PSK Reporteriin"],
   test: ["muted", "koe", "Lähetetty testivastaanottimeen"], "skip-inet": ["muted", "ohitettu (internet)", "Internetin, toistimen tai EchoLinkin kautta – ei ilmoiteta"],
   "skip-nofreq": ["muted", "ohitettu (ei taajuutta)", "Taajuus puuttuu – ei ilmoiteta"], "skip-old": ["muted", "ohitettu (vanha)", "Yli vuorokauden vanha – ei ilmoiteta"]};
-const SVCS = ["qrz", "eqsl", "hamqth"], SVC_NAME = {qrz: "QRZ", eqsl: "eQSL", hamqth: "HamQTH"};
+const SVCS = ["qrz", "eqsl", "hamqth", "wavelog", "clublog", "hrdlog"],
+  SVC_NAME = {qrz: "QRZ", eqsl: "eQSL", hamqth: "HamQTH", wavelog: "Wavelog", clublog: "Club Log", hrdlog: "HRDLog"};
 const ASSISTED = ["INTERNET", "RPT", "ECH"];
 function modeProp(m) { const e = ((S.log && S.log.modes) || []).find(x => x[0] === m); return e && e[2] != null ? e[2] : (["DMR", "DSTAR", "C4FM", "M17"].includes(m) ? "INTERNET" : ""); }
 function svcLabel(r, svc) {
   return {ok: ["ok", "✓"], queued: ["muted", T("jonossa")], error: ["warn", T("virhe – yritetään uudelleen")],
-          failed: ["bad", T("hylätty")], auth: ["bad", T(svc === "eqsl" ? "tunnus tai salasana ei kelpaa" : "API-avain ei kelpaa")],
+          failed: ["bad", T("hylätty")], auth: ["bad", T(svc === "eqsl" || svc === "clublog" ? "tunnus tai salasana ei kelpaa"
+            : svc === "hrdlog" ? "kutsu tai upload code ei kelpaa" : "API-avain ei kelpaa")],
           skip: ["muted", T("ohitettu (internet)")]}[r[svc + "_status"]] || ["muted", "–"];
 }
 function qrzLabel(r) { return svcLabel(r, "qrz"); }
@@ -4707,6 +4799,16 @@ function fillLogCfg() {
   $("eqslOn").checked = !!c.eqsl; $("eqslNoInet").checked = c.eqsl_inet === false; $("eqslUser").value = c.eqsl_user || "";
   $("eqslUser").placeholder = (S.log && S.log.my_call) || ""; $("eqslPass").value = c.eqsl_pass || ""; $("eqslQth").value = c.eqsl_qth || "";
   $("hamqthOn").checked = !!c.hamqth; $("hamqthNoInet").checked = c.hamqth_inet === false; $("hamqthKey").value = c.hamqth_key || "";
+  $("wavelogOn").checked = !!c.wavelog; $("wavelogNoInet").checked = c.wavelog_inet === false; $("wavelogUrl").value = c.wavelog_url || "";
+  $("wavelogKey").value = c.wavelog_key || ""; wavelogStations(null, c.wavelog_station || "");
+  $("clublogOn").checked = !!c.clublog; $("clublogNoInet").checked = c.clublog_inet === false; $("clublogEmail").value = c.clublog_email || "";
+  $("clublogPass").value = c.clublog_pass || ""; $("clublogCall").value = c.clublog_call || ""; $("clublogApi").value = c.clublog_api || "";
+  $("clublogCall").placeholder = $("hrdlogCall").placeholder = (S.log && S.log.my_call) || "";
+  $("hrdlogOn").checked = !!c.hrdlog; $("hrdlogNoInet").checked = c.hrdlog_inet === false; $("hrdlogCall").value = c.hrdlog_call || "";
+  $("hrdlogCode").value = c.hrdlog_code || "";
+  const w = S.config.wsjtx || {};
+  $("wsjtxOn").checked = !!w.enabled; $("wsjtxLog").checked = w.log !== false; $("wsjtxSpots").checked = w.spots !== false;
+  $("wsjtxPort").value = w.port || 2237; $("wsjtxBind").value = w.bind || "127.0.0.1"; $("wsjtxMcast").value = w.multicast || "";
   $("pskrOn").checked = !!c.pskr; $("pskrTest").checked = !!c.pskr_test; $("pskrGrid").value = String(c.pskr_grid || 4);
   $("qslAuto").checked = c.qsl_auto !== false; $("lotwUser").value = c.lotw_user || ""; $("lotwPass").value = c.lotw_pass || "";
   $("lotwUser").placeholder = (S.log && S.log.my_call) || "";
@@ -4722,10 +4824,14 @@ function renderQrzState() {
   if (q.pending) parts.push(esc(T("Odottaa lähetystä: {n}", {n: q.pending})));
   const h = parts.map(x => x.startsWith("<") ? x : esc(x)).join(" ");
   if ($("qrzState").dataset.html !== h) { $("qrzState").innerHTML = h; $("qrzState").dataset.html = h; }
-  for (const svc of ["eqsl", "hamqth"]) {
+  for (const svc of ["eqsl", "hamqth", "wavelog", "clublog", "hrdlog"]) {
     const st = (S.log && S.log[svc]) || {};
     $(svc + "Head").textContent = st.enabled ? T("· päällä") : "";
-    const p = [esc(T(svc === "eqsl" ? (st.key ? "Salasana tallennettu." : "Ei salasanaa.") : (st.key ? "API-avain tallennettu." : "Ei API-avainta.")))];
+    const keyTxt = {eqsl: st.key ? "Salasana tallennettu." : "Ei salasanaa.", clublog: st.key ? "Sovellussalasana tallennettu." : "Ei sovellussalasanaa.",
+      hrdlog: st.key ? "Upload code tallennettu." : "Ei upload codea."}[svc] || (st.key ? "API-avain tallennettu." : "Ei API-avainta.");
+    const p = [esc(T(keyTxt))];
+    if (svc === "clublog" && st.app_key === "") p.push(`<span class="warn">${esc(T("Tässä ohjelmaversiossa ei ole Club Login API-avainta: aseta oma avain."))}</span>`);
+    if (svc === "clublog" && st.stopped) p.push(`<span class="bad">${esc(T("Lähetys pysäytetty, koska Club Log hylkäsi tunnukset."))}</span>`);
     if (svc === "eqsl" && st.long_pass) p.push(`<span class="bad">${esc(T("Salasana on yli 14 merkkiä – eQSL:n rajapinta ei hyväksy sitä."))}</span>`);
     if (st.ok === true) p.push(`<span class="ok">${esc(T("Yhteys toimii"))}</span>`);
     else if (st.ok === false) p.push(`<span class="bad">${esc(T("Virhe: {e}", {e: st.error || "?"}))}</span>`);
@@ -4779,6 +4885,83 @@ $("btnHamqthTest").onclick = async () => {
   $("hamqthErr").innerHTML = j.ok ? `<span class="ok">${esc(T("Yhteys toimii"))}</span>` : esc(j.error || "?");
 };
 $("btnHamqthRetry").onclick = async () => { await api("/api/log/hamqth/retry", {}); $("hamqthErr").innerHTML = `<span class="ok">${esc(T("Lisätty jonoon"))}</span>`; };
+// ---------- Wavelog / Cloudlog, Club Log, HRDLog.net ----------
+let wavelogList = [];
+function wavelogStations(list, cur) {
+  if (list) wavelogList = list;
+  const sel = $("wavelogStation"), want = cur != null ? String(cur) : sel.value;
+  const opts = wavelogList.map(x => `<option value="${esc(x.id)}">${esc(x.id + " · " + (x.name || x.call || "") + (x.active ? " ★" : ""))}</option>`);
+  if (want && !wavelogList.some(x => x.id === want)) opts.unshift(`<option value="${esc(want)}">${esc(want)}</option>`);
+  if (!opts.length) opts.push(`<option value="">${esc(T("testaa ensin"))}</option>`);
+  sel.innerHTML = opts.join(""); sel.value = want || (wavelogList.find(x => x.active) || wavelogList[0] || {}).id || "";
+}
+async function svcSave(svc, body, after) {
+  $(svc + "Err").textContent = "";
+  const j = await saveCfg({log: body});
+  if (!j.ok) { $(svc + "Err").textContent = j.error; return false; }
+  S.config = j.config; fillLogCfg();
+  if (after) await after(); else $(svc + "Err").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+  return true;
+}
+$("btnWavelogSave").onclick = () => svcSave("wavelog", {wavelog: $("wavelogOn").checked, wavelog_inet: !$("wavelogNoInet").checked,
+  wavelog_url: $("wavelogUrl").value, wavelog_key: $("wavelogKey").value, wavelog_station: $("wavelogStation").value},
+  !$("wavelogStation").value && $("wavelogKey").value ? () => $("btnWavelogTest").onclick() : null);
+$("btnWavelogTest").onclick = async () => {
+  if ($("wavelogUrl").value !== ((S.config.log || {}).wavelog_url || "") || ($("wavelogKey").value && $("wavelogKey").value !== "********")) {
+    const j0 = await saveCfg({log: {wavelog_url: $("wavelogUrl").value, wavelog_key: $("wavelogKey").value}});
+    if (!j0.ok) { $("wavelogErr").textContent = j0.error; return; }
+    S.config = j0.config;
+  }
+  $("wavelogErr").textContent = T("Testataan…");
+  const j = await api("/api/log/wavelog/test", {});
+  if (j.ok) {
+    wavelogStations(j.stations || [], (S.config.log || {}).wavelog_station || "");
+    if (!(S.config.log || {}).wavelog_station && $("wavelogStation").value) {
+      const j2 = await saveCfg({log: {wavelog_station: $("wavelogStation").value}}); if (j2.ok) S.config = j2.config;
+    }
+    $("wavelogErr").innerHTML = `<span class="ok">${esc(T("Yhteys toimii: {n} asemaprofiilia", {n: (j.stations || []).length}))}</span>`;
+  } else $("wavelogErr").textContent = j.error || "?";
+};
+$("btnClublogSave").onclick = () => svcSave("clublog", {clublog: $("clublogOn").checked, clublog_inet: !$("clublogNoInet").checked,
+  clublog_email: $("clublogEmail").value, clublog_pass: $("clublogPass").value, clublog_call: $("clublogCall").value, clublog_api: $("clublogApi").value});
+$("btnHrdlogSave").onclick = () => svcSave("hrdlog", {hrdlog: $("hrdlogOn").checked, hrdlog_inet: !$("hrdlogNoInet").checked,
+  hrdlog_call: $("hrdlogCall").value, hrdlog_code: $("hrdlogCode").value});
+for (const svc of ["wavelog", "clublog", "hrdlog"]) {
+  $("btn" + svc[0].toUpperCase() + svc.slice(1) + "Retry").onclick = async () => {
+    await api(`/api/log/${svc}/retry`, {}); $(svc + "Err").innerHTML = `<span class="ok">${esc(T("Lisätty jonoon"))}</span>`;
+  };
+}
+// ---------- WSJT-X / JTDX ----------
+$("btnWsjtxSave").onclick = async () => {
+  $("wsjtxErr").textContent = "";
+  const j = await saveCfg({wsjtx: {enabled: $("wsjtxOn").checked, log: $("wsjtxLog").checked, spots: $("wsjtxSpots").checked,
+    port: +$("wsjtxPort").value || 2237, bind: $("wsjtxBind").value.trim() || "127.0.0.1", multicast: $("wsjtxMcast").value.trim()}});
+  if (!j.ok) { $("wsjtxErr").textContent = j.error; return; }
+  S.config = j.config; fillLogCfg(); $("wsjtxErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+function renderWsjtx() {
+  const w = S.wsjtx || {};
+  $("wsjtxHead").textContent = w.enabled ? (w.active ? T("· {c} yhdistetty", {c: w.client || "WSJT-X"}) : T("· päällä")) : "";
+  const p = [];
+  if (!w.enabled) p.push(esc(T("Pois päältä.")));
+  else if (w.error) p.push(`<span class="bad">${esc(w.error)}</span>`);
+  else if (!w.listening) p.push(esc(T("Avataan porttia…")));
+  else if (!w.active) p.push(`<span class="warn">${esc(T("Kuunnellaan UDP-porttia {p}{m} – WSJT-X:stä ei ole tullut viestejä. Tarkista WSJT-X:n Reporting-asetukset.",
+    {p: w.port, m: w.multicast ? " (" + w.multicast + ")" : ""}))}</span>`);
+  else {
+    p.push(`<span class="ok">● ${esc((w.client || "WSJT-X") + (w.version ? " " + w.version : ""))}</span>`);
+    if (w.dial) p.push(esc(`${dec((w.dial / 1e6).toFixed(3))} MHz ${w.band || ""} ${w.mode || ""}`));
+    if (w.transmitting) p.push(`<span class="warn">${esc(T("lähettää"))}</span>`);
+    if (w.dx_call) p.push(esc(T("yhteydessä: {c}", {c: w.dx_call})));
+    p.push(esc(T("vastaanottoja 15 min: {n}", {n: w.decodes15 || 0})));
+  }
+  if (w.logged) p.push(esc(T("kirjattu lokiin tällä käynnistyskerralla: {n}", {n: w.logged}))
+    + (w.last_logged ? " · " + esc(T("viimeisin {c} {b} {m}", {c: w.last_logged.call || "", b: w.last_logged.band || "", m: w.last_logged.mode || ""})) : ""));
+  if (w.enabled && (S.config.wsjtx || {}).spots !== false && !(S.config.propagation || {}).enabled)
+    p.push(esc(T("Vastaanotot näkyvät Radiosään kartalla, kun Radiosää on päällä.")));
+  const h = p.join(" · ");
+  if ($("wsjtxState").dataset.html !== h) { $("wsjtxState").innerHTML = h; $("wsjtxState").dataset.html = h; }
+}
 $("btnLogCfgSave").onclick = async () => {
   $("logCfgErr").textContent = "";
   const j = await saveCfg({log: {my_call: $("logMyCall").value, my_grid: $("logMyGrid").value, rst: $("logRst").value,
@@ -7715,7 +7898,8 @@ function propPopup(p) {
   const who = p.kind === "mine" ? T("{c} kuuli sinut", {c: p.call}) : p.kind === "heard" ? T("{n} kuuli asemaa {c}", {n: p.near, c: p.call})
     : T("{c} kuuli asemaa {n}", {c: p.call, n: p.near});
   const f = p.f ? ` · ${dec((p.f / 1e6).toFixed(4))} MHz` : "";
-  const src = p.src === "rbn" ? "Reverse Beacon Network · " + T("sijainti maan tarkkuudella") : "PSK Reporter";
+  const src = p.src === "rbn" ? "Reverse Beacon Network · " + T("sijainti maan tarkkuudella")
+    : p.src === "wsjtx" ? "WSJT-X" + (p.loc ? "" : " · " + T("sijainti maan tarkkuudella")) : "PSK Reporter";
   return `<b>${esc(who)}</b><br>${esc(p.b)} · ${esc(p.md || "?")}${f}${p.rp != null ? ` · ${p.rp > 0 ? "+" : ""}${p.rp} dB` : ""}`
     + `${p.wpm ? ` · ${p.wpm} ${p.md === "RTTY" ? "Bd" : "WPM"}` : ""}<br>`
     + `${esc(D(p.km))} · ${p.az}° ${esc(DIRS8()[Math.round(p.az / 45) % 8])}<br><span class="muted">${esc(ago(p.t))} · ${esc(src)}</span>`;
@@ -9699,6 +9883,19 @@ function helpTopics() {
         : perm === "denied" ? {ok: false, t: T("Työpöytäilmoitukset on estetty selaimen asetuksista.")}
         : {ok: null, t: T("Työpöytäilmoituksia ei ole vielä sallittu – salli ne, kun selain kysyy.")});
       out.push({ok: null, t: T("Puhelimeen ja tablettiin: Ohjelma → Ilmoitukset puhelimeen ja tablettiin."), go: "cfg-push"});
+      return out; }},
+    {t: T("WSJT-X:n yhteydet eivät tule lokiin"), run: () => {
+      const wc = c.wsjtx || {}, w = S.wsjtx || {}, out = [];
+      if (!wc.enabled) return [{ok: false, t: T("WSJT-X-liitäntä ei ole päällä: laita Kuuntele WSJT-X:ää / JTDX:ää päälle."), go: "#wsjtxOn"}];
+      if (wc.log === false) out.push({ok: false, t: T("Kirjaa yhteydet lokiin ei ole päällä."), go: "#wsjtxLog"});
+      if (w.error) return [...out, {ok: false, t: w.error, go: "#wsjtxPort"}];
+      out.push(w.listening ? {ok: true, t: T("Ohjelma kuuntelee UDP-porttia {p}.", {p: wc.port || 2237})} : {ok: null, t: T("Avataan porttia…")});
+      if (!w.active) out.push({ok: false, t: T("WSJT-X:stä ei tule viestejä. Tarkista WSJT-X:ssä File → Settings → Reporting: UDP Server {a}, portti {p}.",
+        {a: wc.multicast || (wc.bind === "0.0.0.0" ? T("tämän koneen osoite") : wc.bind || "127.0.0.1"), p: wc.port || 2237}), go: "#wsjtxPort"});
+      else out.push({ok: true, t: T("Yhteys toimii: {c}.", {c: (w.client || "WSJT-X") + (w.version ? " " + w.version : "")})});
+      if (w.skipped) out.push({ok: false, t: T("{n} yhteyttä hylättiin (esim. virheellinen kutsu tai aika) – katso loki.", {n: w.skipped})});
+      out.push({ok: null, t: T("Yhteys kirjataan, kun painat WSJT-X:ssä Log QSO -ikkunassa OK. Sama yhteys (kutsu, bandi, alku ±2 min) kirjataan vain kerran.")});
+      if (!(S.log && S.log.my_call)) out.push({ok: false, t: T("Oma kutsu puuttuu (Lokit → Asetukset)"), go: "#logMyCall"});
       return out; }},
     {t: T("GPS ei anna sijaintia"), run: () => {
       const gc = c.gps || {}, g = S.gps || {}, out = [];
