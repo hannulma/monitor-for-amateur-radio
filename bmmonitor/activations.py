@@ -471,6 +471,8 @@ class Activations:
         except (OSError, ValueError, AttributeError):
             pass
         self._refs_dirty = False
+        from .actassist import RefDirectory
+        self.dir = RefDirectory(self.state_path.with_name("act_directory.json"))   # aktivointiavustajan kohdeluettelot
         self._self_spot_at = 0.0
         self._wk: tuple[str, str] | None = None
         self.aprs_watch: dict[str, dict] = {}   # peruskutsu -> aktivointi (spotti tai suunniteltu), APRS-seurannassa
@@ -653,6 +655,38 @@ class Activations:
             self._wake.set()
         park = {k: v for k, v in park.items() if k not in ("lat", "lon")}
         return {"spot": {**body, "frequency": f"{body['frequency_khz']:g}"}, "park": park, "test": bool(test)}
+
+    async def announce(self, call: str, mine: dict, targets: list[str], comment: str = "", test: bool = False) -> dict:
+        """Aktivointiavustaja: oma ilmoitus POTAan ja WWFF:ään yhdellä painalluksella (molemmat kohteet samalla kertaa).
+        Vähimmäisväli koskee painallusta, ei yksittäistä ilmoitusta. → {"pota": {...}, "wwff": {...}}"""
+        if not mine.get("mhz"):
+            raise ValueError(tr("Anna taajuus"))
+        if not test:
+            self._spot_gap()
+        res = {}
+        for prog in ("pota", "wwff"):
+            ref = mine.get(prog)
+            if prog not in targets or not ref:
+                continue
+            if prog == "pota" and test:
+                res[prog] = {"ok": False, "skip": True, "error": tr("POTAan ei voi lähettää koeilmoitusta")}
+                continue
+            other = " ".join(f"{p.upper()} {mine[p]}" for p in ("pota", "wwff", "sota") if p != prog and mine.get(p))
+            cmt = " ".join(x for x in (comment, other) if x)[:60]
+            mode = mine.get("mode") or "SSB"
+            allowed = WWFF_MODES if prog == "wwff" else POTA_MODES
+            if mode not in allowed:
+                mode = "DATA" if mode not in ("USB", "LSB") else "SSB"
+            saved, self._self_spot_at = self._self_spot_at, 0.0
+            try:
+                r = await self.self_spot(call, ref, mine["mhz"], mode, cmt, prog=prog, test=test)
+                res[prog] = {"ok": True, **r}
+            except (ValueError, RuntimeError) as e:
+                res[prog] = {"ok": False, "error": str(e)}
+                self._self_spot_at = max(self._self_spot_at, saved)
+        if not test and any(v.get("ok") for v in res.values()):
+            self._self_spot_at = time.time()
+        return res
 
     async def wwff_agenda(self, call, ref, start, end, band="", mode="", comment="", pin="", test=False) -> dict:
         """Oma suunniteltu WWFF-aktivointi Spotlinen agendaan (vain käsin, enintään kerran minuutissa)."""
@@ -1069,4 +1103,9 @@ class Activations:
                 "planned": self.visible_planned() if self.cfg.get("enabled") else [],
                 "total": len(self.spots), "jota": jota_info(),
                 "aprs": self.aprs_snapshot() if self.cfg.get("enabled") else [], "aprs_watch": len(self.aprs_watch),
-                "wwff_direct": self.wwff_key()[1]}
+                "wwff_direct": self.wwff_key()[1], "mine": self._mine_snapshot()}
+
+    def _mine_snapshot(self) -> dict | None:
+        from .actassist import active
+        m = self.cfg.get("mine") or {}
+        return {k: m.get(k) for k in ("pota", "wwff", "sota", "start", "mhz", "mode")} if active(m) else None

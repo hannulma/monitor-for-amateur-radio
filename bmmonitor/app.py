@@ -1567,6 +1567,146 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": str(e)})
         return web.json_response({"ok": True, **res})
 
+    # ---------- aktivointiavustaja ----------
+    def _assist_pos():
+        """GPS-sijainti, muuten kotisijainti. → (lat, lon, lähde) tai None."""
+        pos = mon.gps.position() if getattr(mon, "gps", None) else None
+        if pos:
+            return pos["lat"], pos["lon"], "gps"
+        h = mon.act.home()
+        return (h[0], h[1], "home") if h else None
+
+    def _assist_state(radius=None) -> dict:
+        from .actassist import active, counts, normalize_mine
+        mine = normalize_mine({"radius": radius} if radius else {}, mon.cfg["activations"].get("mine") or {})
+        p = _assist_pos()
+        near = mon.act.dir.nearby(p[0], p[1], mine["radius"]) if p else {"pota": [], "wwff": []}
+        hz, mode = mon.station.rig_now()
+        return {"ok": True, "mine": mine, "active": active(mine),
+                "pos": {"lat": round(p[0], 5), "lon": round(p[1], 5), "src": p[2],
+                        "cc": mon.act.countries.at(p[0], p[1])} if p else None,
+                "home_cc": mon.act.home_cc(), "near": near, "dir": mon.act.dir.info(),
+                "counts": counts(mon.qso.db, mine) if active(mine) else {},
+                "rig": {"mhz": round(hz / 1e6, 4) if hz else None, "mode": mode or ""},
+                "call": mon.qso.my_call(), "aprs_call": mon.station.beacon_call(),
+                "aprs_route": mon.station.beacon.get("route") or "rf", "wwff_direct": bool(mon.act.wwff_key()[0])}
+
+    async def _body(request) -> dict:
+        try:
+            b = await request.json()
+        except (ValueError, TypeError):
+            b = {}
+        return b if isinstance(b, dict) else {}
+
+    async def assist_get(request):
+        return web.json_response(_assist_state(request.query.get("radius") or None))
+
+    async def assist_update(request):
+        p = _assist_pos()
+        ccs = [c for c in ((mon.act.countries.at(p[0], p[1]) if p else ""), mon.act.home_cc()) if c]
+        if not ccs:
+            return web.json_response({"ok": False, "error": tr("Sijainti puuttuu: kytke GPS tai aseta kotisijainti")})
+        from .activations import UA
+        try:
+            res = await mon.act.dir.update(ccs, UA, force=bool((await _body(request)).get("force")))
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)})
+        return web.json_response({**_assist_state(), "result": res})
+
+    def _assist_object(mine: dict, kill: bool = False) -> str | None:
+        """APRS-objekti kohteesta, taajuudesta ja moodista (majakan reitillä: radio, APRS-IS tai molemmat)."""
+        from .actassist import aprs_object, object_comment
+        name = mine.get("obj") if kill else (mine.get("pota") or mine.get("wwff") or mine.get("sota"))
+        if not name:
+            return None
+        p = _assist_pos()                       # GPS ensin, sitten kohteen piste luettelosta, viimeisenä koti
+        if not p or p[2] != "gps":
+            ref = next((r for r in (mon.act.dir.find(g, mine.get(g)) for g in ("pota", "wwff") if mine.get(g)) if r), None)
+            p = (ref[2], ref[3], "ref") if ref else p
+        lat, lon = (p[0], p[1]) if p else (None, None)
+        if lat is None:
+            raise ValueError(tr("Sijainti puuttuu: kytke GPS tai aseta kotisijainti"))
+        call = mon.station.beacon_call()
+        if not call or not CALL_RE.match(call):
+            raise ValueError(tr("Aseta majakan kutsu tai APRS-IS-tunnus"))
+        info = aprs_object(name, lat, lon, object_comment(mine, mon.qso.my_call() or call), kill=kill)
+        if mon.demo:
+            return tr("demo: {x}", x=info)
+        sent, errors = mon.station._send(call, info)
+        if not sent:
+            raise ConnectionError("; ".join(errors) or tr("APRS-objektia ei lähetetty"))
+        log.info("Aktivointi: APRS-objekti %s (%s): %s", call, ", ".join(sent), info)
+        return ", ".join(sent)
+
+    async def assist_start(request):
+        """Aloittaa (tai päivittää) oman aktivoinnin: kohteet, taajuus ja moodi. Loki täyttää omat kohteet tästä."""
+        from .actassist import active, normalize_mine
+        b = await _body(request)
+        try:
+            old = mon.cfg["activations"].get("mine") or {}
+            mine = normalize_mine(b, old)
+            if not (mine["pota"] or mine["wwff"] or mine["sota"]):
+                raise ValueError(tr("Valitse vähintään yksi kohde"))
+            if not active(old) or b.get("restart"):
+                mine["start"] = time.time()
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)})
+        mon.cfg["activations"] = {**mon.cfg["activations"], "mine": mine}
+        mon.save_config()
+        mon.dirty = True
+        return web.json_response(_assist_state())
+
+    async def assist_stop(request):
+        from .actassist import DEFAULT_MINE, normalize_mine
+        mine = normalize_mine({}, mon.cfg["activations"].get("mine") or {})
+        note = None
+        if mine.get("obj"):
+            try:
+                _assist_object(mine, kill=True)          # objekti pois APRS-kartoilta
+            except (ValueError, ConnectionError, OSError) as e:
+                note = str(e)
+        keep = {k: mine[k] for k in ("mhz", "mode", "aprs", "radius")}
+        mon.cfg["activations"] = {**mon.cfg["activations"], "mine": {**DEFAULT_MINE, **keep}}
+        mon.save_config()
+        mon.dirty = True
+        return web.json_response({**_assist_state(), "note": note})
+
+    async def assist_announce(request):
+        """Yksi painallus: oma ilmoitus POTAan ja WWFF:ään sekä APRS-objekti. Kukin kohde raportoidaan erikseen."""
+        from .actassist import active, normalize_mine
+        b = await _body(request)
+        try:
+            mine = normalize_mine({k: b[k] for k in ("mhz", "mode") if k in b}, mon.cfg["activations"].get("mine") or {})
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)})
+        if not active(mine):
+            return web.json_response({"ok": False, "error": tr("Aloita aktivointi ensin")})
+        targets = [t for t in (b.get("targets") or ["pota", "wwff", "aprs"]) if t in ("pota", "wwff", "aprs")]
+        call = mon.qso.my_call() or ("OH0DEMO" if mon.demo else "")
+        res: dict = {}
+        test = bool(b.get("test"))
+        spot_targets = [t for t in ("pota", "wwff") if t in targets and mine.get(t)]
+        if spot_targets:
+            if not call:
+                res["error"] = tr("Aseta oma kutsu lokin asetuksiin")
+            elif mon.demo:
+                res.update({t: {"ok": True, "demo": True} for t in spot_targets})
+            else:
+                try:
+                    res.update(await mon.act.announce(call, mine, spot_targets, str(b.get("comment") or "")[:40], test=test))
+                except ValueError as e:
+                    res["error"] = str(e)
+        if "aprs" in targets and mine.get("aprs") and not test:
+            try:
+                via = _assist_object(mine)
+                res["aprs"] = {"ok": True, "via": via}
+                mine["obj"] = (mine.get("pota") or mine.get("wwff") or mine.get("sota"))[:9]
+            except (ValueError, ConnectionError, OSError) as e:
+                res["aprs"] = {"ok": False, "error": str(e)}
+        mon.cfg["activations"] = {**mon.cfg["activations"], "mine": mine}
+        mon.save_config()
+        return web.json_response({**_assist_state(), "result": res})
+
     async def act_park(request):
         """POTA- tai WWFF-kohteen nimi lomakkeelle (tarkistus ennen ilmoitusta)."""
         ref = str(request.query.get("ref", "")).strip().upper()[:12]
@@ -2746,6 +2886,11 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/ws/hose", hose_relay)
     app.router.add_get("/api/push", push_info)
     app.router.add_post("/api/activations/ref", act_ref)
+    app.router.add_get("/api/activations/assist", assist_get)
+    app.router.add_post("/api/activations/assist/update", assist_update)
+    app.router.add_post("/api/activations/assist/start", assist_start)
+    app.router.add_post("/api/activations/assist/stop", assist_stop)
+    app.router.add_post("/api/activations/assist/announce", assist_announce)
     app.router.add_post("/api/activations/selfspot", act_selfspot)
     app.router.add_get("/api/activations/park", act_park)
     app.router.add_post("/api/push/subscribe", push_subscribe)

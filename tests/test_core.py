@@ -5269,3 +5269,108 @@ def test_contest_dupes_serials_cabrillo(tmp_path, monkeypatch):
     # ADIF: STX numerona, SRX tekstinä
     rec = Q.qso_adif(lg.get(a))
     assert "<STX:3>001" in rec and "<SRX:3>012" in rec and "<CONTEST_ID:9>SRAL-SYYS" in rec
+
+
+def test_activation_assistant(tmp_path, monkeypatch):
+    """0.35.0b3: aktivointiavustaja – kohdeluettelot, lähimmät kohteet, oma kohde lokiin, laskuri ja APRS-objekti."""
+    from types import SimpleNamespace
+
+    from aiohttp import web
+
+    from bmmonitor import actassist as AA
+    from bmmonitor import qso as Q
+    # luetteloiden jäsennys
+    parks = AA.parse_pota_parks([{"reference": "FI-0012", "name": "Nuuksio", "latitude": 60.3, "longitude": 24.5},
+                                 {"reference": "FI-0013", "name": "Ei sijaintia", "latitude": None, "longitude": None},
+                                 {"reference": "bad", "latitude": 1, "longitude": 1}, "x"])
+    assert parks == [["FI-0012", "Nuuksio", 60.3, 24.5]]
+    csvt = ("reference,status,name,program,latitude,longitude\n"
+            "OHFF-0012,active,Nuuksio,OHFF,60.31,24.52\nOHFF-0013,deleted,Pois,OHFF,60.3,24.5\n"
+            "OHFF-0014,active,Ei sijaintia,OHFF,,\nOHFF-0300,active,Kaukana,OHFF,62.0,25.0\n")
+    assert AA.parse_wwff_csv(csvt) == [["OHFF-0012", "Nuuksio", 60.31, 24.52], ["OHFF-0300", "Kaukana", 62.0, 25.0]]
+    with pytest.raises(ValueError):
+        AA.parse_wwff_csv("a,b\n1,2\n")
+    # asetus
+    m = AA.normalize_mine({"pota": "fi-0012", "wwff": "ohff-0012", "sota": "oh/uu-001", "mhz": "14,2850", "radius": 7}, {})
+    assert (m["pota"], m["wwff"], m["sota"], m["mhz"], m["radius"]) == ("FI-0012", "OHFF-0012", "OH/UU-001", "14.285", 5)
+    for bad in ({"pota": "FI0012"}, {"wwff": "OH-0012"}, {"mhz": "x"}):
+        with pytest.raises(ValueError):
+            AA.normalize_mine(bad, {})
+    assert not AA.active(m) and AA.active({**m, "start": 1})
+    # APRS-objekti: nimi 9 merkkiä, aikaleima, sijainti, symboli ja kommentti; poistettu objekti '_'
+    obj = AA.aprs_object("FI-0012", 60.3, 24.5, "14.285MHz SSB FI-0012 OH2BEA", now=1_800_000_000)
+    assert obj.startswith(";FI-0012  *") and obj[11:18].endswith("z") and "6018.00N/02430.00E;" in obj and obj.endswith("OH2BEA")
+    assert AA.aprs_object("FI-0012", 60.3, 24.5, "", kill=True, now=0)[10] == "_"
+    assert AA.object_comment({**m, "mode": "SSB"}, "OH2BEA") == "14.285MHz SSB FI-0012 OHFF-0012 OH/UU-001"
+    assert AA.object_comment({**m, "mode": "SSB", "sota": ""}, "OH2BEA") == "14.285MHz SSB FI-0012 OHFF-0012 OH2BEA"
+
+    # luetteloiden lataus paikallista jäljitelmää vasten
+    async def pota(request):
+        if request.match_info["cc"] != "FI":
+            return web.Response(status=404)
+        return web.json_response([{"reference": "FI-0012", "name": "Nuuksio", "latitude": 60.3, "longitude": 24.5},
+                                  {"reference": "FI-0099", "name": "Espoo", "latitude": 60.21, "longitude": 24.66}])
+
+    async def wwff(request):
+        return web.Response(text=csvt, content_type="text/csv")
+
+    app = web.Application()
+    app.router.add_get("/program/parks/{cc}", pota)
+    app.router.add_get("/wwff.csv", wwff)
+    d = AA.RefDirectory(tmp_path / "act_directory.json")
+    assert d.info()["empty"]
+
+    async def go():
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        base = f"http://127.0.0.1:{site._server.sockets[0].getsockname()[1]}"
+        monkeypatch.setattr(AA, "POTA_PROGRAM_PARKS", base + "/program/parks/{cc}")
+        monkeypatch.setattr(AA, "WWFF_DIRECTORY", base + "/wwff.csv")
+        try:
+            res = await d.update(["FI", "SE", "FI"], "test")
+            assert res["pota"] == {"FI": 2} and res["wwff"] == 2 and len(res["errors"]) == 1 and "SE" in res["errors"][0]
+            with pytest.raises(ValueError):
+                await d.update(["FI"], "test")          # liian pian uudelleen
+            res2 = await d.update(["FI"], "test", force=True)
+            assert res2["pota"] == {"FI": 2} and not res2["errors"]
+        finally:
+            await runner.cleanup()
+    asyncio.run(go())
+    d2 = AA.RefDirectory(tmp_path / "act_directory.json")     # tallennettu levylle
+    info = d2.info()
+    assert info["pota"]["FI"]["n"] == 2 and info["wwff"]["n"] == 2 and not info["stale"]
+    near = d2.nearby(60.30, 24.49, 5)
+    assert [x["ref"] for x in near["pota"]] == ["FI-0012"] and near["pota"][0]["dir"] == 90
+    assert [x["ref"] for x in near["wwff"]] == ["OHFF-0012"] and near["wwff"][0]["km"] < 2.5
+    assert [x["ref"] for x in d2.nearby(60.30, 24.49, 25)["pota"]] == ["FI-0012", "FI-0099"]
+    assert d2.find("wwff", "OHFF-0300")[2] == 62.0 and d2.find("pota", "FI-0001") is None
+
+    # loki: käynnissä oleva aktivointi täyttää omat kohteet ja GPS:n lokaattorin; laskuri
+    mine = {**m, "sota": "", "start": time.time()}
+    mon = SimpleNamespace(cfg={"log": dict(Q.DEFAULT_LOG), "devices": {"my_call": "OH2BEA"}, "messaging": {},
+                               "activations": {"mine": mine}},
+                          dirty=False, save_config=lambda: None, devmon=SimpleNamespace(state={}),
+                          gps=SimpleNamespace(position=lambda: {"lat": 60.3, "lon": 24.5}))
+    monkeypatch.setattr(Q.secret_store, "save_field", lambda *a, **k: None)
+    lg = Q.QsoLog(mon, tmp_path / "log.sqlite")
+    t = time.time()
+    a = lg.add({"call": "OH2AA", "start": t, "mode_label": "SSB", "freq": "14.285"})
+    lg.add({"call": "OH2AA", "start": t + 60, "mode_label": "SSB", "freq": "14.285"})      # sama kaista ja moodi: ei uutta
+    lg.add({"call": "OH2AA", "start": t + 120, "mode_label": "CW", "freq": "14.040"})
+    lg.add({"call": "OH3BB", "start": t + 180, "mode_label": "SSB", "freq": "14.285", "my_pota_ref": ""})   # käsin pois
+    r = lg.get(a)
+    assert r["my_pota_ref"] == "FI-0012" and r["my_wwff_ref"] == "OHFF-0012" and r["my_grid"] == "KP20GH"
+    rec = Q.qso_adif(r)
+    assert "<MY_POTA_REF:7>FI-0012" in rec and "<MY_WWFF_REF:9>OHFF-0012" in rec and "<MY_GRIDSQUARE:6>KP20GH" in rec
+    c = AA.counts(lg.db, mine)
+    assert c == {"pota": {"ref": "FI-0012", "n": 2, "need": 10}, "wwff": {"ref": "OHFF-0012", "n": 2, "need": 44}}
+    assert AA.counts(lg.db, mine, now=t + 86400)["pota"]["n"] == 0 and AA.counts(lg.db, mine, now=t + 86400)["wwff"]["n"] == 2
+    res = lg.import_adif("<eoh><CALL:5>OH9ZZ<QSO_DATE:8>20260101<TIME_ON:4>1200<BAND:3>20m<MODE:3>SSB<MY_SOTA_REF:9>OH/UU-001<MY_WWFF_REF:3>bad<eor>", False)
+    assert res["new"] == 1
+    z = lg.list(1, "OH9ZZ")[0]
+    assert z["my_sota_ref"] == "OH/UU-001" and z["my_wwff_ref"] == ""
+    mon.cfg["activations"]["mine"] = {**mine, "start": 0}       # lopetettu: ei enää täytetä
+    b = lg.add({"call": "OH6CC", "start": t + 240, "mode_label": "SSB", "freq": "14.285"})
+    assert lg.get(b)["my_pota_ref"] == ""

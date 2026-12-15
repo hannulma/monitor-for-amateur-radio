@@ -197,6 +197,9 @@ def qso_adif(q: dict, export: bool = False) -> str:
         _adif_field("STX" if str(q.get("stx") or "").isdigit() else "STX_STRING", q.get("stx")),
         _adif_field("SRX" if str(q.get("srx") or "").isdigit() else "SRX_STRING", q.get("srx")),
         _adif_field("DXCC", q.get("dxcc")),
+        _adif_field("MY_SOTA_REF", q.get("my_sota_ref")),
+        _adif_field("MY_POTA_REF", q.get("my_pota_ref")),
+        _adif_field("MY_WWFF_REF", q.get("my_wwff_ref")),
     ]
     if export:
         for svc, f in (("eqsl", "EQSL"), ("lotw", "LOTW")):
@@ -222,7 +225,7 @@ def csv_file(rows: list[dict]) -> str:
     w = csv.writer(out, delimiter=";")
     w.writerow(["date_utc", "time_on", "time_off", "call", "name", "band", "freq", "mode", "prop_mode", "rst_sent",
                 "rst_rcvd", "qth", "grid", "tg", "via", "comment", "qrz", "eqsl", "hamqth", "wavelog", "clublog", "hrdlog", "qsl_qrz", "qsl_eqsl",
-                "qsl_lotw", "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc"])
+                "qsl_lotw", "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc", "my_sota_ref", "my_pota_ref", "my_wwff_ref"])
     for r in rows:
         w.writerow([_utc(r["start"], "%Y-%m-%d"), _utc(r["start"], "%H:%M"), _utc(r["end"], "%H:%M") if r.get("end") else "",
                     r["call"], r.get("name") or "", r.get("band") or "", r.get("freq") or "",
@@ -233,7 +236,7 @@ def csv_file(rows: list[dict]) -> str:
                     r.get("clublog_status") or "", r.get("hrdlog_status") or "", r.get("qsl_qrz") or "",
                     r.get("qsl_eqsl") or "", r.get("qsl_lotw") or "", r.get("sota_ref") or "", r.get("pota_ref") or "",
                     r.get("wwff_ref") or "", r.get("contest_id") or "", r.get("stx") or "", r.get("srx") or "",
-                    r.get("dxcc") or ""])
+                    r.get("dxcc") or "", r.get("my_sota_ref") or "", r.get("my_pota_ref") or "", r.get("my_wwff_ref") or ""])
     return out.getvalue()
 
 
@@ -483,7 +486,8 @@ class QsoLog:
 
     FIELDS = ("call", "name", "start", "end", "band", "freq", "freq_rx", "mode", "submode", "rst_sent", "rst_rcvd",
               "qth", "grid", "comment", "tg", "via", "my_call", "my_grid", "prop_mode",
-              "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc")
+              "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc",
+              "my_pota_ref", "my_wwff_ref", "my_sota_ref")
 
     def __init__(self, mon, path: Path):
         self.mon = mon
@@ -510,7 +514,8 @@ class QsoLog:
         for c in ("sota_ref", "pota_ref", "wwff_ref", "contest_id"):     # 0.25: aktivointikohteet, JOTA
             if c not in cols:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN {c} TEXT")
-        for c, t in (("stx", "TEXT"), ("srx", "TEXT"), ("dxcc", "INTEGER")):   # 0.35: kilpailusanomat, DXCC-maa
+        for c, t in (("stx", "TEXT"), ("srx", "TEXT"), ("dxcc", "INTEGER"),     # 0.35: kilpailusanomat, DXCC-maa,
+                     ("my_pota_ref", "TEXT"), ("my_wwff_ref", "TEXT"), ("my_sota_ref", "TEXT")):   # oma aktivointikohde
             if c not in cols:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN {c} {t}")
         if "dxcc" not in cols:                  # vanhoille yhteyksille maa kutsun etuliitteestä
@@ -689,10 +694,11 @@ class QsoLog:
         except (TypeError, ValueError):
             out["tg"] = None
         for k, rx in REF_RE.items():
-            v = str(d.get(k) or "").strip().upper().replace(" ", "")
-            if v and not rx.match(v):
-                raise ValueError(tr("Virheellinen kohde: {x}", x=v))
-            out[k] = v
+            for kk in (k, "my_" + k):               # toisen aseman kohde ja oma aktivointikohde
+                v = str(d.get(kk) or "").strip().upper().replace(" ", "")
+                if v and not rx.match(v):
+                    raise ValueError(tr("Virheellinen kohde: {x}", x=v))
+                out[kk] = v
         cid = str(d.get("contest_id") or "").strip().upper()
         if cid and not re.match(r"^[A-Z0-9_\-]{1,32}$", cid):
             raise ValueError(tr("Virheellinen arvo: {x}", x=cid))
@@ -728,8 +734,9 @@ class QsoLog:
         pm = q.get("prop_mode") or ""
         q["prop_mode"] = pm if pm in PROP_MODES else ""
         for k, rx in REF_RE.items():               # muiden ohjelmien kohdeviitteet: virheellinen ei kaada tuontia
-            if q.get(k) and not rx.match(str(q[k]).replace(" ", "")):
-                q[k] = ""
+            for kk in (k, "my_" + k):
+                if q.get(kk) and not rx.match(str(q[kk]).replace(" ", "")):
+                    q[kk] = ""
         if q.get("contest_id") and not re.match(r"^[A-Z0-9_\-]{1,32}$", q["contest_id"]):
             q["contest_id"] = ""
         band = q.get("band") or ""
@@ -767,6 +774,7 @@ class QsoLog:
         except Exception:  # noqa: BLE001
             pass
         self._contest_fill(q, explicit="contest_id" in d)
+        self._activation_fill(q, explicit=any(f"my_{k}_ref" in d for k in ("pota", "wwff", "sota")))
         qid = self._insert(q, "candidate" if d.get("candidate") else "manual")
         self._contest_after(q)
         if d.get("candidate"):
@@ -786,6 +794,20 @@ class QsoLog:
             q["contest_id"] = cc["id"]
         if q.get("contest_id") == cc["id"] and not q.get("stx"):
             q["stx"] = contest.sent_exchange(cc)
+
+    def _activation_fill(self, q: dict, explicit: bool):
+        """Oma aktivointi käynnissä (aktivointiavustaja): MY_POTA/WWFF/SOTA_REF ja GPS:n lokaattori."""
+        from .actassist import active
+        mine = (self.mon.cfg.get("activations") or {}).get("mine") or {}
+        if not active(mine) or explicit:
+            return
+        for k in ("pota", "wwff", "sota"):
+            q[f"my_{k}_ref"] = mine.get(k) or ""
+        g = getattr(self.mon, "gps", None)
+        pos = g.position() if g else None
+        if pos:
+            from .services import latlon_to_locator
+            q["my_grid"] = latlon_to_locator(pos["lat"], pos["lon"])
 
     def _contest_after(self, q: dict):
         if contest.after_add(self.contest_cfg, q):
@@ -832,6 +854,7 @@ class QsoLog:
         except Exception:  # noqa: BLE001
             pass
         self._contest_fill(q, explicit=bool(q.get("contest_id")))
+        self._activation_fill(q, explicit=any(q.get(f"my_{k}_ref") for k in ("pota", "wwff", "sota")))
         # WSJT-X ilmoittaa itse PSK Reporteriin – ei toisteta
         qid = self._insert(q, source, pskr=False)
         self._contest_after(q)

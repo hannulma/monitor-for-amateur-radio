@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.35.0b3",
+      "date": "2026-12-15",
+      "new": [
+        {
+          "fi": "Aktivointiavustaja (Aktivoinnit → Oma aktivointi): ohjelma ehdottaa lähintä POTA-puistoa ja WWFF-kohdetta GPS-sijainnista (ilman GPS:ää kotisijainnista), SOTA-huippu annetaan käsin. Kohdeluettelot ladataan pyynnöstä ja toimivat sen jälkeen ilman verkkoa.",
+          "en": "Activation assistant (Activations → My activation): the app suggests the nearest POTA park and WWFF reference from your GPS position (without GPS, from your home location); a SOTA summit is entered by hand. The reference lists are downloaded on request and then work offline."
+        },
+        {
+          "fi": "Aktivoinnin aikana lokiin kirjatut yhteydet saavat omat kohteesi (ADIF MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF) ja GPS:n lokaattorin, ja laskuri näyttää tarvittavat yhteydet (POTA 10, WWFF 44, SOTA 4).",
+          "en": "During the activation, logged contacts get your own references (ADIF MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF) and the GPS locator, and a counter shows the contacts needed (POTA 10, WWFF 44, SOTA 4)."
+        },
+        {
+          "fi": "Yhdellä Ilmoita-painalluksella oma ilmoitus POTAan ja WWFF:ään sekä APRS-objekti, jossa on kohde, taajuus ja moodi; aktivoinnin lopetus poistaa objektin.",
+          "en": "One press of Announce sends your spot to POTA and WWFF and an APRS object with the reference, frequency and mode; ending the activation removes the object."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.35.0b2",
       "date": "2026-12-15",
       "new": [

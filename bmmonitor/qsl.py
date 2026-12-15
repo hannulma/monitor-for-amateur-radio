@@ -111,7 +111,9 @@ def record_to_qso(r: dict) -> dict:
             "sota_ref": (r.get("SOTA_REF") or "").upper(), "pota_ref": (r.get("POTA_REF") or "").upper(),
             "wwff_ref": (r.get("WWFF_REF") or "").upper(), "contest_id": (r.get("CONTEST_ID") or "").upper()[:32],
             "stx": _exch(r.get("STX_STRING") or r.get("STX")), "srx": _exch(r.get("SRX_STRING") or r.get("SRX")),
-            "dxcc": r.get("DXCC") or None}
+            "dxcc": r.get("DXCC") or None,
+            "my_sota_ref": (r.get("MY_SOTA_REF") or "").upper(), "my_pota_ref": (r.get("MY_POTA_REF") or "").upper(),
+            "my_wwff_ref": (r.get("MY_WWFF_REF") or "").upper()}
 
 
 def _exch(v) -> str:

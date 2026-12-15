@@ -41,6 +41,8 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | POTA (api.pota.app) ja WWFF (spots.wwff.co) | vain kun Aktivoinnit-haku on päällä, minuutin välein (suunnitellut 30 min; suunniteltujen POTA-kohteiden sijainnit puistorajapinnasta, enintään 25 kerrallaan, välimuisti 60 vrk) | ei mitään: ohjelma hakee julkiset listat ja kohteiden tiedot ja suodattaa ne itse | Aktivoinnit pois |
 | APRS-IS (aktivoijat APRS-kartalle) | kun Aktivoinnit-haku ja APRS-IS-yhteys ovat päällä | APRS-IS-suodattimeen lisätään käynnissä olevien ja 12 h sisällä alkavien aktivointien kutsut (enintään 40), jotta heidän sijaintinsa tulevat kartalle | Aktivoinnit pois |
 | PSK Reporter (report.pskreporter.info, UDP) | vain kun Lokit → PSK Reporter on päällä, noin 5 min välein | kirjattujen suorien radioyhteyksien toisen aseman kutsu, taajuus, moodi, lokaattori ja aika sekä oma kutsusi ja 4/6-merkkinen lokaattorisi – julkaistaan PSK Reporterin kartalla | Lokit → PSK Reporter pois |
+| POTA (api.pota.app/program/parks) ja WWFF (wwff.co/wwff-data), kohdeluettelot | vain kun painat Aktivoinnit → Oma aktivointi → *Päivitä kohdeluettelot* (enintään kerran vuorokaudessa) | ei mitään omaa tietoa: POTAlle sijaintisi ja kotisi maatunnus (esim. FI); ohjelman nimi ja versio User-Agentissa. Lähimpien kohteiden haku tehdään omalla koneella | älä päivitä luetteloita |
+| Oma aktivointi: ilmoitus ja APRS-objekti | vain kun painat Aktivoinnit → Oma aktivointi → *Ilmoita* | POTAan ja WWFF:ään kuten alla (kutsu, kohde, taajuus, moodi, kommentti); APRS-objektina majakan reitillä (radio ja/tai APRS-IS) kohde, taajuus, moodi ja sijaintisi (GPS, muuten kohteen piste) – julkinen | älä paina Ilmoita / poista APRS-objektin valinta |
 | POTA, oma ilmoitus (api.pota.app/spot) | vain kun lähetät itse POTA-aktivointisi ilmoituksen lähetystavalla *Suoraan POTAan* | kutsusi, kohde, taajuus, moodi ja kommentti – julkaistaan POTAn julkisessa ilmoituslistassa (ohjelma tarkistaa kohteen ensin POTAsta) | valitse lähetystavaksi APSPOT tai älä lähetä ilmoitusta |
 | WWFF Spotline, oma ilmoitus ja kohteiden tarkistus (spots.wwff.co/api) | kun lähetät itse WWFF-aktivointisi ilmoituksen lähetystavalla *Suoraan WWFF:ään*; kohteiden sijainnit suunnitelluille WWFF-aktivoinneille, kun Aktivoinnit-haku on päällä | ilmoituksessa kutsusi, kohde, taajuus, moodi ja kommentti – julkaistaan WWFF:n julkisessa ilmoituslistassa; suunnitellussa aktivoinnissa kutsu, kohde, aika, bandi, moodi ja kommentti julkaistaan WWFF:n agendassa, PIN-koodi vain muokkausta varten (koeilmoitusta ei julkaista); kohdehaussa vain kohteen tunnus. Pyynnöissä ohjelman avain | valitse lähetystavaksi APSPOT tai kytke Aktivoinnit pois |
 | APSPOT (APRS-viesti APRS-IS:n tai radion kautta) | vain kun lähetät itse oman aktivoinnin ilmoituksen | kutsusi, kohde, taajuus, moodi ja kommentti – julkaistaan julkisissa aktivointi-ilmoituksissa | älä lähetä ilmoitusta |
@@ -109,6 +111,13 @@ and what is requested, as with any internet connection; their own privacy polici
   callsign and 4-character locator square; the client ID contains the program name, version and your callsign), the
   Reverse Beacon Network (login with your callsign; the program reads the CW/RTTY feed and filters it itself, can be
   switched off), Open-Meteo (a grid around your home rounded to 0.1°, every 3 h) and NOAA's OVATION aurora oval.
+- **Activation assistant reference lists** – only when you press Activations → My activation → *Update reference
+  lists* (at most once a day): POTA's park list for the country codes of your position and home (api.pota.app/program/parks)
+  and the WWFF directory (wwff.co/wwff-data). Nothing about you is sent apart from the country code; nearby references
+  are looked up on your computer.
+- **My activation: announce** – only when you press *Announce*: your spot to POTA and WWFF as below, and an APRS object on
+  the beacon's route (radio and/or APRS-IS) with the reference, frequency, mode and your position (GPS, otherwise the
+  reference's point) – public.
 - **POTA self-spot** – only when you send your own POTA activation spot with *Directly to POTA*: your callsign, the
   reference, frequency, mode and comment are posted to POTA's public spot list (api.pota.app/spot; the reference is checked
   with POTA first).

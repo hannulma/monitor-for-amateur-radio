@@ -379,6 +379,14 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   oleva tai 12 tunnin sisällä alkava aktivointi ja jonka APRS-sijainti on kuultu radiolla tai APRS-IS:stä (ohjelma lisää
   kutsut APRS-IS-suodattimeen). Katkoviiva näyttää matkan kohteeseen. Valinnainen hälytys, kun aktivoija saapuu
   kohteeseen (alle 2 km kohteen pisteestä).
+- **Oma aktivointi (aktivointiavustaja)** – kentällä ohjelma ehdottaa lähintä POTA-puistoa ja WWFF-kohdetta
+  GPS-sijainnista (ilman GPS:ää kotisijainnista) 2–25 km:n säteeltä; vahvistat tai valitset toisen, ja SOTA-huipun annat
+  käsin (SOTAn tietojen käyttö vaatii SOTAn hyväksynnän, joten huippuja ei tunnisteta). Aktivoinnin aikana lokiin
+  kirjatut yhteydet saavat omat kohteesi (ADIF `MY_POTA_REF`, `MY_WWFF_REF`, `MY_SOTA_REF`) ja GPS:n lokaattorin, ja
+  laskuri näyttää etenemisen (POTA 10 yhteyttä UTC-päivän aikana, WWFF 44 yhteensä, SOTA 4). Yksi *Ilmoita*-painallus
+  lähettää oman ilmoituksen POTAan ja WWFF:ään sekä APRS-objektin (kohde, taajuus ja moodi) majakan reitillä; aktivoinnin
+  lopetus poistaa objektin. Kohdeluettelot (POTAn puistot sijaintisi ja kotisi maasta api.pota.app:sta, WWFF-hakemisto
+  wwff.co:sta) ladataan vain *Päivitä kohdeluettelot* -painikkeella, minkä jälkeen ne toimivat ilman verkkoa.
 - **Ilmoita oma aktivointi** – POTA-aktivoinnin voi ilmoittaa **suoraan POTAan** (POTAn lupa) ja WWFF-aktivoinnin
   **suoraan WWFF:ään** (WWFF Spotline, ohjelman oma avain valmiissa asennuspaketeissa): ohjelma tarkistaa kohteen,
   näyttää sen nimen ja lähettää ilmoituksen omalla kutsullasi (enintään kerran minuutissa). WWFF:n koeilmoituksen WWFF

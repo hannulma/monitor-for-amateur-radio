@@ -334,6 +334,15 @@ and undocumented; the integration follows Pat 1.0.
   running activation or one starting within 12 hours and whose APRS position was heard by radio or from APRS-IS (the
   program adds the callsigns to your APRS-IS filter). A dashed line shows the distance to the reference. Optional alert
   when the activator arrives at the reference (within 2 km of its point).
+- **My activation (activation assistant)** – in the field the app suggests the nearest POTA park and WWFF reference
+  from your GPS position (without GPS, from your home location) within 2–25 km; you confirm or pick another, and enter a
+  SOTA summit by hand (SOTA's data needs SOTA's approval, so summits are not detected). While the activation runs,
+  logged contacts get your own references (ADIF `MY_POTA_REF`, `MY_WWFF_REF`, `MY_SOTA_REF`) and the GPS locator, and a
+  counter shows progress (POTA 10 contacts in the UTC day, WWFF 44 in total, SOTA 4). One press of *Announce* sends your
+  spot to POTA and WWFF and an APRS object with the reference, frequency and mode on your beacon's route; ending the
+  activation removes the object. The reference lists (POTA parks for the countries of your position and home from
+  api.pota.app, the WWFF directory from wwff.co) are downloaded only when you press *Update reference lists* and then
+  work offline.
 - **Spot your own activation** – a POTA activation can be spotted **directly to POTA** (with POTA's permission) and a
   WWFF activation **directly to WWFF** (WWFF Spotline; the ready-made installation packages include the app's own key):
   the program checks the reference, shows its name and posts the spot under your own callsign (at most once a minute).

@@ -468,6 +468,22 @@ where `go` is `#id` of a field or a `data-fold` key.
   > 3-day gaps), `GET /api/log/cabrillo?id&start&end` (Cabrillo 3.0, CRLF; kHz on HF, band designators from 50 MHz up;
   modes CW/PH/FM/RY/DG; empty exchange tokens as "-").
 
+## Activation assistant (My activation)
+
+- `actassist.py`: `RefDirectory` (config dir `act_directory.json`): POTA `GET api.pota.app/program/parks/<ISO cc>` for
+  the country of the position and of home (`Countries.at`), WWFF `GET wwff.co/wwff-data/wwff_directory.csv` (streamed,
+  max 80 MB; kept: active refs with coordinates as `[ref, name, lat, lon]`). Only on the user's request, each source at
+  most once a day (`force` in tests). `nearby(lat, lon, km)` = bounding box + haversine, cached by rounded position.
+- `activations.mine` = {pota, wwff, sota, start, mhz, mode, aprs, radius, obj} (`normalize_mine`); active = `start` and
+  a reference. `QsoLog._activation_fill` sets `my_pota_ref/my_wwff_ref/my_sota_ref` (new columns; ADIF `MY_*_REF`
+  import/export, CSV) and `my_grid` from GPS unless the form sent its own. `counts()`: POTA/SOTA distinct
+  (call, band, mode) since UTC midnight, WWFF distinct in total; targets 10/44/4.
+- API: `GET /api/activations/assist?radius=`, `POST …/assist/update`, `…/start` (also updates frequency/mode; `start`
+  kept), `…/stop` (sends a killed object `_` if one was sent), `…/announce` → `Activations.announce()` (POTA + WWFF in one
+  press; the 60 s gap applies to the press) and the APRS object `;REF______*DDHHMMz…/;comment` (symbol `/;`, comment
+  ≤ 43 chars in whole words) via `Station._send` on the beacon route. Position: GPS, else the reference's point, else home.
+  Demo mode sends nothing. SOTA summits are not downloaded (SOTA approval required).
+
 ## WSJT-X / JTDX (UDP)
 
 - `bmmonitor/wsjtx.py`, config `wsjtx` (`enabled`, `port` 2237, `bind` 127.0.0.1, `multicast` "", `log`, `spots`).

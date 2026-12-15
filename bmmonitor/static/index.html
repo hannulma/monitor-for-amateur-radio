@@ -500,6 +500,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .seg { display: inline-flex; gap: 0; } .seg button { padding: 4px 10px; font-size: 12px; border-radius: 0; }
   .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
   .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .asgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 18px; margin: 6px 0; }
+  .asgrid h3 { margin: 4px 0; font-size: 13px; }
+  .aslist label { display: flex; gap: 6px; align-items: baseline; margin: 2px 0; font-size: 13px; cursor: pointer; }
+  .aslist label .muted { margin-left: auto; white-space: nowrap; }
+  .ascount { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 6px 0; }
+  .ascount .c { min-width: 200px; } .ascount .n { font-size: 26px; font-weight: 700; }
+  .ascount .bar { height: 6px; background: var(--btn); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .ascount .bar div { height: 100%; background: var(--warn); } .ascount .done .bar div { background: var(--live); }
   .awbar { align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
   .awb { display: inline-block; font-size: 11px; padding: 0 5px; margin: 1px 2px 1px 0; border-radius: 4px; background: var(--btn); color: var(--muted); }
   .awb.c { background: rgba(29,158,117,.2); color: var(--live); font-weight: 600; }
@@ -933,6 +941,54 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     </div>
     <div class="hint" style="margin:6px 14px 10px">Rivin napsautus avaa yhteyden kirjauksen lokiin kohde valmiiksi täytettynä. Lista päivittyy minuutin välein.
       Tyhjät valinnat = kaikki. Kaverit-listan asemat näkyvät aina.</div>
+  </section>
+  <section class="wide form" data-tab="aktivoinnit" data-fold="act-assist">
+    <h2>Oma aktivointi <span class="count" id="asState"></span></h2>
+    <div class="inner">
+      <div class="hint" id="asWhere"></div>
+      <div class="frow" style="align-items:center">
+        <span class="hint" id="asDir" style="flex:1"></span>
+        <button id="asUpdate">Päivitä kohdeluettelot</button>
+      </div>
+      <div id="asSetup">
+        <div class="frow" style="align-items:flex-end">
+          <div class="fld"><label for="asRadius">Hae kohteita</label><select id="asRadius">
+            <option value="2">2 km:n säteeltä</option><option value="5">5 km:n säteeltä</option><option value="10">10 km:n säteeltä</option><option value="25">25 km:n säteeltä</option></select></div>
+        </div>
+        <div class="asgrid">
+          <div><h3>POTA</h3><div id="asPota" class="aslist"></div></div>
+          <div><h3>WWFF</h3><div id="asWwff" class="aslist"></div></div>
+          <div><h3>SOTA</h3>
+            <input id="asSota" type="text" placeholder="OH/UU-001" style="width:130px;text-transform:uppercase" autocomplete="off">
+            <div class="hint">SOTA-huippuja ei tunnisteta automaattisesti: SOTAn tietojen käyttö vaatii SOTAn hyväksynnän. Anna huipun tunnus käsin.</div></div>
+        </div>
+      </div>
+      <div id="asRun" style="display:none">
+        <div class="ascount" id="asCounts"></div>
+        <div class="hint" id="asSince"></div>
+      </div>
+      <div class="frow" style="align-items:flex-end">
+        <div class="fld"><label for="asFreq">Taajuus (MHz)</label><input id="asFreq" type="text" inputmode="decimal" placeholder="14.285" style="width:110px" autocomplete="off"></div>
+        <div class="fld"><label for="asMode">Moodi</label><select id="asMode"><option>SSB</option><option>CW</option><option>FM</option><option>AM</option><option>FT8</option><option>FT4</option><option value="DATA">Data</option></select></div>
+        <button id="asRig" title="Taajuus ja moodi radion ohjauksesta">↺ radiosta</button>
+        <label class="chk"><input type="checkbox" id="asAprs"> APRS-objekti (kohde, taajuus ja moodi)</label>
+      </div>
+      <div class="frow" style="align-items:center">
+        <button class="primary" id="asStart">Aloita aktivointi</button>
+        <span id="asRunBtns" style="display:none">
+          <button class="primary" id="asAnnounce">Ilmoita</button>
+          <button id="asLog">+ Kirjaa yhteys</button>
+          <button id="asSave">Päivitä taajuus</button>
+          <button id="asStop">Lopeta aktivointi</button>
+        </span>
+        <span class="err" id="asErr"></span>
+      </div>
+      <div id="asMsg"></div>
+      <div class="hint">Ohjelma ehdottaa lähintä kohdetta GPS-sijainnista (ilman GPS:ää kotisijainnista). Luettelon piste on kohteen keskikohta, ei alueen raja – tarkista, että olet kohteen alueella.
+        Aktivoinnin aikana lokiin kirjatut yhteydet saavat omat kohteesi (ADIF MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF) ja GPS:n lokaattorin.
+        Ilmoita-painike lähettää oman ilmoituksen POTAan ja WWFF:ään sekä APRS-objektin majakan reitillä (Laitteet → Oma asema → Sijaintimajakka). Laskuri: POTA 10 yhteyttä UTC-päivän aikana, WWFF 44 yhteyttä yhteensä (voi kertyä useana päivänä), SOTA 4 yhteyttä.
+        Kohdeluettelot ladataan vain pyynnöstä: POTAn puistot sijaintisi ja kotisi maasta (api.pota.app) ja WWFF-hakemisto (wwff.co); ne toimivat sen jälkeen myös ilman verkkoa.</div>
+    </div>
   </section>
   <section class="wide form" data-tab="aktivoinnit" data-fold="act-spot">
     <h2>Ilmoita oma aktivointi</h2>
@@ -4741,7 +4797,10 @@ function openQso(q) {
   const remote = [q.qrz_logid && "QRZ", q.hamqth_logid && "HamQTH", q.hrdlog_logid && "HRDLog"].filter(Boolean);
   $("qDelRemoteL").style.display = q.id && remote.length ? "" : "none"; $("qDelRemote").checked = false;
   $("qDelRemoteT").textContent = T("poista myös palvelusta: {s}", {s: remote.join(", ")});
-  $("qInfo").textContent = q.id ? SVCS.filter(s => q[s + "_status"]).map(s => `${SVC_NAME[s]}: ${svcLabel(q, s)[1]}`).join(" · ") : "";
+  const mine = S.act && S.act.mine;
+  $("qInfo").textContent = q.id ? [SVCS.filter(s => q[s + "_status"]).map(s => `${SVC_NAME[s]}: ${svcLabel(q, s)[1]}`).join(" · "),
+    [q.my_pota_ref, q.my_wwff_ref, q.my_sota_ref].some(Boolean) ? T("Oma kohde: {r}", {r: [q.my_pota_ref, q.my_wwff_ref, q.my_sota_ref].filter(Boolean).join(" · ")}) : ""].filter(Boolean).join(" · ")
+    : mine ? T("Oma aktivointi: {r}", {r: [mine.pota, mine.wwff, mine.sota].filter(Boolean).join(" · ")}) : "";
   $("qErr").textContent = ""; $("qDelete").dataset.armed = "";
   $("qsoBg").classList.add("open");
   setTimeout(() => (q.call ? $("qRstR") : $("qCall")).focus(), 50);
@@ -7846,8 +7905,108 @@ function actWhen(ts) {
   const day = d.toDateString() === n.toDateString() ? "" : d.toLocaleDateString(LOC(), {weekday: "short", day: "numeric", month: "numeric"}) + " ";
   return day + d.toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit"});
 }
+// ---------- Oma aktivointi (aktivointiavustaja) ----------
+let asData = null, asBusy = false, asLastRev = -1, asPick = {pota: null, wwff: null}, asFormTouched = false;
+async function asLoad(force) {
+  if (!force && !secOpen("act-assist")) return;
+  let j; try { j = await (await fetchT("/api/activations/assist?radius=" + encodeURIComponent($("asRadius").value || ""), 15000)).json(); } catch (e) { return; }
+  if (j.ok) { asData = j; renderAssist(); }
+}
+function asNearList(prog, items) {
+  const cur = asPick[prog];
+  if (cur === null) asPick[prog] = items.length ? items[0].ref : "";     // ehdotus: lähin
+  const opts = items.map(x => `<label><input type="radio" name="as_${prog}" value="${esc(x.ref)}"${asPick[prog] === x.ref ? " checked" : ""}>
+    <b>${esc(x.ref)}</b> ${esc(x.name || "")}<span class="muted">${esc(D(x.km, x.km < 10 ? 1 : 0))} ${esc(DIRS8()[Math.round(x.dir / 45) % 8])}</span></label>`).join("");
+  return opts + `<label><input type="radio" name="as_${prog}" value=""${!asPick[prog] ? " checked" : ""}> <span class="hint">${esc(T(items.length ? "ei tätä ohjelmaa" : "ei kohteita lähellä"))}</span></label>`;
+}
+function renderAssist() {
+  const d = asData; if (!d) return;
+  const m = d.mine, on = d.active;
+  const di = d.dir, fmtD = t => t ? new Date(t * 1000).toLocaleDateString(LOC()) : "";
+  const pc = Object.entries(di.pota).map(([cc, v]) => `POTA ${cc} ${v.n}`).join(", ");
+  $("asDir").textContent = di.empty ? T("Kohdeluetteloita ei ole vielä ladattu.") : T("Kohdeluettelot: {p} · WWFF {w} ({t})",
+    {p: pc || "POTA –", w: di.wwff.n, t: fmtD(di.wwff.t || Math.max(0, ...Object.values(di.pota).map(v => v.t || 0)))})
+    + (di.stale ? " · " + T("yli 30 päivää vanha") : "") + (di.error ? " · " + di.error : "");
+  $("asUpdate").disabled = di.busy;
+  $("asWhere").textContent = d.pos ? T(d.pos.src === "gps" ? "Sijainti GPS:ltä: {p}" : "Sijainti kotisijainnista (GPS ei käytössä): {p}",
+    {p: `${dec(d.pos.lat.toFixed(4))}, ${dec(d.pos.lon.toFixed(4))}${d.pos.cc ? " (" + d.pos.cc + ")" : ""}`}) : T("Sijainti puuttuu: kytke GPS tai aseta kotisijainti");
+  $("asSetup").style.display = on ? "none" : ""; $("asRun").style.display = on ? "" : "none";
+  $("asStart").style.display = on ? "none" : ""; $("asRunBtns").style.display = on ? "" : "none";
+  if (!asFormTouched) {
+    $("asFreq").value = m.mhz || (d.rig.mhz ? String(d.rig.mhz) : "");
+    $("asMode").value = [...$("asMode").options].some(o => o.value === m.mode) ? m.mode : "SSB";
+    $("asAprs").checked = m.aprs !== false; $("asRadius").value = String(m.radius || 5);
+    if (!on) $("asSota").value = m.sota || "";
+  }
+  if (!on) {
+    const hp = asNearList("pota", d.near.pota), hw = asNearList("wwff", d.near.wwff);
+    if ($("asPota").dataset.h !== hp) { $("asPota").innerHTML = hp; $("asPota").dataset.h = hp; }
+    if ($("asWwff").dataset.h !== hw) { $("asWwff").innerHTML = hw; $("asWwff").dataset.h = hw; }
+    $("asState").textContent = "";
+  } else {
+    const c = d.counts, P = {pota: "POTA", wwff: "WWFF", sota: "SOTA"};
+    $("asCounts").innerHTML = Object.entries(c).map(([k, v]) => `<div class="c${v.n >= v.need ? " done" : ""}"><div class="muted">${P[k]} ${esc(v.ref)}</div>
+      <div><span class="n">${v.n}</span> / ${v.need} ${v.n >= v.need ? `<span class="ok">✓ ${esc(T("aktivointi kelpaa"))}</span>` : `<span class="muted">${esc(T("puuttuu {n}", {n: v.need - v.n}))}</span>`}</div>
+      <div class="bar"><div style="width:${Math.min(100, Math.round(100 * v.n / v.need))}%"></div></div></div>`).join("");
+    $("asSince").textContent = T("Aktivointi alkoi {t}. POTA ja SOTA lasketaan UTC-päivän mukaan, WWFF kaikista aktivoinneista yhteensä.", {t: fmtShort(m.start)});
+    $("asState").textContent = `(${[m.pota, m.wwff, m.sota].filter(Boolean).join(" · ")})`;
+  }
+}
+for (const p of ["pota", "wwff"]) $("as" + (p === "pota" ? "Pota" : "Wwff")).addEventListener("change", e => { if (e.target.name === "as_" + p) asPick[p] = e.target.value; });
+["asFreq", "asMode", "asAprs", "asSota"].forEach(id => $(id).addEventListener("input", () => { asFormTouched = true; }));
+$("asRadius").onchange = () => { asPick = {pota: null, wwff: null}; asFormTouched = true; asLoad(true); };
+$("asRig").onclick = () => { if (asData && asData.rig.mhz) { $("asFreq").value = String(asData.rig.mhz); asFormTouched = true; }
+  if (asData && asData.rig.mode) { const mm = asData.rig.mode.toUpperCase().replace(/^(USB|LSB)$/, "SSB"); if ([...$("asMode").options].some(o => o.value === mm)) $("asMode").value = mm; }
+  if (!(asData && asData.rig.mhz)) $("asErr").textContent = T("Radion taajuutta ei saatu (radion ohjaus)"); };
+$("asUpdate").onclick = async () => {
+  $("asErr").textContent = ""; $("asUpdate").disabled = true; $("asMsg").textContent = T("Ladataan kohdeluetteloita… (WWFF-hakemisto on useita megatavuja)");
+  const j = await api("/api/activations/assist/update", {});
+  $("asMsg").textContent = "";
+  if (!j.ok) { $("asErr").textContent = j.error; $("asUpdate").disabled = false; return; }
+  if (j.result && j.result.errors.length) $("asErr").textContent = j.result.errors.join("; ");
+  asPick = {pota: null, wwff: null}; asData = j; renderAssist();
+};
+function asBody() { return {mhz: $("asFreq").value.trim(), mode: $("asMode").value, aprs: $("asAprs").checked, radius: +$("asRadius").value}; }
+$("asStart").onclick = async () => {
+  $("asErr").textContent = "";
+  const j = await api("/api/activations/assist/start", {...asBody(), pota: asPick.pota || "", wwff: asPick.wwff || "", sota: $("asSota").value.trim()});
+  if (!j.ok) { $("asErr").textContent = j.error; return; }
+  asFormTouched = false; asData = j; renderAssist();
+  $("asMsg").innerHTML = `<span class="ok">${esc(T("Aktivointi aloitettu. Ilmoita, kun olet äänessä."))}</span>`;
+};
+$("asSave").onclick = async () => {
+  $("asErr").textContent = "";
+  const j = await api("/api/activations/assist/start", asBody());
+  if (!j.ok) { $("asErr").textContent = j.error; return; }
+  asFormTouched = false; asData = j; renderAssist(); $("asMsg").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+};
+$("asStop").onclick = async () => {
+  const b = $("asStop");
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = T("Vahvista lopetus"); setTimeout(() => { b.dataset.armed = ""; b.textContent = T("Lopeta aktivointi"); }, 6000); return; }
+  b.dataset.armed = ""; b.textContent = T("Lopeta aktivointi");
+  const j = await api("/api/activations/assist/stop", {});
+  asPick = {pota: null, wwff: null}; asFormTouched = false;
+  if (j.ok) { asData = j; renderAssist(); }
+  $("asMsg").innerHTML = j.note ? `<span class="muted">${esc(j.note)}</span>` : "";
+};
+$("asLog").onclick = () => { const m = asData && asData.mine; openQso({freq: m && m.mhz ? m.mhz : "", mode_label: m && m.mode && m.mode !== "DATA" ? m.mode : undefined}); };
+$("asAnnounce").onclick = async () => {
+  $("asErr").textContent = ""; $("asAnnounce").disabled = true; $("asMsg").textContent = T("Lähetetään…");
+  const j = await api("/api/activations/assist/announce", asBody());
+  setTimeout(() => { $("asAnnounce").disabled = false; }, 3000);
+  if (!j.ok) { $("asMsg").innerHTML = `<span class="bad">${esc(j.error || "")}</span>`; return; }
+  asFormTouched = false; asData = j; renderAssist();
+  const r = j.result || {}, N = {pota: "POTA", wwff: "WWFF", aprs: "APRS"};
+  const lines = Object.entries(r).filter(([k]) => N[k]).map(([k, v]) => v.ok
+    ? `<div><span class="ok">✓ ${N[k]}</span> ${esc(v.demo ? T("demotila: ei lähetetty") : k === "aprs" ? T("objekti lähetetty ({v})", {v: v.via || ""}) : v.spot ? `${v.spot.reference} ${v.spot.frequency} kHz ${v.spot.mode}` : "")}</div>`
+    : `<div><span class="bad">✗ ${N[k]}</span> ${esc(v.error || "")}</div>`);
+  if (r.error) lines.unshift(`<div class="bad">${esc(r.error)}</div>`);
+  $("asMsg").innerHTML = lines.join("") || `<span class="muted">${esc(T("Ei lähetettävää: valitse kohde tai APRS-objekti"))}</span>`;
+};
+setInterval(() => { if (TAB === "aktivoinnit" && !document.hidden) asLoad(); }, 15000);
 function renderAct() {
   const A = S && S.act; if (!A) return;
+  if (S.log && S.log.rev !== asLastRev && secOpen("act-assist")) { asLastRev = S.log.rev; asLoad(); }   // laskuri päivittyy kirjauksesta
   const sp = A.spots || [];
   // välilehden merkki: uudet aktivoinnit, kun välilehti ei ole auki
   const aOpen = secOpen("act-list");
