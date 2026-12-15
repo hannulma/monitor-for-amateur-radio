@@ -447,6 +447,27 @@ where `go` is `#id` of a field or a `data-fold` key.
   already there (ok), `<error>` with code/user/callsign → auth. Edit = `Cmd=DELETE` with `ADIFKey` (CALL, QSO_DATE,
   TIME_ON, BAND kept in `hrdlog_logid`) + insert; remote delete the same way.
 
+## Awards (DXCC, VUCC) and contests
+
+- `dxcc.py`: `static/dxcc.json` (rows `[code, name, continent, flag, deleted, prefix regex head]`, made by
+  `tools/make_dxcc.py` from k0swe/dxcc-json, Apache-2.0). `lookup(call)`: prefix part (`DL/OH2BEA` → DL, suffixes /P /M
+  /QRP ignored, /MM /AM → none), longest regex head match; special rules for Russia (district digit, 2F/2K Kaliningrad),
+  UK M/2 prefixes (as G), FT5Z → FT/Z, SV…/A Athos, R1F Franz Josef Land. ADIF code (`DXCC`).
+- `qsos.dxcc` (INTEGER, filled from the prefix on migration and on insert; a changed callsign recomputes it), `stx`,
+  `srx` (contest exchange without RST). ADIF import/export: `DXCC`, `STX`/`SRX` (digits) or `STX_STRING`/`SRX_STRING`.
+  A LoTW confirmation's `DXCC` overwrites the stored value. CSV has the new columns.
+- `awards.summary(db, qsl, direct_only)`: worked = in the log, confirmed = any of the chosen `qsl_<svc>` columns;
+  `direct_only` drops PROP_MODE INTERNET/RPT/ECH; SAT is its own band. Returns the entity list (bands/mode classes
+  worked/confirmed), 4-character grids (all and per band, 1 = worked, 2 = confirmed), VUCC targets and the band × CW/PH/DG
+  matrix (digital voice counts as phone). `GET /api/log/awards?qsl=lotw,eqsl,qrz&direct=1`. `is_new()` feeds the log form
+  through `POST /api/activations/ref` (`dxcc`, `dupe`, `contest`).
+- `contest.py`: `log.contest` = {on, id, since, serial, next, exch, dupe (band_mode | band | once), cab {...}};
+  `normalize_contest` (restart sets `since` and `next = 1`; header texts without line breaks). In contest mode
+  `QsoLog.add`/`add_adif` fill `contest_id` (unless the form sent one) and `stx`; a numeric `stx` ≥ `next` advances the
+  serial. `find_dupe` looks at the same contest since `since`, exact callsign. `GET /api/log/contests` (sessions split by
+  > 3-day gaps), `GET /api/log/cabrillo?id&start&end` (Cabrillo 3.0, CRLF; kHz on HF, band designators from 50 MHz up;
+  modes CW/PH/FM/RY/DG; empty exchange tokens as "-").
+
 ## WSJT-X / JTDX (UDP)
 
 - `bmmonitor/wsjtx.py`, config `wsjtx` (`enabled`, `port` 2237, `bind` 127.0.0.1, `multicast` "", `log`, `spots`).

@@ -24,7 +24,7 @@ from collections import deque
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from . import __version__, secret_store
+from . import __version__, contest, dxcc, secret_store
 from .i18n import tr
 from .qsl import AUTO_EVERY, QSL_SERVICES
 from .qsl import BAND_RE as _QSL_BAND_RE
@@ -91,6 +91,7 @@ DEFAULT_LOG = {
     "pskr": False,          # ilmoita kirjatut suorat radioyhteydet PSK Reporteriin
     "pskr_test": False,     # koelähetys PSK Reporterin testivastaanottimeen (ei julkaista)
     "pskr_grid": 4,         # oma lokaattori 4 tai 6 merkkiä
+    "contest": contest.DEFAULT_CONTEST,     # kilpailutila, tuplatarkistus, sarjanumerot ja Cabrillo-otsakkeet
 }
 
 
@@ -179,7 +180,7 @@ def qso_adif(q: dict, export: bool = False) -> str:
         _adif_field("FREQ", f"{q['freq']:.6f}".rstrip("0").rstrip(".") if q.get("freq") else ""),
         _adif_field("FREQ_RX", f"{q['freq_rx']:.6f}".rstrip("0").rstrip(".") if q.get("freq_rx") else ""),
         _adif_field("MODE", q.get("mode") or "DIGITALVOICE"),
-        _adif_field("SUBMODE", q.get("submode") or "DMR"),
+        _adif_field("SUBMODE", q.get("submode") or ("" if q.get("mode") else "DMR")),   # tila puuttuu: vanha DMR-oletus
         _adif_field("RST_SENT", q.get("rst_sent")),
         _adif_field("RST_RCVD", q.get("rst_rcvd")),
         _adif_field("NAME", q.get("name")),
@@ -193,6 +194,9 @@ def qso_adif(q: dict, export: bool = False) -> str:
         _adif_field("POTA_REF", q.get("pota_ref")),
         _adif_field("WWFF_REF", q.get("wwff_ref")),
         _adif_field("CONTEST_ID", q.get("contest_id")),
+        _adif_field("STX" if str(q.get("stx") or "").isdigit() else "STX_STRING", q.get("stx")),
+        _adif_field("SRX" if str(q.get("srx") or "").isdigit() else "SRX_STRING", q.get("srx")),
+        _adif_field("DXCC", q.get("dxcc")),
     ]
     if export:
         for svc, f in (("eqsl", "EQSL"), ("lotw", "LOTW")):
@@ -218,7 +222,7 @@ def csv_file(rows: list[dict]) -> str:
     w = csv.writer(out, delimiter=";")
     w.writerow(["date_utc", "time_on", "time_off", "call", "name", "band", "freq", "mode", "prop_mode", "rst_sent",
                 "rst_rcvd", "qth", "grid", "tg", "via", "comment", "qrz", "eqsl", "hamqth", "wavelog", "clublog", "hrdlog", "qsl_qrz", "qsl_eqsl",
-                "qsl_lotw", "sota_ref", "pota_ref", "wwff_ref", "contest_id"])
+                "qsl_lotw", "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc"])
     for r in rows:
         w.writerow([_utc(r["start"], "%Y-%m-%d"), _utc(r["start"], "%H:%M"), _utc(r["end"], "%H:%M") if r.get("end") else "",
                     r["call"], r.get("name") or "", r.get("band") or "", r.get("freq") or "",
@@ -228,7 +232,8 @@ def csv_file(rows: list[dict]) -> str:
                     r.get("eqsl_status") or "", r.get("hamqth_status") or "", r.get("wavelog_status") or "",
                     r.get("clublog_status") or "", r.get("hrdlog_status") or "", r.get("qsl_qrz") or "",
                     r.get("qsl_eqsl") or "", r.get("qsl_lotw") or "", r.get("sota_ref") or "", r.get("pota_ref") or "",
-                    r.get("wwff_ref") or "", r.get("contest_id") or ""])
+                    r.get("wwff_ref") or "", r.get("contest_id") or "", r.get("stx") or "", r.get("srx") or "",
+                    r.get("dxcc") or ""])
     return out.getvalue()
 
 
@@ -287,6 +292,8 @@ def normalize_log(new: dict, old: dict) -> dict:
         out["eqsl_qth"] = str(new["eqsl_qth"] or "").strip()[:40]
     if "lotw_user" in new:
         out["lotw_user"] = str(new["lotw_user"] or "").strip()[:40]
+    if "contest" in new:
+        out["contest"] = contest.normalize_contest(new["contest"], old.get("contest") or {})
     return out
 
 
@@ -476,7 +483,7 @@ class QsoLog:
 
     FIELDS = ("call", "name", "start", "end", "band", "freq", "freq_rx", "mode", "submode", "rst_sent", "rst_rcvd",
               "qth", "grid", "comment", "tg", "via", "my_call", "my_grid", "prop_mode",
-              "sota_ref", "pota_ref", "wwff_ref", "contest_id")
+              "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc")
 
     def __init__(self, mon, path: Path):
         self.mon = mon
@@ -503,6 +510,12 @@ class QsoLog:
         for c in ("sota_ref", "pota_ref", "wwff_ref", "contest_id"):     # 0.25: aktivointikohteet, JOTA
             if c not in cols:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN {c} TEXT")
+        for c, t in (("stx", "TEXT"), ("srx", "TEXT"), ("dxcc", "INTEGER")):   # 0.35: kilpailusanomat, DXCC-maa
+            if c not in cols:
+                self.db.execute(f"ALTER TABLE qsos ADD COLUMN {c} {t}")
+        if "dxcc" not in cols:                  # vanhoille yhteyksille maa kutsun etuliitteestä
+            rows = self.db.execute("SELECT id, call FROM qsos").fetchall()
+            self.db.executemany("UPDATE qsos SET dxcc=? WHERE id=?", [(dxcc.lookup(r[1]), r[0]) for r in rows])
         for svc in QSL_SERVICES:                # 0.20: vahvistukset (päivä YYYYMMDD tai "Y")
             if f"qsl_{svc}" not in cols:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN qsl_{svc} TEXT")
@@ -684,6 +697,16 @@ class QsoLog:
         if cid and not re.match(r"^[A-Z0-9_\-]{1,32}$", cid):
             raise ValueError(tr("Virheellinen arvo: {x}", x=cid))
         out["contest_id"] = cid
+        for k in ("stx", "srx"):                    # kilpailusanoma (sarjanumero, kunta, vyöhyke…) ilman RST:tä
+            v = " ".join(str(d.get(k) or "").upper().split())[:24]
+            if v and not re.match(r"^[A-Z0-9/ \-]+$", v):
+                raise ValueError(tr("Virheellinen arvo: {x}", x=v))
+            out[k] = v
+        try:
+            dx = int(d.get("dxcc")) if d.get("dxcc") not in (None, "") else None
+        except (TypeError, ValueError):
+            dx = None
+        out["dxcc"] = dx if dx and dxcc.entity(dx) else dxcc.lookup(call)
         out["my_call"] = self.my_call() or None
         out["my_grid"] = self.cfg.get("my_grid") or ""
         return out
@@ -743,10 +766,37 @@ class QsoLog:
                 q["contest_id"] = "JOTA"            # JOTA-JOTI-viikonlopun yhteys
         except Exception:  # noqa: BLE001
             pass
+        self._contest_fill(q, explicit="contest_id" in d)
         qid = self._insert(q, "candidate" if d.get("candidate") else "manual")
+        self._contest_after(q)
         if d.get("candidate"):
             self.detector.close(str(d["candidate"]))
         return qid
+
+    @property
+    def contest_cfg(self) -> dict:
+        return self.cfg.get("contest") or {}
+
+    def _contest_fill(self, q: dict, explicit: bool):
+        """Kilpailutilassa: kilpailun tunnus ja lähetetty sanoma, ellei niitä annettu."""
+        cc = self.contest_cfg
+        if not contest.active(cc):
+            return
+        if not explicit and not q.get("contest_id"):
+            q["contest_id"] = cc["id"]
+        if q.get("contest_id") == cc["id"] and not q.get("stx"):
+            q["stx"] = contest.sent_exchange(cc)
+
+    def _contest_after(self, q: dict):
+        if contest.after_add(self.contest_cfg, q):
+            try:
+                self.mon.save_config()
+            except Exception as e:  # noqa: BLE001
+                log.info("Kilpailu: %s", e)
+
+    def dupe(self, call: str, band: str, mode_lbl: str, exclude_id: int | None = None) -> dict | None:
+        m, sm = MODES.get(str(mode_lbl or "").upper(), ("", ""))
+        return contest.find_dupe(self.db, self.contest_cfg, call, band, m, sm, exclude_id)
 
     def _insert(self, q: dict, source: str, pskr: bool = True) -> int:
         """Uusi yhteys lokiin; käytössä oleviin palveluihin jonoon."""
@@ -781,8 +831,10 @@ class QsoLog:
                 q["contest_id"] = "JOTA"
         except Exception:  # noqa: BLE001
             pass
+        self._contest_fill(q, explicit=bool(q.get("contest_id")))
         # WSJT-X ilmoittaa itse PSK Reporteriin – ei toisteta
         qid = self._insert(q, source, pskr=False)
+        self._contest_after(q)
         self._changed()
         return qid
 
@@ -791,6 +843,8 @@ class QsoLog:
         if not old:
             raise KeyError(qid)
         merged = {**old, **d}
+        if str(d.get("call") or old["call"]).strip().upper() != old["call"] and "dxcc" not in d:
+            merged.pop("dxcc", None)                         # kutsu vaihtui: maa uudelleen etuliitteestä
         if "prop_mode" not in d and "mode_label" in d:       # tila vaihtui eikä etenemistapaa annettu: oletus tilan mukaan
             merged.pop("prop_mode", None)
         q = self._clean(merged)

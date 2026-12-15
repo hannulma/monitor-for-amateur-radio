@@ -243,6 +243,17 @@ and undocumented; the integration follows Pat 1.0.
   **HRDLog.net** (callsign and upload code; edits and deletions too). Contacts recognised from BrandMeister are marked as internet-assisted
   (ADIF `PROP_MODE=INTERNET`, also DMR/D-STAR/C4FM/M17 by default); each service can be set to skip them, since they do
   not count for most awards (Club Log skips them by default). The log can be filtered by propagation mode.
+- **Awards** (Logs → Awards): DXCC entities worked and confirmed per band and mode, grid squares on a map with VUCC
+  progress (6 m, 2 m, 70 cm… and satellite), and a band × CW/phone/data grid. Choose which confirmations count (LoTW,
+  eQSL, QRZ) and whether only direct radio contacts count (default: contacts via the internet, a repeater or EchoLink
+  don't count for DXCC or VUCC). The entity comes from the callsign prefix (ARRL DXCC list from
+  [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)); a DXCC value from LoTW or an imported ADIF file takes
+  precedence. The log form shows the entity as you type and marks a new entity or a new band. Everything is computed
+  locally, offline too.
+- **Contests** (Logs → Contest): contest mode gives new contacts the contest ID and the sent exchange (running serial
+  number or a fixed exchange such as a municipality), the log form warns about a dupe while you type the call (dupe
+  rule: same band and mode, same band, or once per contest), and *Download Cabrillo* writes a Cabrillo 3.0 file with the
+  category headers for SRAL contests, Field Day and others. The exchange is also in the ADIF export (STX/SRX).
 - **WSJT-X / JTDX / MSHV** (Logs → Settings): the app listens to WSJT-X's UDP messages (default 127.0.0.1:2237, or a
   multicast address shared with GridTracker/JTAlert). When you log a contact in WSJT-X it comes straight into this log
   and on to the log services you chose (once only); stations you decode appear on the Propagation map (from their
@@ -607,3 +618,6 @@ The offline map is drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clau
 [@protomaps/basemaps](https://github.com/protomaps/basemaps) (BSD-3-Clause), fonts are Noto Sans (SIL OFL 1.1) and icons
 from tangrams/icons (MIT). Licenses are in bmmonitor/static/vendor/maplibre. Map data © OpenStreetMap contributors
 (ODbL), basemap [Protomaps](https://protomaps.com).
+
+The DXCC entity list (bmmonitor/static/dxcc.json) is converted from [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)
+(Apache-2.0); the licence is in bmmonitor/static/dxcc.LICENSE.txt.

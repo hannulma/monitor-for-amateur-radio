@@ -466,4 +466,6 @@ DA: dict[str, str] = {
     "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)": "ID er 0–9 (bulletin) eller A–Z (meddelelse)",
     "The message text is missing": "Beskedens tekst mangler",
     "Invalid group name: {x}": "Ugyldigt gruppenavn: {x}",
+    "Enter the contest ID": "Angiv contest-ID",
+    "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
 }

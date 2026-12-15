@@ -5128,3 +5128,144 @@ def test_bulletins_and_groups(tmp_path):
     for k in list(hub.bln.group_state):
         hub.bln.group_state[k]["last_keep"] = 0
     assert hub.bln.keepalive(time.time()) == "K HOTG" and hub.bln.keepalive(time.time() + 60) is None
+
+
+def test_dxcc_lookup_and_awards(tmp_path, monkeypatch):
+    """0.35.0b2: DXCC-maa kutsusta, diplomiseuranta (DXCC, ruudut/VUCC, kaista–tila) ja ADIF-kentät."""
+    from types import SimpleNamespace
+
+    from bmmonitor import awards, dxcc
+    from bmmonitor import qso as Q
+    from bmmonitor.qsl import apply_confirmations, parse_adif
+    name = lambda c: (dxcc.entity(dxcc.lookup(c)) or {}).get("name")
+    assert name("OH2BEA") == "Finland" and name("OH0X") == "Åland Islands" and name("OH2BEA/P") == "Finland"
+    assert name("DL/OH2BEA") == "Germany" and name("OH2BEA/DL") == "Germany"
+    assert name("MM0ABC") == "Scotland" and name("2E0ABC") == "England" and name("MW0X") == "Wales"
+    assert name("UA9ABC") == "Asiatic Russia" and name("R0AA") == "Asiatic Russia" and name("RA3XX") == "European Russia"
+    assert name("UA2FF") == "Kaliningrad" and name("FT5ZM") == "Amsterdam and Saint-Paul Islands"
+    assert name("SV2ASP/A") == "Mount Athos" and name("KH6XX") == "Hawaii" and name("KL7AA") == "Alaska"
+    assert dxcc.lookup("OH2BEA/MM") is None and dxcc.count_current() == 340
+    mon = SimpleNamespace(cfg={"log": dict(Q.DEFAULT_LOG), "devices": {"my_call": "OH2BEA"}, "messaging": {}, "activations": {}},
+                          dirty=False, save_config=lambda: None, devmon=SimpleNamespace(state={}))
+    monkeypatch.setattr(Q.secret_store, "save_field", lambda *a, **k: None)
+    lg = Q.QsoLog(mon, tmp_path / "log.sqlite")
+    t = 1_800_000_000
+    a = lg.add({"call": "DL1ABC", "start": t, "mode_label": "FT8", "freq": "14.074", "grid": "JO62qm", "prop_mode": ""})
+    lg.add({"call": "DL2XYZ", "start": t + 60, "mode_label": "CW", "freq": "7.012", "grid": "JO62", "prop_mode": ""})
+    lg.add({"call": "SM5AB", "start": t + 120, "mode_label": "FM", "freq": "145.5", "grid": "JO89", "prop_mode": ""})
+    lg.add({"call": "W1AW", "start": t + 180, "mode_label": "DMR", "prop_mode": "INTERNET"})
+    lg.add({"call": "OH2XX", "start": t + 240, "mode_label": "SSB", "freq": "435.1", "grid": "KP20", "prop_mode": "SAT"})
+    assert lg.get(a)["dxcc"] == 230
+    # LoTW-vahvistus: merkitään ja LoTW:n DXCC korjaa maan
+    _, recs = parse_adif("<CALL:6>DL1ABC<QSO_DATE:8>%s<TIME_ON:4>%s<BAND:3>20m<QSL_RCVD:1>Y<DXCC:3>230<eor>"
+                         % (time.strftime("%Y%m%d", time.gmtime(t)), time.strftime("%H%M", time.gmtime(t))))
+    assert apply_confirmations(lg, "lotw", recs)["new"] == 1
+    s = awards.summary(lg.db, ["lotw"], True)
+    assert s["excluded"] == 1 and s["qsos"] == 4
+    assert s["dxcc"]["worked"] == 3 and s["dxcc"]["confirmed"] == 1
+    de = next(x for x in s["dxcc"]["list"] if x["code"] == 230)
+    assert de["w"] == ["40m", "20m"] and de["c"] == ["20m"] and de["wm"] == ["CW", "DG"] and de["cm"] == ["DG"]
+    assert s["grids"]["all"] == {"JO62": 2, "JO89": 1, "KP20": 1} and s["grids"]["bands"]["SAT"] == {"KP20": 1}
+    assert s["grids"]["vucc"]["2m"] == {"worked": 1, "confirmed": 0, "target": 100}
+    assert s["matrix"]["w"]["20m"]["DG"] == 1 and s["matrix"]["c"]["20m"]["DG"] == 1 and s["matrix"]["wt"]["PH"] == 2
+    s2 = awards.summary(lg.db, ["eqsl"], False)
+    assert s2["dxcc"]["worked"] == 4 and s2["dxcc"]["confirmed"] == 0 and s2["excluded"] == 0
+    n = awards.is_new(lg.db, "DL5QQ", "40m")
+    assert n["name"] == "Germany" and not n["new"] and not n["new_band"]
+    assert awards.is_new(lg.db, "DL5QQ", "2m")["new_band"] and awards.is_new(lg.db, "JA1AA", "20m")["new"]
+    # vientikentät: DXCC, ei DMR-alatilaa muille tiloille (korjattu 0.35.0b2)
+    rec = Q.qso_adif(lg.get(a))
+    assert "<DXCC:3>230" in rec and "SUBMODE" not in rec and "<MODE:3>FT8" in rec
+    assert "<SUBMODE:3>DMR" in Q.qso_adif({"call": "OH2A", "start": t}) and "<MODE:12>DIGITALVOICE" in Q.qso_adif({"call": "OH2A", "start": t})
+    # kutsun muutos laskee maan uudelleen; tuodun ADIF:n DXCC menee etuliitteen edelle
+    lg.update(a, {"call": "SM0AA"})
+    assert lg.get(a)["dxcc"] == 284
+    res = lg.import_adif("<eoh><CALL:5>TO5XX<QSO_DATE:8>20260101<TIME_ON:4>1200<BAND:3>20m<MODE:3>SSB<DXCC:2>63<SRX:2>15<STX_STRING:3>HEL<eor>", False)
+    assert res["new"] == 1
+    r = lg.list(1, "TO5XX")[0]
+    assert r["dxcc"] == 63 and r["srx"] == "15" and r["stx"] == "HEL"
+    # vanha tietokanta ilman dxcc-saraketta: täytetään etuliitteestä
+    import sqlite3
+    db = sqlite3.connect(str(tmp_path / "old.sqlite"))
+    db.execute("CREATE TABLE qsos (id INTEGER PRIMARY KEY AUTOINCREMENT, call TEXT NOT NULL, name TEXT, start REAL NOT NULL, end REAL,"
+               " band TEXT, freq REAL, freq_rx REAL, mode TEXT, submode TEXT, rst_sent TEXT, rst_rcvd TEXT, qth TEXT, grid TEXT,"
+               " comment TEXT, tg INTEGER, via TEXT, my_call TEXT, my_grid TEXT, source TEXT, created REAL, updated REAL,"
+               " qrz_status TEXT, qrz_logid TEXT, qrz_error TEXT, qrz_time REAL)")
+    db.execute("INSERT INTO qsos (call, start) VALUES ('JA1ABC', 1)")
+    db.commit()
+    db.close()
+    old = Q.QsoLog(mon, tmp_path / "old.sqlite")
+    assert old.list(1)[0]["dxcc"] == 339
+
+
+def test_contest_dupes_serials_cabrillo(tmp_path, monkeypatch):
+    """0.35.0b2: kilpailutila, tuplasäännöt, sarjanumerot ja Cabrillo 3.0 -vienti."""
+    from types import SimpleNamespace
+
+    from bmmonitor import contest as C
+    from bmmonitor import qso as Q
+    saved = []
+    cfg = dict(Q.DEFAULT_LOG)
+    cfg["contest"] = C.normalize_contest({}, {})
+    assert cfg["contest"] is not C.DEFAULT_CONTEST and cfg["contest"]["cab"] is not C.DEFAULT_CONTEST["cab"]
+    with pytest.raises(ValueError):
+        Q.normalize_log({"contest": {"on": True}}, cfg)          # tunnus puuttuu
+    with pytest.raises(ValueError):
+        Q.normalize_log({"contest": {"id": "BAD ID"}}, cfg)
+    cfg = Q.normalize_log({"my_grid": "KP20le", "contest": {"on": True, "id": "sral-syys", "restart": True,
+                                                            "cab": {"name": "Hannu\nX", "power": "qrp", "band": "nope"}}}, cfg)
+    cc = cfg["contest"]
+    assert cc["id"] == "SRAL-SYYS" and cc["next"] == 1 and cc["since"] > 0
+    assert cc["cab"]["name"] == "Hannu X" and cc["cab"]["power"] == "QRP" and cc["cab"]["band"] == "ALL"
+    assert C.DEFAULT_CONTEST["on"] is False and C.DEFAULT_CONTEST["cab"]["name"] == ""
+    mon = SimpleNamespace(cfg={"log": cfg, "devices": {"my_call": "OH2BEA"}, "messaging": {}, "activations": {}},
+                          dirty=False, save_config=lambda: saved.append(1), devmon=SimpleNamespace(state={}))
+    monkeypatch.setattr(Q.secret_store, "save_field", lambda *a, **k: None)
+    lg = Q.QsoLog(mon, tmp_path / "log.sqlite")
+    t = time.time() + 10
+    a = lg.add({"call": "OH2AA", "start": t, "mode_label": "SSB", "freq": "3.65", "rst_sent": "59", "rst_rcvd": "57", "srx": "012"})
+    r = lg.get(a)
+    assert r["contest_id"] == "SRAL-SYYS" and r["stx"] == "001" and cc["next"] == 2 and saved
+    # käyttäjän antama tyhjä tapahtuma: ei pakoteta kilpailuun
+    b = lg.add({"call": "OH3BB", "start": t + 60, "mode_label": "SSB", "freq": "3.65", "contest_id": ""})
+    assert lg.get(b)["contest_id"] == "" and lg.get(b)["stx"] == "" and cc["next"] == 2
+    lg.add({"call": "OH3BB", "start": t + 120, "mode_label": "CW", "freq": "3.52", "contest_id": "SRAL-SYYS", "stx": "002", "srx": "7 hel"})
+    assert cc["next"] == 3
+    # tuplat: sama kaista ja tila → tupla; eri tila ei (band_mode), kyllä (band); once: mikä tahansa
+    assert lg.dupe("OH2AA", "80m", "LSB")["id"] == a
+    assert lg.dupe("OH2AA", "80m", "CW") is None and lg.dupe("OH2AA", "40m", "SSB") is None
+    assert lg.dupe("OH2AA", "80m", "SSB", exclude_id=a) is None
+    cc["dupe"] = "band"
+    assert lg.dupe("OH2AA", "80m", "CW")["id"] == a
+    cc["dupe"] = "once"
+    assert lg.dupe("OH2AA", "2m", "FM")["id"] == a and lg.dupe("OH9ZZ", "2m", "FM") is None
+    cc["since"] = t + 1000
+    assert lg.dupe("OH2AA", "80m", "SSB") is None                 # uusi kilpailu: vanhat eivät ole tuplia
+    cc["on"] = False
+    assert lg.dupe("OH2AA", "80m", "SSB") is None
+    # kiinteä sanoma ilman sarjanumeroa
+    cc.update(on=True, serial=False, exch="HELSINKI")
+    c = lg.add({"call": "OH6CC", "start": t + 1100, "mode_label": "FT8", "freq": "14.074"})
+    assert lg.get(c)["stx"] == "HELSINKI"
+    with pytest.raises(ValueError):
+        lg.add({"call": "OH6CD", "start": t + 1200, "mode_label": "SSB", "stx": "<b>"})
+    ses = C.sessions(lg.db)
+    assert ses[0]["id"] == "SRAL-SYYS" and ses[0]["n"] == 3
+    rows = [dict(x) for x in lg.db.execute("SELECT * FROM qsos WHERE contest_id='SRAL-SYYS' ORDER BY start")]
+    cab = C.cabrillo(rows, "SRAL-SYYS", "OH2BEA", "KP20le", cc["cab"])
+    lines = cab.split("\r\n")
+    assert lines[0] == "START-OF-LOG: 3.0" and "CALLSIGN: OH2BEA" in lines and "GRID-LOCATOR: KP20LE" in lines
+    assert "CATEGORY-POWER: QRP" in lines and "NAME: Hannu X" in lines and lines[-2] == "END-OF-LOG:"
+    q = [x for x in lines if x.startswith("QSO:")]
+    assert len(q) == 3
+    assert q[0].split() == ["QSO:", "3650", "PH", time.strftime("%Y-%m-%d", time.gmtime(t)), time.strftime("%H%M", time.gmtime(t)),
+                            "OH2BEA", "59", "001", "OH2AA", "57", "012"]
+    assert q[1].split()[1:3] == ["3520", "CW"] and q[1].split()[-4:] == ["OH3BB", "-", "7", "HEL"]   # tyhjä RST = "-"
+    assert q[2].split()[1:3] == ["14074", "DG"] and "HELSINKI" in q[2]
+    assert C.cab_freq({"band": "2m", "freq": 144.3}) == "144" and C.cab_freq({"band": "40m"}) == "7000"
+    assert C.cab_freq({"band": "23cm"}) == "1.2G" and C.cab_mode({"mode": "DIGITALVOICE"}) == "PH" and C.cab_mode({"mode": "RTTY"}) == "RY"
+    nr = C.cabrillo(rows[:1], "SRAL-SYYS", "OH2BEA", "", {**cc["cab"], "rst": False})
+    assert [x for x in nr.split("\r\n") if x.startswith("QSO:")][0].split()[-3:] == ["001", "OH2AA", "012"]
+    # ADIF: STX numerona, SRX tekstinä
+    rec = Q.qso_adif(lg.get(a))
+    assert "<STX:3>001" in rec and "<SRX:3>012" in rec and "<CONTEST_ID:9>SRAL-SYYS" in rec

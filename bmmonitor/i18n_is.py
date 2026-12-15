@@ -466,4 +466,6 @@ IS: dict[str, str] = {
     "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)": "Auðkennið er 0–9 (tilkynning) eða A–Z (auglýsing)",
     "The message text is missing": "Texta skilaboðanna vantar",
     "Invalid group name: {x}": "Ógilt nafn hóps: {x}",
+    "Enter the contest ID": "Sláðu inn auðkenni keppni",
+    "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
 }

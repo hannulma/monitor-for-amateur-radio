@@ -468,4 +468,6 @@ ES: dict[str, str] = {
     "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)": "El identificador es 0–9 (boletín) o A–Z (anuncio)",
     "The message text is missing": "Falta el texto del mensaje",
     "Invalid group name: {x}": "Nombre de grupo no válido: {x}",
+    "Enter the contest ID": "Introduce el ID del concurso",
+    "Set your own callsign in the log settings": "Indica tu indicativo en los ajustes del log",
 }

@@ -466,4 +466,6 @@ SV: dict[str, str] = {
     "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)": "ID är 0–9 (bulletin) eller A–Z (meddelande)",
     "The message text is missing": "Meddelandets text saknas",
     "Invalid group name: {x}": "Ogiltigt gruppnamn: {x}",
+    "Enter the contest ID": "Ange contest-ID",
+    "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
 }

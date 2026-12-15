@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.35.0b2",
+      "date": "2026-12-15",
+      "new": [
+        {
+          "fi": "Diplomiseuranta (Lokit → Diplomit): pidetyt ja vahvistetut DXCC-maat kaistoittain ja tiloittain, lokaattoriruudut kartalla VUCC-etenemisen kanssa ja kaista × CW/puhe/data -ruudukko. Vahvistuksiksi voi valita LoTW:n, eQSL:n ja QRZ:n; oletuksena lasketaan vain suorat radioyhteydet.",
+          "en": "Award tracking (Logs → Awards): DXCC entities worked and confirmed per band and mode, grid squares on a map with VUCC progress, and a band × CW/phone/data grid. Choose LoTW, eQSL and QRZ as confirmations; by default only direct radio contacts count."
+        },
+        {
+          "fi": "Kirjauslomake näyttää kutsun DXCC-maan ja merkitsee uuden maan tai kaistan. Maa tallentuu lokiin (ADIF DXCC); LoTW:n ja tuodun ADIF-tiedoston DXCC-tieto menee etuliitteen edelle.",
+          "en": "The log form shows the callsign's DXCC entity and marks a new entity or band. The entity is stored in the log (ADIF DXCC); a DXCC value from LoTW or an imported ADIF file takes precedence over the prefix."
+        },
+        {
+          "fi": "Kilpailuapu (Lokit → Kilpailu): kilpailutila antaa uusille yhteyksille kilpailun tunnuksen ja lähetetyn sanoman (juokseva sarjanumero tai kiinteä sanoma), kirjauslomake varoittaa tuplasta jo kutsua kirjoitettaessa, ja lokista saa Cabrillo 3.0 -tiedoston esim. SRAL:n kilpailuihin ja Field Dayhin. Sanomat kulkevat myös ADIF-tuonnissa ja -viennissä (STX/SRX).",
+          "en": "Contest help (Logs → Contest): contest mode gives new contacts the contest ID and the sent exchange (running serial or a fixed exchange), the log form warns about a dupe while you type the call, and the log exports a Cabrillo 3.0 file for e.g. SRAL contests and Field Day. Exchanges also go through ADIF import and export (STX/SRX)."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "ADIF-tietueissa muut kuin DMR-yhteydet saivat virheellisesti alatilan DMR (esim. MODE SSB, SUBMODE DMR) – myös lokipalveluihin (QRZ, eQSL, HamQTH, Wavelog, Club Log, HRDLog) lähetetyissä. Alatila kirjoitetaan nyt vain, kun sellainen on.",
+          "en": "ADIF records for non-DMR contacts wrongly got the submode DMR (e.g. MODE SSB, SUBMODE DMR) – also those sent to log services (QRZ, eQSL, HamQTH, Wavelog, Club Log, HRDLog). The submode is now written only when there is one."
+        }
+      ]
+    },
+    {
       "v": "0.35.0b1",
       "date": "2026-12-15",
       "new": [

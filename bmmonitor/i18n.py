@@ -561,4 +561,6 @@ EN: dict[str, str] = {
     "Tiedotteen tunnus on 0–9 (tiedote) tai A–Z (ilmoitus)": "The bulletin ID is 0–9 (bulletin) or A–Z (announcement)",
     "Viestin teksti puuttuu": "The message text is missing",
     "Virheellinen ryhmän nimi: {x}": "Invalid group name: {x}",
+    "Anna kilpailun tunnus": "Enter the contest ID",
+    "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
 }

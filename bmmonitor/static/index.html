@@ -495,6 +495,18 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   @media (max-width: 980px) { .covwrap { grid-template-columns: 1fr; } }
   /* Leafletin tasot (z-index 400–1000) pysyvät kartan sisällä eivätkä nouse kuuntelupaneelin tai valikoiden päälle */
   .leaflet-container { isolation: isolate; z-index: 0; }
+  #awMap { height: 460px; border-radius: 8px; background: var(--covmap); border: 1px solid var(--line); margin: 6px 0; }
+  .chk { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; }
+  .seg { display: inline-flex; gap: 0; } .seg button { padding: 4px 10px; font-size: 12px; border-radius: 0; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .awbar { align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .awb { display: inline-block; font-size: 11px; padding: 0 5px; margin: 1px 2px 1px 0; border-radius: 4px; background: var(--btn); color: var(--muted); }
+  .awb.c { background: rgba(29,158,117,.2); color: var(--live); font-weight: 600; }
+  .awsw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin: 0 3px 0 8px; }
+  .awsw.w { background: #e0a030; } .awsw.c { background: #1d9e75; }
+  .awmx td.num b { color: var(--live); }
+  .dupe { color: var(--bad, #e5484d); font-weight: 700; } .newdx { color: var(--live); font-weight: 700; }
   #propMap { height: 560px; border-radius: 8px; background: var(--covmap); border: 1px solid var(--line); }
   #propMap .leaflet-control-attribution { background: var(--overlay); color: var(--muted); }
   #propMap .leaflet-control-attribution a { color: var(--accent); }
@@ -2056,6 +2068,81 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div style="text-align:center;margin:8px"><button id="btnLogMore" style="display:none">Näytä kaikki</button></div>
     </div>
   </section>
+  <section class="wide" data-tab="lokit" data-fold="log-contest" data-fold-default="closed">
+    <h2>Kilpailu <span class="count" id="ctState"></span></h2>
+    <div class="form">
+      <div class="frow">
+        <label class="chk"><input type="checkbox" id="ctOn"> Kilpailutila käytössä</label>
+        <div class="fld"><label for="ctId">Kilpailun tunnus</label><input id="ctId" type="text" placeholder="SRAL-SYYS" style="width:150px;text-transform:uppercase"></div>
+        <div class="fld"><label for="ctDupe">Tupla, kun sama kutsu</label><select id="ctDupe">
+          <option value="band_mode">samalla kaistalla ja tilalla</option><option value="band">samalla kaistalla</option>
+          <option value="once">uudelleen (vain kerran kilpailussa)</option></select></div>
+      </div>
+      <div class="frow">
+        <label class="chk"><input type="checkbox" id="ctSerial"> Lähetä juokseva sarjanumero</label>
+        <div class="fld"><label for="ctNext">Seuraava numero</label><input id="ctNext" type="number" min="1" max="99999" style="width:90px"></div>
+        <div class="fld"><label for="ctExch">Kiinteä lähetetty sanoma</label><input id="ctExch" type="text" placeholder="HELSINKI" style="width:150px;text-transform:uppercase"></div>
+      </div>
+      <div class="hint">Kilpailutilassa uudet yhteydet saavat kilpailun tunnuksen (ADIF CONTEST_ID) ja lähetetyn sanoman. Kirjauslomake varoittaa tuplasta jo kutsua kirjoitettaessa; tupla ei estä kirjausta. RST kirjataan omiin kenttiinsä, sanomaan vain muu osa (numero, kunta, vyöhyke).</div>
+      <div class="frow svcsave"><button class="primary" id="btnCtSave">Tallenna</button>
+        <button id="btnCtRestart" title="Sarjanumerot alkavat 001:stä ja tuplatarkistus vain tästä eteenpäin">Aloita uusi kilpailu</button>
+        <span class="err" id="ctErr"></span></div>
+      <h3 style="margin-top:14px">Cabrillo-vienti</h3>
+      <div class="frow">
+        <div class="fld"><label for="ctCabOp">Operaattorit</label><select id="ctCabOp"><option value="SINGLE-OP">Yksi operaattori</option><option value="MULTI-OP">Useita operaattoreita</option><option value="CHECKLOG">Tarkistusloki (ei kilpaile)</option></select></div>
+        <div class="fld"><label for="ctCabBand">Kaistat</label><select id="ctCabBand"></select></div>
+        <div class="fld"><label for="ctCabMode">Lähetystapa</label><select id="ctCabMode"><option value="MIXED">Sekalainen</option><option value="CW">CW</option><option value="SSB">SSB</option><option value="FM">FM</option><option value="DIGI">Data</option><option value="RTTY">RTTY</option></select></div>
+        <div class="fld"><label for="ctCabPower">Teho</label><select id="ctCabPower"><option value="HIGH">Suuri (HIGH)</option><option value="LOW">Pieni (LOW)</option><option value="QRP">QRP</option></select></div>
+        <div class="fld"><label for="ctCabAssist">Avustus</label><select id="ctCabAssist"><option value="NON-ASSISTED">Ei avustusta</option><option value="ASSISTED">Avustettu (spotit, klusteri)</option></select></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="ctCabName">Nimi</label><input id="ctCabName" type="text" style="width:180px"></div>
+        <div class="fld"><label for="ctCabEmail">Sähköposti</label><input id="ctCabEmail" type="text" inputmode="email" style="width:200px"></div>
+        <div class="fld"><label for="ctCabClub">Kerho</label><input id="ctCabClub" type="text" style="width:160px"></div>
+        <div class="fld"><label for="ctCabLoc">Sijainti (LOCATION)</label><input id="ctCabLoc" type="text" style="width:110px"></div>
+        <div class="fld"><label for="ctCabOps">Operaattorien kutsut</label><input id="ctCabOps" type="text" style="width:160px;text-transform:uppercase"></div>
+      </div>
+      <div class="frow">
+        <div class="fld" style="flex:1"><label for="ctCabSoap">Terveiset (SOAPBOX)</label><input id="ctCabSoap" type="text" style="width:100%"></div>
+        <label class="chk" style="align-self:flex-end"><input type="checkbox" id="ctCabRst"> RST mukana QSO-riveillä</label>
+      </div>
+      <div class="frow">
+        <div class="fld" style="flex:1"><label for="ctSession">Kilpailu lokissa</label><select id="ctSession" style="width:100%"></select></div>
+        <button style="align-self:flex-end" id="btnCtCab">Lataa Cabrillo ↓</button>
+      </div>
+      <div class="hint">Cabrillo 3.0 -tiedosto kilpailun tunnuksella kirjatuista yhteyksistä. Otsakkeet tallentuvat Tallenna-painikkeella. Tarkista kilpailun säännöistä sanoman muoto ja luokat ennen lähettämistä.</div>
+    </div>
+  </section>
+  <section class="wide" data-tab="lokit" data-fold="log-awards" data-fold-default="closed">
+    <h2>Diplomit <span class="count" id="awSum"></span></h2>
+    <div class="frow awbar">
+      <span class="seg" id="awView" role="group" aria-label="Näkymä"><button type="button" data-v="dxcc" class="on">DXCC-maat</button><button type="button" data-v="grid">Lokaattoriruudut</button><button type="button" data-v="matrix">Kaistat ja tilat</button></span>
+      <span class="muted">Vahvistus:</span>
+      <label class="chk"><input type="checkbox" id="awLotw" checked> LoTW</label>
+      <label class="chk"><input type="checkbox" id="awEqsl" checked> eQSL</label>
+      <label class="chk"><input type="checkbox" id="awQrz" checked> QRZ</label>
+      <label class="chk" title="DXCC ja VUCC eivät hyväksy internetin, toistimen tai EchoLinkin kautta pidettyjä yhteyksiä"><input type="checkbox" id="awDirect" checked> Vain suorat radioyhteydet</label>
+    </div>
+    <div class="hint" id="awNote"></div>
+    <div id="awDxcc">
+      <div class="frow"><input type="search" class="filter" id="awDxSearch" placeholder="Hae maata">
+        <select class="filter" id="awDxFilter"><option value="">Kaikki pidetyt</option><option value="conf">Vahvistetut</option><option value="unconf">Vahvistamattomat</option></select>
+        <span class="muted" id="awDxLegend"></span></div>
+      <div class="scroll"><table><thead><tr><th>Maa</th><th>Manner</th><th>Kaistat</th><th>Tilat</th><th class="num">Yhteyksiä</th><th>Ensimmäinen</th></tr></thead><tbody id="awDxBody"></tbody></table>
+        <div class="empty" id="awDxEmpty">Ei yhteyksiä.</div></div>
+    </div>
+    <div id="awGrid" style="display:none">
+      <div class="frow"><div class="fld"><label for="awGridBand">Kaista</label><select id="awGridBand"></select></div>
+        <div class="hint" id="awVucc" style="flex:1;align-self:flex-end"></div></div>
+      <div id="awMap" aria-label="Pidetyt ja vahvistetut lokaattoriruudut kartalla"></div>
+      <div class="hint"><span class="awsw w"></span> pidetty <span class="awsw c"></span> vahvistettu · <span id="awGridCount"></span></div>
+    </div>
+    <div id="awMatrix" style="display:none">
+      <div class="scroll"><table class="awmx"><thead><tr><th>Kaista</th><th class="num">CW</th><th class="num">Puhe</th><th class="num">Data</th></tr></thead><tbody id="awMxBody"></tbody></table></div>
+      <div class="hint">DXCC-maita kaistalla ja tilalla: vahvistettu / pidetty. Puhe sisältää myös digitaalisen puheen (DMR, D-STAR, C4FM), data esim. FT8, RTTY ja PSK.</div>
+    </div>
+    <div class="hint">Maa päätellään kutsun etuliitteestä (ARRL:n DXCC-lista, k0swe/dxcc-json); tuodun ADIF-tiedoston tai LoTW:n DXCC-tieto menee edelle. Erikoiskutsuissa päätelmä voi olla väärä. ARRL:n DXCC- ja VUCC-diplomeihin kelpaavat vain LoTW:n ja paperikorttien vahvistukset.</div>
+  </section>
   <section class="wide setbox" data-tab="lokit" data-fold="log-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
     <div class="setsubs">
@@ -2723,6 +2810,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="fld"><label for="qRef">Kohteen tunnus</label><input id="qRef" type="text" placeholder="FI-0012" style="width:150px;text-transform:uppercase"></div>
       <div class="fld"><label for="qEvent">Tapahtuma</label><input id="qEvent" type="text" placeholder="JOTA" style="width:110px;text-transform:uppercase"></div>
       <div class="fld" style="flex:1;align-self:flex-end"><span class="hint" id="qRefHint"></span></div>
+    </div>
+    <div class="frow" id="qExchRow">
+      <div class="fld"><label for="qStx">Lähetetty sanoma</label><input id="qStx" type="text" placeholder="001" style="width:110px;text-transform:uppercase"></div>
+      <div class="fld"><label for="qSrx">Vastaanotettu sanoma</label><input id="qSrx" type="text" style="width:110px;text-transform:uppercase"></div>
+      <div class="fld" style="flex:1;align-self:flex-end"><span class="hint" id="qDx"></span></div>
     </div>
     <label for="qComment">Kommentti</label><input id="qComment" type="text" style="width:100%">
     <div class="hint"><span id="qAdif"></span> <span id="qInfo"></span></div>
@@ -4638,6 +4730,10 @@ function openQso(q) {
   $("qQth").value = q.qth || ""; $("qGrid").value = q.grid || ""; $("qComment").value = q.comment || "";
   const rp = ["pota", "wwff", "sota"].find(k => q[k + "_ref"]) || "";
   $("qRefProg").value = rp; $("qRef").value = rp ? q[rp + "_ref"] : ""; $("qEvent").value = q.contest_id || "";
+  const ct = ctCfg(), ctOn = !q.id && ct.on && ct.id;
+  if (ctOn && !q.contest_id) $("qEvent").value = ct.id;
+  $("qStx").value = q.stx || (ctOn ? ctNextStx(ct) : ""); $("qStx").dataset.auto = !q.stx && ctOn ? "1" : "";
+  $("qSrx").value = q.srx || ""; $("qDx").innerHTML = "";
   $("qRefHint").textContent = rp && q.act_name ? q.act_name : ""; qRefAuto = !rp && !q.id;
   if (!q.id) qRefLookup();
   $("qProp").value = q.prop_mode != null ? q.prop_mode : modeProp(mode); $("qProp").dataset.user = q.id ? "1" : "";
@@ -4661,7 +4757,7 @@ $("qSave").onclick = async () => {
   const j = await api("/api/log", {id: qsoEdit.id, candidate: qsoEdit.candidate, tg: qsoEdit.tg, via: qsoEdit.via,
     call: $("qCall").value, name: $("qName").value, start, end, band: $("qBand").value, freq: $("qFreq").value, mode_label: $("qMode").value,
     rst_sent: $("qRstS").value, rst_rcvd: $("qRstR").value, qth: $("qQth").value, grid: $("qGrid").value, comment: $("qComment").value,
-    prop_mode: $("qProp").value, ...qRefs()});
+    prop_mode: $("qProp").value, stx: $("qStx").value, srx: $("qSrx").value, ...qRefs()});
   if (!j.ok) { $("qErr").textContent = j.error; return; }
   qsoClose(); logRev = -1; if (TAB === "lokit") loadLog();
 };
@@ -4673,10 +4769,13 @@ function qRefs() {
     contest_id: $("qEvent").value.trim().toUpperCase()};
 }
 async function qRefLookup() {
-  const call = $("qCall").value.trim(); if (qsoEdit.id) return;
+  const call = $("qCall").value.trim(), edit = qsoEdit.id;
   // kutsu ja bandi viestin rungossa, ei osoitteessa (osoite pysyy kiinteänä)
-  const j = await api("/api/activations/ref", {call, band: $("qBand").value});
-  if (!j || !j.ok || qsoEdit.id) return;
+  const j = await api("/api/activations/ref", {call, band: $("qBand").value, mode: $("qMode").value, id: edit || null});
+  if (!j || !j.ok || qsoEdit.id !== edit || $("qCall").value.trim() !== call) return;
+  qDxShow(j);
+  if (edit) return;
+  if (j.contest && $("qStx").dataset.auto === "1") $("qStx").value = j.contest.stx;   // palvelimen seuraava numero
   if (j.jota && !$("qEvent").value) $("qEvent").value = "JOTA";
   if (!qRefAuto) return;
   if (j.ref) { $("qRefProg").value = j.ref.prog; $("qRef").value = j.ref.ref; $("qRefHint").textContent = T("Aktivoi nyt: {n}", {n: j.ref.name || j.ref.ref}); }
@@ -4684,6 +4783,16 @@ async function qRefLookup() {
 }
 $("qCall").addEventListener("input", () => { clearTimeout(qRefTimer); qRefTimer = setTimeout(qRefLookup, 500); });
 $("qBand").addEventListener("change", () => qRefLookup());
+$("qMode").addEventListener("change", () => qRefLookup());
+$("qStx").addEventListener("input", () => { $("qStx").dataset.auto = ""; });
+$("qModeBtns").addEventListener("click", () => setTimeout(qRefLookup, 0));
+function qDxShow(j) {   // kirjauslomake: kutsun maa, uusi maa / kaista ja kilpailun tupla
+  const p = [];
+  if (j.dupe) p.push(`<span class="dupe">${esc(T("TUPLA: pidetty jo {b} {t} UTC", {b: j.dupe.band || "", t: utcDate(j.dupe.start) + " " + utcHM(j.dupe.start)}))}</span>`);
+  if (j.dxcc) p.push(`${esc(j.dxcc.flag || "")} ${esc(j.dxcc.name)}${j.dxcc.new ? ` <span class="newdx">${esc(T("uusi maa!"))}</span>`
+    : j.dxcc.new_band ? ` <span class="newdx">${esc(T("uusi kaista"))}</span>` : ""}`);
+  $("qDx").innerHTML = p.join(" · ");
+}
 for (const id of ["qRefProg", "qRef"]) $(id).addEventListener("input", () => { qRefAuto = false; $("qRefHint").textContent = ""; });
 $("qDelete").onclick = async () => {
   if (!$("qDelete").dataset.armed) { $("qDelete").dataset.armed = "1"; $("qDelete").textContent = T("Vahvista poisto"); return; }
@@ -4822,11 +4931,12 @@ async function loadLog() {
       <td style="white-space:nowrap">${esc(utcHM(r.start))}${r.end ? "–" + esc(utcHM(r.end)) : ""}</td>
       <td><b>${esc(r.call)}</b>${hd}</td><td>${esc(r.name || "")}</td><td>${esc(r.band || "")}</td><td style="white-space:nowrap">${esc(MODE_NAME[r.mode_label] || r.mode_label || "")}${net}</td>
       <td style="white-space:nowrap">${esc(r.rst_sent || "")}/${esc(r.rst_rcvd || "")}</td>
-      <td class="logcomment" title="${esc(r.comment || "")}">${[r.pota_ref, r.wwff_ref, r.sota_ref, r.contest_id].filter(Boolean).map(x => `<span class="prog ${r.pota_ref === x ? "pota" : r.wwff_ref === x ? "wwff" : "sota"}">${esc(x)}</span> `).join("")}${esc(r.comment || "")}</td>
+      <td class="logcomment" title="${esc(r.comment || "")}">${[r.pota_ref, r.wwff_ref, r.sota_ref, r.contest_id].filter(Boolean).map(x => `<span class="prog ${r.pota_ref === x ? "pota" : r.wwff_ref === x ? "wwff" : "sota"}">${esc(x)}</span> `).join("")}${r.stx || r.srx ? `<span class="muted" title="${esc(T("Kilpailusanoma: lähetetty / vastaanotettu"))}">${esc(r.stx || "–")}/${esc(r.srx || "–")}</span> ` : ""}${esc(r.comment || "")}</td>
       <td style="white-space:nowrap">${svcAll}</td>
       <td style="white-space:nowrap">${qslCell(r)}</td>
       <td><button data-ledit="${r.id}">${esc(T("Muokkaa"))}</button></td></tr>`;
   }).join("");
+  safe(awCheck); safe(ctSessions);
 }
 $("logBody").addEventListener("click", async e => {
   const ed = e.target.closest("button[data-ledit]"), rt = e.target.closest("button[data-lretry]");
@@ -4836,7 +4946,149 @@ $("logBody").addEventListener("click", async e => {
 $("logSearch").oninput = () => { clearTimeout(logSearchT); logSearchT = setTimeout(loadLog, 300); };
 $("btnLogMore").onclick = () => { logAll = true; loadLog(); };
 $("btnLogNew").onclick = () => openQso({});
+// ---------- Kilpailu: kilpailutila, tuplat, sarjanumerot, Cabrillo ----------
+const CAB_BANDS = ["ALL", "160M", "80M", "40M", "20M", "15M", "10M", "6M", "4M", "2M", "222", "432", "902", "1.2G"];
+let ctList = [], ctKey = "";
+function ctCfg() { return (S && S.config && S.config.log && S.config.log.contest) || {}; }
+function ctNextStx(c) { c = c || ctCfg(); return c.serial !== false ? String(c.next || 1).padStart(3, "0") : (c.exch || ""); }
+function ctToggle() { $("ctNext").disabled = !$("ctSerial").checked; $("ctExch").disabled = $("ctSerial").checked; }
+function fillContest() {
+  const c = ctCfg(), cab = c.cab || {};
+  if (!$("ctCabBand").options.length) $("ctCabBand").innerHTML = CAB_BANDS.map(b => `<option value="${b}">${b === "ALL" ? esc(T("Kaikki")) : b}</option>`).join("");
+  $("ctOn").checked = !!c.on; $("ctId").value = c.id || ""; $("ctDupe").value = c.dupe || "band_mode";
+  $("ctSerial").checked = c.serial !== false; $("ctNext").value = c.next || 1; $("ctExch").value = c.exch || "";
+  $("ctCabOp").value = cab.operator || "SINGLE-OP"; $("ctCabBand").value = cab.band || "ALL"; $("ctCabMode").value = cab.mode || "MIXED";
+  $("ctCabPower").value = cab.power || "LOW"; $("ctCabAssist").value = cab.assisted || "NON-ASSISTED"; $("ctCabRst").checked = cab.rst !== false;
+  $("ctCabName").value = cab.name || ""; $("ctCabEmail").value = cab.email || ""; $("ctCabClub").value = cab.club || "";
+  $("ctCabLoc").value = cab.location || ""; $("ctCabOps").value = cab.operators || ""; $("ctCabSoap").value = cab.soapbox || "";
+  $("ctState").textContent = c.on && c.id ? `(${c.id} · ${T("seuraava sanoma {n}", {n: ctNextStx(c) || "–"})})` : "";
+  ctToggle();
+}
+$("ctSerial").onchange = ctToggle;
+async function ctSave(extra) {
+  $("ctErr").textContent = "";
+  const j = await saveCfg({log: {contest: {on: $("ctOn").checked, id: $("ctId").value.trim().toUpperCase(), dupe: $("ctDupe").value,
+    serial: $("ctSerial").checked, next: parseInt($("ctNext").value, 10) || 1, exch: $("ctExch").value,
+    cab: {operator: $("ctCabOp").value, band: $("ctCabBand").value, mode: $("ctCabMode").value, power: $("ctCabPower").value,
+      assisted: $("ctCabAssist").value, rst: $("ctCabRst").checked, name: $("ctCabName").value, email: $("ctCabEmail").value,
+      club: $("ctCabClub").value, location: $("ctCabLoc").value, operators: $("ctCabOps").value.toUpperCase(), soapbox: $("ctCabSoap").value},
+    ...extra}}});
+  if (!j.ok) { $("ctErr").textContent = j.error; return; }
+  S.config = j.config; fillContest(); $("ctErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
+}
+$("btnCtSave").onclick = () => ctSave({});
+$("btnCtRestart").onclick = async () => {
+  const b = $("btnCtRestart");
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = T("Vahvista: numerot alusta"); setTimeout(() => { b.dataset.armed = ""; b.textContent = T("Aloita uusi kilpailu"); }, 6000); return; }
+  b.dataset.armed = ""; b.textContent = T("Aloita uusi kilpailu");
+  $("ctNext").value = 1; await ctSave({restart: true, next: 1});
+};
+async function ctSessions() {
+  if (!secOpen("log-contest")) return;
+  const k = String(logRev);
+  if (ctKey === k) return;
+  let j; try { j = await (await fetchT("/api/log/contests", 15000)).json(); } catch (e) { return; }
+  ctKey = k; ctList = j.sessions || [];
+  const prev = $("ctSession").value;
+  $("ctSession").innerHTML = ctList.length ? ctList.map((x, i) => `<option value="${i}">${esc(x.id)} · ${esc(utcDate(x.start))}${utcDate(x.end) !== utcDate(x.start) ? "–" + esc(utcDate(x.end)) : ""} · ${esc(T("{n} yhteyttä", {n: x.n}))}</option>`).join("")
+    : `<option value="">${esc(T("Lokissa ei ole kilpailuyhteyksiä"))}</option>`;
+  if (prev && +prev < ctList.length) $("ctSession").value = prev;
+  $("btnCtCab").disabled = !ctList.length;
+}
+$("btnCtCab").onclick = () => {
+  const x = ctList[+$("ctSession").value]; if (!x) return;
+  if (!(S.log && S.log.my_call)) { $("ctErr").textContent = T("Aseta oma kutsu lokin asetuksiin"); return; }
+  const a = document.createElement("a");
+  a.href = `/api/log/cabrillo?id=${encodeURIComponent(x.id)}&start=${Math.floor(x.start) - 1}&end=${Math.ceil(x.end) + 1}`;
+  a.download = ""; document.body.appendChild(a); a.click(); a.remove();
+};
+// ---------- Diplomit: DXCC, lokaattoriruudut (VUCC), kaistat ja tilat ----------
+const AW_VIEW_KEY = "bmm.awView";   // maiden nimet DXCC-listan englanninkielisinä (vakiintunut käytäntö)
+let awData = null, awKey = "", awView = "dxcc", awMap = null, awLayer = null;
+try { awView = localStorage.getItem(AW_VIEW_KEY) || "dxcc"; } catch (e) { /* */ }
+function awQuery() {
+  const q = [["lotw", "awLotw"], ["eqsl", "awEqsl"], ["qrz", "awQrz"]].filter(([, id]) => $(id).checked).map(([k]) => k);
+  return `qsl=${q.join(",") || "none"}&direct=${$("awDirect").checked ? 1 : 0}`;
+}
+function awCheck() { if (secOpen("log-awards") && awKey !== logRev + "|" + awQuery()) loadAwards(); }
+async function loadAwards() {
+  const k = logRev + "|" + awQuery();
+  let j; try { j = await (await fetchT("/api/log/awards?" + awQuery(), 30000)).json(); } catch (e) { return; }
+  if (!j.ok) return;
+  awKey = k; awData = j; renderAwards();
+}
+for (const id of ["awLotw", "awEqsl", "awQrz", "awDirect"]) $(id).onchange = () => loadAwards();
+$("awView").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return;
+  awView = b.dataset.v; try { localStorage.setItem(AW_VIEW_KEY, awView); } catch (err) { /* */ } renderAwards(); });
+$("awDxSearch").addEventListener("input", () => renderAwDxcc());
+$("awDxFilter").onchange = () => renderAwDxcc();
+$("awGridBand").onchange = () => renderAwGrid();
+function renderAwards() {
+  const d = awData; if (!d) return;
+  $("awView").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === awView); b.setAttribute("aria-pressed", b.dataset.v === awView); });
+  $("awDxcc").style.display = awView === "dxcc" ? "" : "none";
+  $("awGrid").style.display = awView === "grid" ? "" : "none";
+  $("awMatrix").style.display = awView === "matrix" ? "" : "none";
+  $("awSum").textContent = `(DXCC ${d.dxcc.confirmed}/${d.dxcc.worked} · ${T("ruutuja {n}", {n: Object.keys(d.grids.all).length})})`;
+  const note = [T("{n} yhteyttä mukana", {n: d.qsos})];
+  if (d.excluded) note.push(T("{n} internetin, toistimen tai EchoLinkin kautta pidettyä ei lasketa", {n: d.excluded}));
+  if (d.unknown) note.push(T("{n} yhteyden maata ei tunnistettu", {n: d.unknown}));
+  $("awNote").textContent = note.join(" · ") + ".";
+  if (awView === "dxcc") renderAwDxcc();
+  if (awView === "grid") renderAwGrid();
+  if (awView === "matrix") renderAwMatrix();
+}
+function renderAwDxcc() {
+  const d = awData; if (!d) return;
+  const q = $("awDxSearch").value.trim().toLowerCase(), f = $("awDxFilter").value;
+  $("awDxLegend").innerHTML = `${esc(T("Pidetty {w} / vahvistettu {c} / {t} maata", {w: d.dxcc.worked, c: d.dxcc.confirmed, t: d.dxcc.total}))} · <span class="awb c">${esc(T("vahvistettu"))}</span><span class="awb">${esc(T("pidetty"))}</span>`;
+  const rows = d.dxcc.list.filter(x => (!q || x.name.toLowerCase().includes(q)) && (!f || (f === "conf") === x.conf));
+  const chips = (all, conf) => all.map(b => `<span class="awb${conf.includes(b) ? " c" : ""}">${esc(b === "PH" ? T("Puhe") : b === "DG" ? T("Data") : b)}</span>`).join("");
+  $("awDxBody").innerHTML = rows.map(x => `<tr><td>${esc(x.flag || "")} ${esc(x.name)}${x.deleted ? ` <span class="muted">(${esc(T("poistettu maa"))})</span>` : ""}</td>
+    <td>${esc(OM_CONT[x.cont] ? T(OM_CONT[x.cont]) : x.cont || "")}</td><td>${chips(x.w, x.c)}</td><td>${chips(x.wm, x.cm)}</td>
+    <td class="num">${x.n}</td><td style="white-space:nowrap">${esc(utcDate(x.first))}</td></tr>`).join("");
+  $("awDxEmpty").style.display = rows.length ? "none" : "";
+}
+function awGridRect(g) {
+  const lon = (g.charCodeAt(0) - 65) * 20 - 180 + (+g[2]) * 2, lat = (g.charCodeAt(1) - 65) * 10 - 90 + (+g[3]);
+  return [[lat, lon], [lat + 1, lon + 2]];
+}
+async function awMapInit() {
+  if (awMap || !window.L) return;
+  awMap = L.map("awMap", {zoomControl: true, worldCopyJump: true, zoomSnap: 0.25, trackResize: false}).setView([55, 15], 3);
+  fsControl(awMap); watchMapSize(awMap);
+  try {
+    const w = await (await fetchT("/static/world.json", 20000)).json();
+    const polys = w.land.map(r => { const ll = []; for (let i = 0; i + 1 < r.length; i += 2) ll.push([r[i + 1], r[i]]); return ll; });
+    awMap.createPane("basePane").style.zIndex = 150;
+    L.polygon(polys, {pane: "basePane", stroke: false, fillColor: col("--covland"), fillOpacity: 1, interactive: false}).addTo(awMap);
+  } catch (e) { /* ei pohjakarttaa */ }
+  baseRegister("awards", awMap, {minZoom: 1, maxZoom: 10});
+  awLayer = L.layerGroup().addTo(awMap);
+}
+async function renderAwGrid() {
+  const d = awData; if (!d) return;
+  const bands = Object.keys(d.grids.bands), sel = $("awGridBand").value;
+  const h = `<option value="">${esc(T("Kaikki kaistat"))}</option>` + bands.map(b => `<option value="${esc(b)}">${esc(b === "SAT" ? T("Satelliitti") : b)}</option>`).join("");
+  if ($("awGridBand").dataset.h !== h) { $("awGridBand").innerHTML = h; $("awGridBand").dataset.h = h; $("awGridBand").value = bands.includes(sel) ? sel : ""; }
+  const b = $("awGridBand").value, g = b ? d.grids.bands[b] || {} : d.grids.all;
+  const n = Object.keys(g).length, c = Object.values(g).filter(v => v === 2).length;
+  $("awGridCount").textContent = T("pidetty {w}, vahvistettu {c} ruutua", {w: n, c});
+  const vu = Object.entries(d.grids.vucc).map(([k, v]) => `${k === "SAT" ? T("Satelliitti") : k} ${v.confirmed}/${v.target}`);
+  $("awVucc").textContent = vu.length ? T("VUCC (vahvistetut / tarvitaan): {x}", {x: vu.join(" · ")}) : "";
+  await awMapInit(); if (!awMap) return;
+  awLayer.clearLayers();
+  Object.entries(g).forEach(([k, v]) => L.rectangle(awGridRect(k), {weight: 1, color: v === 2 ? "#1d9e75" : "#e0a030", fillOpacity: .45})
+    .bindTooltip(`${k} · ${T(v === 2 ? "vahvistettu" : "pidetty")}`).addTo(awLayer));
+  setTimeout(() => awMap.invalidateSize(), 50);
+}
+function renderAwMatrix() {
+  const m = awData.matrix, cell = (b, c) => { const w = m.w[b][c], cf = m.c[b][c]; return w ? `<b>${cf}</b> / ${w}` : `<span class="muted">–</span>`; };
+  $("awMxBody").innerHTML = m.bands.map(b => `<tr><td>${esc(b === "SAT" ? T("Satelliitti") : b)}</td>${m.classes.map(c => `<td class="num">${cell(b, c)}</td>`).join("")}</tr>`).join("")
+    + `<tr><td><b>${esc(T("Yhteensä"))}</b></td>${m.classes.map(c => `<td class="num">${m.wt[c] ? `<b>${m.ct[c]}</b> / ${m.wt[c]}` : "–"}</td>`).join("")}</tr>`;
+}
 function fillLogCfg() {
+  safe(fillContest);
   const c = S.config.log || {};
   $("logMyCall").value = c.my_call || ""; $("logMyCall").placeholder = (S.log && S.log.my_call) || "OH2ABC";
   $("logMyGrid").value = c.my_grid || ""; $("logRst").value = c.rst || "59";
@@ -5597,7 +5849,7 @@ function secNew(key, n) {             // suljetun osion otsikkoon "· N uutta"
 }
 function setFold(sec, on, save = true) {
   sec.classList.toggle("folded", on);
-  if (!on && S) setTimeout(() => { safe(aprsMsgBadge); safe(wlBadge); safe(updateAlertBadge); safe(renderAct); }, 0);
+  if (!on && S) setTimeout(() => { safe(aprsMsgBadge); safe(wlBadge); safe(updateAlertBadge); safe(renderAct); safe(awCheck); safe(ctSessions); }, 0);
   const b = sec.querySelector(":scope > h2 > .fold");
   if (b) { b.setAttribute("aria-expanded", on ? "false" : "true"); b.title = on ? T("Avaa osio") : T("Pienennä osio otsikoksi"); }
   if (save) rememberFold(sec.dataset.foldId, on);

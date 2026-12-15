@@ -109,7 +109,15 @@ def record_to_qso(r: dict) -> dict:
             "prop_mode": (r.get("PROP_MODE") or "").upper(), "my_call": (r.get("STATION_CALLSIGN") or r.get("OPERATOR") or "").upper(),
             "my_grid": (r.get("MY_GRIDSQUARE") or "")[:8],
             "sota_ref": (r.get("SOTA_REF") or "").upper(), "pota_ref": (r.get("POTA_REF") or "").upper(),
-            "wwff_ref": (r.get("WWFF_REF") or "").upper(), "contest_id": (r.get("CONTEST_ID") or "").upper()[:32]}
+            "wwff_ref": (r.get("WWFF_REF") or "").upper(), "contest_id": (r.get("CONTEST_ID") or "").upper()[:32],
+            "stx": _exch(r.get("STX_STRING") or r.get("STX")), "srx": _exch(r.get("SRX_STRING") or r.get("SRX")),
+            "dxcc": r.get("DXCC") or None}
+
+
+def _exch(v) -> str:
+    """Kilpailusanoma muista ohjelmista: vain sallitut merkit (virheellinen ei kaada tuontia)."""
+    v = " ".join(str(v or "").upper().split())[:24]
+    return v if re.match(r"^[A-Z0-9/ \-]*$", v) else ""
 
 
 def confirmed(svc: str, r: dict) -> str:
@@ -151,7 +159,7 @@ def find_match(rows: list[dict], call: str, start: float, band: str, window: flo
 
 def apply_confirmations(qlog, svc: str, recs: list[dict]) -> dict:
     """Merkitsee vahvistukset lokiin. → {"matched": n, "new": n (ennen vahvistamattomat), "unmatched": n}."""
-    rows = [dict(r) for r in qlog.db.execute(f"SELECT id, call, start, band, qsl_{svc} FROM qsos")]
+    rows = [dict(r) for r in qlog.db.execute(f"SELECT id, call, start, band, dxcc, qsl_{svc} FROM qsos")]
     by_call: dict[str, list[dict]] = {}
     from .qso import base_call
     for r in rows:
@@ -170,6 +178,13 @@ def apply_confirmations(qlog, svc: str, recs: list[dict]) -> dict:
             unmatched += 1
             continue
         matched += 1
+        try:                                   # LoTW:n DXCC-maa on varmempi kuin etuliitteestä päätelty
+            dx = int(rec.get("DXCC") or 0)
+        except ValueError:
+            dx = 0
+        if svc == "lotw" and dx and dx != row.get("dxcc"):
+            row["dxcc"] = dx
+            qlog.db.execute("UPDATE qsos SET dxcc=? WHERE id=?", (dx, row["id"]))
         if not row.get(f"qsl_{svc}"):
             new += 1
             row[f"qsl_{svc}"] = when

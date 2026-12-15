@@ -36,7 +36,7 @@ from .sheetsync import SheetError
 from . import APP_ID, APP_NAME, __date__, __version__, desktop, feedback, secret_store
 from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
 from .rptmap import RepeaterMap
-from .qso import DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
+from .qso import CALL_RE, DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from .gps import DEFAULT_GPS, Gps, normalize_gps
@@ -233,6 +233,8 @@ class Monitor:
         self.cfg["aprsrx"] = normalize_aprsrx({}, {**DEFAULT_APRSRX, **(self.cfg.get("aprsrx") or {})})   # myös radiolista
         self.cfg["nets"] = {**DEFAULT_NETS, **(self.cfg.get("nets") or {})}
         self.cfg["log"] = {**DEFAULT_LOG, **(self.cfg.get("log") or {})}
+        from .contest import normalize_contest          # oma kopio (oletusarvo ei saa muuttua)
+        self.cfg["log"]["contest"] = normalize_contest({}, self.cfg["log"].get("contest") or {})
         self.cfg["ais"] = {**DEFAULT_AIS, **(self.cfg.get("ais") or {})}
         self.cfg["gps"] = {**DEFAULT_GPS, **(self.cfg.get("gps") or {})}
         self.cfg["wsjtx"] = {**DEFAULT_WSJTX, **(self.cfg.get("wsjtx") or {})}
@@ -1515,8 +1517,23 @@ def make_app(mon: Monitor) -> web.Application:
         body = body if isinstance(body, dict) else {}
         call = str(body.get("call") or "").upper()[:20]
         band = str(body.get("band") or "")[:6]
-        return web.json_response({"ok": True, "ref": mon.act.find_ref(call, band) if call else None,
-                                  "jota": in_jota(time.time()) and bool(mon.cfg["activations"].get("jota_log"))})
+        out = {"ok": True, "ref": mon.act.find_ref(call, band) if call else None,
+               "jota": in_jota(time.time()) and bool(mon.cfg["activations"].get("jota_log"))}
+        # lokiin kirjattaessa: kutsun DXCC-maa (uusi maa / uusi kaista) ja kilpailun tupla
+        if call and CALL_RE.match(call):
+            from .awards import is_new
+            try:
+                qid = int(body.get("id") or 0) or None
+            except (TypeError, ValueError):
+                qid = None
+            out["dxcc"] = is_new(mon.qso.db, call, band)
+            d = mon.qso.dupe(call, band, str(body.get("mode") or ""), qid)
+            out["dupe"] = {"start": d["start"], "band": d["band"]} if d else None
+        cc = mon.qso.contest_cfg
+        if cc.get("on") and cc.get("id"):
+            from .contest import sent_exchange
+            out["contest"] = {"id": cc["id"], "stx": sent_exchange(cc)}
+        return web.json_response(out)
 
     async def act_selfspot(request):
         """Oma aktivointi-ilmoitus suoraan POTAan tai WWFF:ään (käyttäjän lähettämä; Vain katselu -tila estää)."""
@@ -2246,6 +2263,38 @@ def make_app(mon: Monitor) -> web.Application:
         return web.Response(text=body, content_type=ctype, charset="utf-8", headers={
             "Content-Disposition": f'attachment; filename="{call}-{time.strftime("%Y%m%d")}.{ext}"'})
 
+    async def log_awards(request):
+        """Diplomiseuranta: DXCC, ruudut (VUCC) ja kaista–tila-ruudukko. ?qsl=lotw,eqsl,qrz&direct=1"""
+        from .awards import summary
+        q = request.query
+        qsl = [x for x in q.get("qsl", "lotw,eqsl,qrz").split(",") if x]
+        return web.json_response({"ok": True, **summary(mon.qso.db, qsl, q.get("direct", "1") != "0")})
+
+    async def log_contests(request):
+        from .contest import sessions
+        return web.json_response({"ok": True, "sessions": sessions(mon.qso.db)})
+
+    async def log_cabrillo(request):
+        """Cabrillo 3.0 -vienti: ?id=KILPAILU&start=&end= (epoch). Otsakkeet kilpailuasetuksista."""
+        from .contest import cabrillo
+        q = request.query
+        cid = q.get("id", "").strip().upper()
+        if not re.match(r"^[A-Z0-9_\-]{1,32}$", cid):
+            return web.json_response({"ok": False, "error": tr("Virheellinen arvo: {x}", x=cid)}, status=400)
+        try:
+            t0, t1 = float(q.get("start") or 0), float(q.get("end") or 9e12)
+        except ValueError:
+            t0, t1 = 0.0, 9e12
+        rows = [dict(r) for r in mon.qso.db.execute(
+            "SELECT * FROM qsos WHERE contest_id=? AND start>=? AND start<=? ORDER BY start", (cid, t0, t1))]
+        if not mon.qso.my_call():
+            return web.json_response({"ok": False, "error": tr("Aseta oma kutsu lokin asetuksiin")}, status=400)
+        lc = mon.cfg["log"]
+        body = cabrillo(rows, cid, mon.qso.my_call(), lc.get("my_grid") or "", (lc.get("contest") or {}).get("cab") or {})
+        call = (mon.qso.my_call() or "log").lower().replace("/", "-")
+        return web.Response(text=body, content_type="text/plain", charset="utf-8", headers={
+            "Content-Disposition": f'attachment; filename="{call}-{cid.lower()}.log"'})
+
     async def log_candidate(request):
         d = mon.qso.candidate_defaults(request.match_info["cid"])
         return web.json_response({"ok": bool(d), "qso": d, "error": None if d else tr("Ehdokasta ei löydy")})
@@ -2448,6 +2497,9 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_delete("/api/log/{id:\\d+}", log_delete)
     app.router.add_get("/api/log/export.{fmt:(adi|csv)}", log_export)
     app.router.add_get("/api/log/candidate/{cid}", log_candidate)
+    app.router.add_get("/api/log/awards", log_awards)
+    app.router.add_get("/api/log/contests", log_contests)
+    app.router.add_get("/api/log/cabrillo", log_cabrillo)
     app.router.add_post("/api/log/dismiss", log_dismiss)
     app.router.add_post("/api/log/import", log_import)
     app.router.add_post("/api/log/import/qrz", log_import_qrz)

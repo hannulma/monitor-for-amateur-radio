@@ -121,6 +121,17 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   yhtenä eränä. Jos Club Log hylkää tunnukset, lähetys pysähtyy heti (Club Login vaatimus). Internetin kautta pidettyjä
   yhteyksiä ei oletuksena lähetetä.
 - **HRDLog.net:** kutsu ja upload code (profiilisivulta); myös muokkaukset ja poistot päivittyvät.
+- **Diplomit** (Lokit → Diplomit): pidetyt ja vahvistetut DXCC-maat kaistoittain ja tiloittain, lokaattoriruudut
+  kartalla ja VUCC-eteneminen (6 m, 2 m, 70 cm… ja satelliitti) sekä kaista × CW/puhe/data -ruudukko. Valitse, mitkä
+  vahvistukset lasketaan (LoTW, eQSL, QRZ) ja lasketaanko vain suorat radioyhteydet (oletus: internetin, toistimen tai
+  EchoLinkin kautta pidetyt eivät kelpaa DXCC:hen eivätkä VUCC:hen). Maa päätellään kutsun etuliitteestä (ARRL:n
+  DXCC-lista, [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)); LoTW:n tai tuodun ADIF-tiedoston DXCC-tieto
+  menee edelle. Kirjauslomake näyttää maan jo kutsua kirjoitettaessa ja merkitsee uuden maan tai kaistan. Kaikki
+  lasketaan paikallisesti, myös ilman verkkoa.
+- **Kilpailut** (Lokit → Kilpailu): kilpailutilassa uudet yhteydet saavat kilpailun tunnuksen ja lähetetyn sanoman
+  (juokseva sarjanumero tai kiinteä sanoma, esim. kunta), kirjauslomake varoittaa tuplasta jo kutsua kirjoitettaessa
+  (sääntö: sama kaista ja tila, sama kaista tai kerran kilpailussa), ja *Lataa Cabrillo* tekee Cabrillo 3.0 -tiedoston
+  luokkaotsakkeineen esim. SRAL:n kilpailuihin ja Field Dayhin. Sanoma on myös ADIF-viennissä (STX/SRX).
 - **WSJT-X / JTDX / MSHV:** ohjelma kuuntelee WSJT-X:n UDP-viestejä (oletus 127.0.0.1:2237 tai GridTrackerin/JTAlertin
   kanssa jaettu monilähetysosoite). Kun kirjaat yhteyden WSJT-X:ssä, se tulee suoraan tähän lokiin ja valittuihin
   lokipalveluihin (vain kerran); vastaanottamasi asemat näkyvät Radiosään kartalla (lokaattorista tai etuliitteen
@@ -677,3 +688,6 @@ Offline-kartan piirtää [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) L
 [@protomaps/basemaps](https://github.com/protomaps/basemaps)-paketista (BSD-3-Clause), fontit Noto Sans (SIL OFL 1.1) ja
 kuvakkeet tangrams/iconsista (MIT). Lisenssit ovat kansiossa bmmonitor/static/vendor/maplibre. Karttadata
 © OpenStreetMap contributors (ODbL), pohjakartta [Protomaps](https://protomaps.com).
+
+DXCC-maiden luettelo (bmmonitor/static/dxcc.json) on muunnettu aineistosta [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)
+(Apache-2.0); lisenssi on tiedostossa bmmonitor/static/dxcc.LICENSE.txt.
