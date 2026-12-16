@@ -468,6 +468,22 @@ where `go` is `#id` of a field or a `data-fold` key.
   > 3-day gaps), `GET /api/log/cabrillo?id&start&end` (Cabrillo 3.0, CRLF; kHz on HF, band designators from 50 MHz up;
   modes CW/PH/FM/RY/DG; empty exchange tokens as "-").
 
+## Fill-in digipeater and QSL cards (0.36)
+
+- `station.digi_path(path, mycall)`: first unused hop `WIDE1-1` at index 0 → `MYCALL*,WIDE1*,…`; first unused hop =
+  own callsign → `MYCALL*`; max 8 digis. `Station.digi(p)` from `AprsRx.handle_frame` (after `gate`): config
+  `aprsrx.digi` {enabled, delay 0/2/5/10 s, max_per_min 10/20/40}; amateur check `hamcall.check` + iGate block list
+  (`_reject(..., way="digi")`); key (src, dest, info), not again within 30 s; viscous delay with `loop.call_later` —
+  a copy of the same packet with any used hop cancels it; transmitted with `AprsRx.transmit(src, dest, path, info)` on
+  the first TX radio. Status `snapshot()["digi"]`.
+- `qslcard.py`: `qsos.card_sent`, `card_rcvd` (YYYYMMDD), `qsl_via`; ADIF export QSL_SENT/QSL_SDATE, QSL_RCVD/QSL_RDATE
+  (export only, not to log services), QSL_VIA always; import maps them unless the record is a LoTW report (APP_LOTW_*).
+  `select()` (unsent / all, time range, call prefix or `*` pattern, direct only), `group_labels()` (same call + via,
+  rows per label from the label height), `labels_pdf()` — a minimal PDF 1.4 writer (Helvetica/Helvetica-Bold,
+  WinAnsiEncoding, Flate streams) with A4 layouts in mm. `GET /api/log/cards`, `/api/log/cards.pdf`,
+  `POST /api/log/cards/mark {ids, clear}`. Settings `log.cards` {layout, pse, footer, date_fmt, direct}. Awards accept
+  `card` as a confirmation source (`card_rcvd`).
+
 ## Activation assistant (My activation)
 
 - `actassist.py`: `RefDirectory` (config dir `act_directory.json`): POTA `GET api.pota.app/program/parks/<ISO cc>` for

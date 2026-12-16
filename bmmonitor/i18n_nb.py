@@ -482,4 +482,6 @@ NB: dict[str, str] = {
     "Save your changes first": "Lagre endringene først",
     "Choose at least one reference": "Velg minst én referanse",
     "demo: {x}": "demo: {x}",
+    "Invalid date: {x}": "Ugyldig dato: {x}",
+    "Repeat limit reached ({n} / min)": "Repeteringsgrensen nådd ({n} / min)",
 }

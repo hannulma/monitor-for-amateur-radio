@@ -1564,6 +1564,21 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="hint">Kutsut pilkulla erotettuina: OH2ABC = vain tämä tunnus ilman SSID:tä, OH2ABC-7 = tarkka tunnus, OH2ABC-* = kaikki SSID:t.
           Estolistan kutsuja ei välitetä kumpaankaan suuntaan. Radioamatöörikutsujen tarkistus on aina päällä.</div>
         <div class="hint" id="igState"></div>
+        <h3>Täydentävä toisto (digipiitteri)</h3>
+        <div class="frow">
+          <div class="fld checks"><label><input type="checkbox" id="dgEnabled"> Toista suoraan kuullut WIDE1-1-paketit (fill-in-digi)</label></div>
+          <div class="fld"><label for="dgDelay">Viive</label><select id="dgDelay">
+            <option value="0">ei viivettä</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></div>
+          <div class="fld"><label for="dgMax">Enintään</label><select id="dgMax">
+            <option value="10">10 pakettia / min</option><option value="20">20 pakettia / min</option><option value="40">40 pakettia / min</option></select></div>
+        </div>
+        <div class="hint">Toistaa paketin, jonka polun ensimmäinen hyppy on WIDE1-1 (eli lähettäjä kuultiin suoraan), muodossa
+          OMAKUTSU*,WIDE1* – sekä paketit, joiden polussa on majakan kutsu. Viive: jos toinen digi toistaa paketin sillä aikaa, ohjelma ei toista.
+          Samaa pakettia ei toisteta uudelleen 30 sekunnin sisällä. Vain radioamatöörikutsut toistetaan, ja estolista koskee myös toistoa.
+          Lähettää majakan kutsulla (Sijaintimajakka) ja vaatii radion, jolle lähetys on sallittu. Älä käytä samaan aikaan TNC:n
+          (esim. Direwolfin DIGIPEAT-asetuksen) omaa toistoa. Täydentävä toisto on tarkoitettu alueille, joilla laajan alueen digit eivät kuule
+          käsiasemia; tarkista, sallivatko lupaehtosi automaattisen lähetyksen.</div>
+        <div class="hint" id="dgState"></div>
         
         </div>
         <div class="gsub" data-autosave="btnStationSave">
@@ -2124,6 +2139,38 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div style="text-align:center;margin:8px"><button id="btnLogMore" style="display:none">Näytä kaikki</button></div>
     </div>
   </section>
+  <section class="wide" data-tab="lokit" data-fold="log-cards" data-fold-default="closed">
+    <h2>QSL-kortit <span class="count" id="cdSum"></span></h2>
+    <div class="form">
+      <div class="frow">
+        <div class="fld"><label for="cdSent">Tarroihin</label><select id="cdSent"><option value="unsent">kortti lähettämättä</option><option value="all">kaikki</option></select></div>
+        <div class="fld"><label for="cdFrom">Alkaen</label><input id="cdFrom" type="date"></div>
+        <div class="fld"><label for="cdTo">Päättyen</label><input id="cdTo" type="date"></div>
+        <div class="fld"><label for="cdCall">Kutsu</label><input id="cdCall" type="text" placeholder="OH2 tai *ABC" style="width:120px;text-transform:uppercase" autocomplete="off"></div>
+        <label class="chk" style="align-self:flex-end" title="BrandMeisterin, toistimen tai EchoLinkin kautta pidetyille ei yleensä lähetetä paperikorttia"><input type="checkbox" id="cdDirect"> Vain suorat radioyhteydet</label>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="cdLayout">Tarra-arkki (A4)</label><select id="cdLayout">
+          <option value="3x8-70x37">3 × 8, 70 × 37 mm</option><option value="3x7-70x42">3 × 7, 70 × 42,3 mm</option>
+          <option value="L7160">3 × 7, 63,5 × 38,1 mm (L7160)</option><option value="L7159">3 × 8, 63,5 × 33,9 mm (L7159)</option>
+          <option value="L7163">2 × 7, 99,1 × 38,1 mm (L7163)</option><option value="L7165">2 × 4, 99,1 × 67,7 mm (L7165)</option></select></div>
+        <div class="fld"><label for="cdSkip">Ohita ensimmäiset</label><input id="cdSkip" type="number" min="0" max="60" value="0" style="width:70px"></div>
+        <div class="fld"><label for="cdPse">Alarivi</label><select id="cdPse"><option value="pse">PSE QSL</option><option value="tnx">TNX QSL</option><option value="">ei</option></select></div>
+        <div class="fld"><label for="cdDate">Päiväys</label><select id="cdDate"><option value="iso">2026-12-16</option><option value="dmy">16 DEC 2026</option></select></div>
+        <div class="fld" style="flex:1;min-width:180px"><label for="cdFooter">Oma teksti alariville</label><input id="cdFooter" type="text" maxlength="60" style="width:100%" placeholder="OH2BEA · KP20 · 73"></div>
+      </div>
+      <div class="frow" style="align-items:center">
+        <button class="primary" id="btnCdPdf">Tee tarrat (PDF)</button>
+        <button id="btnCdMark">Merkitse kortit lähetetyiksi</button>
+        <span class="err" id="cdErr"></span>
+      </div>
+      <div class="hint" id="cdInfo"></div>
+      <div class="hint">Saman aseman yhteydet tulevat samalle tarralle (päivä, UTC, MHz, moodi, lähetetty RST); QSL via -kenttä tulostuu tarran kulmaan.
+        Ohita ensimmäiset: jo käytettyjen tarrojen määrä vajaalla arkilla. Tulosta PDF todellisessa koossa (100 %, ei sovitusta sivulle).
+        Kun kortit on lähetetty, merkitse ne lähetetyiksi – merkintä (ADIF QSL_SENT, QSL_SDATE) näkyy ja muokattavissa yhteyden tiedoissa,
+        ja saapunut kortti merkitään sinne (QSL_RCVD). Saapuneet kortit voi laskea vahvistuksiksi Diplomit-osiossa.</div>
+    </div>
+  </section>
   <section class="wide" data-tab="lokit" data-fold="log-contest" data-fold-default="closed">
     <h2>Kilpailu <span class="count" id="ctState"></span></h2>
     <div class="form">
@@ -2177,6 +2224,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <label class="chk"><input type="checkbox" id="awLotw" checked> LoTW</label>
       <label class="chk"><input type="checkbox" id="awEqsl" checked> eQSL</label>
       <label class="chk"><input type="checkbox" id="awQrz" checked> QRZ</label>
+      <label class="chk"><input type="checkbox" id="awCard" checked> QSL-kortti</label>
       <label class="chk" title="DXCC ja VUCC eivät hyväksy internetin, toistimen tai EchoLinkin kautta pidettyjä yhteyksiä"><input type="checkbox" id="awDirect" checked> Vain suorat radioyhteydet</label>
     </div>
     <div class="hint" id="awNote"></div>
@@ -2866,6 +2914,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="fld"><label for="qRef">Kohteen tunnus</label><input id="qRef" type="text" placeholder="FI-0012" style="width:150px;text-transform:uppercase"></div>
       <div class="fld"><label for="qEvent">Tapahtuma</label><input id="qEvent" type="text" placeholder="JOTA" style="width:110px;text-transform:uppercase"></div>
       <div class="fld" style="flex:1;align-self:flex-end"><span class="hint" id="qRefHint"></span></div>
+    </div>
+    <div class="frow">
+      <div class="fld"><label for="qCardSent">QSL-kortti lähetetty</label><input id="qCardSent" type="date"></div>
+      <div class="fld"><label for="qCardRcvd">QSL-kortti saatu</label><input id="qCardRcvd" type="date"></div>
+      <div class="fld"><label for="qQslVia">QSL via</label><input id="qQslVia" type="text" style="width:110px;text-transform:uppercase" autocomplete="off"></div>
     </div>
     <div class="frow" id="qExchRow">
       <div class="fld"><label for="qStx">Lähetetty sanoma</label><input id="qStx" type="text" placeholder="001" style="width:110px;text-transform:uppercase"></div>
@@ -4790,6 +4843,8 @@ function openQso(q) {
   if (ctOn && !q.contest_id) $("qEvent").value = ct.id;
   $("qStx").value = q.stx || (ctOn ? ctNextStx(ct) : ""); $("qStx").dataset.auto = !q.stx && ctOn ? "1" : "";
   $("qSrx").value = q.srx || ""; $("qDx").innerHTML = "";
+  const ymd = v => v && v.length === 8 ? `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}` : "";
+  $("qCardSent").value = ymd(q.card_sent); $("qCardRcvd").value = ymd(q.card_rcvd); $("qQslVia").value = q.qsl_via || "";
   $("qRefHint").textContent = rp && q.act_name ? q.act_name : ""; qRefAuto = !rp && !q.id;
   if (!q.id) qRefLookup();
   $("qProp").value = q.prop_mode != null ? q.prop_mode : modeProp(mode); $("qProp").dataset.user = q.id ? "1" : "";
@@ -4816,7 +4871,8 @@ $("qSave").onclick = async () => {
   const j = await api("/api/log", {id: qsoEdit.id, candidate: qsoEdit.candidate, tg: qsoEdit.tg, via: qsoEdit.via,
     call: $("qCall").value, name: $("qName").value, start, end, band: $("qBand").value, freq: $("qFreq").value, mode_label: $("qMode").value,
     rst_sent: $("qRstS").value, rst_rcvd: $("qRstR").value, qth: $("qQth").value, grid: $("qGrid").value, comment: $("qComment").value,
-    prop_mode: $("qProp").value, stx: $("qStx").value, srx: $("qSrx").value, ...qRefs()});
+    prop_mode: $("qProp").value, stx: $("qStx").value, srx: $("qSrx").value, ...qRefs(),
+    card_sent: $("qCardSent").value.replace(/-/g, ""), card_rcvd: $("qCardRcvd").value.replace(/-/g, ""), qsl_via: $("qQslVia").value.trim()});
   if (!j.ok) { $("qErr").textContent = j.error; return; }
   qsoClose(); logRev = -1; if (TAB === "lokit") loadLog();
 };
@@ -4995,7 +5051,7 @@ async function loadLog() {
       <td style="white-space:nowrap">${qslCell(r)}</td>
       <td><button data-ledit="${r.id}">${esc(T("Muokkaa"))}</button></td></tr>`;
   }).join("");
-  safe(awCheck); safe(ctSessions);
+  safe(awCheck); safe(ctSessions); safe(cdPreview);
 }
 $("logBody").addEventListener("click", async e => {
   const ed = e.target.closest("button[data-ledit]"), rt = e.target.closest("button[data-lretry]");
@@ -5005,6 +5061,58 @@ $("logBody").addEventListener("click", async e => {
 $("logSearch").oninput = () => { clearTimeout(logSearchT); logSearchT = setTimeout(loadLog, 300); };
 $("btnLogMore").onclick = () => { logAll = true; loadLog(); };
 $("btnLogNew").onclick = () => openQso({});
+// ---------- QSL-kortit: tarrat (PDF) ----------
+let cdIds = [], cdKey = "", cdTimer = null;
+function cdParams(withLayout) {
+  const day = (v, end) => v ? Math.floor(Date.parse(v + "T00:00:00Z") / 1000) + (end ? 86399 : 0) : "";
+  const p = new URLSearchParams({sent: $("cdSent").value, from: day($("cdFrom").value), to: day($("cdTo").value, true),
+    call: $("cdCall").value.trim(), direct: $("cdDirect").checked ? 1 : 0, layout: $("cdLayout").value});
+  if (withLayout) p.set("skip", $("cdSkip").value || 0);
+  return p.toString();
+}
+function fillCards() {
+  const c = (S.config.log || {}).cards || {};
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="log-cards"]')) return;
+  $("cdLayout").value = c.layout || "3x8-70x37"; $("cdPse").value = c.pse ?? "pse"; $("cdDate").value = c.date_fmt || "iso";
+  $("cdFooter").value = c.footer || ""; $("cdDirect").checked = c.direct !== false;
+}
+async function cdPreview() {
+  if (!secOpen("log-cards")) return;
+  const k = logRev + "|" + cdParams();
+  if (k === cdKey) return;
+  let j; try { j = await (await fetchT("/api/log/cards?" + cdParams(), 15000)).json(); } catch (e) { return; }
+  if (!j.ok) return;
+  cdKey = k; cdIds = j.ids;
+  $("cdSum").textContent = j.qsos ? `(${j.qsos})` : "";
+  $("cdInfo").textContent = j.qsos ? T("{q} yhteyttä, {l} tarraa: {c}", {q: j.qsos, l: j.labels, c: j.calls.join(", ") + (j.labels > j.calls.length ? " …" : "")})
+    : T("Ei yhteyksiä valinnalla.");
+  $("btnCdPdf").disabled = $("btnCdMark").disabled = !j.qsos;
+}
+async function cdSaveOpts() {
+  const j = await saveCfg({log: {cards: {layout: $("cdLayout").value, pse: $("cdPse").value, date_fmt: $("cdDate").value,
+    footer: $("cdFooter").value, direct: $("cdDirect").checked}}});
+  if (j.ok) S.config = j.config; else $("cdErr").textContent = j.error;
+  return j.ok;
+}
+["cdSent", "cdFrom", "cdTo", "cdCall", "cdDirect", "cdLayout"].forEach(id => $(id).addEventListener(id === "cdCall" ? "input" : "change",
+  () => { clearTimeout(cdTimer); cdTimer = setTimeout(cdPreview, 300); }));
+["cdLayout", "cdPse", "cdDate", "cdDirect"].forEach(id => $(id).addEventListener("change", cdSaveOpts));
+$("cdFooter").addEventListener("change", cdSaveOpts);
+$("btnCdPdf").onclick = async () => {
+  $("cdErr").textContent = "";
+  if (!await cdSaveOpts()) return;
+  window.open("/api/log/cards.pdf?" + cdParams(true), "_blank");
+};
+$("btnCdMark").onclick = async () => {
+  const b = $("btnCdMark");
+  if (!cdIds.length) return;
+  if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = T("Vahvista: {n} yhteyttä lähetetyiksi", {n: cdIds.length});
+    setTimeout(() => { b.dataset.armed = ""; b.textContent = T("Merkitse kortit lähetetyiksi"); }, 6000); return; }
+  b.dataset.armed = ""; b.textContent = T("Merkitse kortit lähetetyiksi");
+  const j = await api("/api/log/cards/mark", {ids: cdIds});
+  if (!j.ok) { $("cdErr").textContent = j.error; return; }
+  $("cdErr").innerHTML = `<span class="ok">${esc(T("Merkitty {n} yhteyttä", {n: j.n}))}</span>`; cdKey = ""; cdPreview();
+};
 // ---------- Kilpailu: kilpailutila, tuplat, sarjanumerot, Cabrillo ----------
 const CAB_BANDS = ["ALL", "160M", "80M", "40M", "20M", "15M", "10M", "6M", "4M", "2M", "222", "432", "902", "1.2G"];
 let ctList = [], ctKey = "";
@@ -5066,7 +5174,7 @@ const AW_VIEW_KEY = "bmm.awView";   // maiden nimet DXCC-listan englanninkielisi
 let awData = null, awKey = "", awView = "dxcc", awMap = null, awLayer = null;
 try { awView = localStorage.getItem(AW_VIEW_KEY) || "dxcc"; } catch (e) { /* */ }
 function awQuery() {
-  const q = [["lotw", "awLotw"], ["eqsl", "awEqsl"], ["qrz", "awQrz"]].filter(([, id]) => $(id).checked).map(([k]) => k);
+  const q = [["lotw", "awLotw"], ["eqsl", "awEqsl"], ["qrz", "awQrz"], ["card", "awCard"]].filter(([, id]) => $(id).checked).map(([k]) => k);
   return `qsl=${q.join(",") || "none"}&direct=${$("awDirect").checked ? 1 : 0}`;
 }
 function awCheck() { if (secOpen("log-awards") && awKey !== logRev + "|" + awQuery()) loadAwards(); }
@@ -5076,7 +5184,7 @@ async function loadAwards() {
   if (!j.ok) return;
   awKey = k; awData = j; renderAwards();
 }
-for (const id of ["awLotw", "awEqsl", "awQrz", "awDirect"]) $(id).onchange = () => loadAwards();
+for (const id of ["awLotw", "awEqsl", "awQrz", "awCard", "awDirect"]) $(id).onchange = () => loadAwards();
 $("awView").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b) return;
   awView = b.dataset.v; try { localStorage.setItem(AW_VIEW_KEY, awView); } catch (err) { /* */ } renderAwards(); });
 $("awDxSearch").addEventListener("input", () => renderAwDxcc());
@@ -5147,7 +5255,7 @@ function renderAwMatrix() {
     + `<tr><td><b>${esc(T("Yhteensä"))}</b></td>${m.classes.map(c => `<td class="num">${m.wt[c] ? `<b>${m.ct[c]}</b> / ${m.wt[c]}` : "–"}</td>`).join("")}</tr>`;
 }
 function fillLogCfg() {
-  safe(fillContest);
+  safe(fillContest); safe(fillCards);
   const c = S.config.log || {};
   $("logMyCall").value = c.my_call || ""; $("logMyCall").placeholder = (S.log && S.log.my_call) || "OH2ABC";
   $("logMyGrid").value = c.my_grid || ""; $("logRst").value = c.rst || "59";
@@ -5908,7 +6016,7 @@ function secNew(key, n) {             // suljetun osion otsikkoon "· N uutta"
 }
 function setFold(sec, on, save = true) {
   sec.classList.toggle("folded", on);
-  if (!on && S) setTimeout(() => { safe(aprsMsgBadge); safe(wlBadge); safe(updateAlertBadge); safe(renderAct); safe(awCheck); safe(ctSessions); }, 0);
+  if (!on && S) setTimeout(() => { safe(aprsMsgBadge); safe(wlBadge); safe(updateAlertBadge); safe(renderAct); safe(awCheck); safe(ctSessions); safe(cdPreview); }, 0);
   const b = sec.querySelector(":scope > h2 > .fold");
   if (b) { b.setAttribute("aria-expanded", on ? "false" : "true"); b.title = on ? T("Avaa osio") : T("Pienennä osio otsikoksi"); }
   if (save) rememberFold(sec.dataset.foldId, on);
@@ -9618,6 +9726,8 @@ function fillStation() {
   $("igSenderPos").checked = g.sender_pos !== false;
   $("igBlock").value = (g.block || []).join(", "); $("igAllow").value = (g.allow || []).join(", ");
   $("igAllowRfIs").checked = !!g.allow_rf_is; $("igAllowIsRf").checked = !!g.allow_is_rf;
+  const dg = (S.config.aprsrx || {}).digi || {};
+  $("dgEnabled").checked = !!dg.enabled; $("dgDelay").value = String(dg.delay ?? 5); $("dgMax").value = String(dg.max_per_min || 20);
   $("bcPosSrc").value = b.pos_source || "home"; $("bcSmart").checked = !!b.smart;
   sbSpeedOpts(); $("bcSbFastRate").value = String(b.sb_fast_rate || 120);
   $("bcSbFastSpeed").value = String(b.sb_fast_speed || 90); $("bcSbSlowSpeed").value = String(b.sb_slow_speed || 5);
@@ -9657,9 +9767,17 @@ function renderStation() {
           + st.is_rf_log.map(r => r.pos ? `<div>${esc(ago(r.t))}: <b>${esc(r.from)}</b> · ${esc(T("sijainti"))}</div>`
             : `<div>${esc(ago(r.t))}: <b>${esc(r.from)}</b> → <b>${esc(r.to)}</b> ${esc(r.text)}</div>`).join("") + "</details>" : "") : "")
       + (st.rejected ? ` <details class="igrej"><summary>${esc(T("Hylätty {n} pakettia (ei radioamatöörikutsu tai rajattu)", {n: st.rejected}))}</summary>`
-        + (st.rejected_calls || []).map(r => `<div><b>${esc(r.call)}</b> ${r.way === "is_rf" ? "↓" : "↑"} – ${esc(r.why)} · ${esc(T("{n} kertaa", {n: r.n}))} · ${esc(ago(r.last))}</div>`).join("")
+        + (st.rejected_calls || []).map(r => `<div><b>${esc(r.call)}</b> ${r.way === "is_rf" ? "↓" : r.way === "digi" ? "⟳" : "↑"} – ${esc(r.why)} · ${esc(T("{n} kertaa", {n: r.n}))} · ${esc(ago(r.last))}</div>`).join("")
         + "</details>" : "");
   if ($("igState").dataset.h !== ih) { $("igState").innerHTML = ih; $("igState").dataset.h = ih; }
+  const dc = (S.config.aprsrx || {}).digi || {}, ds = st.digi || {};
+  const dh = !dc.enabled ? esc(T("Täydentävä toisto pois päältä"))
+    : (ds.error ? `<span class="bad">${esc(ds.error)}</span> · ` : "")
+      + esc(T("Toistettu {n} pakettia, toinen digi ehti {c}, ohitettu {k}, hylätty {r}", {n: ds.digied || 0, c: ds.cancelled || 0, k: ds.skipped || 0, r: ds.rejected || 0})
+        + (ds.at ? " · " + T("viimeisin {a}", {a: ago(ds.at)}) : "") + (st.beacon_call ? ` · ${st.beacon_call}` : ""))
+      + ((ds.log || []).length ? ` <details class="igrej"><summary>${esc(T("Toistetut"))}</summary>`
+        + ds.log.map(r => `<div>${esc(ago(r.t))}: <b>${esc(r.src)}</b> ${esc(r.path)}</div>`).join("") + "</details>" : "");
+  if ($("dgState").dataset.h !== dh) { $("dgState").innerHTML = dh; $("dgState").dataset.h = dh; }
 }
 $("igIsRf").addEventListener("change", () => { $("igIsRfBox").style.display = $("igIsRf").checked ? "" : "none"; });
 // ---------- GPS ja SmartBeaconing ----------
@@ -9717,7 +9835,8 @@ $("btnStationSave").onclick = async () => {
     sb_fast_speed: +$("bcSbFastSpeed").value, sb_slow_speed: +$("bcSbSlowSpeed").value},
     igate: {enabled: $("igEnabled").checked, is_rf: $("igIsRf").checked, heard_min: +$("igHeardMin").value, heard_via: $("igHeardVia").value,
             rf_path: $("igRfPath").value, max_per_min: +$("igMax").value, sender_pos: $("igSenderPos").checked, block: $("igBlock").value, allow: $("igAllow").value,
-            allow_rf_is: $("igAllowRfIs").checked, allow_is_rf: $("igAllowIsRf").checked}},
+            allow_rf_is: $("igAllowRfIs").checked, allow_is_rf: $("igAllowIsRf").checked},
+    digi: {enabled: $("dgEnabled").checked, delay: +$("dgDelay").value, max_per_min: +$("dgMax").value}},
     gps: {enabled: $("gpsEnabled").checked, source: $("gpsSource").value, port: $("gpsPort").value.trim(), baud: +$("gpsBaud").value,
           host: $("gpsHost").value.trim() || "127.0.0.1", tcp_port: +$("gpsTcpPort").value || 2947,
           update_home: $("gpsHome").checked, home_km: +$("gpsHomeKm").value}});

@@ -482,4 +482,6 @@ SV: dict[str, str] = {
     "Save your changes first": "Spara ändringarna först",
     "Choose at least one reference": "Välj minst en referens",
     "demo: {x}": "demo: {x}",
+    "Invalid date: {x}": "Ogiltigt datum: {x}",
+    "Repeat limit reached ({n} / min)": "Repeteringsgränsen nådd ({n} / min)",
 }

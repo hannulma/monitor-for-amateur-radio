@@ -117,6 +117,11 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   minute and 3 to the same station. No other positions are gated to the radio; as the iGate guidelines recommend, only
   the message sender's fresh position (under 1 h) follows the message, once per 30 minutes (option, on by default). Both directions have a block list and an optional allowed-only list
   (OH2ABC, OH2ABC-7, OH2ABC-*); the amateur callsign check is always on.
+- **Fill-in digipeater** (APRS → Settings → Own station, off by default) – repeats packets whose first path hop is
+  WIDE1-1 (the sender was heard directly) as `MYCALL*,WIDE1*`, and packets routed via the beacon's callsign. A viscous
+  delay (0/2/5/10 s) lets a wide-area digi go first; the same packet is not repeated again within 30 s, at most 10–40
+  packets per minute, only amateur callsigns (the same check and block list as the iGate). Needs a radio allowed to
+  transmit; don't use it together with the TNC's own DIGIPEAT.
 - **APRS symbols as icons** – the beacon symbol is picked from icons (search, Common, all symbols of the primary and
   alternate table). Alternate-table symbols can carry an overlay letter or number (e.g. iGate R&); a hint explains the
   usual meanings. Stations on the APRS map use the same symbols (can be switched back to simple markers).
@@ -243,6 +248,11 @@ and undocumented; the integration follows Pat 1.0.
   **HRDLog.net** (callsign and upload code; edits and deletions too). Contacts recognised from BrandMeister are marked as internet-assisted
   (ADIF `PROP_MODE=INTERNET`, also DMR/D-STAR/C4FM/M17 by default); each service can be set to skip them, since they do
   not count for most awards (Club Log skips them by default). The log can be filtered by propagation mode.
+- **QSL cards** (Logs → QSL cards): printable labels (PDF, A4 sheets 3×8, 3×7, 2×7, 2×4 – e.g. Avery L7160/L7159/
+  L7163/L7165) for paper QSL cards. Contacts with the same station share a label (date, UTC, MHz, mode, sent RST, QSL
+  via); choose cards not yet sent, a date range or callsign, skip labels already used on a sheet, and mark the cards as
+  sent afterwards. The contact form has *QSL card sent / received* and *QSL via* (ADIF QSL_SENT/QSL_SDATE,
+  QSL_RCVD/QSL_RDATE, QSL_VIA), and received cards can count as confirmations in Awards.
 - **Awards** (Logs → Awards): DXCC entities worked and confirmed per band and mode, grid squares on a map with VUCC
   progress (6 m, 2 m, 70 cm… and satellite), and a band × CW/phone/data grid. Choose which confirmations count (LoTW,
   eQSL, QRZ) and whether only direct radio contacts count (default: contacts via the internet, a repeater or EchoLink

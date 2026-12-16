@@ -577,4 +577,6 @@ EN: dict[str, str] = {
     "Tallenna ensin muutokset": "Save your changes first",
     "Valitse vähintään yksi kohde": "Choose at least one reference",
     "demo: {x}": "demo: {x}",
+    "Virheellinen päivämäärä: {x}": "Invalid date: {x}",
+    "Toistoraja täynnä ({n} / min)": "Repeat limit reached ({n} / min)",
 }

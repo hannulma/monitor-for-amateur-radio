@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.36.0b1",
+      "date": "2026-12-16",
+      "new": [
+        {
+          "fi": "QSL-kortit (Lokit → QSL-kortit): tulostettavat tarrat (PDF) paperisiin QSL-kortteihin yleisille A4-tarra-arkeille. Saman aseman yhteydet samalle tarralle, valinta lähettämättömistä, aikavälistä tai kutsusta, arkin jo käytettyjen tarrojen ohitus ja korttien merkintä lähetetyiksi.",
+          "en": "QSL cards (Logs → QSL cards): printable labels (PDF) for paper QSL cards on common A4 label sheets. Contacts with the same station share a label; choose unsent cards, a date range or a callsign, skip labels already used on a sheet, and mark the cards as sent."
+        },
+        {
+          "fi": "Yhteyden tiedoissa QSL-kortti lähetetty / saatu ja QSL via (ADIF QSL_SENT, QSL_RCVD, QSL_VIA – myös tuonnissa ja viennissä). Saadut kortit voi laskea vahvistuksiksi Diplomit-osiossa.",
+          "en": "The contact details have QSL card sent / received and QSL via (ADIF QSL_SENT, QSL_RCVD, QSL_VIA – also in import and export). Received cards can count as confirmations in the Awards section."
+        },
+        {
+          "fi": "Täydentävä toisto (APRS → Asetukset → Oma asema): fill-in-digipiitteri toistaa suoraan kuullut WIDE1-1-paketit majakan kutsulla viskoosilla viiveellä (ei toistoa, jos toinen digi ehtii ensin). Vain radioamatöörikutsut, tuplat estetään ja toistoille on minuuttiraja.",
+          "en": "Fill-in digipeater (APRS → Settings → Own station): repeats directly heard WIDE1-1 packets with the beacon callsign after a viscous delay (not if another digi goes first). Amateur callsigns only, duplicates blocked and a per-minute limit."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.35.0",
       "date": "2026-12-16",
       "stable": true,

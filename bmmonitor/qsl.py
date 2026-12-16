@@ -113,7 +113,21 @@ def record_to_qso(r: dict) -> dict:
             "stx": _exch(r.get("STX_STRING") or r.get("STX")), "srx": _exch(r.get("SRX_STRING") or r.get("SRX")),
             "dxcc": r.get("DXCC") or None,
             "my_sota_ref": (r.get("MY_SOTA_REF") or "").upper(), "my_pota_ref": (r.get("MY_POTA_REF") or "").upper(),
-            "my_wwff_ref": (r.get("MY_WWFF_REF") or "").upper()}
+            "my_wwff_ref": (r.get("MY_WWFF_REF") or "").upper(), "qsl_via": _exch(r.get("QSL_VIA")),
+            **_cards(r)}
+
+
+def _cards(r: dict) -> dict:
+    """Paperisen QSL-kortin merkinnät (QSL_SENT/QSL_SDATE, QSL_RCVD/QSL_RDATE). LoTW:n raportissa QSL_RCVD on
+    LoTW-vahvistus (APP_LOTW_-kentät), ei kortti."""
+    out = {}
+    if any(k.startswith("APP_LOTW_") for k in r):
+        return out
+    for flag, date, key in (("QSL_SENT", "QSL_SDATE", "card_sent"), ("QSL_RCVD", "QSL_RDATE", "card_rcvd")):
+        d = re.sub(r"\D", "", r.get(date) or "")
+        if (r.get(flag) or "").upper() == "Y" and re.match(r"^(19|20)\d{6}$", d):
+            out[key] = d
+    return out
 
 
 def _exch(v) -> str:

@@ -51,6 +51,48 @@ SYMBOL_RE = re.compile(r"^[/\\A-Z0-9][!-~]$")
 CALL_RE = re.compile(r"^[A-Z0-9]{1,6}(-([0-9]|1[0-5]))?$")
 NO_GATE = re.compile(r"^(TCPIP|TCPXX|NOGATE|RFONLY)\*?$", re.I)
 DUP_SECS = 30
+
+# Täydentävä toisto (fill-in-digipiitteri, 0.36): vain WIDE1-1 ensimmäisenä hyppynä (eli suoraan kuultu) ja oma kutsu
+DEFAULT_DIGI = {"enabled": False, "delay": 5, "max_per_min": 20}
+DIGI_DELAYS = (0, 2, 5, 10)             # s: viskoosi viive – jos toinen digi ehtii, ei toisteta
+DIGI_MAX = (10, 20, 40)
+DIGI_DUP = 30                           # s: samaa pakettia ei toisteta uudelleen
+DIGI_MAX_PATH = 8                       # AX.25: enintään 8 digiä polussa
+
+
+def normalize_digi(new: dict, old: dict | None = None) -> dict:
+    out = {**DEFAULT_DIGI, **(old or {})}
+    if "enabled" in new:
+        out["enabled"] = bool(new["enabled"])
+    for k, allowed in (("delay", DIGI_DELAYS), ("max_per_min", DIGI_MAX)):
+        if k in new:
+            try:
+                v = int(new[k])
+            except (TypeError, ValueError):
+                raise ValueError(tr("Virheellinen arvo: {x}", x=new[k])) from None
+            if v not in allowed:
+                raise ValueError(tr("Virheellinen arvo: {x}", x=v))
+            out[k] = v
+    return out
+
+
+def digi_path(path: list[tuple[str, bool]], mycall: str) -> list[str] | None:
+    """Toistettavan paketin uusi polku tai None. Toistetaan, kun ensimmäinen käyttämätön hyppy on
+    - WIDE1-1 polun ensimmäisenä (paketti kuultiin suoraan lähettäjältä): WIDE1-1 → OMAKUTSU*,WIDE1*
+    - oma kutsu (suora reititys digin kautta): OMAKUTSU → OMAKUTSU*"""
+    me = mycall.upper()
+    i = next((k for k, (_, used) in enumerate(path) if not used), None)
+    if i is None:
+        return None
+    hop = path[i][0].upper()
+    rest = [c + ("*" if h else "") for c, h in path]
+    if hop == me:
+        out = rest[:i] + [me + "*"] + rest[i + 1:]
+    elif hop == "WIDE1-1" and i == 0:
+        out = [me + "*", "WIDE1*"] + rest[1:]
+    else:
+        return None
+    return out if len(out) <= DIGI_MAX_PATH else None
 MIN_INTERVAL_RF = 10            # min (RF-majakka ei tiheämmin; SmartBeaconing liikkeessä tiheämmin)
 POS_SOURCES = ("home", "gps")
 SB_FAST_RATES = (60, 90, 120, 180, 300)     # s: majakan väli suurella nopeudella
@@ -302,6 +344,10 @@ class Station:
         self.pos_want: dict[str, float] = {}             # viestin lähettäjä → milloin asti sijaintia odotetaan
         self.pos_sent: dict[str, float] = {}             # lähettäjän sijainti radioon viimeksi
         self.sb_course: float | None = None              # SmartBeaconing: suunta edellisessä majakassa
+        self.digi_seen: dict[tuple, float] = {}          # täydentävä toisto: toistetut / toistossa olevat paketit
+        self.digi_wait: dict[tuple, object] = {}         # viskoosin viiveen ajastimet
+        self.digi_sent: list[float] = []
+        self.digi_status = {"digied": 0, "cancelled": 0, "skipped": 0, "rejected": 0, "at": None, "error": None, "log": []}
 
     @property
     def beacon(self) -> dict:
@@ -360,6 +406,78 @@ class Station:
             return
         self.status["gated"] += 1
         self.status["gate_at"] = now
+
+    # ---------------- täydentävä toisto (fill-in-digipiitteri) ----------------
+    @property
+    def digi_cfg(self) -> dict:
+        return self.mon.cfg["aprsrx"].get("digi") or DEFAULT_DIGI
+
+    def digi(self, p: dict, now: float | None = None):
+        """Kutsutaan jokaisesta radiolla kuullusta paketista. Toistaa suoraan kuullut WIDE1-1-paketit viiveellä,
+        ellei toinen digi ehdi ensin. Vain radioamatöörikutsut (kuten iGate)."""
+        c = self.digi_cfg
+        if not c.get("enabled"):
+            return
+        now = now or time.time()
+        key = (p.get("src") or "", p.get("dest") or "", p.get("info") or b"")
+        path = p.get("path") or []
+        if any(h for _, h in path):                      # joku digi toisti → ei odotella omaa toistoa
+            t = self.digi_wait.pop(key, None)
+            if t is not None:
+                t.cancel()
+                self.digi_status["cancelled"] += 1
+            return
+        me = self.beacon_call()
+        st = self.digi_status
+        if not me or key[0].upper() == me:
+            return
+        new = digi_path(path, me)
+        if new is None:
+            return
+        if now - self.digi_seen.get(key, 0) < DIGI_DUP or key in self.digi_wait:
+            st["skipped"] += 1
+            return
+        why = hamcall.check(key[0]) or self.user_block(key[0], False)
+        if why:
+            st["rejected"] += 1
+            self._reject(key[0], why, now, way="digi")
+            return
+        rx = getattr(self.mon, "aprsrx", None)
+        if rx is None or not rx.can_transmit():
+            st["error"] = tr("Ei radiota, jolla voi lähettää")
+            return
+        if len(self.digi_seen) > 1000:
+            self.digi_seen = {k: t for k, t in self.digi_seen.items() if now - t < DIGI_DUP}
+        delay = int(c.get("delay", 5))
+        if delay <= 0:
+            self._digi_send(key, new, now)
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            self._digi_send(key, new, now)
+            return
+        self.digi_wait[key] = loop.call_later(delay, self._digi_send, key, new)
+
+    def _digi_send(self, key: tuple, path: list[str], now: float | None = None):
+        self.digi_wait.pop(key, None)
+        now = now or time.time()
+        st = self.digi_status
+        self.digi_seen[key] = now
+        self.digi_sent = [t for t in self.digi_sent if now - t < 60]
+        if len(self.digi_sent) >= int(self.digi_cfg.get("max_per_min", 20)):
+            st["skipped"] += 1
+            st["error"] = tr("Toistoraja täynnä ({n} / min)", n=self.digi_cfg.get("max_per_min", 20))
+            return
+        try:
+            self.mon.aprsrx.transmit(key[0], key[1], path, key[2])
+        except (ValueError, ConnectionError, OSError) as e:
+            st["error"] = str(e)
+            return
+        self.digi_sent.append(now)
+        st.update(digied=st["digied"] + 1, at=now, error=None)
+        st["log"] = ([{"t": now, "src": key[0], "path": ",".join(path)}] + st["log"])[:10]
+        log.info("Digi: %s>%s,%s", key[0], key[1], ",".join(path))
 
     def user_block(self, call: str, allow_only: bool) -> str | None:
         g = self.igate
@@ -732,4 +850,4 @@ class Station:
         return max(5.0, min(60.0, due - time.time()))
 
     def snapshot(self) -> dict:
-        return {**self.status, "beacon_call": self.beacon_call(), "igate_login": self.login()}
+        return {**self.status, "beacon_call": self.beacon_call(), "igate_login": self.login(), "digi": self.digi_status}

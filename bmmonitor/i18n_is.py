@@ -482,4 +482,6 @@ IS: dict[str, str] = {
     "Save your changes first": "Vistaðu breytingarnar fyrst",
     "Choose at least one reference": "Veldu að minnsta kosti eina tilvísun",
     "demo: {x}": "prufa: {x}",
+    "Invalid date: {x}": "Ógild dagsetning: {x}",
+    "Repeat limit reached ({n} / min)": "Endurvörpunarmörkum náð ({n} / mín)",
 }

@@ -408,10 +408,11 @@ def normalize_aprsrx(new: dict, old: dict) -> dict:
                 raise ValueError(tr("Arvon pitää olla {a}–{b}", a=lo, b=hi))
             out[k] = v
     from .kissserver import normalize_kiss_server
-    from .station import normalize_beacon, normalize_igate
+    from .station import normalize_beacon, normalize_digi, normalize_igate
     out["kiss_server"] = normalize_kiss_server(new.get("kiss_server") or {}, out.get("kiss_server"))
     out["beacon"] = normalize_beacon(new.get("beacon") or {}, out.get("beacon"))
     out["igate"] = normalize_igate(new.get("igate") or {}, out.get("igate"))
+    out["digi"] = normalize_digi(new.get("digi") or {}, out.get("digi"))
     if "radios" in new:
         out["radios"] = normalize_radios(new["radios"], out.get("radios"))
     elif not isinstance(out.get("radios"), list):
@@ -693,6 +694,10 @@ class AprsRx:
                 st.gate(p, now)
             except Exception:  # noqa: BLE001
                 log.exception("iGate")
+            try:
+                st.digi(p, now)
+            except Exception:  # noqa: BLE001
+                log.exception("Digi")
         info = p["info"]
         tp = None
         try:

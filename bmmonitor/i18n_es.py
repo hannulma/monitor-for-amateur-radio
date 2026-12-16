@@ -484,4 +484,6 @@ ES: dict[str, str] = {
     "Save your changes first": "Guarda primero los cambios",
     "Choose at least one reference": "Elige al menos una referencia",
     "demo: {x}": "demo: {x}",
+    "Invalid date: {x}": "Fecha no válida: {x}",
+    "Repeat limit reached ({n} / min)": "Límite de repeticiones alcanzado ({n} / min)",
 }

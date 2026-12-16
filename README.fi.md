@@ -121,6 +121,11 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   yhtenä eränä. Jos Club Log hylkää tunnukset, lähetys pysähtyy heti (Club Login vaatimus). Internetin kautta pidettyjä
   yhteyksiä ei oletuksena lähetetä.
 - **HRDLog.net:** kutsu ja upload code (profiilisivulta); myös muokkaukset ja poistot päivittyvät.
+- **QSL-kortit** (Lokit → QSL-kortit): tulostettavat tarrat (PDF, A4-arkit 3×8, 3×7, 2×7, 2×4 – esim. Avery L7160/L7159/
+  L7163/L7165) paperisiin QSL-kortteihin. Saman aseman yhteydet tulevat samalle tarralle (päivä, UTC, MHz, moodi,
+  lähetetty RST, QSL via); valitse lähettämättömät, aikaväli tai kutsu, ohita arkin jo käytetyt tarrat ja merkitse kortit
+  lähetetyiksi. Yhteyden tiedoissa on *QSL-kortti lähetetty / saatu* ja *QSL via* (ADIF QSL_SENT/QSL_SDATE,
+  QSL_RCVD/QSL_RDATE, QSL_VIA), ja saadut kortit voi laskea vahvistuksiksi Diplomeissa.
 - **Diplomit** (Lokit → Diplomit): pidetyt ja vahvistetut DXCC-maat kaistoittain ja tiloittain, lokaattoriruudut
   kartalla ja VUCC-eteneminen (6 m, 2 m, 70 cm… ja satelliitti) sekä kaista × CW/puhe/data -ruudukko. Valitse, mitkä
   vahvistukset lasketaan (LoTW, eQSL, QRZ) ja lasketaanko vain suorat radioyhteydet (oletus: internetin, toistimen tai
@@ -209,6 +214,11 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Muita sijainteja ei välitetä radioon; iGate-ohjeen mukaan vain viestin lähettäjän tuore sijainti (alle 1 h) välitetään viestin
   perään kerran 30 minuutissa (valinta, oletus päällä kun verkko → radio on käytössä). Kumpaankin suuntaan voi asettaa estolistan ja halutessa vain sallitut kutsut (OH2ABC, OH2ABC-7, OH2ABC-*);
   radioamatöörikutsujen tarkistus on aina päällä.
+- **Täydentävä toisto (fill-in-digipiitteri)** (APRS → Asetukset → Oma asema, oletus pois): toistaa paketit, joiden polun
+  ensimmäinen hyppy on WIDE1-1 (lähettäjä kuultiin suoraan), muodossa `OMAKUTSU*,WIDE1*`, sekä majakan kutsun kautta
+  reititetyt paketit. Viskoosi viive (0/2/5/10 s) antaa laajan alueen digin ehtiä ensin; samaa pakettia ei toisteta
+  uudelleen 30 s sisällä, enintään 10–40 pakettia minuutissa ja vain radioamatöörikutsut (sama tarkistus ja estolista kuin
+  iGatessa). Vaatii radion, jolle lähetys on sallittu; älä käytä yhtä aikaa TNC:n oman DIGIPEAT-toiston kanssa.
 - **APRS-symbolit kuvakkeina:** majakan symboli valitaan kuvakkeista (haku, Yleiset, kaikki symbolit perus- ja
   vaihtoehtoisesta taulukosta). Vaihtoehtoisen taulukon symboleihin voi lisätä kirjaimen tai numeron (esim. iGate R&);
   ohje kertoo yleisimmät merkitykset. APRS-kartan asemat näkyvät samoilla symboleilla (valinnalla takaisin yksinkertaisiin merkkeihin).

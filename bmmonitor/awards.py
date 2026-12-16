@@ -1,7 +1,7 @@
 """Diplomiseuranta lokista: DXCC-maat, lokaattoriruudut (VUCC) ja kaista–tila-ruudukko.
 
 Pidetty = yhteys lokissa; vahvistettu = vahvistus valituista palveluista (LoTW, eQSL, QRZ). ARRL:n DXCC- ja
-VUCC-diplomeihin kelpaavat vain LoTW:n (ja paperikorttien) vahvistukset; eQSL ja QRZ näytetään omana tietonaan.
+VUCC-diplomeihin kelpaavat vain LoTW:n ja paperikorttien (card_rcvd) vahvistukset; eQSL ja QRZ näytetään omana tietonaan.
 Oletuksena vain suorat radioyhteydet: internetin (BrandMeister), toistimen tai EchoLinkin kautta pidetyt eivät kelpaa
 DXCC:hen eivätkä VUCC:hen. Satelliittiyhteydet lasketaan omana "kaistanaan" (SAT), kuten VUCC-satelliittidiplomissa.
 """
@@ -24,9 +24,9 @@ def _band_key(b: str) -> int:
 
 
 def summary(db, qsl: list[str] | None = None, direct_only: bool = True) -> dict:
-    qsl = [s for s in (qsl or QSL_SERVICES) if s in QSL_SERVICES]
+    qsl = [s for s in (qsl or (*QSL_SERVICES, "card")) if s in QSL_SERVICES or s == "card"]
     cols = ", ".join(f"qsl_{s}" for s in QSL_SERVICES)
-    rows = db.execute(f"SELECT call, start, band, mode, submode, grid, dxcc, prop_mode, {cols} FROM qsos").fetchall()
+    rows = db.execute(f"SELECT call, start, band, mode, submode, grid, dxcc, prop_mode, card_rcvd AS qsl_card, {cols} FROM qsos").fetchall()
     ent: dict[int, dict] = {}
     grids_all: dict[str, int] = {}
     grids_band: dict[str, dict[str, int]] = {}

@@ -5374,3 +5374,130 @@ def test_activation_assistant(tmp_path, monkeypatch):
     mon.cfg["activations"]["mine"] = {**mine, "start": 0}       # lopetettu: ei enää täytetä
     b = lg.add({"call": "OH6CC", "start": t + 240, "mode_label": "SSB", "freq": "14.285"})
     assert lg.get(b)["my_pota_ref"] == ""
+
+
+def test_fill_in_digipeater(monkeypatch):
+    """0.36.0b1: täydentävä toisto – WIDE1-1 ensimmäisenä hyppynä, oma kutsu, viskoosi viive, tuplat, vain radioamatöörit."""
+    from types import SimpleNamespace
+
+    from bmmonitor import station as ST
+    from bmmonitor.aprsrx import encode_ax25, parse_ax25
+    me = "OH2BEA-10"
+    assert ST.digi_path([("WIDE1-1", False), ("WIDE2-1", False)], me) == ["OH2BEA-10*", "WIDE1*", "WIDE2-1"]
+    assert ST.digi_path([("WIDE1-1", False)], me) == ["OH2BEA-10*", "WIDE1*"]
+    assert ST.digi_path([("WIDE2-2", False)], me) is None                       # vain WIDE1-1
+    assert ST.digi_path([("OH2RDK", True), ("WIDE1-1", False)], me) is None      # ei suoraan kuultu
+    assert ST.digi_path([("OH2BEA-10", False), ("WIDE2-1", False)], me) == ["OH2BEA-10*", "WIDE2-1"]
+    assert ST.digi_path([("WIDE1", True), ("WIDE2-1", False)], me) is None
+    assert ST.digi_path([("WIDE1-1", False)] + [("WIDE2-1", False)] * 7, me) is None   # yli 8 digiä
+    with pytest.raises(ValueError):
+        ST.normalize_digi({"delay": 3})
+    assert ST.normalize_digi({"enabled": True, "delay": 0}) == {"enabled": True, "delay": 0, "max_per_min": 20}
+
+    sent = []
+
+    class Rx:
+        def can_transmit(self):
+            return True
+
+        def transmit(self, src, dest, path, info):
+            encode_ax25(src, dest, path, info)          # kelpaa radiokehykseksi
+            sent.append((src, dest, path, info))
+
+    cfg = {"aprsrx": {"digi": {"enabled": True, "delay": 0, "max_per_min": 10}, "beacon": {"call": me},
+                      "igate": dict(ST.DEFAULT_IGATE, block=["OH9BAD-*"])},
+           "messaging": {"login": "OH2BEA"}}
+    mon = SimpleNamespace(cfg=cfg, aprsrx=Rx())
+    st = ST.Station(mon)
+
+    def pkt(src, path, info=b"!6018.00N/02430.00E-test"):
+        return parse_ax25(encode_ax25(src, "APRS", path, info))
+    st.digi(pkt("OH3ABC-9", ["WIDE1-1", "WIDE2-1"]), 1000.0)
+    assert sent[-1] == ("OH3ABC-9", "APRS", ["OH2BEA-10*", "WIDE1*", "WIDE2-1"], b"!6018.00N/02430.00E-test")
+    st.digi(pkt("OH3ABC-9", ["WIDE1-1", "WIDE2-1"]), 1010.0)          # sama paketti 30 s sisällä
+    assert len(sent) == 1 and st.digi_status["skipped"] == 1
+    st.digi(pkt("Q5VAN-7", ["WIDE1-1"]), 1020.0)                      # ei radioamatöörikutsu
+    st.digi(pkt("OH9BAD-7", ["WIDE1-1"]), 1020.0)                     # estolistalla
+    st.digi(pkt(me, ["WIDE1-1"]), 1020.0)                             # oma paketti
+    st.digi(pkt("OH4XYZ", ["WIDE2-1"]), 1020.0)                       # ei WIDE1-1:tä
+    assert len(sent) == 1 and st.digi_status["rejected"] == 2
+    assert any(r["call"] == "Q5VAN-7" and r["way"] == "digi" for r in st.status["rejected_calls"])
+    st.digi(pkt("OH3ABC-9", ["WIDE1-1", "WIDE2-1"]), 1040.0)          # 30 s jälkeen taas
+    assert len(sent) == 2
+    cfg["aprsrx"]["digi"]["enabled"] = False
+    st.digi(pkt("OH5AAA", ["WIDE1-1"]), 1100.0)
+    assert len(sent) == 2
+
+    # viskoosi viive: toisen digin toistama kopio peruu oman toiston
+    cfg["aprsrx"]["digi"].update(enabled=True, delay=2)
+
+    async def go():
+        st.digi(pkt("OH6AAA", ["WIDE1-1"]), time.time())
+        st.digi(pkt("OH6AAA", ["OH6RAA*", "WIDE1*"]), time.time())     # toinen digi ehti toistaa
+        st.digi(pkt("OH7BBB", ["WIDE1-1"]), time.time())
+        await asyncio.sleep(2.3)
+    asyncio.run(go())
+    assert [s[0] for s in sent[2:]] == ["OH7BBB"] and st.digi_status["cancelled"] == 1
+    assert st.digi_status["digied"] == 3 and st.digi_status["log"][0]["src"] == "OH7BBB"
+    # toistoraja
+    cfg["aprsrx"]["digi"].update(delay=0, max_per_min=10)
+    for i in range(12):
+        st.digi(pkt(f"OH8A{chr(65 + i)}", ["WIDE1-1"]), time.time())
+    assert len(sent) == 2 + 1 + 9 and "10" in st.digi_status["error"]       # 1 + 9 = 10 minuutissa
+
+
+def test_qsl_cards(tmp_path, monkeypatch):
+    """0.36.0b1: paperiset QSL-kortit – kentät, ADIF, valinta, tarrat (PDF) ja vahvistus diplomeissa."""
+    from types import SimpleNamespace
+
+    from bmmonitor import awards
+    from bmmonitor import qso as Q
+    from bmmonitor import qslcard as QC
+    mon = SimpleNamespace(cfg={"log": dict(Q.DEFAULT_LOG), "devices": {"my_call": "OH2BEA"}, "messaging": {}, "activations": {}},
+                          dirty=False, save_config=lambda: None, devmon=SimpleNamespace(state={}))
+    monkeypatch.setattr(Q.secret_store, "save_field", lambda *a, **k: None)
+    lg = Q.QsoLog(mon, tmp_path / "log.sqlite")
+    t = 1_800_000_000
+    a = lg.add({"call": "DL1ABC", "start": t, "mode_label": "SSB", "freq": "14.2", "rst_sent": "59", "qsl_via": "dl9zz"})
+    b = lg.add({"call": "DL1ABC", "start": t + 600, "mode_label": "CW", "freq": "7.012", "rst_sent": "599", "qsl_via": "DL9ZZ"})
+    c = lg.add({"call": "SM5AB", "start": t + 1200, "mode_label": "FT8", "freq": "14.074", "card_rcvd": "2027-01-15"})
+    lg.add({"call": "W1AW", "start": t + 1800, "mode_label": "DMR", "prop_mode": "INTERNET"})
+    with pytest.raises(ValueError):
+        lg.add({"call": "OH1X", "start": t, "card_sent": "2027-13-01"})
+    with pytest.raises(ValueError):
+        lg.add({"call": "OH1X", "start": t, "qsl_via": "<b>"})
+    assert lg.get(a)["qsl_via"] == "DL9ZZ" and lg.get(c)["card_rcvd"] == "20270115"
+    rec = Q.qso_adif(lg.get(c), export=True)
+    assert "<QSL_RCVD:1>Y<QSL_RDATE:8>20270115" in rec and "QSL_SENT" not in rec
+    assert "<QSL_VIA:5>DL9ZZ" in Q.qso_adif(lg.get(a)) and "QSL_RCVD" not in Q.qso_adif(lg.get(c))   # vain vientiin
+    rows = QC.select(lg.db)
+    assert [r["id"] for r in rows] == [a, b, c]                        # ei internet-yhteyttä
+    assert len(QC.select(lg.db, direct=False)) == 4 and [r["id"] for r in QC.select(lg.db, call="SM")] == [c]
+    labs = QC.group_labels(rows, 6)
+    assert [(x["call"], x["via"], len(x["qsos"])) for x in labs] == [("DL1ABC", "DL9ZZ", 2), ("SM5AB", "", 1)]
+    assert len(QC.group_labels(rows, 1)) == 3 and QC.rows_per_label("3x8-70x37") == 6 and QC.rows_per_label("L7165") == 15
+    pdf, n = QC.labels_pdf(rows, "L7163", skip=3, pse="tnx", footer="OH2BEA · KP20 · Ö", date_fmt="dmy")
+    assert n == 2 and pdf.startswith(b"%PDF-1.4") and pdf.rstrip().endswith(b"%%EOF") and b"/Count 1" in pdf
+    import re as _re
+    import zlib as _z
+    body = b"".join(_z.decompress(m) for m in _re.findall(rb"stream\n(.*?)\nendstream", pdf, _re.S))
+    assert b"(To Radio DL1ABC)" in body and b"(via DL9ZZ)" in body and b"(599)" in body and b"(7.012)" in body
+    assert b"(TNX QSL \xb7 OH2BEA \xb7 KP20 \xb7 \xd6)" in body and time.strftime("%d %b %Y", time.gmtime(t)).upper().encode() in body
+    pdf2, n2 = QC.labels_pdf(rows * 30, "3x8-70x37")
+    assert pdf2.count(b"/Type /Page ") >= 1 and n2 == len(QC.group_labels(rows * 30, 6))
+    # lähetetyksi merkitty ei tule uudelleen
+    lg.update(a, {"card_sent": "20270101"})
+    assert [r["id"] for r in QC.select(lg.db)] == [b, c] and len(QC.select(lg.db, "all")) == 3
+    # vahvistus diplomeissa vain, kun "card" valittu
+    assert awards.summary(lg.db, ["card"])["dxcc"]["confirmed"] == 1
+    assert awards.summary(lg.db, ["lotw"])["dxcc"]["confirmed"] == 0
+    # tuonti: QSL_RCVD = kortti, paitsi LoTW-raportissa
+    res = lg.import_adif("<eoh><CALL:5>OK1AB<QSO_DATE:8>20260101<TIME_ON:4>1200<BAND:3>20m<MODE:2>CW<QSL_SENT:1>Y<QSL_SDATE:8>20260105"
+                         "<QSL_RCVD:1>Y<QSL_RDATE:8>20260201<QSL_VIA:5>OK1ZZ<eor>"
+                         "<CALL:5>OK2AB<QSO_DATE:8>20260101<TIME_ON:4>1300<BAND:3>20m<MODE:2>CW<QSL_RCVD:1>Y<QSL_RDATE:8>20260201"
+                         "<APP_LoTW_OWNCALL:6>OH2BEA<eor>", False)
+    assert res["new"] == 2
+    r1, r2 = lg.list(1, "OK1AB")[0], lg.list(1, "OK2AB")[0]
+    assert (r1["card_sent"], r1["card_rcvd"], r1["qsl_via"]) == ("20260105", "20260201", "OK1ZZ") and r2["card_rcvd"] == ""
+    assert QC.normalize_cards({"layout": "x", "pse": "zz", "footer": "a\nb", "date_fmt": "dmy"}, {}) == {
+        "layout": "3x8-70x37", "pse": "pse", "footer": "a b", "date_fmt": "dmy", "direct": True}

@@ -2407,8 +2407,56 @@ def make_app(mon: Monitor) -> web.Application:
         """Diplomiseuranta: DXCC, ruudut (VUCC) ja kaista–tila-ruudukko. ?qsl=lotw,eqsl,qrz&direct=1"""
         from .awards import summary
         q = request.query
-        qsl = [x for x in q.get("qsl", "lotw,eqsl,qrz").split(",") if x]
+        qsl = [x for x in q.get("qsl", "lotw,eqsl,qrz,card").split(",") if x]
         return web.json_response({"ok": True, **summary(mon.qso.db, qsl, q.get("direct", "1") != "0")})
+
+    def _cards_query(q) -> tuple[list[dict], dict]:
+        """Tarravalinta osoitteen parametreista: sent=unsent|all, from, to (epoch), call, direct=1/0."""
+        from .qslcard import normalize_cards, select
+        cards = normalize_cards({}, mon.cfg["log"].get("cards") or {})
+        try:
+            t0, t1 = float(q.get("from") or 0), float(q.get("to") or 9e12)
+        except ValueError:
+            t0, t1 = 0.0, 9e12
+        call = re.sub(r"[^A-Z0-9/*-]", "", str(q.get("call") or "").upper())[:20]
+        rows = select(mon.qso.db, "all" if q.get("sent") == "all" else "unsent", t0, t1, call,
+                      q.get("direct", "1" if cards["direct"] else "0") != "0")
+        return rows, cards
+
+    async def log_cards(request):
+        """QSL-tarrojen esikatselu: montako yhteyttä ja tarraa sekä yhteyksien tunnisteet (merkintää varten)."""
+        from .qslcard import group_labels, rows_per_label
+        rows, cards = _cards_query(request.query)
+        lay = request.query.get("layout") or cards["layout"]
+        labels = group_labels(rows, rows_per_label(lay))
+        return web.json_response({"ok": True, "qsos": len(rows), "labels": len(labels), "ids": [r["id"] for r in rows],
+                                  "calls": sorted({r["call"] for r in rows})[:12]})
+
+    async def log_cards_pdf(request):
+        from .qslcard import LAYOUTS, labels_pdf
+        rows, cards = _cards_query(request.query)
+        q = request.query
+        layout = q.get("layout") if q.get("layout") in LAYOUTS else cards["layout"]
+        try:
+            skip = max(0, min(60, int(q.get("skip") or 0)))
+        except ValueError:
+            skip = 0
+        pdf, n = labels_pdf(rows, layout, skip, cards["pse"], cards["footer"], cards["date_fmt"])
+        return web.Response(body=pdf, content_type="application/pdf", headers={
+            "Content-Disposition": f'inline; filename="qsl-labels-{time.strftime("%Y%m%d")}.pdf"'})
+
+    async def log_cards_mark(request):
+        """Merkitsee yhteyksien paperikortit lähetetyiksi (tai poistaa merkinnän: clear=true)."""
+        try:
+            b = await request.json()
+        except (ValueError, TypeError):
+            b = {}
+        ids = [int(x) for x in (b.get("ids") or []) if str(x).isdigit()][:5000]
+        day = "" if b.get("clear") else time.strftime("%Y%m%d", time.gmtime())
+        mon.qso.db.executemany("UPDATE qsos SET card_sent=?, updated=? WHERE id=?", [(day, time.time(), i) for i in ids])
+        mon.qso.db.commit()
+        mon.qso.changed()
+        return web.json_response({"ok": True, "n": len(ids)})
 
     async def log_contests(request):
         from .contest import sessions
@@ -2639,6 +2687,9 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/log/candidate/{cid}", log_candidate)
     app.router.add_get("/api/log/awards", log_awards)
     app.router.add_get("/api/log/contests", log_contests)
+    app.router.add_get("/api/log/cards", log_cards)
+    app.router.add_get("/api/log/cards.pdf", log_cards_pdf)
+    app.router.add_post("/api/log/cards/mark", log_cards_mark)
     app.router.add_get("/api/log/cabrillo", log_cabrillo)
     app.router.add_post("/api/log/dismiss", log_dismiss)
     app.router.add_post("/api/log/import", log_import)

@@ -200,8 +200,13 @@ def qso_adif(q: dict, export: bool = False) -> str:
         _adif_field("MY_SOTA_REF", q.get("my_sota_ref")),
         _adif_field("MY_POTA_REF", q.get("my_pota_ref")),
         _adif_field("MY_WWFF_REF", q.get("my_wwff_ref")),
+        _adif_field("QSL_VIA", q.get("qsl_via")),
     ]
     if export:
+        if q.get("card_sent"):
+            parts += [_adif_field("QSL_SENT", "Y"), _adif_field("QSL_SDATE", q["card_sent"])]
+        if q.get("card_rcvd"):
+            parts += [_adif_field("QSL_RCVD", "Y"), _adif_field("QSL_RDATE", q["card_rcvd"])]
         for svc, f in (("eqsl", "EQSL"), ("lotw", "LOTW")):
             v = q.get(f"qsl_{svc}")
             if v:
@@ -225,7 +230,7 @@ def csv_file(rows: list[dict]) -> str:
     w = csv.writer(out, delimiter=";")
     w.writerow(["date_utc", "time_on", "time_off", "call", "name", "band", "freq", "mode", "prop_mode", "rst_sent",
                 "rst_rcvd", "qth", "grid", "tg", "via", "comment", "qrz", "eqsl", "hamqth", "wavelog", "clublog", "hrdlog", "qsl_qrz", "qsl_eqsl",
-                "qsl_lotw", "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc", "my_sota_ref", "my_pota_ref", "my_wwff_ref"])
+                "qsl_lotw", "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc", "my_sota_ref", "my_pota_ref", "my_wwff_ref", "card_sent", "card_rcvd", "qsl_via"])
     for r in rows:
         w.writerow([_utc(r["start"], "%Y-%m-%d"), _utc(r["start"], "%H:%M"), _utc(r["end"], "%H:%M") if r.get("end") else "",
                     r["call"], r.get("name") or "", r.get("band") or "", r.get("freq") or "",
@@ -236,7 +241,8 @@ def csv_file(rows: list[dict]) -> str:
                     r.get("clublog_status") or "", r.get("hrdlog_status") or "", r.get("qsl_qrz") or "",
                     r.get("qsl_eqsl") or "", r.get("qsl_lotw") or "", r.get("sota_ref") or "", r.get("pota_ref") or "",
                     r.get("wwff_ref") or "", r.get("contest_id") or "", r.get("stx") or "", r.get("srx") or "",
-                    r.get("dxcc") or "", r.get("my_sota_ref") or "", r.get("my_pota_ref") or "", r.get("my_wwff_ref") or ""])
+                    r.get("dxcc") or "", r.get("my_sota_ref") or "", r.get("my_pota_ref") or "", r.get("my_wwff_ref") or "",
+                    r.get("card_sent") or "", r.get("card_rcvd") or "", r.get("qsl_via") or ""])
     return out.getvalue()
 
 
@@ -297,6 +303,9 @@ def normalize_log(new: dict, old: dict) -> dict:
         out["lotw_user"] = str(new["lotw_user"] or "").strip()[:40]
     if "contest" in new:
         out["contest"] = contest.normalize_contest(new["contest"], old.get("contest") or {})
+    if "cards" in new:
+        from .qslcard import normalize_cards
+        out["cards"] = normalize_cards(new["cards"], old.get("cards") or {})
     return out
 
 
@@ -487,7 +496,7 @@ class QsoLog:
     FIELDS = ("call", "name", "start", "end", "band", "freq", "freq_rx", "mode", "submode", "rst_sent", "rst_rcvd",
               "qth", "grid", "comment", "tg", "via", "my_call", "my_grid", "prop_mode",
               "sota_ref", "pota_ref", "wwff_ref", "contest_id", "stx", "srx", "dxcc",
-              "my_pota_ref", "my_wwff_ref", "my_sota_ref")
+              "my_pota_ref", "my_wwff_ref", "my_sota_ref", "card_sent", "card_rcvd", "qsl_via")
 
     def __init__(self, mon, path: Path):
         self.mon = mon
@@ -515,7 +524,8 @@ class QsoLog:
             if c not in cols:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN {c} TEXT")
         for c, t in (("stx", "TEXT"), ("srx", "TEXT"), ("dxcc", "INTEGER"),     # 0.35: kilpailusanomat, DXCC-maa,
-                     ("my_pota_ref", "TEXT"), ("my_wwff_ref", "TEXT"), ("my_sota_ref", "TEXT")):   # oma aktivointikohde
+                     ("my_pota_ref", "TEXT"), ("my_wwff_ref", "TEXT"), ("my_sota_ref", "TEXT"),   # oma aktivointikohde
+                     ("card_sent", "TEXT"), ("card_rcvd", "TEXT"), ("qsl_via", "TEXT")):   # 0.36: paperiset QSL-kortit
             if c not in cols:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN {c} {t}")
         if "dxcc" not in cols:                  # vanhoille yhteyksille maa kutsun etuliitteestä
@@ -713,6 +723,15 @@ class QsoLog:
         except (TypeError, ValueError):
             dx = None
         out["dxcc"] = dx if dx and dxcc.entity(dx) else dxcc.lookup(call)
+        for k in ("card_sent", "card_rcvd"):       # paperinen QSL-kortti: päivä YYYYMMDD (tyhjä = ei)
+            v = re.sub(r"[-.\s]", "", str(d.get(k) or ""))
+            if v and not re.match(r"^(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$", v):
+                raise ValueError(tr("Virheellinen päivämäärä: {x}", x=v))
+            out[k] = v
+        via = str(d.get("qsl_via") or "").strip().upper()[:20]
+        if via and not re.match(r"^[A-Z0-9/ \-]+$", via):
+            raise ValueError(tr("Virheellinen arvo: {x}", x=via))
+        out["qsl_via"] = via
         out["my_call"] = self.my_call() or None
         out["my_grid"] = self.cfg.get("my_grid") or ""
         return out
