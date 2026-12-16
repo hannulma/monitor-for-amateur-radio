@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.35.0",
+      "date": "2026-12-16",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.35.0: kaikki 0.34- ja 0.35-testiversioiden uudistukset – aktivointiavustaja, diplomiseuranta, kilpailuapu, GPS ja SmartBeaconing, WSJT-X-liitäntä, uudet lokipalvelut sekä APRS-tiedotteet ja ryhmäviestit.",
+          "en": "Stable release 0.35.0: everything from the 0.34 and 0.35 test versions – activation assistant, award tracking, contest help, GPS and SmartBeaconing, WSJT-X link, new log services, and APRS bulletins and group messages."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.35.0b3",
       "date": "2026-12-15",
       "new": [

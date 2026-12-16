@@ -1,19 +1,35 @@
-**Vakaa versio 0.33.0.** Offline-kartta APRS-kartalle koko maailmasta ja aktivoinnit APRS-kartalla kohteen kohdalla.
-*Stable release 0.33.0 – an offline map of the whole world for the APRS map, and activations shown at the reference on the APRS map.*
+**Vakaa versio 0.35.0.** Aktivointiavustaja, diplomiseuranta, kilpailuapu, GPS-vastaanotin ja WSJT-X-liitäntä.
+*Stable release 0.35.0 – activation assistant, award tracking, contest help, GPS receiver and WSJT-X link.*
 
-### Uutta 0.32.0:n jälkeen / New since 0.32.0
+### Uutta 0.33.0:n jälkeen / New since 0.33.0
 
-- Offline-kartta APRS-kartalle (APRS → Asetukset → Kartta ja tasot → Offline-kartta): lataa vektorikartta maittain (tarkkuus katujen ja kylien tasolle) ja valitse APRS-kartan pohjaksi Ladattu kartta. Kartta toimii ilman verkkoyhteyttä myös lähiverkon puhelimilla ja tableteilla, vaalealla ja tummalla teemalla. Tarjolla kaikki maailman maat maanosittain ryhmiteltyinä ja hakukenttä; suurimmat maat ovat osina, ja Näytä-painike rajaa kartan alueen. Koko maailman karkea kartta tulee aina mukaan. Lataus jatkuu katkoksen jälkeen ja tarkistetaan SHA-256-summalla.
-  *Offline map for the APRS map (APRS → Settings → Map and layers → Offline map): download a vector map per country (detail down to streets and villages) and choose Downloaded map as the APRS map base. Works without a network connection, also on phones and tablets on the local network, in light and dark themes. All countries of the world, grouped by continent, with a search box; the largest countries come in parts, and the Show button outlines a map's area. A coarse world map is always included. Downloads resume after an interruption and are verified with SHA-256.*
-- Kartat päivittyvät palvelimella automaattisesti neljännesvuosittain; päivitys tulee käyttöön vasta kokonaan valmiina, ja ohjelma näyttää päivitettävät kartat listassa.
-  *Maps are updated on the server automatically every quarter; an update goes live only when complete, and the app shows maps with an update in the list.*
-- APRS-kartan Aktivoijat-taso näyttää myös aktivoinnit, joiden aktivoijan APRS-sijaintia ei ole kuultu: käynnissä olevat ja suunnitellut aktivoinnit merkitään kohteen kohdalle (suunniteltu katkoviivalla).
-  *The APRS map's Activators layer also shows activations whose activator has no APRS position heard: running and planned activations are marked at the reference (planned with a dashed outline).*
+- Aktivointiavustaja (Aktivoinnit → Oma aktivointi): lähin POTA-puisto ja WWFF-kohde GPS-sijainnista, omat kohteet lokiin (MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF), laskuri tarvittavista yhteyksistä ja yhdellä painalluksella oma ilmoitus POTAan ja WWFF:ään sekä APRS-objekti.
+  *Activation assistant (Activations → My activation): the nearest POTA park and WWFF reference from your GPS position, your own references in the log (MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF), a counter of the contacts needed, and one press to spot to POTA and WWFF and send an APRS object.*
+- Diplomiseuranta (Lokit → Diplomit): DXCC-maat kaistoittain ja tiloittain, lokaattoriruudut kartalla VUCC-etenemisen kanssa sekä kaista × CW/puhe/data -ruudukko; vahvistukset LoTW:stä, eQSL:stä ja QRZ:sta.
+  *Award tracking (Logs → Awards): DXCC entities per band and mode, grid squares on a map with VUCC progress, and a band × CW/phone/data grid; confirmations from LoTW, eQSL and QRZ.*
+- Kilpailuapu (Lokit → Kilpailu): kilpailutila, tuplavaroitus jo kutsua kirjoitettaessa, sarjanumerot ja Cabrillo 3.0 -vienti esim. SRAL:n kilpailuihin ja Field Dayhin.
+  *Contest help (Logs → Contest): contest mode, a dupe warning while you type the call, serial numbers and Cabrillo 3.0 export for e.g. SRAL contests and Field Day.*
+- GPS-vastaanotin oman sijainnin lähteeksi (mikä tahansa NMEA-GPS, gpsd tai TCP), SmartBeaconing majakalle sekä APRS-kartalla etäisyys ja suunta, mittatyökalu ja oma suuntanuoli.
+  *A GPS receiver as the source of your position (any NMEA GPS, gpsd or TCP), SmartBeaconing for the beacon, and on the APRS map distance and bearing, a measuring tool and your own heading arrow.*
+- WSJT-X / JTDX / MSHV -liitäntä: FT8- ja FT4-yhteydet suoraan lokiin ja dekoodatut asemat Radiosään kartalle, myös ilman verkkoa.
+  *WSJT-X / JTDX / MSHV link: FT8 and FT4 contacts straight into the log and decoded stations on the Propagation map, also offline.*
+- Uudet lokipalvelut: Wavelog / Cloudlog, Club Log ja HRDLog.net.
+  *New log services: Wavelog / Cloudlog, Club Log and HRDLog.net.*
+- APRS-tiedotteet ja ANSRVR-ryhmäviestit (APRS → Tiedotteet ja ryhmät): kuullut tiedotteet yhdellä taululla, omat tiedotteet toistoineen sekä ryhmiin liittyminen ja ryhmäviestit.
+  *APRS bulletins and ANSRVR group messages (APRS → Bulletins and groups): heard bulletins on one board, your own bulletins with repeats, and joining groups and group messages.*
+- Kenttäkäyttö ilman verkkoa: offline-kartta myös Radiosäähän, toistuvat yhteysvirheet lokiin harvemmin ja uudet vianetsintäaiheet (kartta ilman verkkoa, GPS, WSJT-X).
+  *Field use without a network: the offline map for Propagation too, repeating connection errors logged less often, and new troubleshooting topics (map offline, GPS, WSJT-X).*
 
-### Kartta-aineisto / Map data
+### Korjattu / Fixed
 
-Map data © OpenStreetMap contributors (ODbL), basemap [Protomaps](https://protomaps.com). Kartat ladataan projektin GitHub-julkaisusta *maps*.
-*Maps are downloaded from the project's GitHub release* maps.
+- ADIF-tietueissa muut kuin DMR-yhteydet saivat virheellisesti alatilan DMR (esim. MODE SSB, SUBMODE DMR), myös lokipalveluihin lähetetyissä.
+  *ADIF records for non-DMR contacts wrongly got the submode DMR (e.g. MODE SSB, SUBMODE DMR), also those sent to log services.*
+- Satelliittien nopeuden näyttö ei enää kaadu.
+  *The satellite speed display no longer fails.*
+
+### Tietolähteet / Data
+
+Map data © OpenStreetMap contributors (ODbL), basemap [Protomaps](https://protomaps.com). DXCC entity list from [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json) (Apache-2.0).
 
 ### Lataa / Download
 
