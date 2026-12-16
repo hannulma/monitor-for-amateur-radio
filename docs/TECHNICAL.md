@@ -468,6 +468,19 @@ where `go` is `#id` of a field or a `data-fold` key.
   > 3-day gaps), `GET /api/log/cabrillo?id&start&end` (Cabrillo 3.0, CRLF; kHz on HF, band designators from 50 MHz up;
   modes CW/PH/FM/RY/DG; empty exchange tokens as "-").
 
+## Car view (0.36)
+
+- `GET /car` serves `index.html` with `manifest-car.webmanifest` (start_url `/car`); LAN: an unauthenticated `/car`
+  redirects to `/login?next=car`, and the login page returns there. In the page `CAR` (path `/car` or `#car`) adds
+  `body.carmode` and shows `#car`; `renderCar()` runs from `render()` and once a second.
+- Talker: the newest `talkgroups[].active`, else `calls[0]`. Messages: `messaging.aprs_msgs` (dir `in`, not commands)
+  and `data` entries with text whose `to_call` base is the user's (login, log call, watched bases). Read state and
+  layout/speech/zoom in `localStorage` `bmm.car`; config `car` {replies (≤6, ≤67 chars), speak_msgs, speak_talkers}
+  (`normalize_car`). Quick reply = `POST /api/aprs/send` to the sender (route rf if the message came by radio).
+- Position: `navigator.geolocation.watchPosition` only in a secure context (LAN HTTPS), else `gpsPos()`, else home.
+  Not sent to the server. Stations: `/api/aprsrx/stations?period=1h` and `/api/aprsrx/extra?layer=is` every 30 s.
+  `navigator.wakeLock` keeps the screen on; speech via `speechSynthesis` after a user tap (iOS rule).
+
 ## Fill-in digipeater and QSL cards (0.36)
 
 - `station.digi_path(path, mycall)`: first unused hop `WIDE1-1` at index 0 → `MYCALL*,WIDE1*,…`; first unused hop =

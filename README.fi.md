@@ -121,6 +121,13 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   yhtenä eränä. Jos Club Log hylkää tunnukset, lähetys pysähtyy heti (Club Login vaatimus). Internetin kautta pidettyjä
   yhteyksiä ei oletuksena lähetetä.
 - **HRDLog.net:** kutsu ja upload code (profiilisivulta); myös muokkaukset ja poistot päivittyvät.
+- **Autonäkymä** (`/car`, linkki *Autonäkymä* yläpalkissa; Asetukset → Autonäkymä): iso näkymä autoon tai kentälle
+  iPadilla tai puhelimella – kartta, jossa oma sijainti ja APRS-asemat, nyt (tai viimeksi) äänessä oleva asema
+  puheryhmineen, edelliset puhujat ja viestit (sinulle tulleet APRS-viestit ja DMR-tekstiviestit). Kaksi asettelua
+  (kartta ja paneeli / kartta koko näytöllä), päivä/yö, *Lue ääneen* (laitteen puhe lukee uudet viestit ja halutessa
+  kertoo uuden puhujan) ja *Pikavastaus* (enintään 6 omaa vastausta APRS-viestinä). Oma sijainti tulee laitteelta, kun
+  yhteys on salattu (lähiverkon HTTPS), muuten ohjelman GPS:ltä tai kotisijainnista; näyttö pysyy päällä. Lisää näkymä
+  Koti-valikkoon: sillä on oma kuvake, joka avautuu suoraan autonäkymään.
 - **QSL-kortit** (Lokit → QSL-kortit): tulostettavat tarrat (PDF, A4-arkit 3×8, 3×7, 2×7, 2×4 – esim. Avery L7160/L7159/
   L7163/L7165) paperisiin QSL-kortteihin. Saman aseman yhteydet tulevat samalle tarralle (päivä, UTC, MHz, moodi,
   lähetetty RST, QSL via); valitse lähettämättömät, aikaväli tai kutsu, ohita arkin jo käytetyt tarrat ja merkitse kortit

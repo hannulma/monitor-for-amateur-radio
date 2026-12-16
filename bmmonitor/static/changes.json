@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.36.0b2",
+      "date": "2026-12-16",
+      "new": [
+        {
+          "fi": "Autonäkymä (/car, linkki yläpalkissa): iso näkymä autoon iPadille tai puhelimelle – kartta omalla sijainnilla ja APRS-asemilla, nyt äänessä oleva asema puheryhmineen, edelliset puhujat ja viestit. Kaksi asettelua (kartta ja paneeli / kartta koko näytöllä) sekä päivä- ja yötila. Oman Koti-valikon kuvakkeen voi lisätä suoraan autonäkymään.",
+          "en": "Car view (/car, link at the top): a large view for an iPad or phone in the car – map with your position and APRS stations, the station talking now with its talkgroup, previous talkers and messages. Two layouts (map and panel / full-screen map) and day and night modes. It can have its own Home Screen icon."
+        },
+        {
+          "fi": "Autonäkymässä Lue ääneen (laitteen puhe lukee uudet viestit ja halutessa kertoo uuden puhujan) ja Pikavastaus (omat valmiit vastaukset APRS-viestinä, Asetukset → Autonäkymä). Näyttö pysyy päällä.",
+          "en": "The car view has Read aloud (the device reads new messages and optionally announces new talkers) and Quick reply (your own ready replies as APRS messages, Settings → Car view). The screen stays on."
+        },
+        {
+          "fi": "Oma sijainti autonäkymässä tulee laitteelta (iPadin tai puhelimen sijainti), kun yhteys on salattu (lähiverkon HTTPS), muuten ohjelman GPS:ltä tai kotisijainnista. Sijaintia ei lähetetä minnekään.",
+          "en": "In the car view your position comes from the device (iPad or phone location) when the connection is encrypted (LAN HTTPS), otherwise from the app's GPS or home location. The position is not sent anywhere."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.36.0b1",
       "date": "2026-12-16",
       "new": [

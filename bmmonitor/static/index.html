@@ -515,6 +515,71 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .awsw.w { background: #e0a030; } .awsw.c { background: #1d9e75; }
   .awmx td.num b { color: var(--live); }
   .dupe { color: var(--bad, #e5484d); font-weight: 700; } .newdx { color: var(--live); font-weight: 700; }
+  /* ---- autonäkymä (/car) ---- */
+  body.carmode > header, body.carmode > nav, body.carmode > main, body.carmode > footer { display: none !important; }
+  #car { position: fixed; inset: 0; z-index: 9000; background: var(--bg); color: var(--text); display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #car[hidden] { display: none; }
+  #car button { min-height: 56px; border-radius: 14px; font-size: 18px; font-weight: 600; }
+  .ctop { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
+  .ctop .me { font-size: 20px; font-weight: 700; color: var(--strong); }
+  .ctop .src { font-size: 15px; color: var(--muted); }
+  .ctop .src.ok { color: var(--live); }
+  .ctop .clk { font-size: 26px; font-weight: 600; color: var(--strong); font-variant-numeric: tabular-nums; margin-left: 6px; }
+  .ctop button { min-height: 48px !important; padding: 0 14px; font-size: 16px !important; }
+  .ctop button.on { background: var(--accent); border-color: var(--accent); color: var(--onaccent); }
+  .cbody { flex: 1; display: flex; min-height: 0; }
+  .cmap { flex: 1 1 0; position: relative; min-width: 0; }
+  #carMap { position: absolute; inset: 0; background: var(--covmap); }
+  .cmapbtns { position: absolute; right: 14px; bottom: 14px; z-index: 500; display: flex; flex-direction: column; gap: 10px; }
+  .cmapbtns button { width: 64px; height: 64px; padding: 0; font-size: 30px !important; background: var(--panel); }
+  .cmapbtns button.on { background: var(--accent); color: var(--onaccent); border-color: var(--accent); }
+  .cside { width: 420px; flex: 0 0 420px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .ctalk { padding: 18px 22px; border-bottom: 1px solid var(--line); }
+  .ctalk.live { background: color-mix(in srgb, var(--live) 14%, var(--bg)); }
+  .ctalk .lbl { font-size: 15px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .ctalk.live .lbl { color: var(--live); }
+  .ctalk .lbl i { width: 12px; height: 12px; border-radius: 6px; background: var(--live); display: inline-block; }
+  .ctalk .call { font-size: 48px; font-weight: 800; color: var(--strong); line-height: 1.05; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ctalk .nm { font-size: 20px; margin-top: 2px; }
+  .ctalk .tgrow { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 19px; }
+  .ctalk .tg { padding: 5px 12px; border-radius: 8px; background: var(--accent); color: var(--onaccent); font-weight: 800; }
+  .ctalk .dur { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .ctalk.live .dur { color: var(--live); }
+  .cprev { padding: 10px 22px; border-bottom: 1px solid var(--line); font-size: 18px; }
+  .cprev div { display: flex; gap: 12px; padding: 3px 0; } .cprev b { min-width: 100px; color: var(--strong); } .cprev .t { margin-left: auto; color: var(--muted); }
+  .cmsgh { padding: 12px 22px 6px; font-size: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .cmsgh .new { padding: 2px 9px; border-radius: 10px; background: var(--warn); color: var(--onaccent); letter-spacing: 0; }
+  .cmsgs { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px; display: flex; flex-direction: column; gap: 8px; }
+  .cmsg { padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 2px solid transparent; cursor: pointer; text-align: left; }
+  .cmsg.new { border-color: var(--warn); } .cmsg.sel { border-color: var(--accent); }
+  .cmsg .h { display: flex; gap: 10px; font-size: 15px; color: var(--muted); } .cmsg .h b { color: var(--warn); }
+  .cmsg .x { margin-top: 3px; font-size: 20px; color: var(--strong); line-height: 1.3; overflow-wrap: anywhere; }
+  .cbtns { padding: 12px 14px 14px; display: flex; gap: 10px; }
+  .cbtns button { flex: 1; }
+  .cbtns button.on, .cbtns .primary { background: var(--accent); border-color: var(--accent); color: var(--onaccent); }
+  .covl { position: absolute; z-index: 500; display: none; }
+  #car.lb .cside { display: none; } #car.lb .covl { display: block; }
+  .covl.talk { left: 14px; top: 14px; width: 440px; max-width: calc(100% - 110px); border-radius: 18px; overflow: hidden;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); border: 2px solid var(--line); }
+  .covl.talk .ctalk { border: none; }
+  .covl.msg { left: 14px; right: 96px; bottom: 14px; }
+  .covl.msg .cmsg { background: color-mix(in srgb, var(--bg) 92%, transparent); display: flex; align-items: center; gap: 14px; }
+  .covl.msg .cmsg .x { font-size: 24px; }
+  .covl.msg .cnt { min-width: 48px; height: 48px; border-radius: 12px; background: var(--warn); color: var(--onaccent); font-size: 22px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; }
+  .covl.acts { right: 96px; top: 14px; display: none; gap: 10px; } #car.lb .covl.acts { display: flex; }
+  .covl.acts button { background: var(--panel); padding: 0 16px; }
+  .covl.acts button.on { background: var(--accent); color: var(--onaccent); border-color: var(--accent); }
+  .csheet { position: absolute; inset: 0; z-index: 9500; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
+  .csheet[hidden] { display: none; }
+  .csheet .box { width: min(640px, 100%); background: var(--panel); border-radius: 20px 20px 0 0; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .csheet .box h3 { margin: 0 0 4px; font-size: 18px; }
+  .ctoast { position: absolute; left: 50%; top: 80px; transform: translateX(-50%); z-index: 9600; padding: 12px 20px; border-radius: 14px;
+    background: var(--tip); border: 1px solid var(--line); font-size: 18px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  .ctoast[hidden] { display: none; }
+  #carExit { background: var(--btn); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 16px; font-weight: 600; }
+  @media (max-width: 820px) { .cside { width: 320px; flex-basis: 320px; } .ctalk .call { font-size: 38px; } }
   #propMap { height: 560px; border-radius: 8px; background: var(--covmap); border: 1px solid var(--line); }
   #propMap .leaflet-control-attribution { background: var(--overlay); color: var(--muted); }
   #propMap .leaflet-control-attribution a { color: var(--accent); }
@@ -784,6 +849,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <span class="clock" id="clock" style="display:none"><span id="clockLoc"></span><span class="clocksep"> · </span><span id="clockUtc"></span> UTC</span>
   <span id="updPill" class="pill updpill" style="display:none; cursor:pointer"></span>
   <span id="aprsBadge" class="muted"></span>
+  <a href="/car" class="muted" id="carLink" title="Iso näkymä autoon: kartta, puhujat ja viestit">Autonäkymä</a>
   <a href="#" id="lanLogout" class="muted" style="display:none">Kirjaudu ulos</a>
 </header>
 <nav class="tabs" id="tabs">
@@ -1094,6 +1160,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" style="max-width:560px">Kieli koskee myös ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
         Ilmatieteen laitoksen varoitukset ja Digitrafficin tiedotteet ovat lähteen kielellä (suomeksi).</div>
     </div>
+    </div>
+  </section>
+  <section class="cfg form" data-tab="asetukset" data-fold="cfg-car" data-fold-default="closed">
+    <h2>Autonäkymä</h2>
+    <div class="inner">
+    <div class="hint" style="margin:6px 0">Iso näkymä autoon tai kentälle: kartta, viimeisin puhuja ja puheryhmä sekä viestit. Avaa osoite
+      <a href="/car">/car</a> (myös lähiverkosta) ja lisää se iPadin tai puhelimen Koti-valikkoon (Jaa → Lisää Koti-valikkoon). Oma sijainti tulee
+      laitteelta, kun yhteys on salattu (https), muuten ohjelman GPS:ltä tai kotisijainnista. Näyttö pysyy päällä, kun näkymä on auki.</div>
+    <div class="frow">
+      <div class="fld" style="flex:1;min-width:260px"><label for="carRepl">Pikavastaukset (yksi riviä kohden, enintään 6)</label>
+        <textarea id="carRepl" rows="4" style="width:100%" placeholder="Ajossa, vastaan myöhemmin"></textarea>
+        <div class="hint">Lähetetään APRS-viestinä valitun viestin lähettäjälle. Tyhjä = oletusvastaukset.</div></div>
+      <div class="fld checks"><label><input type="checkbox" id="carSpkMsg"> Lue uudet viestit ääneen</label>
+        <label><input type="checkbox" id="carSpkTalk"> Kerro ääneen uusi puhuja ja puheryhmä</label>
+        <div class="hint">Puhe kytketään päälle autonäkymän Lue ääneen -painikkeella.</div></div>
+    </div>
+    <div class="frow svcsave"><button class="primary" id="carSave">Tallenna</button><span class="err" id="carErr"></span></div>
     </div>
   </section>
   <section class="cfg form" data-tab="asetukset" data-fold="cfg-look">
@@ -4182,6 +4265,7 @@ function safe(fn) {
 function render() {
   safe(bmLiveTab); safe(aprsMsgBadge); safe(wlBadge);
   if (!S) return;
+  if (CAR) safe(renderCar);
   const st = S.status;
   $("dot").className = "dot" + (st.connected ? " ok" : "");
   $("statusText").textContent = (st.demo ? "DEMO – " : "") + (st.connected
@@ -4355,6 +4439,7 @@ function fillBmCfg() {       // BrandMeister → Asetukset
 }
 function fillSettings() {    // Ohjelma-välilehti
   $("verInfo").textContent = ""; aboutLine(); fillUi(); $("themeSel").value = S.config.theme || "dark";
+  safe(fillCarCfg);
   $("langSel").value = LANG; $("unitSel").value = S.config.units || "metric"; $("updAuto").checked = S.config.update_check !== false; $("updBeta").checked = !!S.config.update_beta;
   const p = S.paths;
   $("paths").innerHTML = [["Asetukset", p.config], ["Puheluloki", p.calls_csv], ["SMS/data-loki", p.data_csv], ["Datan raakatapahtumat", p.raw]]
@@ -5834,6 +5919,202 @@ function onSnapshot(text) {
     render();
 }
 // Varatie: jos WebSocket ei aukea (esim. jokin selain tai verkko estää sen), tila haetaan HTTP:llä 1,5 s välein.
+// ---------------- autonäkymä (/car) ----------------
+// Iso näkymä autoon: kartta (oma sijainti ja APRS-asemat), viimeisin puhuja ja puheryhmä, viestit, puhe ja pikavastaus.
+// Oma sijainti selaimelta (iPadin GPS / Wi-Fi-paikannus; vaatii HTTPS-yhteyden), muuten ohjelman GPS:ltä tai kotisijainti.
+const CAR = location.pathname === "/car" || location.hash === "#car";
+const CAR_KEY = "bmm.car";
+let carMap = null, carMe = null, carMeAcc = null, carSta = null, carFollow = true, carGeo = null, carGeoErr = "", carWake = null;
+let carSel = null, carSpoken = new Set(), carLastTalk = "", carStaAt = 0, carToastT = null, carInit = false;
+function carPrefs() { try { return JSON.parse(localStorage.getItem(CAR_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function carSet(k, v) { const p = carPrefs(); p[k] = v; try { localStorage.setItem(CAR_KEY, JSON.stringify(p)); } catch (e) { /* */ } }
+function carCfg() { return (S && S.config && S.config.car) || {}; }
+const CAR_REPLIES = ["Ajossa, vastaan myöhemmin", "QRV", "Kiitos, 73"];
+function carReplies() { const r = carCfg().replies || []; return r.length ? r : CAR_REPLIES.map(x => T(x)); }
+function carToast(msg) {
+  const t = $("carToast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(carToastT); carToastT = setTimeout(() => { t.hidden = true; }, 3500);
+}
+function carMyBases() {
+  const s = new Set();
+  const add = c => { c = String(c || "").toUpperCase().split("-")[0]; if (c) s.add(c); };
+  add(S.config.messaging && S.config.messaging.login); add(S.log && S.log.my_call);
+  ((S.messaging && S.messaging.watch_bases) || []).forEach(add);
+  return s;
+}
+function carPos() {   // [lat, lon, lähde, suunta|null]
+  if (carGeo) return [carGeo.lat, carGeo.lon, "ipad", carGeo.heading];
+  const g = gpsPos(); if (g) return [g[0], g[1], "gps", S.gps && S.gps.course != null ? S.gps.course : null];
+  const h = covHome(); return h ? [h[0], h[1], "home", null] : null;
+}
+function carSpeechOk() { return "speechSynthesis" in window; }
+function carSay(text) {
+  if (!carSpeechOk() || !carPrefs().speak) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text); u.lang = LOC(); u.rate = 1.0;
+    speechSynthesis.speak(u);
+  } catch (e) { /* */ }
+}
+function carSpell(call) { return String(call || "").split("-")[0].split("").join(" "); }   // kutsu kirjain kerrallaan
+function carTalker() {
+  const act = (S.talkgroups || []).map(r => r.active).filter(Boolean).sort((a, b) => b.start - a.start)[0];
+  if (act) return {live: true, ...act};
+  const c = (S.calls || [])[0]; return c ? {live: false, ...c} : null;
+}
+function carTalkHtml(t) {
+  if (!t) return `<div class="ctalk"><div class="lbl">${esc(T("Ei puheita vielä"))}</div></div>`;
+  const now = Date.now() / 1000;
+  const dur = t.live ? Math.max(0, now - t.start) : null;
+  return `<div class="ctalk${t.live ? " live" : ""}"><div class="lbl">${t.live ? "<i></i>" + esc(T("Äänessä nyt")) : esc(T("Viimeksi äänessä"))}</div>
+    <div class="call">${esc(t.call || String(t.id || "?"))}</div>
+    <div class="nm">${esc(t.name || "")}${t.via ? ` <span class="muted">· ${esc(t.via)}</span>` : ""}</div>
+    <div class="tgrow"><span class="tg">TG ${esc(String(t.tg))}</span><span>${esc(t.tg_name || "")}</span>
+      <span class="dur">${t.live ? `${Math.floor(dur / 60)}:${String(Math.floor(dur % 60)).padStart(2, "0")}` : esc(ago(t.stop || t.start))}</span></div></div>`;
+}
+function carMessages() {
+  const bases = carMyBases(), out = [];
+  ((S.messaging && S.messaging.aprs_msgs) || []).filter(m => m.dir === "in" && !m.cmd && m.text).forEach(m =>
+    out.push({key: "a" + m.time + m.from, t: m.time, from: m.from, text: m.text, kind: "APRS", route: m.route, reply: true}));
+  (S.data || []).filter(d => d.text && bases.has(String(d.to_call || "").toUpperCase().split("-")[0])).forEach(d =>
+    out.push({key: "d" + d.start + d.from_call, t: d.start, from: d.from_call || String(d.from_id || ""), text: d.text, kind: "DMR SMS", reply: false}));
+  return out.sort((a, b) => b.t - a.t).slice(0, 8);
+}
+function carMsgHtml(m, seen) {
+  return `<button type="button" class="cmsg${m.t > seen ? " new" : ""}${carSel === m.key ? " sel" : ""}" data-cm="${esc(m.key)}">
+    <div class="h"><b>${esc(m.from)}</b><span>${esc(m.kind)}</span><span style="margin-left:auto">${esc(ago(m.t))}</span></div>
+    <div class="x">${esc(m.text)}</div></button>`;
+}
+function renderCar() {
+  if (!CAR || !S) return;
+  if (!carInit) carSetup();
+  const p = carPos(), pr = carPrefs();
+  $("carMe").textContent = (S.log && S.log.my_call) || (S.config.messaging && S.config.messaging.login) || "";
+  $("carSrc").className = "src" + (p && p[2] !== "home" ? " ok" : "");
+  $("carSrc").textContent = !p ? T("Ei sijaintia") : p[2] === "ipad" ? T("Sijainti: tämä laite") + (carGeo && carGeo.speed != null ? ` · ${D(carGeo.speed * 3.6)}/h` : "")
+    : p[2] === "gps" ? T("Sijainti: ohjelman GPS") : T("Sijainti: koti") + (carGeoErr ? ` (${carGeoErr})` : "");
+  $("carClock").textContent = new Date().toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit"});
+  $("car").classList.toggle("lb", pr.layout === "b");
+  ["carSpeak", "carSpeak2"].forEach(id => $(id).classList.toggle("on", !!pr.speak));
+  const t = carTalker(), th = carTalkHtml(t);
+  if ($("carTalk").dataset.h !== th) { $("carTalk").innerHTML = th; $("carTalk").dataset.h = th; $("carTalkOvl").innerHTML = th; }
+  const prev = (S.calls || []).filter(c => !t || t.live || c !== (S.calls || [])[0]).slice(0, 3);
+  $("carPrev").innerHTML = prev.map(c => `<div><b>${esc(c.call || "")}</b><span class="muted">TG ${esc(String(c.tg))}</span><span class="t">${esc(ago(c.stop || c.start))}</span></div>`).join("")
+    || `<span class="muted">${esc(T("Ei aiempia puheita"))}</span>`;
+  const seen = +pr.seen || 0, msgs = carMessages(), nnew = msgs.filter(m => m.t > seen).length;
+  const mh = msgs.map(m => carMsgHtml(m, seen)).join("") || `<div class="muted" style="padding:8px">${esc(T("Ei viestejä"))}</div>`;
+  if ($("carMsgs").dataset.h !== mh) { $("carMsgs").innerHTML = mh; $("carMsgs").dataset.h = mh; }
+  $("carNew").style.display = nnew ? "" : "none"; $("carNew").textContent = T("{n} uutta", {n: nnew});
+  const top = msgs.find(m => m.key === carSel) || msgs.find(m => m.t > seen) || msgs[0];
+  $("carMsgOvl").innerHTML = top ? carMsgHtml(top, seen).replace('<div class="h">', `<span class="cnt">${nnew || "·"}</span><div style="flex:1;min-width:0"><div class="h">`).replace("</button>", "</div></button>") : "";
+  // puhe: uudet viestit ja (valinnainen) uusi puhuja
+  if (pr.speak) {
+    if (carCfg().speak_msgs !== false) msgs.filter(m => m.t > seen && !carSpoken.has(m.key)).reverse().forEach(m => {
+      carSpoken.add(m.key); carSay(T("Viesti asemalta {c}: {t}", {c: carSpell(m.from), t: m.text}));
+    });
+    if (carCfg().speak_talkers && t && t.live) {
+      const k = t.call + "|" + t.tg + "|" + t.start;
+      if (k !== carLastTalk) { carLastTalk = k; carSay(T("{c}, puheryhmä {g}", {c: carSpell(t.call), g: t.tg})); }
+    }
+  } else msgs.forEach(m => carSpoken.add(m.key));
+  carMapUpdate(p);
+  if (Date.now() - carStaAt > 30000) { carStaAt = Date.now(); carLoadStations(); }
+}
+function carMapUpdate(p) {
+  if (!carMap || !p) return;
+  const ll = [p[0], p[1]];
+  const rot = p[3] != null ? p[3] : 0;
+  const html = `<svg width="44" height="44" viewBox="0 0 44 44" style="transform:rotate(${rot}deg)" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="${col("--accent")}" fill-opacity=".18"/>`
+    + (p[2] === "home" ? `<circle cx="22" cy="22" r="8" fill="${col("--accent")}" stroke="#fff" stroke-width="3"/>`
+      : `<path d="M22 6 L33 34 L22 28 L11 34 Z" fill="${col("--accent")}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`) + "</svg>";
+  if (!carMe) carMe = L.marker(ll, {icon: L.divIcon({className: "", iconSize: [44, 44], iconAnchor: [22, 22], html}), keyboard: false, zIndexOffset: 1000}).addTo(carMap);
+  else { carMe.setLatLng(ll); if (carMe._carHtml !== html) carMe.setIcon(L.divIcon({className: "", iconSize: [44, 44], iconAnchor: [22, 22], html})); }
+  carMe._carHtml = html;
+  if (carGeo && carGeo.acc) { if (!carMeAcc) carMeAcc = L.circle(ll, {radius: carGeo.acc, color: col("--accent"), weight: 1, fillOpacity: .08, interactive: false}).addTo(carMap);
+    else carMeAcc.setLatLng(ll).setRadius(carGeo.acc); }
+  if (carFollow) carMap.setView(ll, carMap.getZoom(), {animate: false});
+}
+async function carLoadStations() {
+  if (!carMap) return;
+  const get = async u => { try { return await (await fetchT(u, 30000)).json(); } catch (e) { return null; } };
+  const [rf, is] = await Promise.all([get("/api/aprsrx/stations?period=1h&mode=all&via=&trail=0"), get("/api/aprsrx/extra?layer=is&period=1h")]);
+  carSta.clearLayers();
+  const seen = new Set();
+  [...((rf && rf.stations) || []), ...((is && is.items) || []).map(x => ({...x, call: x.call || x.name}))].forEach(st => {
+    if (st.lat == null || seen.has(st.call) || st.kind === "wx") return;
+    seen.add(st.call);
+    L.marker([st.lat, st.lon], {icon: staIcon(st.kind, false, false, st.sym), keyboard: false})
+      .bindTooltip(esc(st.call), {permanent: true, direction: "right", offset: [8, 0], className: "covlbl"}).addTo(carSta);
+  });
+}
+function carGeoStart() {
+  if (!navigator.geolocation) { carGeoErr = T("selain ei tue sijaintia"); return; }
+  if (!window.isSecureContext) { carGeoErr = T("laitteen sijainti vaatii https-yhteyden"); return; }
+  navigator.geolocation.watchPosition(pos => {
+    const c = pos.coords;
+    carGeo = {lat: c.latitude, lon: c.longitude, acc: c.accuracy, heading: c.heading != null && !isNaN(c.heading) && (c.speed || 0) > 1 ? c.heading : (carGeo && carGeo.heading),
+      speed: c.speed != null && !isNaN(c.speed) ? c.speed : null, at: Date.now()};
+    carGeoErr = ""; renderCar();
+  }, err => {
+    carGeoErr = err.code === 1 ? T("sijaintilupa puuttuu") : T("laite ei antanut sijaintia");
+    if (carGeo && Date.now() - carGeo.at > 120000) carGeo = null;
+    renderCar();
+  }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
+}
+async function carWakeLock() {
+  try { if ("wakeLock" in navigator && document.visibilityState === "visible") carWake = await navigator.wakeLock.request("screen"); } catch (e) { /* */ }
+}
+function carOpenSheet(title, items) {
+  $("carSheetH").textContent = title;
+  $("carSheetBody").innerHTML = "";
+  items.forEach(([label, fn]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = () => { $("carSheet").hidden = true; fn(); }; $("carSheetBody").appendChild(b); });
+  $("carSheet").hidden = false;
+}
+function carReply() {
+  const msgs = carMessages(), m = msgs.find(x => x.key === carSel) || msgs.find(x => x.reply);
+  if (!m) return carToast(T("Ei viestiä, johon vastata"));
+  if (!m.reply) return carToast(T("DMR-tekstiviestiin ei voi vastata tästä ohjelmasta"));
+  carOpenSheet(T("Vastaa asemalle {c}", {c: m.from}), carReplies().map(r => [r, async () => {
+    const j = await api("/api/aprs/send", {to: m.from, text: r, route: m.route === "rf" ? "rf" : undefined});
+    carToast(j.ok ? T("Vastaus lähetetty asemalle {c}", {c: m.from}) : j.error || "?");
+  }]));
+}
+function carToggleSpeak() {
+  const on = !carPrefs().speak; carSet("speak", on);
+  if (on && carSpeechOk()) {    // iPad: puhe sallitaan vasta käyttäjän painalluksesta
+    carMessages().forEach(m => { if (m.t <= (+carPrefs().seen || 0)) carSpoken.add(m.key); });
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(T("Puhe päällä")); u.lang = LOC(); speechSynthesis.speak(u); } catch (e) { /* */ }
+  } else if (carSpeechOk()) speechSynthesis.cancel();
+  renderCar();
+}
+function carSetup() {
+  carInit = true;
+  document.body.classList.add("carmode"); $("car").hidden = false;
+  carMap = L.map("carMap", {zoomControl: false, worldCopyJump: true, zoomSnap: 0.5}).setView(carPos() ? carPos().slice(0, 2) : [60.2, 24.9], +carPrefs().zoom || 12);
+  baseRegister("car", carMap, {minZoom: 3, maxZoom: 18});
+  carSta = L.layerGroup().addTo(carMap);
+  carMap.on("dragstart", () => { carFollow = false; $("carFollow").classList.remove("on"); });
+  carMap.on("zoomend", () => carSet("zoom", carMap.getZoom()));
+  watchMapSize(carMap);
+  $("carFollow").onclick = () => { carFollow = true; $("carFollow").classList.add("on"); renderCar(); };
+  $("carZin").onclick = () => carMap.zoomIn(); $("carZout").onclick = () => carMap.zoomOut();
+  $("carLayout").onclick = () => { carSet("layout", carPrefs().layout === "b" ? "a" : "b"); renderCar(); setTimeout(() => carMap.invalidateSize(), 50); };
+  $("carTheme").onclick = () => applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+  ["carSpeak", "carSpeak2"].forEach(id => { $(id).onclick = carToggleSpeak; });
+  ["carReply", "carReply2"].forEach(id => { $(id).onclick = carReply; });
+  $("carSheetClose").onclick = () => { $("carSheet").hidden = true; };
+  $("carSheet").addEventListener("click", e => { if (e.target === $("carSheet")) $("carSheet").hidden = true; });
+  const pick = e => { const b = e.target.closest("[data-cm]"); if (!b) return;
+    carSel = carSel === b.dataset.cm ? null : b.dataset.cm;
+    const m = carMessages().find(x => x.key === b.dataset.cm);
+    if (m && m.t > (+carPrefs().seen || 0)) carSet("seen", Math.max(...carMessages().map(x => x.t)));   // luettu
+    if (m && carPrefs().speak) carSay(T("Viesti asemalta {c}: {t}", {c: carSpell(m.from), t: m.text}));
+    renderCar(); };
+  $("carMsgs").addEventListener("click", pick); $("carMsgOvl").addEventListener("click", pick);
+  carGeoStart(); carWakeLock();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") carWakeLock(); });
+  setInterval(() => { if (S) renderCar(); }, 1000);     // kello ja puheen kesto
+  setTimeout(() => carMap.invalidateSize(), 100);
+}
 async function pollLoop() {
   while (pollMode && !quitting) {
     try {
@@ -6582,6 +6863,18 @@ $("langSel").onchange = async e => {
   const l = e.target.value; setLang(l); clockTick();
   const j = await saveCfg({language: l}); if (j.ok) S.config = j.config;
   render(); showTab(TAB);
+};
+function fillCarCfg() {
+  const c = (S.config.car) || {};
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="cfg-car"]')) return;
+  $("carRepl").value = (c.replies || []).join("\n"); $("carSpkMsg").checked = c.speak_msgs !== false; $("carSpkTalk").checked = !!c.speak_talkers;
+}
+$("carSave").onclick = async () => {
+  $("carErr").textContent = "";
+  const j = await saveCfg({car: {replies: $("carRepl").value.split("\n").map(x => x.trim()).filter(Boolean),
+    speak_msgs: $("carSpkMsg").checked, speak_talkers: $("carSpkTalk").checked}});
+  if (!j.ok) { $("carErr").textContent = j.error; return; }
+  S.config = j.config; fillCarCfg(); $("carErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
 $("unitSel").onchange = async e => {
   const j = await saveCfg({units: e.target.value}); if (j.ok) S.config = j.config;
@@ -10708,5 +11001,40 @@ $("fbSend").onclick = async () => {
   } catch (e) { $("fbErr").textContent = String(e); $("fbSend").disabled = false; }
 };
 </script>
+<div id="car" hidden>
+  <div class="ctop">
+    <span class="me" id="carMe"></span>
+    <span class="src" id="carSrc"></span>
+    <span style="flex:1"></span>
+    <button id="carLayout" title="Vaihda asettelu: kartta ja paneeli / kartta koko näytöllä">Asettelu</button>
+    <button id="carTheme">Päivä / yö</button>
+    <a href="/" id="carExit" class="btn" style="padding:0 14px;display:inline-flex;align-items:center;min-height:48px;border-radius:14px">Täysi näkymä</a>
+    <span class="clk" id="carClock"></span>
+  </div>
+  <div class="cbody">
+    <div class="cmap">
+      <div id="carMap" aria-label="Kartta: oma sijainti ja APRS-asemat"></div>
+      <div class="covl talk" id="carTalkOvl"></div>
+      <div class="covl acts"><button id="carSpeak2">Lue ääneen</button><button id="carReply2">Pikavastaus</button></div>
+      <div class="covl msg" id="carMsgOvl"></div>
+      <div class="cmapbtns">
+        <button id="carFollow" aria-label="Seuraa omaa sijaintia" class="on"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg></button>
+        <button id="carZin" aria-label="Lähennä">+</button>
+        <button id="carZout" aria-label="Loitonna">−</button>
+      </div>
+    </div>
+    <div class="cside">
+      <div id="carTalk"></div>
+      <div class="cprev" id="carPrev"></div>
+      <div class="cmsgh"><span>Viestit</span><span class="new" id="carNew" style="display:none"></span></div>
+      <div class="cmsgs" id="carMsgs"></div>
+      <div class="cbtns"><button id="carSpeak">Lue ääneen</button><button id="carReply">Pikavastaus</button></div>
+    </div>
+  </div>
+  <div class="csheet" id="carSheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="carSheetH">
+    <h3 id="carSheetH"></h3><div id="carSheetBody" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button id="carSheetClose">Peruuta</button></div></div>
+  <div class="ctoast" id="carToast" role="status" aria-live="polite" hidden></div>
+</div>
 </body>
 </html>

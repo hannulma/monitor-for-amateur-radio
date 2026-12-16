@@ -1665,6 +1665,8 @@ def test_lan_access(tmp_path, monkeypatch):
         async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True)) as s:
             r = await s.get(rem + "/", allow_redirects=False)
             assert r.status == 302 and r.headers["Location"] == "/login"
+            r = await s.get(rem + "/car", allow_redirects=False)              # autonäkymä: kirjautumisen jälkeen takaisin
+            assert r.status == 302 and r.headers["Location"] == "/login?next=car"
             assert (await s.get(rem + "/api/config")).status == 401
             assert (await s.get(rem + "/api/snapshot")).status == 401
             assert "password" in (await (await s.get(rem + "/login")).text())
@@ -1674,6 +1676,8 @@ def test_lan_access(tmp_path, monkeypatch):
             assert (await r.json())["ok"]
             snap = await (await s.get(rem + "/api/snapshot")).json()
             assert "talkgroups" in snap and "version" in snap
+            car = await (await s.get(rem + "/car")).text()
+            assert "manifest-car.webmanifest" in car and "renderCar" in car
             assert (await (await s.post(rem + "/api/clientlog", json={"msg": "testi"})).json())["ok"]
             me = await (await s.get(rem + "/api/lan/me")).json()
             assert me == {"remote": True, "mode": "full"}
@@ -5501,3 +5505,22 @@ def test_qsl_cards(tmp_path, monkeypatch):
     assert (r1["card_sent"], r1["card_rcvd"], r1["qsl_via"]) == ("20260105", "20260201", "OK1ZZ") and r2["card_rcvd"] == ""
     assert QC.normalize_cards({"layout": "x", "pse": "zz", "footer": "a\nb", "date_fmt": "dmy"}, {}) == {
         "layout": "3x8-70x37", "pse": "pse", "footer": "a b", "date_fmt": "dmy", "direct": True}
+
+
+def test_car_view_config():
+    """0.36.0b2: autonäkymä – asetukset, oma sovellusluettelo ja kirjautumisen paluuosoite."""
+    import json as _json
+
+    from bmmonitor import lan as L
+    from bmmonitor.app import DEFAULT_CONFIG, STATIC_DIR, normalize_car
+    assert DEFAULT_CONFIG["car"] == {"replies": [], "speak_msgs": True, "speak_talkers": False}
+    c = normalize_car({"replies": ["  QRV  ", "", "x" * 100] + [f"r{i}" for i in range(9)], "speak_talkers": 1}, {})
+    assert c["replies"][0] == "QRV" and len(c["replies"][1]) == 67 and len(c["replies"]) == 5 and c["speak_talkers"] is True
+    assert normalize_car({"replies": "ei lista"}, c)["replies"] == [] and normalize_car({}, c) == c
+    m = _json.loads((STATIC_DIR / "manifest-car.webmanifest").read_text("utf-8"))
+    assert m["start_url"] == "/car" and m["id"] == "/car" and m["scope"] == "/"
+    page = L.login_page("fi", "X")
+    assert '/[?&]next=car(&|$)/.test(location.search) ? "/car" : "/"' in page
+    html = (STATIC_DIR / "index.html").read_text("utf-8")
+    assert 'id="car" hidden' in html and 'href="/car"' in html and "navigator.geolocation.watchPosition" in html
+    assert "isSecureContext" in html and 'wakeLock.request("screen")' in html

@@ -617,7 +617,7 @@ document.getElementById("f").onsubmit = async e => {{
   const r = await fetch("/api/lan/login", {{method: "POST", headers: {{"Content-Type": "application/json"}},
     body: JSON.stringify({{password: document.getElementById("pw").value}})}});
   const j = await r.json().catch(() => ({{}}));
-  if (j.ok) location.href = "/"; else document.getElementById("err").textContent = j.error || "?";
+  if (j.ok) location.href = /[?&]next=car(&|$)/.test(location.search) ? "/car" : "/"; else document.getElementById("err").textContent = j.error || "?";
 }};
 </script></body></html>"""
 

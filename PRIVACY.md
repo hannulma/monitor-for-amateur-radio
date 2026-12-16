@@ -61,6 +61,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | HRDLog.net (robot.hrdlog.net) | vain jos kytket HRDLog-lähetyksen päälle (Lokit-välilehti) | lokiin lisäämäsi yhteydet, muokkaukset ja halutessasi poistot, kutsusi ja upload code | Lokit → HRDLog.net → lähetys pois |
 | WSJT-X / JTDX (UDP, oletus 127.0.0.1:2237) | kun WSJT-X-liitäntä on päällä | ei mitään ulos: ohjelma vain vastaanottaa WSJT-X:n viestit omalla koneellasi (tai lähiverkossa, jos valitset 0.0.0.0 tai monilähetyksen); kirjatut yhteydet menevät vain valitsemiisi palveluihin | Lokit → WSJT-X / JTDX pois |
 | Radiot ja TNC:t (Graywolf / Dire Wolf KISS TCP tai AGWPE, oletus 127.0.0.1; KISS-TNC sarjaportissa) | kun vastaanotto on päällä | ei mitään; vain jos sallit APRS-viestien lähetyksen radiolla, viestit ja kuittaukset lähetetään radiolla (ja Graywolfin iGate voi välittää ne APRS-IS:ään) | APRS → Asetukset → Radiot ja TNC:t pois tai Asetukset → APRS-viestit radiolla pois |
+| Autonäkymä (/car): laitteen sijainti | kun autonäkymä on auki ja annat selaimelle sijaintiluvan | ei mitään: sijainti näytetään vain tämän laitteen kartalla, sitä ei lähetetä ohjelmalle eikä muualle | älä anna sijaintilupaa |
 | Täydentävä toisto (APRS → Asetukset → Oma asema) | kun toisto on päällä | radiolla suoraan kuullut radioamatöörien WIDE1-1-paketit lähetetään uudelleen radiolla majakan kutsulla (julkisia, kuten alkuperäinen paketti) | toiston valinta pois |
 | iGate (APRS → Asetukset → Oma asema) | kun iGate on päällä | radio → verkko: radiolla kuullut radioamatöörien paketit APRS-IS:ään (julkisia); verkko → radio (valinnainen): APRS-IS:n viestit radiolla kuulluille asemille lähetetään radiolla iGaten tunnuksella (ja viestin perään lähettäjän sijainti enintään kerran 30 min) | iGaten valinnat pois |
 | GPS-vastaanotin (APRS → Asetukset → Oma asema) | kun GPS on päällä | ei mitään ulos koneelta: sijainti luetaan omasta GPS:stäsi (sarjaportti, gpsd tai valitsemasi TCP-osoite); se lähtee eteenpäin vain majakassa (GPS-sijainti, SmartBeaconingilla liikkeessä myös suunta, nopeus ja korkeus) tai kotisijaintina palveluille, jos valitset kotisijainnin päivityksen GPS:stä | GPS pois |
@@ -131,6 +132,8 @@ and what is requested, as with any internet connection; their own privacy polici
   the sound card you choose (on macOS this is asked as microphone permission) and makes no network connections.
 - **GPS receiver** (only if you turn it on) – the position is read from your own GPS (serial port, gpsd or a TCP
   address you choose) and stays on your computer unless the beacon sends it.
+- **Car view: device location** – only if you allow location in the browser while the car view is open: the position
+  is shown on that device's map only and is not sent to the app or anywhere else.
 - **Fill-in digipeater** (only if you turn it on) – amateur radio packets your radio heard directly with WIDE1-1 are
   transmitted again on your radio with your beacon callsign (public, like the original packet).
 - **Position beacon and iGate** (only if you turn them on) – the beacon publishes your home or GPS position (at the precision

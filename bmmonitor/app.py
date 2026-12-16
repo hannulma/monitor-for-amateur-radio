@@ -101,6 +101,7 @@ DEFAULT_CONFIG = {
     "bm_api_key": "",           # BM SelfCare API-avain (vain laitteen hallintaan)
     "language": "",             # "fi" / "en" / "de" / "es" / "fr" / "it" / "sv" / "nb"; tyhjä = valitaan selaimen kielen mukaan
     "units": "metric",          # "metric" (km) / "imperial" (mailit); asetukset tallennetaan aina kilometreinä
+    "car": {"replies": [], "speak_msgs": True, "speak_talkers": False},   # autonäkymä (/car): pikavastaukset, puhe
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
@@ -633,6 +634,8 @@ class Monitor:
                 raise ValueError(tr("Virheellinen kieli"))
             self.cfg["language"] = lang
             set_lang(lang)
+        if "car" in new:
+            self.cfg["car"] = normalize_car(new["car"] or {}, self.cfg.get("car") or {})
         if "units" in new:
             if new["units"] not in ("metric", "imperial"):
                 raise ValueError(tr("Virheellinen yksikkö"))
@@ -1065,6 +1068,18 @@ class Monitor:
                     self.clients.discard(ws)
 
 
+def normalize_car(new: dict, old: dict) -> dict:
+    """Autonäkymän asetukset: enintään 6 pikavastausta (APRS-viestin pituus 67 merkkiä), puheen valinnat."""
+    out = {"replies": [], "speak_msgs": True, "speak_talkers": False, **(old or {})}
+    if "replies" in new:
+        reps = new["replies"] if isinstance(new["replies"], list) else []
+        out["replies"] = [t for t in (" ".join(str(r or "").split())[:67] for r in reps[:6]) if t]
+    for k in ("speak_msgs", "speak_talkers"):
+        if k in new:
+            out[k] = bool(new[k])
+    return out
+
+
 WS_CHUNK = int(os.environ.get("BMM_WS_CHUNK", 256 * 1024))     # ympäristömuuttuja vain testaukseen
 
 
@@ -1343,10 +1358,10 @@ def make_app(mon: Monitor) -> web.Application:
             return await handler(request)
         token = request.cookies.get(lanmod.COOKIE)
         if not mon.lan.check(token):
-            if path == "/" and method == "GET":
-                raise web.HTTPFound("/login")
+            if path in ("/", "/car") and method == "GET":
+                raise web.HTTPFound("/login" + ("?next=car" if path == "/car" else ""))
             return web.json_response({"ok": False, "error": tr("Kirjaudu sisään")}, status=401)
-        if path == "/" and method == "GET":         # sivun latauksessa eväste uusitaan (liukuva voimassaolo)
+        if path in ("/", "/car") and method == "GET":    # sivun latauksessa eväste uusitaan (liukuva voimassaolo)
             fresh = mon.lan.renew(token)
             if fresh:
                 resp = await handler(request)
@@ -1369,7 +1384,7 @@ def make_app(mon: Monitor) -> web.Application:
     async def no_stale_page(request, response):
         """Sivu ja sen skriptit aina tuoreina: päivityksen jälkeen selain (esim. iPadin Safari) ei saa yhdistellä
         uutta sivua ja vanhoja välimuistissa olevia skriptejä. Karttatiilet saavat jäädä välimuistiin."""
-        if request.path == "/" or request.path == "/login" or request.path.startswith("/static/"):
+        if request.path in ("/", "/car", "/login") or request.path.startswith("/static/"):
             response.headers["Cache-Control"] = "no-cache"
 
     app = web.Application(middlewares=[lan_guard], client_max_size=24 * 1024 * 1024)   # ADIF-tuonti
@@ -1389,6 +1404,12 @@ def make_app(mon: Monitor) -> web.Application:
             index_cache.update(mt=mt, body=html.encode("utf-8"))
         lang = (mon.cfg.get("language") or "").encode("ascii", "ignore")[:5]
         return web.Response(body=index_cache["body"].replace(b"__BMM_LANG__", lang), content_type="text/html", charset="utf-8")
+
+    async def car_page(request):
+        """Autonäkymä: sama sivu omalla osoitteellaan ja omalla sovellusluettelolla (Koti-valikon kuvake avaa /car)."""
+        r = await index(request)
+        r.body = r.body.replace(b'href="/static/manifest.webmanifest"', b'href="/static/manifest-car.webmanifest"')
+        return r
 
     async def ws_handler(request):
         remote = request.get(REMOTE_KEY)
@@ -2933,6 +2954,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/lan/firewall", lan_fw_get)
     app.router.add_post("/api/lan/firewall", lan_fw_post)
     app.router.add_get("/", index)
+    app.router.add_get("/car", car_page)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/ws/hose", hose_relay)
     app.router.add_get("/api/push", push_info)

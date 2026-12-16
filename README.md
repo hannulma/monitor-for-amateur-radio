@@ -248,6 +248,13 @@ and undocumented; the integration follows Pat 1.0.
   **HRDLog.net** (callsign and upload code; edits and deletions too). Contacts recognised from BrandMeister are marked as internet-assisted
   (ADIF `PROP_MODE=INTERNET`, also DMR/D-STAR/C4FM/M17 by default); each service can be set to skip them, since they do
   not count for most awards (Club Log skips them by default). The log can be filtered by propagation mode.
+- **Car view** (`/car`, link *Car view* at the top; Settings → Car view): a large view for the car or the field on an
+  iPad or phone – map with your position and APRS stations, the station talking now (or last) with its talkgroup, the
+  previous talkers and messages (APRS messages and DMR text messages to you). Two layouts (map and panel / full-screen
+  map), day/night, *Read aloud* (the device's speech reads new messages and optionally announces new talkers) and
+  *Quick reply* (up to 6 replies of your own, sent as an APRS message). Your position comes from the device's location
+  when the connection is encrypted (LAN HTTPS), otherwise from the app's GPS or home location; the screen stays on.
+  Add it to the Home Screen: it has its own icon and opens straight into the car view.
 - **QSL cards** (Logs → QSL cards): printable labels (PDF, A4 sheets 3×8, 3×7, 2×7, 2×4 – e.g. Avery L7160/L7159/
   L7163/L7165) for paper QSL cards. Contacts with the same station share a label (date, UTC, MHz, mode, sent RST, QSL
   via); choose cards not yet sent, a date range or callsign, skip labels already used on a sheet, and mark the cards as
