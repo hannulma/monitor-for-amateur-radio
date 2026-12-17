@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.37.0b1",
+      "date": "2026-12-17",
+      "new": [
+        {
+          "fi": "Sama asetusten asettelu kuin APRS-välilehdellä myös Ohjelma-, Lokit-, Winlink-, BrandMeister- ja Syötteet-välilehdillä: ryhmät vasemmassa valikossa, valittu ryhmä keskellä ja ohjeet oikean reunan ohjepalstassa.",
+          "en": "The same settings layout as on the APRS tab now also on the App, Logs, Winlink, BrandMeister and Feeds tabs: groups in the menu on the left, the chosen group in the middle and help in the column on the right."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.36.0b3",
       "date": "2026-12-17",
       "new": [
