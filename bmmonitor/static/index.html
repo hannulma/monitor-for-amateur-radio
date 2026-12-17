@@ -5999,7 +5999,7 @@ function renderCar() {
   if ($("carTalk").dataset.h !== th) { $("carTalk").innerHTML = th; $("carTalk").dataset.h = th; $("carTalkOvl").innerHTML = th; }
   const prev = (S.calls || []).filter(c => !t || t.live || c !== (S.calls || [])[0]).slice(0, 3);
   $("carPrev").innerHTML = prev.map(c => `<div><b>${esc(c.call || "")}</b><span class="muted">TG ${esc(String(c.tg))}</span><span class="t">${esc(ago(c.stop || c.start))}</span></div>`).join("")
-    || `<span class="muted">${esc(T("Ei aiempia puheita"))}</span>`;
+    || `<span class="muted">${esc(T("Ei aiempia yhteyksiä"))}</span>`;
   const seen = +pr.seen || 0, msgs = carMessages(), nnew = msgs.filter(m => m.t > seen).length;
   const mh = msgs.map(m => carMsgHtml(m, seen)).join("") || `<div class="muted" style="padding:8px">${esc(T("Ei viestejä"))}</div>`;
   if ($("carMsgs").dataset.h !== mh) { $("carMsgs").innerHTML = mh; $("carMsgs").dataset.h = mh; }

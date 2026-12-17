@@ -2234,7 +2234,7 @@
     "Ei puheita vielä": "No talkers yet",
     "Äänessä nyt": "Talking now",
     "Viimeksi äänessä": "Last talker",
-    "Ei aiempia puheita": "No earlier talkers",
+    "Ei aiempia yhteyksiä": "No earlier talkers",
     "Ei viestejä": "No messages",
     "Viesti asemalta {c}: {t}": "Message from {c}: {t}",
     "{c}, puheryhmä {g}": "{c}, talkgroup {g}",
