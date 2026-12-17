@@ -56,6 +56,19 @@ def parse_addressee(addr: str) -> tuple[str, str] | None:
     return line, group
 
 
+def parse_lenient(addr: str) -> tuple[str, str] | None:
+    """Standardista poikkeava BLN-vastaanottaja (esim. BLNALUX, BLND-RPT4, BLNK5NWZ): ensimmäinen merkki
+    tunnukseksi; numerotunnuksen perässä oleva osa (ilman väliviivoja) on ryhmä, kirjaintunnuksen perässä se on osa
+    ilmoituksen nimeä (ryhmätiedotteessa tunnus on aina numero). Näin nekin menevät tiedotetaululle ja sen suodatukseen."""
+    a = (addr or "").strip().upper()
+    if not a.startswith("BLN"):
+        return None
+    rest = re.sub(r"[^A-Z0-9]", "", a[3:])
+    if not rest:
+        return None
+    return rest[0], rest[1:6] if rest[0].isdigit() else ""
+
+
 def addressee(line: str, group: str = "") -> str:
     return f"BLN{line}{group}"
 
@@ -158,9 +171,11 @@ class Bulletins:
 
     def receive(self, src: str, addr: str, text: str, route: str) -> bool:
         """Saapunut BLN-viesti. True = käsitelty tiedotteena (myös jos suodatettu pois)."""
-        p = parse_addressee(addr)
-        if not p or not self.cfg.get("bln", True):
+        if not self.cfg.get("bln", True):
             return False                 # tiedotteet pois: näkyvät muun kuullun liikenteen joukossa kuten ennen
+        p = parse_addressee(addr) or parse_lenient(addr)
+        if not p:
+            return False
         line, group = p
         src = src.upper()
         own_calls = {c.split("-")[0] for c in self.hub.watch_bases()}

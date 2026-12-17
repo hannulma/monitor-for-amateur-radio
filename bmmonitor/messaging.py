@@ -792,6 +792,8 @@ class MessagingHub:
                 self.touch()
                 return
         bln = bool(re.match(r"^(BLN|NWS|SKY|CWA|BOM)", dst))
+        if dst.startswith("BLN") and self.cfg.get("bln", True):
+            return                       # tiedotteet kuuluvat tiedotetaululle (suodatus siellä), eivät viestilistaan
         self.other_msgs.appendleft({"time": now, "dir": "other", "from": src, "to": dst, "text": txt, "route": route,
                                     "msgid": mid, "status": "tiedote" if bln else "kuultu"})
         self.touch()

@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.37.0b3",
+      "date": "2026-12-17",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "APRS-tiedotteet, joiden vastaanottaja poikkeaa standardista (esim. BLND-RPT4, BLNALUX), näkyivät viestilistassa etäisyysrajauksen ohi. Nyt kaikki BLN-tiedotteet menevät Tiedotteet ja ryhmät -osioon ja sen suodatukseen.",
+          "en": "APRS bulletins with a non-standard addressee (e.g. BLND-RPT4, BLNALUX) appeared in the message list, bypassing the distance limit. All BLN bulletins now go to the Bulletins and groups section and its filtering."
+        }
+      ]
+    },
+    {
       "v": "0.37.0b2",
       "date": "2026-12-17",
       "new": [

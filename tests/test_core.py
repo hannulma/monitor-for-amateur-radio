@@ -5100,11 +5100,18 @@ def test_bulletins_and_groups(tmp_path):
     hub.handle_message("W1AAA", "BLN1OHDMR", "Tilattu ryhmä kaukaa", "is")
     hub.handle_message("OH3XYZ", "BLN1SPORT", "Ei tilattu ryhmä", "rf")
     hub.handle_message("OH1NWS", "NWS-WARN", "x", "is")                               # ei BLN → muu liikenne
+    # standardista poikkeavat BLN-vastaanottajat → tiedotetaululle ja sen suodatukseen, ei viestilistaan
+    assert BL.parse_lenient("BLND-RPT4") == ("D", "") and BL.parse_lenient("BLN1-WX") == ("1", "WX") and BL.parse_lenient("OH2") is None
+    hub.handle_message("CD3PFL-10", "BLND-RPT4", "EL GRANDE 145.400", "is")           # Chile: liian kaukana → pois
+    hub.handle_message("LX0APN-2", "BLNALUX", "XLX270", "is")                         # Luxemburg > 1000 km → pois
+    hub.handle_message("OH5ABC", "BLNB-INFO", "Lähellä, poikkeava muoto", "is")
+    assert not [e for e in hub.other_msgs if e["to"].startswith("BLN")]
     rx = hub.bln.snapshot()["rx"]
     froms = {b["from"]: b for b in rx}
-    assert set(froms) == {"OH2ABC", "SM5XYZ", "W1AAA"} and froms["OH2ABC"]["route"] == "rf+is" and froms["OH2ABC"]["count"] == 2
+    assert set(froms) == {"OH2ABC", "SM5XYZ", "W1AAA", "OH5ABC"} and froms["OH2ABC"]["route"] == "rf+is" and froms["OH2ABC"]["count"] == 2
     assert froms["W1AAA"]["kind"] == "group" and froms["W1AAA"]["group"] == "OHDMR"
-    assert not hub.aprs_msgs and hub.bln.new_count == 3
+    assert froms["OH5ABC"]["kind"] == "ann" and froms["OH5ABC"]["addr"] == "BLNB-INFO"
+    assert not hub.aprs_msgs and hub.bln.new_count == 4
     hub.handle_message("OH2ABC", "BLN1", "Kerhoilta PERUTTU", "rf")                    # sama tunnus, uusi teksti
     assert hub.bln.snapshot()["rx"][0]["text"] != froms["SM5XYZ"]["text"]
     assert [b for b in hub.bln.snapshot()["rx"] if b["from"] == "OH2ABC"][0]["text"] == "Kerhoilta PERUTTU"
