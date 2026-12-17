@@ -441,10 +441,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .sethelp .shi { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent);
     font: italic 700 11px Georgia, serif; }
   .sethelp .shb { top: 42px; line-height: 1.5; color: var(--muted); }
+  .setlay section.setgroup { background: none; border: 0; border-radius: 0; overflow: visible; }
+  .setlay section.setgroup > h2 { cursor: default; user-select: text; }
+  .setlay section.setgroup > h2 .count { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+  .setlay section.setgroup > .inner { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 12px 16px 14px; margin-top: 12px; max-width: 900px; }
+  .setlay .shnote { display: none; }
+  .sethelp.empty > .shh { visibility: hidden; }
+  .setbox .setsubs.setlay.single { grid-template-columns: minmax(0, 1fr) 260px; }
+  .setlay.single > .setnav { display: none; }
+  .setbox.setpage { border: 1px solid var(--line); }
+  .setnav > button.localonly { display: block; }
+  body.remote .setnav > button.localonly { display: none !important; }
   @media (max-width: 1180px) {
     .setbox .setsubs.setlay { grid-template-columns: 210px minmax(0, 1fr); }
     .sethelp { display: none; }
     .scard.showhelp > .shelp { display: block; margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+    .setlay .shnote { display: block; }
+    .setbox .setsubs.setlay.single { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 760px) {
     .setbox .setsubs.setlay { grid-template-columns: minmax(0, 1fr); }
@@ -1212,193 +1225,211 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="note" style="margin:12px">Toimintojen asetukset ovat kunkin välilehden alimmassa Asetukset-osiossa
       (BrandMeister, APRS, Syötteet, Lokit). Tällä välilehdellä ovat ohjelman yleiset asetukset, päivitykset ja tiedot.</div>
   </section>
-  <section class="cfg form" data-tab="asetukset" data-fold="cfg-lang">
-    <h2>Kieli ja yksiköt</h2>
-    <div class="inner">
-    <div class="row">
-      <div><label for="langSel">Käyttöliittymän kieli</label>
-        <select id="langSel" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="sv">Svenska</option><option value="nb">Norsk (bokmål)</option><option value="da">Dansk</option><option value="is">Íslenska</option></select></div>
-      <div><label for="unitSel">Mittayksiköt</label>
-        <select id="unitSel"><option value="metric">Metrijärjestelmä (km)</option><option value="imperial">Yhdysvaltalainen (mailit)</option></select></div>
-      <div class="hint" style="max-width:560px">Kieli koskee myös ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
-        Ilmatieteen laitoksen varoitukset ja Digitrafficin tiedotteet ovat lähteen kielellä (suomeksi).</div>
+  <section class="wide setbox setpage" data-tab="asetukset" data-fold="cfg-page">
+    <div class="setsubs setlay" data-setlay="ohjelma">
+    <nav class="setnav" aria-label="Ohjelman asetukset">
+      <div class="setnavh">Ohjelman asetukset</div>
+      <button type="button" data-sgo="cfg-lang"><b>Kieli ja yksiköt</b><span class="gchip" data-sgchip="cfg-lang"></span></button>
+      <button type="button" data-sgo="cfg-car"><b>Autonäkymä</b><span class="gchip" data-sgchip="cfg-car"></span></button>
+      <button type="button" data-sgo="cfg-look"><b>Ulkoasu</b><span class="gchip" data-sgchip="cfg-look"></span></button>
+      <button type="button" class="localonly" data-sgo="cfg-lan"><b>Selainkäyttö lähiverkossa</b><span class="gchip" data-sgchip="cfg-lan"></span></button>
+      <button type="button" data-sgo="cfg-push"><b>Ilmoitukset puhelimeen ja tablettiin</b><span class="gchip" data-sgchip="cfg-push"></span></button>
+      <button type="button" class="localonly" data-sgo="cfg-backup"><b>Asetusten varmuuskopio</b><span class="gchip" data-sgchip="cfg-backup"></span></button>
+      <button type="button" data-sgo="cfg-update"><b>Versio ja päivitykset</b><span class="gchip" data-sgchip="cfg-update"></span></button>
+      <button type="button" data-sgo="cfg-program"><b>Palaute, vikailmoitukset ja tiedot</b><span class="gchip" data-sgchip="cfg-program"></span></button>
+    </nav>
+    <div class="setmain">
+    <section data-sg="cfg-lang" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-lang">
+        <h2>Kieli ja yksiköt</h2>
+        <div class="inner">
+        <div class="row">
+          <div><label for="langSel">Käyttöliittymän kieli</label>
+            <select id="langSel" data-noi18n><option value="fi">Suomi</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="sv">Svenska</option><option value="nb">Norsk (bokmål)</option><option value="da">Dansk</option><option value="is">Íslenska</option></select></div>
+          <div><label for="unitSel">Mittayksiköt</label>
+            <select id="unitSel"><option value="metric">Metrijärjestelmä (km)</option><option value="imperial">Yhdysvaltalainen (mailit)</option></select></div>
+          <div class="hint" style="max-width:560px">Kieli koskee myös ohjelman omia hälytyksiä ja radioon lähetettäviä vastauksia.
+            Ilmatieteen laitoksen varoitukset ja Digitrafficin tiedotteet ovat lähteen kielellä (suomeksi).</div>
+        </div>
+        </div>
+      </section>
+      <section data-sg="cfg-car" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-car" data-fold-default="closed">
+        <h2>Autonäkymä</h2>
+        <div class="inner">
+        <div class="hint" style="margin:6px 0">Iso näkymä autoon tai kentälle: kartta, viimeisin puhuja ja puheryhmä sekä viestit. Avaa osoite
+          <a href="/car">/car</a> (myös lähiverkosta) ja lisää se iPadin tai puhelimen Koti-valikkoon (Jaa → Lisää Koti-valikkoon). Oma sijainti tulee
+          laitteelta, kun yhteys on salattu (https), muuten ohjelman GPS:ltä tai kotisijainnista. Näyttö pysyy päällä, kun näkymä on auki.</div>
+        <div class="frow">
+          <div class="fld" style="flex:1;min-width:260px"><label for="carRepl">Pikavastaukset (yksi riviä kohden, enintään 6)</label>
+            <textarea id="carRepl" rows="4" style="width:100%" placeholder="Ajossa, vastaan myöhemmin"></textarea>
+            <div class="hint">Lähetetään APRS-viestinä valitun viestin lähettäjälle. Tyhjä = oletusvastaukset.</div></div>
+          <div class="fld checks"><label><input type="checkbox" id="carSpkMsg"> Lue uudet viestit ääneen</label>
+            <label><input type="checkbox" id="carSpkTalk"> Kerro ääneen uusi puhuja ja puheryhmä</label>
+            <div class="hint">Puhe kytketään päälle autonäkymän Lue ääneen -painikkeella.</div></div>
+        </div>
+        <div class="frow svcsave"><button class="primary" id="carSave">Tallenna</button><span class="err" id="carErr"></span></div>
+        </div>
+      </section>
+      <section data-sg="cfg-look" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-look">
+        <h2>Ulkoasu</h2>
+        <div class="inner">
+        <div class="frow" style="margin:10px 0 4px">
+          <div class="fld"><label for="themeSel">Teema</label>
+            <select id="themeSel"><option value="auto">Automaattinen (käyttöjärjestelmän mukaan)</option><option value="light">Vaalea</option><option value="dark">Tumma</option></select>
+            <div class="hint">Automaattinen vaihtuu, kun käyttöjärjestelmän teema vaihtuu.</div></div>
+        </div>
+        <div class="frow" style="margin:6px 0 4px">
+          <div class="fld checks"><label><input type="checkbox" id="clockOn"> Kello yläpalkissa (paikallinen aika ja UTC)</label>
+            <label><input type="checkbox" id="clockSec"> Näytä sekunnit</label></div>
+        </div>
+        <div class="frow" id="uiRow" style="display:none;margin:10px 0 4px">
+          <div class="fld"><label for="uiSel">Käyttöliittymä</label>
+            <select id="uiSel"><option value="window">Omassa ikkunassa</option><option value="browser">Selaimessa</option></select>
+            <div class="hint" id="uiHint">Muutos tulee voimaan, kun ohjelma käynnistetään seuraavan kerran.</div></div>
+          <div class="fld" id="uiBrowserFld" style="align-self:center"><button id="btnOpenBrowser">Avaa selaimessa</button></div>
+        </div>
+        <h3>Näytettävät välilehdet</h3>
+        <div class="tabpick" id="tabPick"></div>
+        <div class="hint" style="max-width:640px">Piilotettu välilehti katoaa vain näkyvistä: sen toiminnot (esim. seuranta, kaverihälytykset,
+          APRS-viestit, syötteet ja yhteyksien tunnistus) jatkavat taustalla. Toiminnot saa pois päältä niiden omista asetuksista.
+          Ohjelma-välilehti on aina näkyvissä, jotta piilotetut välilehdet saa takaisin.</div>
+        <div class="err" id="tabPickErr"></div>
+        </div>
+      </section>
+      <section data-sg="cfg-lan" class="cfg form setgroup localonly" data-tab="asetukset" data-fold="cfg-lan">
+        <h2>Selainkäyttö lähiverkossa</h2>
+        <div class="inner form msgform">
+          <div class="note">Kun tämä on päällä, ohjelmaa voi käyttää selaimella myös muilta kotiverkon laitteilta (puhelin, tabletti,
+            toinen tietokone). Etälaitteelta kirjaudutaan alla asetettavalla salasanalla. Etälaitteelta ei voi sulkea tai päivittää
+            ohjelmaa eikä muuttaa avaimia, salasanoja tai näitä asetuksia.</div>
+          <div class="note warnnote">Ilman HTTPS-valintaa yhteys lähiverkossa on salaamaton (HTTP). Älä avaa porttia reitittimestä internetiin.
+            Kun asetus otetaan käyttöön ensimmäisen kerran, Windowsin tai macOS:n palomuuri voi kysyä lupaa – salli yksityiset verkot.</div>
+          <div class="frow" style="margin-top:10px">
+            <div class="fld checks"><label><input type="checkbox" id="lanEnabled"> Selainkäyttö lähiverkossa päällä</label></div>
+            <div class="fld"><label for="lanPort">Portti</label><input type="number" id="lanPort" min="1024" max="65535" style="width:110px"></div>
+            <div class="fld"><label for="lanMode">Käyttöoikeus</label>
+              <select id="lanMode"><option value="full">Täysi käyttö</option><option value="view">Vain katselu</option></select></div>
+          </div>
+          <div class="frow">
+            <div class="fld checks"><label><input type="checkbox" id="lanHttps"> Salattu yhteys (HTTPS)</label>
+              <div class="hint">Ohjelma luo oman paikallisen varmentajan ja salatun portin (portti + 1); salaamaton osoite ohjaa siihen.
+                Varmentaja asennetaan kerran jokaiseen laitteeseen (ohje alla). Tarvitaan ilmoituksiin kotiruudun sovellukseen.</div>
+              <div class="hint warn" id="lanHttpsPending" style="display:none">Tallenna, niin varmentaja ja asennusohje QR-koodeineen tulevat näkyviin alle.</div></div>
+          </div>
+          <div class="frow">
+            <div class="fld"><label for="lanPw">Salasana</label><input type="password" id="lanPw" autocomplete="new-password" style="width:220px"></div>
+            <div class="fld"><label for="lanPw2">Salasana uudelleen</label><input type="password" id="lanPw2" autocomplete="new-password" style="width:220px"></div>
+          </div>
+          <div class="hint" id="lanPwHint"></div>
+          <div class="frow svcsave"><button class="primary" id="btnLanSave">Tallenna</button>
+            <button id="btnLanLogoutAll">Kirjaa etälaitteet ulos</button><span class="err" id="lanErr"></span></div>
+          <div id="lanState"></div>
+          <div id="lanFw" class="lanfw" style="display:none"></div>
+          <div class="lanqr" id="lanQr"></div>
+          <div id="lanTls" style="display:none"></div>
+          <details class="lantrouble" id="lanAway"><summary>Käyttö kodin ulkopuolelta (Tailscale)</summary>
+            <div class="hint" id="lanAwayState"></div>
+            <ol>
+              <li>Asenna Tailscale ohjelman koneeseen (tailscale.com/download) ja iPadiin tai puhelimeen (App Store / Google Play), ja kirjaudu molemmissa samalla tilillä. Tailscale on ilmainen henkilökohtaiseen käyttöön.</li>
+              <li>Koneen Tailscale-osoite (100.x.x.x) ilmestyy yllä olevaan osoitelistaan merkinnällä Tailscale. Salatun yhteyden varmenne päivittyy itsestään (enintään 10 min); varmentajaa ei tarvitse asentaa uudelleen.</li>
+              <li>Avaa iPadilla Tailscale-osoite (QR-koodi) Safarissa, kirjaudu ja lisää se Koti-valikkoon. Sama kuvake toimii kotona ja muualla, kun Tailscale on iPadissa päällä.</li>
+              <li>Poista vanha kotiverkon kuvake. Ota ilmoitukset uudelleen käyttöön uudessa kuvakkeessa ja poista vanha laite listalta (Ohjelma → Ilmoitukset puhelimeen ja tablettiin).</li>
+            </ol>
+            <div class="hint">Ilmoitukset tulevat minne tahansa ilman Tailscaleakin (Applen tai Googlen ilmoituspalvelun kautta), kunhan ohjelma on käynnissä. Puheryhmän kuuntelu toimii Tailscalen yli ohjelman kautta.
+              Älä avaa porttia reitittimestä internetiin: Tailscale salaa yhteyden ja päästää vain omat laitteesi.</div>
+          </details>
+          <details class="lantrouble"><summary>Sovellukseksi kotiruudulle (iPad, iPhone, Android)</summary>
+            <ol>
+              <li>Avaa osoite laitteen selaimessa ja kirjaudu.</li>
+              <li>iPad ja iPhone: Safarissa Jaa (neliö ja nuoli) → Lisää Koti-valikkoon. Android: Chromessa ⋮ → Asenna sovellus tai Lisää aloitusnäyttöön.</li>
+              <li>Kuvakkeesta ohjelma aukeaa koko ruudulle ilman selaimen palkkeja. Kotiruudun sovellus kirjautuu kerran erikseen; kirjautuminen säilyy kuten selaimessa.</li>
+              <li>Ilmoitukset kotiruudun sovellukseen: Ohjelma → Ilmoitukset puhelimeen ja tablettiin (vaatii salatun yhteyden, HTTPS).</li>
+            </ol>
+          </details>
+          <details class="lantrouble"><summary>Etälaite ei saa yhteyttä?</summary>
+            <ol>
+              <li>Avaa ensin osoite tällä koneella selaimeen. Jos sivu ei aukea täälläkään, portti on jo toisen ohjelman käytössä – vaihda portti.</li>
+              <li>Kokeile osoitteita järjestyksessä. Ensimmäinen on yleensä oikea; virtuaali- ja VPN-sovittimien osoitteet eivät toimi kotiverkon laitteilta.</li>
+              <li>Laitteiden pitää olla samassa verkossa. Vierasverkko tai reitittimen ”AP-eristys” estää laitteita näkemästä toisiaan.</li>
+              <li>Windows: verkkoprofiilin pitää olla Yksityinen (Asetukset → Verkko ja Internet → yhteyden ominaisuudet) ja palomuurissa sallittu – käytä yllä olevaa painiketta.</li>
+              <li>macOS: Järjestelmäasetukset → Verkko → Palomuuri → Asetukset: salli ohjelman saapuvat yhteydet.</li>
+              <li>Jos sivu jää tilaan ”Yhdistetään…”, lataa sivu uudelleen. Ohjelma tallentaa etälaitteen virheet lokiin (Asetukset → Palaute).</li>
+            </ol></details>
+        </div>
+      </section>
+      <section data-sg="cfg-push" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-push">
+        <h2>Ilmoitukset puhelimeen ja tablettiin</h2>
+        <div class="inner">
+          <div class="hint">Ohjelma lähettää hälytykset ja saapuneet APRS-viestit ilmoituksina myös silloin, kun sivu tai sovellus on suljettuna.
+            Ilmoitukset kulkevat laitteen valmistajan ilmoituspalvelun kautta (Apple, Google, Mozilla) salattuina; ohjelman pitää olla käynnissä.</div>
+          <ol class="hint" id="pushSteps">
+            <li>Ota käyttöön salattu yhteys (HTTPS) ohjelman koneella: Ohjelma → Selainkäyttö lähiverkossa.</li>
+            <li>iPad ja iPhone: lisää ohjelma Koti-valikkoon ja avaa se kuvakkeesta (iPadOS / iOS 16.4 tai uudempi).</li>
+            <li>Paina tällä laitteella <b>Ota ilmoitukset käyttöön</b> ja salli ilmoitukset.</li>
+          </ol>
+          <div class="hint">Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun Laitteet → Kaverilista → Työpöytäilmoitus on valittu;
+            APRS-viestit, kun APRS → Asetukset → Viestit → Työpöytäilmoitus uudesta APRS-viestistä on valittu.</div>
+          <div id="pushState" class="hint"></div>
+          <div class="fld checks" id="pushKinds" style="display:none">
+            <label><input type="checkbox" id="pushAlerts" checked> Hälytykset</label>
+            <label><input type="checkbox" id="pushMsgs" checked> APRS-viestit</label></div>
+          <div class="frow">
+            <button class="primary" id="btnPushOn">Ota ilmoitukset käyttöön tällä laitteella</button>
+            <button id="btnPushTest" style="display:none">Lähetä testi-ilmoitus</button>
+            <button id="btnPushOff" style="display:none">Poista käytöstä tällä laitteella</button>
+            <span class="err" id="pushErr"></span></div>
+          <div id="pushListBox" style="display:none">
+            <b>Laitteet, joille ilmoitukset lähetetään</b>
+            <table class="tbl"><thead><tr><th>Laite</th><th>Palvelu</th><th>Hälytykset</th><th>APRS-viestit</th><th>Viimeksi perillä</th><th></th></tr></thead>
+              <tbody id="pushList"></tbody></table></div>
+        </div>
+      </section>
+      <section data-sg="cfg-backup" class="cfg form setgroup localonly" data-tab="asetukset" data-fold="cfg-backup" data-fold-default="closed">
+        <h2>Asetusten varmuuskopio</h2>
+        <div class="inner">
+          <div class="hint">Tallentaa ohjelman asetukset tiedostoon, jonka voi palauttaa tälle tai toiselle koneelle (esimerkiksi uuteen tietokoneeseen siirryttäessä).
+            Avaimet ja salasanat eivät tallennu tiedostoon: palautuksen jälkeen syötä BrandMeister-API-avain, APRS-passcode ja lokipalvelujen avaimet uudelleen.
+            Lähiverkkokäytön asetukset ja ohjelman tiedot (lokit, viestit) eivät kuulu varmuuskopioon.</div>
+          <div class="frow" style="margin:10px 0 4px">
+            <button id="btnBkExport">Tallenna asetukset tiedostoon</button>
+            <button id="btnBkImport">Palauta asetukset tiedostosta…</button>
+            <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+            <span class="err" id="bkErr"></span></div>
+          <div id="bkPreview" class="note" style="display:none">
+            <div id="bkInfo"></div>
+            <div class="hint">Palautus korvaa nykyiset asetukset tiedoston sisältämissä osioissa. Nykyiset avaimet ja salasanat säilyvät. Sivu latautuu palautuksen jälkeen uudelleen.</div>
+            <div class="frow"><button class="primary" id="btnBkRestore">Palauta</button><button id="btnBkCancel">Peruuta</button></div>
+          </div>
+        </div>
+      </section>
+      <section data-sg="cfg-update" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-update">
+        <h2>Versio ja päivitykset</h2>
+        <div class="inner">
+        <div id="updBox"></div>
+        <div class="row">
+          <div><label><input id="updAuto" type="checkbox"> Tarkista päivitykset automaattisesti (kerran päivässä)</label>
+            <label style="margin-top:6px"><input id="updBeta" type="checkbox"> Asenna myös testiversiot (beta)</label>
+            <div class="hint">Testiversioissa on uusimmat ominaisuudet ennen vakaata julkaisua, mutta niissä voi olla vielä virheitä.</div></div>
+          <div><button id="btnUpdCheck">Tarkista nyt</button></div>
+        </div>
+        </div>
+      </section>
+      <section data-sg="cfg-program" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-program">
+        <h2>Palaute, vikailmoitukset ja tiedot</h2>
+        <div class="inner">
+        <div class="about" id="aboutLine"></div>
+        <div class="frow" style="margin:10px 0 4px;align-items:center">
+          <b style="min-width:90px">Palaute</b>
+          <button class="primary localonly" id="btnFb">Lähetä palaute / lokit</button>
+          <span class="hint" style="margin:0">Lähettää viestisi ja ohjelman lokin ylläpidolle vian selvittämistä varten.</span>
+        </div>
+        <div class="row localonly"><div><button id="btnQuit">Sulje ohjelma</button></div>
+          <div class="hint" style="max-width:520px"><span id="quitHint">Sulkee taustalla toimivan ohjelman. Ohjelman voi avata uudelleen käynnistämällä sen; jos se on jo käynnissä,
+            käynnistys avaa vain tämän sivun.</span> <span id="verInfo"></span></div></div>
+        <div class="paths" id="paths"></div>
+        </div>
+      </section>
     </div>
-    </div>
-  </section>
-  <section class="cfg form" data-tab="asetukset" data-fold="cfg-car" data-fold-default="closed">
-    <h2>Autonäkymä</h2>
-    <div class="inner">
-    <div class="hint" style="margin:6px 0">Iso näkymä autoon tai kentälle: kartta, viimeisin puhuja ja puheryhmä sekä viestit. Avaa osoite
-      <a href="/car">/car</a> (myös lähiverkosta) ja lisää se iPadin tai puhelimen Koti-valikkoon (Jaa → Lisää Koti-valikkoon). Oma sijainti tulee
-      laitteelta, kun yhteys on salattu (https), muuten ohjelman GPS:ltä tai kotisijainnista. Näyttö pysyy päällä, kun näkymä on auki.</div>
-    <div class="frow">
-      <div class="fld" style="flex:1;min-width:260px"><label for="carRepl">Pikavastaukset (yksi riviä kohden, enintään 6)</label>
-        <textarea id="carRepl" rows="4" style="width:100%" placeholder="Ajossa, vastaan myöhemmin"></textarea>
-        <div class="hint">Lähetetään APRS-viestinä valitun viestin lähettäjälle. Tyhjä = oletusvastaukset.</div></div>
-      <div class="fld checks"><label><input type="checkbox" id="carSpkMsg"> Lue uudet viestit ääneen</label>
-        <label><input type="checkbox" id="carSpkTalk"> Kerro ääneen uusi puhuja ja puheryhmä</label>
-        <div class="hint">Puhe kytketään päälle autonäkymän Lue ääneen -painikkeella.</div></div>
-    </div>
-    <div class="frow svcsave"><button class="primary" id="carSave">Tallenna</button><span class="err" id="carErr"></span></div>
-    </div>
-  </section>
-  <section class="cfg form" data-tab="asetukset" data-fold="cfg-look">
-    <h2>Ulkoasu</h2>
-    <div class="inner">
-    <div class="frow" style="margin:10px 0 4px">
-      <div class="fld"><label for="themeSel">Teema</label>
-        <select id="themeSel"><option value="auto">Automaattinen (käyttöjärjestelmän mukaan)</option><option value="light">Vaalea</option><option value="dark">Tumma</option></select>
-        <div class="hint">Automaattinen vaihtuu, kun käyttöjärjestelmän teema vaihtuu.</div></div>
-    </div>
-    <div class="frow" style="margin:6px 0 4px">
-      <div class="fld checks"><label><input type="checkbox" id="clockOn"> Kello yläpalkissa (paikallinen aika ja UTC)</label>
-        <label><input type="checkbox" id="clockSec"> Näytä sekunnit</label></div>
-    </div>
-    <div class="frow" id="uiRow" style="display:none;margin:10px 0 4px">
-      <div class="fld"><label for="uiSel">Käyttöliittymä</label>
-        <select id="uiSel"><option value="window">Omassa ikkunassa</option><option value="browser">Selaimessa</option></select>
-        <div class="hint" id="uiHint">Muutos tulee voimaan, kun ohjelma käynnistetään seuraavan kerran.</div></div>
-      <div class="fld" id="uiBrowserFld" style="align-self:center"><button id="btnOpenBrowser">Avaa selaimessa</button></div>
-    </div>
-    <h3>Näytettävät välilehdet</h3>
-    <div class="tabpick" id="tabPick"></div>
-    <div class="hint" style="max-width:640px">Piilotettu välilehti katoaa vain näkyvistä: sen toiminnot (esim. seuranta, kaverihälytykset,
-      APRS-viestit, syötteet ja yhteyksien tunnistus) jatkavat taustalla. Toiminnot saa pois päältä niiden omista asetuksista.
-      Ohjelma-välilehti on aina näkyvissä, jotta piilotetut välilehdet saa takaisin.</div>
-    <div class="err" id="tabPickErr"></div>
-    </div>
-  </section>
-  <section class="cfg form localonly" data-tab="asetukset" data-fold="cfg-lan">
-    <h2>Selainkäyttö lähiverkossa</h2>
-    <div class="inner form msgform">
-      <div class="note">Kun tämä on päällä, ohjelmaa voi käyttää selaimella myös muilta kotiverkon laitteilta (puhelin, tabletti,
-        toinen tietokone). Etälaitteelta kirjaudutaan alla asetettavalla salasanalla. Etälaitteelta ei voi sulkea tai päivittää
-        ohjelmaa eikä muuttaa avaimia, salasanoja tai näitä asetuksia.</div>
-      <div class="note warnnote">Ilman HTTPS-valintaa yhteys lähiverkossa on salaamaton (HTTP). Älä avaa porttia reitittimestä internetiin.
-        Kun asetus otetaan käyttöön ensimmäisen kerran, Windowsin tai macOS:n palomuuri voi kysyä lupaa – salli yksityiset verkot.</div>
-      <div class="frow" style="margin-top:10px">
-        <div class="fld checks"><label><input type="checkbox" id="lanEnabled"> Selainkäyttö lähiverkossa päällä</label></div>
-        <div class="fld"><label for="lanPort">Portti</label><input type="number" id="lanPort" min="1024" max="65535" style="width:110px"></div>
-        <div class="fld"><label for="lanMode">Käyttöoikeus</label>
-          <select id="lanMode"><option value="full">Täysi käyttö</option><option value="view">Vain katselu</option></select></div>
-      </div>
-      <div class="frow">
-        <div class="fld checks"><label><input type="checkbox" id="lanHttps"> Salattu yhteys (HTTPS)</label>
-          <div class="hint">Ohjelma luo oman paikallisen varmentajan ja salatun portin (portti + 1); salaamaton osoite ohjaa siihen.
-            Varmentaja asennetaan kerran jokaiseen laitteeseen (ohje alla). Tarvitaan ilmoituksiin kotiruudun sovellukseen.</div>
-          <div class="hint warn" id="lanHttpsPending" style="display:none">Tallenna, niin varmentaja ja asennusohje QR-koodeineen tulevat näkyviin alle.</div></div>
-      </div>
-      <div class="frow">
-        <div class="fld"><label for="lanPw">Salasana</label><input type="password" id="lanPw" autocomplete="new-password" style="width:220px"></div>
-        <div class="fld"><label for="lanPw2">Salasana uudelleen</label><input type="password" id="lanPw2" autocomplete="new-password" style="width:220px"></div>
-      </div>
-      <div class="hint" id="lanPwHint"></div>
-      <div class="frow svcsave"><button class="primary" id="btnLanSave">Tallenna</button>
-        <button id="btnLanLogoutAll">Kirjaa etälaitteet ulos</button><span class="err" id="lanErr"></span></div>
-      <div id="lanState"></div>
-      <div id="lanFw" class="lanfw" style="display:none"></div>
-      <div class="lanqr" id="lanQr"></div>
-      <div id="lanTls" style="display:none"></div>
-      <details class="lantrouble" id="lanAway"><summary>Käyttö kodin ulkopuolelta (Tailscale)</summary>
-        <div class="hint" id="lanAwayState"></div>
-        <ol>
-          <li>Asenna Tailscale ohjelman koneeseen (tailscale.com/download) ja iPadiin tai puhelimeen (App Store / Google Play), ja kirjaudu molemmissa samalla tilillä. Tailscale on ilmainen henkilökohtaiseen käyttöön.</li>
-          <li>Koneen Tailscale-osoite (100.x.x.x) ilmestyy yllä olevaan osoitelistaan merkinnällä Tailscale. Salatun yhteyden varmenne päivittyy itsestään (enintään 10 min); varmentajaa ei tarvitse asentaa uudelleen.</li>
-          <li>Avaa iPadilla Tailscale-osoite (QR-koodi) Safarissa, kirjaudu ja lisää se Koti-valikkoon. Sama kuvake toimii kotona ja muualla, kun Tailscale on iPadissa päällä.</li>
-          <li>Poista vanha kotiverkon kuvake. Ota ilmoitukset uudelleen käyttöön uudessa kuvakkeessa ja poista vanha laite listalta (Ohjelma → Ilmoitukset puhelimeen ja tablettiin).</li>
-        </ol>
-        <div class="hint">Ilmoitukset tulevat minne tahansa ilman Tailscaleakin (Applen tai Googlen ilmoituspalvelun kautta), kunhan ohjelma on käynnissä. Puheryhmän kuuntelu toimii Tailscalen yli ohjelman kautta.
-          Älä avaa porttia reitittimestä internetiin: Tailscale salaa yhteyden ja päästää vain omat laitteesi.</div>
-      </details>
-      <details class="lantrouble"><summary>Sovellukseksi kotiruudulle (iPad, iPhone, Android)</summary>
-        <ol>
-          <li>Avaa osoite laitteen selaimessa ja kirjaudu.</li>
-          <li>iPad ja iPhone: Safarissa Jaa (neliö ja nuoli) → Lisää Koti-valikkoon. Android: Chromessa ⋮ → Asenna sovellus tai Lisää aloitusnäyttöön.</li>
-          <li>Kuvakkeesta ohjelma aukeaa koko ruudulle ilman selaimen palkkeja. Kotiruudun sovellus kirjautuu kerran erikseen; kirjautuminen säilyy kuten selaimessa.</li>
-          <li>Ilmoitukset kotiruudun sovellukseen: Ohjelma → Ilmoitukset puhelimeen ja tablettiin (vaatii salatun yhteyden, HTTPS).</li>
-        </ol>
-      </details>
-      <details class="lantrouble"><summary>Etälaite ei saa yhteyttä?</summary>
-        <ol>
-          <li>Avaa ensin osoite tällä koneella selaimeen. Jos sivu ei aukea täälläkään, portti on jo toisen ohjelman käytössä – vaihda portti.</li>
-          <li>Kokeile osoitteita järjestyksessä. Ensimmäinen on yleensä oikea; virtuaali- ja VPN-sovittimien osoitteet eivät toimi kotiverkon laitteilta.</li>
-          <li>Laitteiden pitää olla samassa verkossa. Vierasverkko tai reitittimen ”AP-eristys” estää laitteita näkemästä toisiaan.</li>
-          <li>Windows: verkkoprofiilin pitää olla Yksityinen (Asetukset → Verkko ja Internet → yhteyden ominaisuudet) ja palomuurissa sallittu – käytä yllä olevaa painiketta.</li>
-          <li>macOS: Järjestelmäasetukset → Verkko → Palomuuri → Asetukset: salli ohjelman saapuvat yhteydet.</li>
-          <li>Jos sivu jää tilaan ”Yhdistetään…”, lataa sivu uudelleen. Ohjelma tallentaa etälaitteen virheet lokiin (Asetukset → Palaute).</li>
-        </ol></details>
-    </div>
-  </section>
-  <section class="cfg form" data-tab="asetukset" data-fold="cfg-push">
-    <h2>Ilmoitukset puhelimeen ja tablettiin</h2>
-    <div class="inner">
-      <div class="hint">Ohjelma lähettää hälytykset ja saapuneet APRS-viestit ilmoituksina myös silloin, kun sivu tai sovellus on suljettuna.
-        Ilmoitukset kulkevat laitteen valmistajan ilmoituspalvelun kautta (Apple, Google, Mozilla) salattuina; ohjelman pitää olla käynnissä.</div>
-      <ol class="hint" id="pushSteps">
-        <li>Ota käyttöön salattu yhteys (HTTPS) ohjelman koneella: Ohjelma → Selainkäyttö lähiverkossa.</li>
-        <li>iPad ja iPhone: lisää ohjelma Koti-valikkoon ja avaa se kuvakkeesta (iPadOS / iOS 16.4 tai uudempi).</li>
-        <li>Paina tällä laitteella <b>Ota ilmoitukset käyttöön</b> ja salli ilmoitukset.</li>
-      </ol>
-      <div class="hint">Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun Laitteet → Kaverilista → Työpöytäilmoitus on valittu;
-        APRS-viestit, kun APRS → Asetukset → Viestit → Työpöytäilmoitus uudesta APRS-viestistä on valittu.</div>
-      <div id="pushState" class="hint"></div>
-      <div class="fld checks" id="pushKinds" style="display:none">
-        <label><input type="checkbox" id="pushAlerts" checked> Hälytykset</label>
-        <label><input type="checkbox" id="pushMsgs" checked> APRS-viestit</label></div>
-      <div class="frow">
-        <button class="primary" id="btnPushOn">Ota ilmoitukset käyttöön tällä laitteella</button>
-        <button id="btnPushTest" style="display:none">Lähetä testi-ilmoitus</button>
-        <button id="btnPushOff" style="display:none">Poista käytöstä tällä laitteella</button>
-        <span class="err" id="pushErr"></span></div>
-      <div id="pushListBox" style="display:none">
-        <b>Laitteet, joille ilmoitukset lähetetään</b>
-        <table class="tbl"><thead><tr><th>Laite</th><th>Palvelu</th><th>Hälytykset</th><th>APRS-viestit</th><th>Viimeksi perillä</th><th></th></tr></thead>
-          <tbody id="pushList"></tbody></table></div>
-    </div>
-  </section>
-  <section class="cfg form localonly" data-tab="asetukset" data-fold="cfg-backup" data-fold-default="closed">
-    <h2>Asetusten varmuuskopio</h2>
-    <div class="inner">
-      <div class="hint">Tallentaa ohjelman asetukset tiedostoon, jonka voi palauttaa tälle tai toiselle koneelle (esimerkiksi uuteen tietokoneeseen siirryttäessä).
-        Avaimet ja salasanat eivät tallennu tiedostoon: palautuksen jälkeen syötä BrandMeister-API-avain, APRS-passcode ja lokipalvelujen avaimet uudelleen.
-        Lähiverkkokäytön asetukset ja ohjelman tiedot (lokit, viestit) eivät kuulu varmuuskopioon.</div>
-      <div class="frow" style="margin:10px 0 4px">
-        <button id="btnBkExport">Tallenna asetukset tiedostoon</button>
-        <button id="btnBkImport">Palauta asetukset tiedostosta…</button>
-        <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
-        <span class="err" id="bkErr"></span></div>
-      <div id="bkPreview" class="note" style="display:none">
-        <div id="bkInfo"></div>
-        <div class="hint">Palautus korvaa nykyiset asetukset tiedoston sisältämissä osioissa. Nykyiset avaimet ja salasanat säilyvät. Sivu latautuu palautuksen jälkeen uudelleen.</div>
-        <div class="frow"><button class="primary" id="btnBkRestore">Palauta</button><button id="btnBkCancel">Peruuta</button></div>
-      </div>
-    </div>
-  </section>
-  <section class="cfg form" data-tab="asetukset" data-fold="cfg-update">
-    <h2>Versio ja päivitykset</h2>
-    <div class="inner">
-    <div id="updBox"></div>
-    <div class="row">
-      <div><label><input id="updAuto" type="checkbox"> Tarkista päivitykset automaattisesti (kerran päivässä)</label>
-        <label style="margin-top:6px"><input id="updBeta" type="checkbox"> Asenna myös testiversiot (beta)</label>
-        <div class="hint">Testiversioissa on uusimmat ominaisuudet ennen vakaata julkaisua, mutta niissä voi olla vielä virheitä.</div></div>
-      <div><button id="btnUpdCheck">Tarkista nyt</button></div>
-    </div>
-    </div>
-  </section>
-  <section class="cfg form" data-tab="asetukset" data-fold="cfg-program">
-    <h2>Palaute, vikailmoitukset ja tiedot</h2>
-    <div class="inner">
-    <div class="about" id="aboutLine"></div>
-    <div class="frow" style="margin:10px 0 4px;align-items:center">
-      <b style="min-width:90px">Palaute</b>
-      <button class="primary localonly" id="btnFb">Lähetä palaute / lokit</button>
-      <span class="hint" style="margin:0">Lähettää viestisi ja ohjelman lokin ylläpidolle vian selvittämistä varten.</span>
-    </div>
-    <div class="row localonly"><div><button id="btnQuit">Sulje ohjelma</button></div>
-      <div class="hint" style="max-width:520px"><span id="quitHint">Sulkee taustalla toimivan ohjelman. Ohjelman voi avata uudelleen käynnistämällä sen; jos se on jo käynnissä,
-        käynnistys avaa vain tämän sivun.</span> <span id="verInfo"></span></div></div>
-    <div class="paths" id="paths"></div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
     </div>
   </section>
 
@@ -2022,8 +2053,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
   <section class="wide setbox" data-tab="viestit" data-fold="msg-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
-    <div class="setsubs">
-    <section id="msgPanel" class="msgp" data-tab="viestit" data-fold="msg-main">
+    <div class="setsubs setlay single" data-setlay="syotteet">
+    <nav class="setnav" aria-label="Syötteiden asetukset">
+      <div class="setnavh">Syötteiden asetukset</div>
+      <button type="button" data-sgo="msg-main"><b>Syötteet → DMR-tekstiviestit</b><span class="gchip" data-sgchip="msg-main"></span></button>
+    </nav>
+    <div class="setmain">
+
+    <section data-sg="msg-main" id="msgPanel" class="msgp setgroup" data-tab="viestit" data-fold="msg-main">
       <h2>Syötteet → DMR-tekstiviestit</h2>
       <div class="inner form msgform">
         <div class="hint" id="feedsIsState"></div>
@@ -2052,6 +2089,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         </div>
       </div>
     </section>
+    </div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
     </div>
   </section>
 
@@ -2144,8 +2183,15 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
   <section class="wide setbox" data-tab="seuranta" data-fold="bm-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
-    <div class="setsubs">
-    <section id="settings" class="cfg form" data-tab="seuranta" data-fold="cfg-monitor">
+    <div class="setsubs setlay" data-setlay="bm">
+    <nav class="setnav" aria-label="BrandMeister-asetukset">
+      <div class="setnavh">BrandMeister-asetukset</div>
+      <button type="button" data-sgo="cfg-monitor"><b>Seuranta ja historia</b><span class="gchip" data-sgchip="cfg-monitor"></span></button>
+      <button type="button" data-sgo="cfg-apikey"><b>Brandmeister API-avain (vapaaehtoinen)</b><span class="gchip" data-sgchip="cfg-apikey"></span></button>
+    </nav>
+    <div class="setmain">
+
+    <section data-sg="cfg-monitor" id="settings" class="cfg form setgroup" data-tab="seuranta" data-fold="cfg-monitor">
       <h2>Seuranta ja historia</h2>
       <div class="inner">
       <div class="row">
@@ -2180,7 +2226,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
       </div>
     </section>
-    <section class="cfg form" data-tab="seuranta" data-fold="cfg-apikey">
+    <section data-sg="cfg-apikey" class="cfg form setgroup" data-tab="seuranta" data-fold="cfg-apikey">
       <h2>Brandmeister API-avain (vapaaehtoinen)</h2>
       <div class="inner">
       <div class="frow" style="margin-top:12px">
@@ -2197,6 +2243,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button class="primary" id="btnKeySave">Tallenna</button> <button id="btnKeyDel">Poista avain</button> <span id="keyState" class="muted"></span></div>
       </div>
     </section>
+    </div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
     </div>
   </section>
 
@@ -2254,8 +2302,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
   <section class="wide setbox" data-tab="winlink" data-fold="wl-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
-    <div class="setsubs">
-    <section class="cfg form" data-tab="winlink" data-fold="wl-cfg">
+    <div class="setsubs setlay" data-setlay="winlink">
+    <nav class="setnav" aria-label="Winlink-asetukset">
+      <div class="setnavh">Winlink-asetukset</div>
+      <button type="button" data-sgo="wl-cfg"><b>Pat ja postin haku</b><span class="gchip" data-sgchip="wl-cfg"></span></button>
+      <button type="button" data-sgo="wl-radiocfg"><b>Radioyhteydet</b><span class="gchip" data-sgchip="wl-radiocfg"></span></button>
+      <button type="button" data-sgo="wl-poscfg"><b>Sijaintiraportti</b><span class="gchip" data-sgchip="wl-poscfg"></span></button>
+    </nav>
+    <div class="setmain">
+
+    <section data-sg="wl-cfg" class="cfg form setgroup" data-tab="winlink" data-fold="wl-cfg">
       <h2>Pat ja postin haku</h2>
       <div class="inner form msgform">
         <div class="frow">
@@ -2288,7 +2344,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="frow svcsave"><button class="primary" id="btnWlSave">Tallenna</button><span class="err" id="wlSaveErr"></span></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="winlink" data-fold="wl-radiocfg">
+    <section data-sg="wl-radiocfg" class="cfg form setgroup" data-tab="winlink" data-fold="wl-radiocfg">
       <h2>Radioyhteydet</h2>
       <div class="inner form msgform wlrad">
         <div class="hint">Winlink radiolla Patin kautta: packet (Direwolf, soundmodem tai Kenwoodin TNC), ARDOP, VARA HF, VARA FM tai PACTOR.
@@ -2308,7 +2364,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="frow svcsave"><button class="primary" id="btnWlRadioSave">Tallenna ja kirjoita Patiin</button><span class="err" id="wlRadioErr"></span></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="winlink" data-fold="wl-poscfg">
+    <section data-sg="wl-poscfg" class="cfg form setgroup" data-tab="winlink" data-fold="wl-poscfg">
       <h2>Sijaintiraportti</h2>
       <div class="inner form msgform">
         <div class="frow">
@@ -2325,6 +2381,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
     </section>
     <div class="hint" style="margin:4px 0 12px">Gateway-valvonta (oma Winlink-gateway) on siirtynyt <a href="#" id="wlGwMoved">Laitteet-välilehdelle</a>.</div>
+    </div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
     </div>
   </section>
   <section class="wide" data-tab="lokit" data-fold="log-list">
@@ -2461,8 +2519,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
   <section class="wide setbox" data-tab="lokit" data-fold="log-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
-    <div class="setsubs">
-    <section class="cfg form" data-tab="lokit" data-fold="log-cfg">
+    <div class="setsubs setlay" data-setlay="lokit">
+    <nav class="setnav" aria-label="Lokien asetukset">
+      <div class="setnavh">Lokien asetukset</div>
+      <button type="button" data-sgo="log-cfg"><b>Oma asema ja tunnistus</b><span class="gchip" data-sgchip="log-cfg"></span></button>
+      <button type="button" data-sgo="log-wsjtx"><b>WSJT-X / JTDX</b><span class="gchip" data-sgchip="log-wsjtx"></span></button>
+      <button type="button" data-sgo="log-qrz"><b>QRZ Logbook</b><span class="gchip" data-sgchip="log-qrz"></span></button>
+      <button type="button" data-sgo="log-eqsl"><b>eQSL</b><span class="gchip" data-sgchip="log-eqsl"></span></button>
+      <button type="button" data-sgo="log-qsl"><b>Vahvistukset (QSL) ja tuonti</b><span class="gchip" data-sgchip="log-qsl"></span></button>
+      <button type="button" data-sgo="log-hamqth"><b>HamQTH</b><span class="gchip" data-sgchip="log-hamqth"></span></button>
+      <button type="button" data-sgo="log-wavelog"><b>Wavelog / Cloudlog</b><span class="gchip" data-sgchip="log-wavelog"></span></button>
+      <button type="button" data-sgo="log-clublog"><b>Club Log</b><span class="gchip" data-sgchip="log-clublog"></span></button>
+      <button type="button" data-sgo="log-hrdlog"><b>HRDLog.net</b><span class="gchip" data-sgchip="log-hrdlog"></span></button>
+      <button type="button" data-sgo="log-pskr"><b>PSK Reporter</b><span class="gchip" data-sgchip="log-pskr"></span></button>
+    </nav>
+    <div class="setmain">
+
+    <section data-sg="log-cfg" class="cfg form setgroup" data-tab="lokit" data-fold="log-cfg">
       <h2>Oma asema ja tunnistus</h2>
       <div class="inner">
       <div class="frow">
@@ -2481,7 +2554,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button class="primary" id="btnLogCfgSave">Tallenna</button><span class="err" id="logCfgErr"></span></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-wsjtx">
+    <section data-sg="log-wsjtx" class="cfg form setgroup" data-tab="lokit" data-fold="log-wsjtx">
       <h2>WSJT-X / JTDX <span class="count" id="wsjtxHead"></span></h2>
       <div class="inner">
       <div class="note">FT8-, FT4- ja muiden WSJT-X-, JTDX- tai MSHV-yhteyksien kirjaus: kun painat ohjelmassa <i>Log QSO</i>, yhteys tulee tähän lokiin
@@ -2505,7 +2578,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="wsjtxState"></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-qrz">
+    <section data-sg="log-qrz" class="cfg form setgroup" data-tab="lokit" data-fold="log-qrz">
       <h2>QRZ Logbook <span class="count" id="qrzHead"></span></h2>
       <div class="inner">
       <div class="note">Lokiin lisätyt yhteydet lähetetään QRZ.comin lokikirjaan (<a href="https://www.qrz.com/" target="_blank" rel="noopener">www.qrz.com</a>). API-avaimen käyttö vaatii maksullisen QRZ.com-tilauksen (XML-taso tai ylempi).
@@ -2524,7 +2597,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="qrzState"></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-eqsl">
+    <section data-sg="log-eqsl" class="cfg form setgroup" data-tab="lokit" data-fold="log-eqsl">
       <h2>eQSL <span class="count" id="eqslHead"></span></h2>
       <div class="inner">
       <div class="note">Lokiin lisätyt yhteydet lähetetään eQSL.cc:hen (<a href="https://www.eqsl.cc/" target="_blank" rel="noopener">www.eqsl.cc</a>), joka lähettää niistä sähköiset QSL-kortit. Tarvitset eQSL.cc-tilin (ilmainen).
@@ -2548,7 +2621,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="eqslState"></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-qsl">
+    <section data-sg="log-qsl" class="cfg form setgroup" data-tab="lokit" data-fold="log-qsl">
       <h2>Vahvistukset (QSL) ja tuonti <span class="count" id="qslHead"></span></h2>
       <div class="inner">
       <div class="note">Ohjelma hakee vahvistukset palveluista ja merkitsee ne lokin QSL-sarakkeeseen: <b>QRZ</b> (sama API-avain kuin lähetyksessä; maksullinen tilaus),
@@ -2572,7 +2645,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button id="btnQrzImport">Tuo puuttuvat yhteydet QRZ-lokista</button><span class="err" id="qrzImportErr"></span></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-hamqth">
+    <section data-sg="log-hamqth" class="cfg form setgroup" data-tab="lokit" data-fold="log-hamqth">
       <h2>HamQTH <span class="count" id="hamqthHead"></span></h2>
       <div class="inner">
       <div class="note">Lokiin lisätyt yhteydet lähetetään <a href="https://www.hamqth.com/" target="_blank" rel="noopener">HamQTH.com</a>-lokikirjaasi; myös muokkaukset ja poistot päivittyvät.
@@ -2590,7 +2663,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="hamqthState"></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-wavelog">
+    <section data-sg="log-wavelog" class="cfg form setgroup" data-tab="lokit" data-fold="log-wavelog">
       <h2>Wavelog / Cloudlog <span class="count" id="wavelogHead"></span></h2>
       <div class="inner">
       <div class="note">Lokiin lisätyt yhteydet lähetetään omaan <a href="https://www.wavelog.org/" target="_blank" rel="noopener">Wavelog</a>- tai
@@ -2611,7 +2684,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="wavelogState"></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-clublog">
+    <section data-sg="log-clublog" class="cfg form setgroup" data-tab="lokit" data-fold="log-clublog">
       <h2>Club Log <span class="count" id="clublogHead"></span></h2>
       <div class="inner">
       <div class="note">Lokiin lisätyt yhteydet lähetetään <a href="https://clublog.org/" target="_blank" rel="noopener">Club Logiin</a> yksi kerrallaan heti kirjauksen jälkeen;
@@ -2637,7 +2710,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="clublogState"></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-hrdlog">
+    <section data-sg="log-hrdlog" class="cfg form setgroup" data-tab="lokit" data-fold="log-hrdlog">
       <h2>HRDLog.net <span class="count" id="hrdlogHead"></span></h2>
       <div class="inner">
       <div class="note">Lokiin lisätyt yhteydet lähetetään <a href="https://www.hrdlog.net/" target="_blank" rel="noopener">HRDLog.net</a>-lokiisi; myös muokkaukset ja poistot päivittyvät.
@@ -2656,7 +2729,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="hrdlogState"></div>
       </div>
     </section>
-    <section class="cfg form" data-tab="lokit" data-fold="log-pskr">
+    <section data-sg="log-pskr" class="cfg form setgroup" data-tab="lokit" data-fold="log-pskr">
       <h2>PSK Reporter <span class="count" id="pskrHead"></span></h2>
       <div class="inner">
       <div class="note">Kirjaamasi suorat radioyhteydet ilmoitetaan PSK Reporteriin yhteyslokin merkinnällä: toisen aseman kutsu, taajuus, moodi, lokaattori (jos tiedossa) ja aika sekä oma kutsusi ja lokaattorisi. Ilmoitus on julkinen ja näkyy PSK Reporterin kartalla.
@@ -2673,6 +2746,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <a href="https://pskreporter.info/cgi-bin/psk-analysis.pl" target="_blank" rel="noopener">psk-analysis</a></div>
       </div>
     </section>
+    </div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
     </div>
   </section>
 
@@ -4392,7 +4467,7 @@ function safe(fn) {
   }
 }
 function render() {
-  safe(bmLiveTab); safe(aprsMsgBadge); safe(wlBadge);
+  safe(bmLiveTab); safe(aprsMsgBadge); safe(wlBadge); safe(sgChips);
   if (!S) return;
   if (CAR) safe(renderCar);
   const st = S.status;
@@ -4694,15 +4769,32 @@ function sgShow(g, focus = false) {
   lay.querySelectorAll(":scope > .setnav > button[data-sgo]").forEach(b => {
     const on = b.dataset.sgo === g.dataset.sg; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "true" : "false"); });
   try { localStorage.setItem("bmm.sg." + lay.dataset.setlay, g.dataset.sg); } catch (e) { /* */ }
-  sgHelp(g.querySelector(".scard .shelp") && g.querySelector(".scard .shelp").closest(".scard"), lay);
+  if (g.querySelector(".scard")) sgHelp(g.querySelector(".scard .shelp") && g.querySelector(".scard .shelp").closest(".scard"), lay);
+  else sgNotes(g, lay);
   scardSync();
   if (focus) { const b = lay.querySelector(`.setnav > button[data-sgo="${g.dataset.sg}"]`); if (b && window.matchMedia("(max-width: 760px)").matches) b.scrollIntoView({block: "nearest", inline: "center"}); }
+}
+function sgNotes(g, lay) {     // korteittain jakamaton ryhmä: ohjepalstaan ryhmän ohjetekstit
+  const aside = lay.querySelector(":scope > .sethelp"); if (!aside) return;
+  const h = g.querySelector(":scope > h2");
+  aside.querySelector(".shc").textContent = h ? "· " + [...h.childNodes].filter(n => n.nodeType === 3 || n.tagName === "SPAN" && !n.className).map(n => n.textContent).join("").trim() : "";
+  const box = aside.querySelector(".shb"); box.replaceChildren();
+  aside.classList.toggle("empty", !g.querySelector(".shnote"));
+  g.querySelectorAll(".shnote").forEach(n => { const c = n.cloneNode(true); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.className = ""; c.removeAttribute("style"); const d = document.createElement("p"); d.append(...c.childNodes); box.append(d); });
+}
+function sgChips() {      // sivuvalikon tilarivit ryhmien otsikoiden tilamerkeistä
+  document.querySelectorAll(".setnav [data-sgchip]").forEach(ch => {
+    const g = document.querySelector(`.setgroup[data-sg="${ch.dataset.sgchip}"]`), c = g && g.querySelector(":scope > h2 > .count");
+    const t = c ? c.textContent.replace(/\s+/g, " ").trim().replace(/^[·–-]\s*/, "") : "";
+    if (ch.textContent !== t) ch.textContent = t;
+  });
 }
 function sgHelp(card, lay) {    // ohjepalstaan kortin ohje (kopio ilman id-tunnisteita)
   lay = lay || sgLay(card); if (!lay) return;
   const aside = lay.querySelector(":scope > .sethelp"); if (!aside) return;
   lay.querySelectorAll(".scard.focus").forEach(c => { if (c !== card) c.classList.remove("focus"); });
   const src = card && card.querySelector(":scope > .shelp");
+  aside.classList.toggle("empty", !src);
   if (!src) { aside.querySelector(".shc").textContent = ""; aside.querySelector(".shb").textContent = ""; return; }
   card.classList.add("focus");
   const h = card.querySelector("h3");
@@ -4710,6 +4802,10 @@ function sgHelp(card, lay) {    // ohjepalstaan kortin ohje (kopio ilman id-tunn
   const cl = src.cloneNode(true); cl.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
   aside.querySelector(".shb").innerHTML = cl.innerHTML;
 }
+document.querySelectorAll(".setlay .setgroup").forEach(g => {
+  if (!g.querySelector(".scard")) g.querySelectorAll(":scope > .inner > .note, :scope > .inner > .hint").forEach(n => {
+    if (!n.id && !n.querySelector("[id], button, input, select") && (n.classList.contains("note") || n.textContent.trim().length > 120)) n.classList.add("shnote"); });
+});
 document.querySelectorAll(".setlay").forEach(lay => {
   let want = null; try { want = localStorage.getItem("bmm.sg." + lay.dataset.setlay); } catch (e) { /* */ }
   const g = (want && lay.querySelector(`.setgroup[data-sg="${want}"]`)) || lay.querySelector(".setgroup");
@@ -6507,6 +6603,7 @@ document.querySelectorAll("main section").forEach(sec => {
   const h = sec.querySelector(":scope > h2");
   if (!h) return;
   sec.dataset.foldId = foldId(sec);
+  if (sec.classList.contains("setgroup")) return;     // asetusryhmä: valitaan sivuvalikosta, ei pienennetä
   const b = document.createElement("button");
   b.type = "button"; b.className = "fold"; b.textContent = "▼";
   h.prepend(b);
@@ -6542,6 +6639,7 @@ function unfold(id) {     // avaa osio ja sen ympäröivät osiot (esim. Asetuks
   let target = s;
   const sg = !s && document.querySelector(`.setgroup[data-sg="${id}"]`);
   if (sg) { sgShow(sg); target = sg.closest(".setlay"); s = sg.closest("main section"); }
+  else if (s && s.classList.contains("setgroup")) { sgShow(s); s = s.parentElement && s.parentElement.closest("main section"); }
   while (s) { if (s.classList.contains("folded")) setFold(s, false); s = s.parentElement && s.parentElement.closest("main section"); }
   if (target) setTimeout(() => target.scrollIntoView({behavior: "smooth", block: "start"}), 50);
 }

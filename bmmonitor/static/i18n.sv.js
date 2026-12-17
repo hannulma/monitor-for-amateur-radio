@@ -2461,4 +2461,9 @@ window.I18N_LANGS.sv = {
     "The APRS map's base map and extra layers. Turn layers on in the map's top right corner; here you choose where their data comes from.": "APRS-kartans bakgrundskarta och extra lager. Lagren slås på i kartans övre högra hörn; här väljer du var deras data kommer ifrån.",
     "An alert when a watched digipeater or iGate goes silent. Ship and aircraft alerts are on the Monitoring tab.": "Larm när en bevakad digipeater eller iGate tystnar. Larm för fartyg och flygplan finns på fliken Bevakning.",
     "{p} – change it in Radio and connections → Radio transmission": "{p} – ändras under Radio och anslutningar → Radiosändning",
+    "Feed settings": "Inställningar för flöden",
+    "Log settings": "Logginställningar",
+    "Winlink settings": "Winlink-inställningar",
+    "BrandMeister settings": "BrandMeister-inställningar",
+    "App settings": "Programinställningar",
 };

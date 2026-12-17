@@ -2267,6 +2267,11 @@
     "APRS-kartan pohja ja lisätasot. Tasot kytketään päälle kartan oikeasta yläkulmasta; täällä valitaan, mistä niiden tiedot tulevat.": "The APRS map's base map and extra layers. Turn layers on in the map's top right corner; here you choose where their data comes from.",
     "Hälytys, kun seurattu digi tai iGate hiljenee. Laivojen ja lentokoneiden hälytykset ovat Valvonta-välilehdellä.": "An alert when a watched digipeater or iGate goes silent. Ship and aircraft alerts are on the Monitoring tab.",
     "{p} – muutetaan kohdassa Radio ja yhteydet → Lähetys radiolla": "{p} – change it in Radio and connections → Radio transmission",
+    "Syötteiden asetukset": "Feed settings",
+    "Lokien asetukset": "Log settings",
+    "Winlink-asetukset": "Winlink settings",
+    "BrandMeister-asetukset": "BrandMeister settings",
+    "Ohjelman asetukset": "App settings",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -2461,4 +2461,9 @@ window.I18N_LANGS.is = {
     "The APRS map's base map and extra layers. Turn layers on in the map's top right corner; here you choose where their data comes from.": "Grunnkort og aukalög APRS-kortsins. Kveikt er á lögum efst til hægri á kortinu; hér velur þú hvaðan gögnin koma.",
     "An alert when a watched digipeater or iGate goes silent. Ship and aircraft alerts are on the Monitoring tab.": "Viðvörun þegar vaktaður endurvarpi eða iGate þagnar. Viðvaranir fyrir skip og flugvélar eru á flipanum Vöktun.",
     "{p} – change it in Radio and connections → Radio transmission": "{p} – breytt undir Talstöð og tengingar → Útsending talstöðvar",
+    "Feed settings": "Stillingar strauma",
+    "Log settings": "Stillingar dagbókar",
+    "Winlink settings": "Winlink-stillingar",
+    "BrandMeister settings": "BrandMeister-stillingar",
+    "App settings": "Stillingar forrits",
 };

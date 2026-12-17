@@ -4135,6 +4135,23 @@ def test_aprs_settings_autosave_targets():
         assert f'unfold("{old}")' not in html, old
 
 
+def test_settings_layouts():
+    """Asetussivut (malli A): sivuvalikon jokaista painiketta vastaa ryhmä samassa asettelussa ja samassa järjestyksessä,
+    ryhmät eivät ole pienennettäviä osioita, ja jokaisessa asettelussa on ohjepalsta."""
+    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    lays = re.findall(r'data-setlay="([a-z]+)"', html)
+    assert set(lays) >= {"aprs", "ohjelma", "lokit", "winlink", "bm", "syotteet"} and len(lays) == len(set(lays))
+    for i, key in enumerate(lays):
+        a = html.index(f'data-setlay="{key}"')
+        b = html.index('</aside>', a)
+        part = html[a:b]
+        nav = re.findall(r'data-sgo="([^"]+)"', part)
+        groups = re.findall(r'data-sg="([^"]+)"', part)
+        assert nav and nav == groups, key
+        assert '<aside class="sethelp"' in part, key
+    assert "if (sec.classList.contains(\"setgroup\")) return;" in html
+
+
 def test_ais_own_receiver(tmp_path):
     """Oma AIS-vastaanotin: Direwolfin MODEM AIS -kehykset (AIS>APDWxx,NOGATE:{DA!AIVDM…) → laivat, yhdistys verkkolähteeseen."""
     from collections import deque

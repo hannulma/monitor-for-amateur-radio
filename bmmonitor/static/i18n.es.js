@@ -2481,4 +2481,9 @@ window.I18N_LANGS.es = {
     "The APRS map's base map and extra layers. Turn layers on in the map's top right corner; here you choose where their data comes from.": "Mapa base y capas adicionales del mapa APRS. Las capas se activan en la esquina superior derecha del mapa; aquí eliges de dónde vienen sus datos.",
     "An alert when a watched digipeater or iGate goes silent. Ship and aircraft alerts are on the Monitoring tab.": "Alerta cuando un digipetidor o iGate vigilado deja de oírse. Las alertas de barcos y aviones están en la pestaña Vigilancia.",
     "{p} – change it in Radio and connections → Radio transmission": "{p} – se cambia en Radio y conexiones → Transmisión por radio",
+    "Feed settings": "Ajustes de fuentes",
+    "Log settings": "Ajustes del registro",
+    "Winlink settings": "Ajustes de Winlink",
+    "BrandMeister settings": "Ajustes de BrandMeister",
+    "App settings": "Ajustes del programa",
 };
