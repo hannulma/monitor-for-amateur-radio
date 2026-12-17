@@ -233,7 +233,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   sekä Hälytykset. Vasemman reunan valikossa näkyy jokaisen ryhmän tila, ja ryhmä aukeaa kortteina: kortin kytkin on
   otsikossa, ja pois päältä olevasta toiminnosta näkyy vain otsikko ja tila. Ohjeet näkyvät oikean reunan ohjepalstassa
   (kapealla näytöllä i-painikkeesta). Muutokset tallentuvat automaattisesti. Majakka ja radiolla lähetettävät viestit
-  käyttävät samaa lähetyspolkua (Radio ja yhteydet → Lähetys radiolla).
+  käyttävät samaa lähetyspolkua (Radio ja yhteydet → Lähetys radiolla). Sama asettelu on myös Ohjelma-, Lokit-, Winlink-,
+  BrandMeister-, Syötteet-, Radiosää- ja Aktivoinnit-välilehtien asetuksissa; lokipalvelujen kytkimet tallentuvat heti.
 - **Kartan jäljet ja sujuva liike:** laivoille (Laivat ▾), lentokoneille (Lentokoneet ▾) ja APRS-asemille (otsikon valikko)
   erikseen valittava jälki 5 min – 6 h. Lentokoneet liikkuvat kartalla sujuvasti viimeisimmän nopeuden ja suunnan
   mukaan (enintään 60 s havainnosta; valinnan voi ottaa pois), ja maassa olevan koneen kuvake kääntyy nokan suunnan mukaan.

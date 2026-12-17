@@ -2466,4 +2466,6 @@ window.I18N_LANGS.sv = {
     "Winlink settings": "Winlink-inställningar",
     "BrandMeister settings": "BrandMeister-inställningar",
     "App settings": "Programinställningar",
+    "Propagation settings": "Inställningar för utbredning",
+    "Activation settings": "Inställningar för aktiveringar",
 };

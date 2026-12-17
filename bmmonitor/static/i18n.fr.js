@@ -2482,4 +2482,6 @@ window.I18N_LANGS.fr = {
     "Winlink settings": "Réglages Winlink",
     "BrandMeister settings": "Réglages BrandMeister",
     "App settings": "Réglages du programme",
+    "Propagation settings": "Réglages de la propagation",
+    "Activation settings": "Réglages des activations",
 };

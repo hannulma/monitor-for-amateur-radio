@@ -446,6 +446,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .setlay section.setgroup > h2 .count { font-size: 12.5px; font-weight: 400; color: var(--muted); }
   .setlay section.setgroup > .inner { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 12px 16px 14px; margin-top: 12px; max-width: 900px; }
   .setlay .shnote { display: none; }
+  .setgroup.agroup .scard .svcsave > button.primary { display: none; }
+  .setlay section.setgroup > .inner.scard .sch .cstate { font-size: 13.5px; color: var(--text); }
   .sethelp.empty > .shh { visibility: hidden; }
   .setbox .setsubs.setlay.single { grid-template-columns: minmax(0, 1fr) 260px; }
   .setlay.single > .setnav { display: none; }
@@ -1038,8 +1040,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
     </div>
   </section>
-  <section class="cfg form" data-tab="radiosaa" data-fold="prop-cfg" data-fold-default="closed">
+  <section class="wide setbox" data-tab="radiosaa" data-fold="radiosaa-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
+    <div class="setsubs setlay single" data-setlay="radiosaa">
+    <nav class="setnav" aria-label="Radiosään asetukset">
+      <div class="setnavh">Radiosään asetukset</div>
+      <button type="button" class="" data-sgo="prop-cfg"><b>Radiosää</b><span class="gchip" data-sgchip="prop-cfg"></span></button>
+    </nav>
+    <div class="setmain">
+    <section data-sg="prop-cfg" class="cfg form setgroup" data-tab="radiosaa" data-fold="prop-cfg">
+    <h2>Radiosää</h2>
     <div class="inner form msgform">
       <div class="note">Radiosää näyttää PSK Reporterin vastaanottoraportit: missä sinun FT8-, FT4-, JS8- tai muut digilähetyksesi on kuultu,
         ja mitä omassa lokaattoriruudussasi kuullaan ja mistä sieltä lähetetyt kuullaan. Ohjelma tilaa vain omaan kutsuusi ja omaan
@@ -1058,6 +1068,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
       <div class="hint" id="propWho"></div>
       <div class="frow svcsave"><button class="primary" id="btnPropSave">Tallenna</button><span class="err" id="propErr"></span></div>
+    </div>
+  </section>
+    </div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
     </div>
   </section>
   <section class="wide" data-tab="aktivoinnit" data-fold="act-list">
@@ -1196,8 +1210,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint"><a href="https://www.jotajoti.info/" target="_blank" rel="noopener">jotajoti.info</a></div>
     </div>
   </section>
-  <section class="cfg form" data-tab="aktivoinnit" data-fold="act-cfg" data-fold-default="closed">
+  <section class="wide setbox" data-tab="aktivoinnit" data-fold="aktivoinnit-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
+    <div class="setsubs setlay single" data-setlay="aktivoinnit">
+    <nav class="setnav" aria-label="Aktivointien asetukset">
+      <div class="setnavh">Aktivointien asetukset</div>
+      <button type="button" class="" data-sgo="act-cfg"><b>Aktivoinnit</b><span class="gchip" data-sgchip="act-cfg"></span></button>
+    </nav>
+    <div class="setmain">
+    <section data-sg="act-cfg" class="cfg form setgroup" data-tab="aktivoinnit" data-fold="act-cfg">
+    <h2>Aktivoinnit</h2>
     <div class="inner">
       <div class="fld checks">
         <label><input type="checkbox" id="actAlFriends"> Hälytä, kun Kaverit-listan asema aloittaa aktivoinnin</label>
@@ -1219,6 +1241,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           Avain tallennetaan käyttöjärjestelmän salasanavarastoon. Ilman avainta WWFF-ilmoitukset lähtevät APSPOTin kautta.</div></div>
       <div class="hint"><a href="https://pota.app/" target="_blank" rel="noopener">pota.app</a> · <a href="https://wwff.co/" target="_blank" rel="noopener">wwff.co</a></div>
       <span class="err" id="actErr"></span>
+    </div>
+  </section>
+    </div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
     </div>
   </section>
   <section class="wide cfg" data-tab="asetukset">
@@ -2554,9 +2580,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button class="primary" id="btnLogCfgSave">Tallenna</button><span class="err" id="logCfgErr"></span></div>
       </div>
     </section>
-    <section data-sg="log-wsjtx" class="cfg form setgroup" data-tab="lokit" data-fold="log-wsjtx">
-      <h2>WSJT-X / JTDX <span class="count" id="wsjtxHead"></span></h2>
-      <div class="inner">
+    <section data-sg="log-wsjtx" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-wsjtx">
+      <h2>WSJT-X / JTDX <span class="count" id="wsjtxHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <div class="inner gsub scard" data-sw="wsjtxOn" data-autosave="btnWsjtxSave">
+      <div class="sch"><div class="scht"><div class="cstate">Kuuntele WSJT-X:ää / JTDX:ää</div></div><label class="switch" title="Kuuntele WSJT-X:ää / JTDX:ää"><input type="checkbox" id="wsjtxOn"><span class="sl"></span></label></div>
+      <div class="scb">
       <div class="note">FT8-, FT4- ja muiden WSJT-X-, JTDX- tai MSHV-yhteyksien kirjaus: kun painat ohjelmassa <i>Log QSO</i>, yhteys tulee tähän lokiin
         ja lähtee valitsemiisi lokipalveluihin. Vastaanotetut asemat näkyvät Radiosään kartalla (kun Radiosää on päällä), myös ilman verkkoyhteyttä.
         Ohjelma vain kuuntelee: se ei ohjaa WSJT-X:ää eikä lähetä sille mitään.</div>
@@ -2564,7 +2592,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <i>Accept UDP requests</i> ei tarvita. JTDX:ssä vastaava kohta on <b>Settings → Reporting</b>.
         Jos samaa porttia käyttää myös GridTracker tai JTAlert, aseta WSJT-X:n osoitteeksi monilähetysosoite (esim. 224.0.0.1) ja sama osoite tähän.</div>
       <div class="frow" style="margin-top:10px;margin-bottom:8px">
-        <div class="fld checks"><label><input type="checkbox" id="wsjtxOn"> Kuuntele WSJT-X:ää / JTDX:ää</label>
+        <div class="fld checks">
           <label><input type="checkbox" id="wsjtxLog"> Kirjaa yhteydet lokiin</label>
           <label><input type="checkbox" id="wsjtxSpots"> Näytä vastaanotetut asemat Radiosään kartalla</label></div>
       </div>
@@ -2577,14 +2605,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button class="primary" id="btnWsjtxSave">Tallenna</button><span class="err" id="wsjtxErr"></span></div>
       <div class="hint" id="wsjtxState"></div>
       </div>
+      </div>
     </section>
-    <section data-sg="log-qrz" class="cfg form setgroup" data-tab="lokit" data-fold="log-qrz">
-      <h2>QRZ Logbook <span class="count" id="qrzHead"></span></h2>
-      <div class="inner">
+    <section data-sg="log-qrz" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-qrz">
+      <h2>QRZ Logbook <span class="count" id="qrzHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <div class="inner gsub scard" data-sw="qrzOn" data-autosave="btnQrzSave">
+      <div class="sch"><div class="scht"><div class="cstate">Lähetä lokiin lisätyt yhteydet QRZ Logbookiin</div></div><label class="switch" title="Lähetä lokiin lisätyt yhteydet QRZ Logbookiin"><input type="checkbox" id="qrzOn"><span class="sl"></span></label></div>
+      <div class="scb">
       <div class="note">Lokiin lisätyt yhteydet lähetetään QRZ.comin lokikirjaan (<a href="https://www.qrz.com/" target="_blank" rel="noopener">www.qrz.com</a>). API-avaimen käyttö vaatii maksullisen QRZ.com-tilauksen (XML-taso tai ylempi).
         API-avaimen löydät QRZ.comista: Logbook → Settings → API Key. Avain tallennetaan käyttöjärjestelmän salasanavarastoon.</div>
       <div class="frow" style="margin-top:10px">
-        <div class="fld checks"><label><input type="checkbox" id="qrzOn"> Lähetä lokiin lisätyt yhteydet QRZ Logbookiin</label>
+        <div class="fld checks">
           <label><input type="checkbox" id="qrzNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label>
           <div class="hint">BrandMeisterin, toistimien ja EchoLinkin kautta pidetyt yhteydet (ADIF PROP_MODE INTERNET, RPT tai ECH) eivät kelpaa useimpiin diplomeihin.
             Ohitetun yhteyden voi silti lähettää lokilistan ↻-painikkeella.</div></div>
@@ -2596,16 +2627,19 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <button id="btnQrzRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="qrzErr"></span></div>
       <div class="hint" id="qrzState"></div>
       </div>
+      </div>
     </section>
-    <section data-sg="log-eqsl" class="cfg form setgroup" data-tab="lokit" data-fold="log-eqsl">
-      <h2>eQSL <span class="count" id="eqslHead"></span></h2>
-      <div class="inner">
+    <section data-sg="log-eqsl" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-eqsl">
+      <h2>eQSL <span class="count" id="eqslHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <div class="inner gsub scard" data-sw="eqslOn" data-autosave="btnEqslSave">
+      <div class="sch"><div class="scht"><div class="cstate">Lähetä lokiin lisätyt yhteydet eQSL:ään</div></div><label class="switch" title="Lähetä lokiin lisätyt yhteydet eQSL:ään"><input type="checkbox" id="eqslOn"><span class="sl"></span></label></div>
+      <div class="scb">
       <div class="note">Lokiin lisätyt yhteydet lähetetään eQSL.cc:hen (<a href="https://www.eqsl.cc/" target="_blank" rel="noopener">www.eqsl.cc</a>), joka lähettää niistä sähköiset QSL-kortit. Tarvitset eQSL.cc-tilin (ilmainen).
         Salasana tallennetaan käyttöjärjestelmän salasanavarastoon.
         <b>Huom:</b> eQSL:n rajapinta ei hyväksy yli 14 merkin salasanaa. Jos salasanasi on pidempi, vaihda eQSL.cc:ssä enintään 14 merkin salasana.
         Muokkaukset eivät päivity eQSL:ään jälkikäteen.</div>
       <div class="frow" style="margin-top:10px;margin-bottom:8px">
-        <div class="fld checks"><label><input type="checkbox" id="eqslOn"> Lähetä lokiin lisätyt yhteydet eQSL:ään</label>
+        <div class="fld checks">
           <label><input type="checkbox" id="eqslNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label></div>
       </div>
       <div class="frow">
@@ -2619,6 +2653,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button class="primary" id="btnEqslSave">Tallenna</button>
         <button id="btnEqslRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="eqslErr"></span></div>
       <div class="hint" id="eqslState"></div>
+      </div>
       </div>
     </section>
     <section data-sg="log-qsl" class="cfg form setgroup" data-tab="lokit" data-fold="log-qsl">
@@ -2645,14 +2680,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow svcsave"><button id="btnQrzImport">Tuo puuttuvat yhteydet QRZ-lokista</button><span class="err" id="qrzImportErr"></span></div>
       </div>
     </section>
-    <section data-sg="log-hamqth" class="cfg form setgroup" data-tab="lokit" data-fold="log-hamqth">
-      <h2>HamQTH <span class="count" id="hamqthHead"></span></h2>
-      <div class="inner">
+    <section data-sg="log-hamqth" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-hamqth">
+      <h2>HamQTH <span class="count" id="hamqthHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <div class="inner gsub scard" data-sw="hamqthOn" data-autosave="btnHamqthSave">
+      <div class="sch"><div class="scht"><div class="cstate">Lähetä lokiin lisätyt yhteydet HamQTH:hon</div></div><label class="switch" title="Lähetä lokiin lisätyt yhteydet HamQTH:hon"><input type="checkbox" id="hamqthOn"><span class="sl"></span></label></div>
+      <div class="scb">
       <div class="note">Lokiin lisätyt yhteydet lähetetään <a href="https://www.hamqth.com/" target="_blank" rel="noopener">HamQTH.com</a>-lokikirjaasi; myös muokkaukset ja poistot päivittyvät.
         Ohjelma käyttää lokin lähetykseen HamQTH.comin ilmaista rajapintaa (<i>Log upload provided by HamQTH.com</i>). HamQTH toivoo, että rekisteröidyt ja pidät profiilisi ajan tasalla.
         API-avaimen luot HamQTH:ssa kohdassa <b>Settings → Apps and API keys</b> (alkaa <code>hqk_</code>). Avain tallennetaan käyttöjärjestelmän salasanavarastoon; salasanaa ei tarvita.</div>
       <div class="frow" style="margin-top:10px;margin-bottom:8px">
-        <div class="fld checks"><label><input type="checkbox" id="hamqthOn"> Lähetä lokiin lisätyt yhteydet HamQTH:hon</label>
+        <div class="fld checks">
           <label><input type="checkbox" id="hamqthNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label></div>
       </div>
       <div class="frow">
@@ -2662,16 +2699,19 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <button id="btnHamqthRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="hamqthErr"></span></div>
       <div class="hint" id="hamqthState"></div>
       </div>
+      </div>
     </section>
-    <section data-sg="log-wavelog" class="cfg form setgroup" data-tab="lokit" data-fold="log-wavelog">
-      <h2>Wavelog / Cloudlog <span class="count" id="wavelogHead"></span></h2>
-      <div class="inner">
+    <section data-sg="log-wavelog" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-wavelog">
+      <h2>Wavelog / Cloudlog <span class="count" id="wavelogHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <div class="inner gsub scard" data-sw="wavelogOn" data-autosave="btnWavelogSave">
+      <div class="sch"><div class="scht"><div class="cstate">Lähetä lokiin lisätyt yhteydet Wavelogiin / Cloudlogiin</div></div><label class="switch" title="Lähetä lokiin lisätyt yhteydet Wavelogiin / Cloudlogiin"><input type="checkbox" id="wavelogOn"><span class="sl"></span></label></div>
+      <div class="scb">
       <div class="note">Lokiin lisätyt yhteydet lähetetään omaan <a href="https://www.wavelog.org/" target="_blank" rel="noopener">Wavelog</a>- tai
         <a href="https://www.magicbug.co.uk/cloudlog/" target="_blank" rel="noopener">Cloudlog</a>-lokiisi (oma palvelin tai palveluntarjoaja).
         API-avaimen luot Wavelogissa kohdassa <b>käyttäjävalikko → API Keys</b> (oikeus <i>Read &amp; Write</i>). Testaa-painike hakee asemaprofiilisi valittaviksi.
         Rajapinta ei tue muokkausta eikä poistoa: muuta tai poista yhteys tarvittaessa myös Wavelogissa.</div>
       <div class="frow" style="margin-top:10px;margin-bottom:8px">
-        <div class="fld checks"><label><input type="checkbox" id="wavelogOn"> Lähetä lokiin lisätyt yhteydet Wavelogiin / Cloudlogiin</label>
+        <div class="fld checks">
           <label><input type="checkbox" id="wavelogNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label></div>
       </div>
       <div class="frow">
@@ -2683,17 +2723,20 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <button id="btnWavelogRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="wavelogErr"></span></div>
       <div class="hint" id="wavelogState"></div>
       </div>
+      </div>
     </section>
-    <section data-sg="log-clublog" class="cfg form setgroup" data-tab="lokit" data-fold="log-clublog">
-      <h2>Club Log <span class="count" id="clublogHead"></span></h2>
-      <div class="inner">
+    <section data-sg="log-clublog" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-clublog">
+      <h2>Club Log <span class="count" id="clublogHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <div class="inner gsub scard" data-sw="clublogOn" data-autosave="btnClublogSave">
+      <div class="sch"><div class="scht"><div class="cstate">Lähetä lokiin lisätyt yhteydet Club Logiin</div></div><label class="switch" title="Lähetä lokiin lisätyt yhteydet Club Logiin"><input type="checkbox" id="clublogOn"><span class="sl"></span></label></div>
+      <div class="scb">
       <div class="note">Lokiin lisätyt yhteydet lähetetään <a href="https://clublog.org/" target="_blank" rel="noopener">Club Logiin</a> yksi kerrallaan heti kirjauksen jälkeen;
         jos jonossa on useampia (esim. kenttäpäivän jälkeen), ne lähtevät yhtenä eränä Club Login ohjeen mukaisesti.
         Käytä Club Login <b>sovellussalasanaa</b> (Settings → App Passwords), ei tavallista salasanaa. Jos Club Log hylkää tunnukset, lähetys pysähtyy heti,
         kunnes muutat ne – muuten Club Log voi estää osoitteesi. Club Log ei tue muokkausta: muutokset tehdään Club Login Log Inspectorissa.
         Internetin kautta pidetyt yhteydet (esim. BrandMeister) eivät kelpaa DXCC-diplomeihin, joten niitä ei oletuksena lähetetä.</div>
       <div class="frow" style="margin-top:10px;margin-bottom:8px">
-        <div class="fld checks"><label><input type="checkbox" id="clublogOn"> Lähetä lokiin lisätyt yhteydet Club Logiin</label>
+        <div class="fld checks">
           <label><input type="checkbox" id="clublogNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label></div>
       </div>
       <div class="frow">
@@ -2709,14 +2752,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <button id="btnClublogRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="clublogErr"></span></div>
       <div class="hint" id="clublogState"></div>
       </div>
+      </div>
     </section>
-    <section data-sg="log-hrdlog" class="cfg form setgroup" data-tab="lokit" data-fold="log-hrdlog">
-      <h2>HRDLog.net <span class="count" id="hrdlogHead"></span></h2>
-      <div class="inner">
+    <section data-sg="log-hrdlog" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-hrdlog">
+      <h2>HRDLog.net <span class="count" id="hrdlogHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <div class="inner gsub scard" data-sw="hrdlogOn" data-autosave="btnHrdlogSave">
+      <div class="sch"><div class="scht"><div class="cstate">Lähetä lokiin lisätyt yhteydet HRDLog.netiin</div></div><label class="switch" title="Lähetä lokiin lisätyt yhteydet HRDLog.netiin"><input type="checkbox" id="hrdlogOn"><span class="sl"></span></label></div>
+      <div class="scb">
       <div class="note">Lokiin lisätyt yhteydet lähetetään <a href="https://www.hrdlog.net/" target="_blank" rel="noopener">HRDLog.net</a>-lokiisi; myös muokkaukset ja poistot päivittyvät.
         <b>Upload code</b> löytyy HRDLog.netin profiilisivulta (se ei ole salasanasi).</div>
       <div class="frow" style="margin-top:10px;margin-bottom:8px">
-        <div class="fld checks"><label><input type="checkbox" id="hrdlogOn"> Lähetä lokiin lisätyt yhteydet HRDLog.netiin</label>
+        <div class="fld checks">
           <label><input type="checkbox" id="hrdlogNoInet"> Älä lähetä internetin kautta pidettyjä yhteyksiä</label></div>
       </div>
       <div class="frow">
@@ -2728,14 +2774,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <button id="btnHrdlogRetry">Lähetä epäonnistuneet uudelleen</button><span class="err" id="hrdlogErr"></span></div>
       <div class="hint" id="hrdlogState"></div>
       </div>
+      </div>
     </section>
-    <section data-sg="log-pskr" class="cfg form setgroup" data-tab="lokit" data-fold="log-pskr">
-      <h2>PSK Reporter <span class="count" id="pskrHead"></span></h2>
-      <div class="inner">
+    <section data-sg="log-pskr" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-pskr">
+      <h2>PSK Reporter <span class="count" id="pskrHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <div class="inner gsub scard" data-sw="pskrOn" data-autosave="btnPskrSave">
+      <div class="sch"><div class="scht"><div class="cstate">Ilmoita yhteydet PSK Reporteriin</div></div><label class="switch" title="Ilmoita yhteydet PSK Reporteriin"><input type="checkbox" id="pskrOn"><span class="sl"></span></label></div>
+      <div class="scb">
       <div class="note">Kirjaamasi suorat radioyhteydet ilmoitetaan PSK Reporteriin yhteyslokin merkinnällä: toisen aseman kutsu, taajuus, moodi, lokaattori (jos tiedossa) ja aika sekä oma kutsusi ja lokaattorisi. Ilmoitus on julkinen ja näkyy PSK Reporterin kartalla.
         Internetin, toistimen tai EchoLinkin kautta pidettyjä yhteyksiä (esim. BrandMeister) ei ilmoiteta, eikä yhteyksiä ilman taajuutta, vanhoja (yli vuorokausi) tai ADIF-tuonnissa tulleita. Sama kutsu ilmoitetaan enintään kerran tunnissa ja paketit lähtevät noin viiden minuutin välein.</div>
       <div class="frow" style="margin-top:10px;margin-bottom:8px">
-        <div class="fld checks"><label><input type="checkbox" id="pskrOn"> Ilmoita yhteydet PSK Reporteriin</label>
+        <div class="fld checks">
           <label><input type="checkbox" id="pskrTest"> Koelähetys PSK Reporterin testivastaanottimeen (ei julkaista)</label></div>
         <div class="fld"><label for="pskrGrid">Oma lokaattori</label><select id="pskrGrid"><option value="4">4 merkkiä</option><option value="6">6 merkkiä</option></select></div>
       </div>
@@ -2744,6 +2793,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint">Lokissa merkki 👂 kertoo, että yhteyden toinen asema raportoi kuulleensa sinut samalla bandilla (PSK Reporter tai RBN; vaatii Radiosään päälle, tiedot 6 tuntia).</div>
       <div class="hint"><a href="https://pskreporter.info/" target="_blank" rel="noopener">pskreporter.info</a> ·
         <a href="https://pskreporter.info/cgi-bin/psk-analysis.pl" target="_blank" rel="noopener">psk-analysis</a></div>
+      </div>
       </div>
     </section>
     </div>
@@ -4711,7 +4761,7 @@ async function autoSave(id, grp) {
   mark.className = "gsaved muted"; mark.textContent = T("Tallennetaan…");
   try { await b.onclick(); } catch (e) { /* virhe näkyy kentän vieressä */ }
   const err = b.parentElement.querySelector(".err");
-  const bad = !!(err && err.textContent.trim() && !err.querySelector(".ok"));
+  const bad = !!(err && err.textContent.trim() && !err.querySelector(".ok") && !/…$/.test(err.textContent.trim()));
   mark.className = "gsaved " + (bad ? "bad" : "ok");
   mark.textContent = bad ? err.textContent.trim() : "✓ " + T("Tallennettu");
   if (!bad) { if (err) err.textContent = ""; setTimeout(() => { if (mark.textContent.startsWith("✓")) mark.textContent = ""; }, 4000); }
@@ -4769,7 +4819,7 @@ function sgShow(g, focus = false) {
   lay.querySelectorAll(":scope > .setnav > button[data-sgo]").forEach(b => {
     const on = b.dataset.sgo === g.dataset.sg; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "true" : "false"); });
   try { localStorage.setItem("bmm.sg." + lay.dataset.setlay, g.dataset.sg); } catch (e) { /* */ }
-  if (g.querySelector(".scard")) sgHelp(g.querySelector(".scard .shelp") && g.querySelector(".scard .shelp").closest(".scard"), lay);
+  if (g.querySelector(".scard .shelp")) sgHelp(g.querySelector(".scard .shelp") && g.querySelector(".scard .shelp").closest(".scard"), lay);
   else sgNotes(g, lay);
   scardSync();
   if (focus) { const b = lay.querySelector(`.setnav > button[data-sgo="${g.dataset.sg}"]`); if (b && window.matchMedia("(max-width: 760px)").matches) b.scrollIntoView({block: "nearest", inline: "center"}); }
@@ -4794,6 +4844,7 @@ function sgHelp(card, lay) {    // ohjepalstaan kortin ohje (kopio ilman id-tunn
   const aside = lay.querySelector(":scope > .sethelp"); if (!aside) return;
   lay.querySelectorAll(".scard.focus").forEach(c => { if (c !== card) c.classList.remove("focus"); });
   const src = card && card.querySelector(":scope > .shelp");
+  if (card && !src && card.closest(".setgroup")) { sgNotes(card.closest(".setgroup"), lay); return; }
   aside.classList.toggle("empty", !src);
   if (!src) { aside.querySelector(".shc").textContent = ""; aside.querySelector(".shb").textContent = ""; return; }
   card.classList.add("focus");
@@ -4803,7 +4854,7 @@ function sgHelp(card, lay) {    // ohjepalstaan kortin ohje (kopio ilman id-tunn
   aside.querySelector(".shb").innerHTML = cl.innerHTML;
 }
 document.querySelectorAll(".setlay .setgroup").forEach(g => {
-  if (!g.querySelector(".scard")) g.querySelectorAll(":scope > .inner > .note, :scope > .inner > .hint").forEach(n => {
+  if (!g.querySelector(".scard .shelp")) g.querySelectorAll(":scope > .inner > .note, :scope > .inner > .hint, :scope > .inner > .scb > .note, :scope > .inner > .scb > .hint").forEach(n => {
     if (!n.id && !n.querySelector("[id], button, input, select") && (n.classList.contains("note") || n.textContent.trim().length > 120)) n.classList.add("shnote"); });
 });
 document.querySelectorAll(".setlay").forEach(lay => {

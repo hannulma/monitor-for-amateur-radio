@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.37.0b2",
+      "date": "2026-12-17",
+      "new": [
+        {
+          "fi": "Radiosää- ja Aktivoinnit-välilehtien asetukset samalla asettelulla kuin muut välilehdet.",
+          "en": "The Propagation and Activations settings use the same layout as the other tabs."
+        },
+        {
+          "fi": "Lokipalvelut (QRZ, eQSL, HamQTH, Wavelog/Cloudlog, Club Log, HRDLog.net, PSK Reporter) ja WSJT-X: kytkin kortin otsikossa, ja muutokset tallentuvat automaattisesti.",
+          "en": "Log services (QRZ, eQSL, HamQTH, Wavelog/Cloudlog, Club Log, HRDLog.net, PSK Reporter) and WSJT-X: the switch is in the card header and changes are saved automatically."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.37.0b1",
       "date": "2026-12-17",
       "new": [

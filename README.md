@@ -129,7 +129,8 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   layers, and Alerts. The menu on the left shows each group's status, and a group opens as cards: each card has its switch
   in the header, and a feature that is off shows only its title and status. Help appears in the help column on the right
   (on narrow screens behind the i button). Changes are saved automatically. The beacon and messages sent by radio share
-  one transmit path (Radio and connections → Radio transmission).
+  one transmit path (Radio and connections → Radio transmission). The same layout is used for the settings on the App, Logs,
+  Winlink, BrandMeister, Feeds, Propagation and Activations tabs; the log service switches save immediately.
 - **Map trails and smooth movement** – a trail of 5 min – 6 h can be chosen separately for ships (Ships ▾), aircraft
   (Aircraft ▾) and APRS stations (menu in the title). Aircraft move smoothly on the map from their last speed and track
   (at most 60 s after the observation; can be turned off), and an aircraft on the ground is turned by its heading.

@@ -2272,6 +2272,8 @@
     "Winlink-asetukset": "Winlink settings",
     "BrandMeister-asetukset": "BrandMeister settings",
     "Ohjelman asetukset": "App settings",
+    "Radiosään asetukset": "Propagation settings",
+    "Aktivointien asetukset": "Activation settings",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
