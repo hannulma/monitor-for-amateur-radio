@@ -393,6 +393,69 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .agroup .gsaves .svcsave { margin: 0; }
   .agroup .gsaves .svcsave button.primary { display: none; }
   .agroup .note { background: none; border: 0; padding: 0; margin: 4px 0 8px; color: var(--muted); font-size: 13px; }
+  /* ---- asetukset: sivuvalikko, kortit ja ohjepalsta (malli A) ---- */
+  .setbox .setsubs.setlay { display: grid; grid-template-columns: 236px minmax(0, 1fr) 260px; gap: 0; padding: 0; align-items: stretch; }
+  .setnav { border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; gap: 4px; }
+  .setnavh { font-weight: 700; font-size: 15px; color: var(--strong); padding: 2px 10px 10px; }
+  .setnav > button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 9px 10px 9px 12px; border-radius: 8px; cursor: pointer;
+    border-left: 3px solid transparent; color: var(--text); }
+  .setnav > button:hover { background: var(--btn); }
+  .setnav > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .setnav > button.on { background: var(--btn); border-left-color: var(--accent); }
+  .setnav > button b { display: block; font-size: 14px; font-weight: 600; }
+  .setnav > button .gchip { display: block; margin: 2px 0 0; font-size: 12px; line-height: 1.35; white-space: normal; }
+  .setnav > button .gchip .ok { color: var(--live); }
+  .setnavfoot { margin-top: auto; padding: 16px 10px 2px; font-size: 12px; color: var(--muted); }
+  .setmain { padding: 16px 20px 20px; min-width: 0; }
+  .setgroup { display: none; }
+  .setgroup.on { display: block; }
+  .setgroup > h2 { display: flex; align-items: baseline; gap: 10px; font-size: 20px; margin: 0 0 4px; padding: 0; text-transform: none; letter-spacing: 0; color: var(--strong); border: 0; background: none; }
+  .setlead { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; max-width: 760px; line-height: 1.45; }
+  .setgroup .gsub.scard { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 12px 16px; margin: 0 0 12px; max-width: 900px; }
+  .setgroup .gsub.scard:first-of-type { border-top: 1px solid var(--line); }
+  .scard.focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .sch { display: flex; align-items: flex-start; gap: 10px; }
+  .scht { flex: 1; min-width: 0; }
+  .setgroup .sch .scht h3 { margin: 2px 0 2px; font-size: 15px; color: var(--strong); text-transform: none; letter-spacing: 0; }
+  .cstate { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .cstate .ok, .cstate.ok { color: var(--live); }
+  .cstate:empty { display: none; }
+  .sch .switch { margin: 2px 0 0 0; flex: none; }
+  .shbtn { flex: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; font: italic 700 12px/20px Georgia, serif; margin-top: 2px;
+    background: none; border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+  .shbtn:hover, .scard.showhelp .shbtn { color: var(--accent); border-color: var(--accent); }
+  .scard > .scb { margin-top: 10px; }
+  .scb > .frow + .frow { margin-top: 10px; }
+  .scard.off > .scb { display: none; }
+  .scard > .shelp { display: none; }
+  .scard > .shelp p, .sethelp .shb p { margin: 0 0 8px; }
+  .ssub { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: var(--bg); }
+  .ssubh { display: flex; align-items: center; gap: 12px; }
+  .ssubh > div { flex: 1; }
+  .ssub .frow { margin-top: 8px; }
+  .setgroup .gsaves:not(:has(.err:not(:empty))) { display: none; }
+  .sethelp { border-left: 1px solid var(--line); padding: 16px 16px; font-size: 13px; color: var(--text); }
+  .sethelp > .shh, .sethelp > .shb { position: sticky; }
+  .sethelp .shh { top: 12px; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .sethelp .shh .shc { color: var(--muted); font-weight: 400; }
+  .sethelp .shi { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent);
+    font: italic 700 11px Georgia, serif; }
+  .sethelp .shb { top: 42px; line-height: 1.5; color: var(--muted); }
+  @media (max-width: 1180px) {
+    .setbox .setsubs.setlay { grid-template-columns: 210px minmax(0, 1fr); }
+    .sethelp { display: none; }
+    .scard.showhelp > .shelp { display: block; margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--bg); }
+  }
+  @media (max-width: 760px) {
+    .setbox .setsubs.setlay { grid-template-columns: minmax(0, 1fr); }
+    .setnav { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; overflow-x: auto; padding: 8px; gap: 6px; scrollbar-width: none; }
+    .setnavh, .setnavfoot { display: none; }
+    .setnav > button { width: auto; flex: none; border-left: 0; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0; max-width: 210px; }
+    .setnav > button.on { border-bottom-color: var(--accent); }
+    .setnav > button .gchip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .setmain { padding: 12px 10px; }
+    .setgroup .gsub.scard { padding: 10px 12px; }
+  }
   .aprssym { display: inline-block; position: relative; vertical-align: middle; flex: none; background-repeat: no-repeat; }
   .aprssym > i { position: absolute; inset: 0; background-repeat: no-repeat; }
   .symbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
@@ -1052,7 +1115,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div id="asMsg"></div>
       <div class="hint">Ohjelma ehdottaa lähintä kohdetta GPS-sijainnista (ilman GPS:ää kotisijainnista). Luettelon piste on kohteen keskikohta, ei alueen raja – tarkista, että olet kohteen alueella.
         Aktivoinnin aikana lokiin kirjatut yhteydet saavat omat kohteesi (ADIF MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF) ja GPS:n lokaattorin.
-        Ilmoita-painike lähettää oman ilmoituksen POTAan ja WWFF:ään sekä APRS-objektin majakan reitillä (Laitteet → Oma asema → Sijaintimajakka). Laskuri: POTA 10 yhteyttä UTC-päivän aikana, WWFF 44 yhteyttä yhteensä (voi kertyä useana päivänä), SOTA 4 yhteyttä.
+        Ilmoita-painike lähettää oman ilmoituksen POTAan ja WWFF:ään sekä APRS-objektin majakan reitillä (APRS → Asetukset → Sijainti ja majakka → Sijaintimajakka). Laskuri: POTA 10 yhteyttä UTC-päivän aikana, WWFF 44 yhteyttä yhteensä (voi kertyä useana päivänä), SOTA 4 yhteyttä.
         Kohdeluettelot ladataan vain pyynnöstä: POTAn puistot sijaintisi ja kotisi maasta (api.pota.app) ja WWFF-hakemisto (wwff.co); ne toimivat sen jälkeen myös ilman verkkoa.</div>
     </div>
   </section>
@@ -1134,7 +1197,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint">Ilmoitukset tulevat työpöydälle ja puhelimeen tai tablettiin kuten muutkin hälytykset. Alue määräytyy kotisijainnista (Ohjelma → Kotisijainti).
 </div>
       <div class="hint">Aktivoijien sijainnit APRS-kartan Aktivoijat-tasolle ja saapumishälytykseen tulevat radiolta kuulluista paketeista ja APRS-IS-yhteydestä
-        (APRS → Asetukset → Yhteydet → APRS-IS-yhteys). Ohjelma lisää käynnissä olevien ja 12 tunnin sisällä alkavien aktivointien kutsut APRS-IS-suodattimeen.</div>
+        (APRS → Asetukset → Radio ja yhteydet → APRS-IS-yhteys). Ohjelma lisää käynnissä olevien ja 12 tunnin sisällä alkavien aktivointien kutsut APRS-IS-suodattimeen.</div>
       <div id="actWwffKeyBox" style="display:none;margin-top:10px">
         <div class="fld"><label for="actWwffKey">WWFF Spotline -avain (suora WWFF-ilmoitus)</label>
           <input id="actWwffKey" type="password" autocomplete="off" style="width:300px"></div>
@@ -1487,135 +1550,200 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
   <section class="wide setbox" id="aprsSetBox" data-tab="aprs" data-fold="aprs-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
-    <div class="setsubs">
-    <div class="hint" style="margin:0 0 10px">Muutokset tallentuvat automaattisesti. Ryhmän otsikossa näkyy sen tila myös suljettuna.</div>
-    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-g-conn">
-      <h2>Yhteydet <span class="gchip" id="gcConn"></span><span class="gsaved" data-gsaved></span></h2>
-      <div class="inner form msgform">
-        <div class="gsub" data-autosave="btnRxSave">
-          <h3>Radiot ja TNC:t <label class="switch" title="Vastaanotto päällä"><input type="checkbox" id="rxEnabled"><span class="sl"></span><span class="swtxt" id="rxEnabledTxt">Pois</span></label></h3>
-<div class="note">Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Radiolla lähetetään vain APRS-viestejä, jos se on sallittu
+    <div class="setsubs setlay" data-setlay="aprs">
+    <nav class="setnav" aria-label="APRS-asetukset">
+      <div class="setnavh">APRS-asetukset</div>
+      <button type="button" data-sgo="aprs-g-conn" aria-controls="sgConn"><b>Radio ja yhteydet</b><span class="gchip" id="gcConn"></span></button>
+      <button type="button" data-sgo="aprs-g-pos" aria-controls="sgPos"><b>Sijainti ja majakka</b><span class="gchip" id="gcPos"></span></button>
+      <button type="button" data-sgo="aprs-g-igate" aria-controls="sgIgate"><b>iGate ja toisto</b><span class="gchip" id="gcIgate"></span></button>
+      <button type="button" data-sgo="aprs-g-msg" aria-controls="sgMsg"><b>Viestit</b><span class="gchip" id="gcMsg"></span></button>
+      <button type="button" data-sgo="aprs-g-map" aria-controls="sgMap"><b>Kartta ja tasot</b><span class="gchip" id="gcMap"></span></button>
+      <button type="button" data-sgo="aprs-g-alerts" aria-controls="sgAlerts"><b>Hälytykset</b><span class="gchip" id="gcAlerts"></span></button>
+      <div class="setnavfoot">Muutokset tallentuvat automaattisesti.</div>
+    </nav>
+    <div class="setmain">
+    <!-- ======== Radio ja yhteydet ======== -->
+    <div class="setgroup agroup form msgform" data-tab="aprs" data-sg="aprs-g-conn" id="sgConn">
+      <h2>Radio ja yhteydet <span class="gsaved" data-gsaved></span></h2>
+      <div class="setlead">Radiot ja TNC:t, joita ohjelma kuuntelee, sekä yhteys APRS-IS-verkkoon. Majakka, iGate ja viestit käyttävät näitä yhteyksiä.</div>
+      <div class="gsub scard" data-autosave="btnRxSave" data-sw="rxEnabled">
+        <div class="sch"><div class="scht"><h3>Radiot ja TNC:t</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Vastaanotto päällä"><input type="checkbox" id="rxEnabled"><span class="sl"></span><span class="swtxt" id="rxEnabledTxt">Pois</span></label></div>
+        <div class="scb">
+          <div id="radioList"></div>
+          <datalist id="serialList"></datalist>
+          <div class="frow" style="align-items:center;margin-top:6px">
+            <button id="btnRadioAdd" class="localonly">+ Lisää radio</button>
+            <button id="btnRadioFind" class="localonly" title="Käy sarjaportit läpi kuuntelemalla – ei lähetä mitään">Etsi radioni</button>
+          </div>
+          <div id="radioFind"></div>
+        </div>
+        <div class="hint shelp"><p>Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Radiolla lähetetään vain APRS-viestejä, jos se on sallittu
           (APRS-viestit radiolla), ja silloin käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
-          Kuullut paketit tallennetaan tälle koneelle 30 vuorokaudeksi.</div>
-        <div id="radioList"></div>
-        <datalist id="serialList"></datalist>
-        <div class="frow" style="align-items:center;margin-top:6px">
-          <button id="btnRadioAdd" class="localonly">+ Lisää radio</button>
-          <button id="btnRadioFind" class="localonly" title="Käy sarjaportit läpi kuuntelemalla – ei lähetä mitään">Etsi radioni</button>
-          <span class="hint" style="margin:0">Äänikortin kautta liitetylle radiolle valitse tyypiksi Äänikortti (ohjelman oma Direwolf) – tai käytä Graywolfia, Direwolfia tai NeoAPRS:ää ryhmästä Oma ohjelma verkossa.</span>
+          Kuullut paketit tallennetaan tälle koneelle 30 vuorokaudeksi.</p>
+          <p>Äänikortin kautta liitetylle radiolle valitse tyypiksi Äänikortti (ohjelman oma Direwolf) – tai käytä Graywolfia, Direwolfia tai NeoAPRS:ää ryhmästä Oma ohjelma verkossa.</p></div>
+      </div>
+      <div class="gsub scard" data-autosave="btnAprsSave">
+        <div class="sch"><div class="scht"><h3>APRS-IS-yhteys</h3><div class="cstate" id="aprsStatus"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="APRS-IS-lähetys päällä"><input type="checkbox" id="mEnabled"><span class="sl"></span><span class="swtxt" id="mEnabledTxt">Pois</span></label></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="mLogin">Oma APRS-IS-tunnus</label><input type="text" id="mLogin" placeholder="OH2ABC-13" style="width:150px">
+              <div class="hint">Ei samaa SSID:tä kuin Graywolfilla/iGatella</div></div>
+            <div class="fld"><label for="mPass">Passcode</label><input type="password" id="mPass" style="width:120px">
+              <div class="hint" id="mPassHint">tyhjä = lasketaan kutsusta</div></div>
+            <div class="fld"><label for="mServer">APRS-IS-palvelin</label><input type="text" id="mServer" class="addr" style="width:200px"></div>
+          </div>
+          <div class="hint" id="mEnabledHint"></div>
         </div>
-        <div id="radioFind"></div>
+        <div class="hint shelp">Kytkin ohjaa kaikkea APRS-IS-lähetystä: syötteet, hälytykset radioon, komentojen vastaukset ja itse kirjoitetut viestit.</div>
+      </div>
+      <div class="gsub scard" data-autosave="btnStationSave btnRfSave">
+        <div class="sch"><div class="scht"><h3>Lähetys radiolla</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow"><div class="fld"><label for="bcPath">Lähetyspolku (radio)</label><select id="bcPath">
+            <option value="">ei polkua (vain lähiasemat)</option><option value="WIDE1-1">WIDE1-1</option><option value="WIDE2-1">WIDE2-1</option><option value="WIDE1-1,WIDE2-1">WIDE1-1,WIDE2-1</option></select></div></div>
         </div>
-        <div class="gsub" data-autosave="btnAprsSave">
-          <h3>APRS-IS-yhteys <label class="switch" title="APRS-IS-lähetys päällä"><input type="checkbox" id="mEnabled"><span class="sl"></span><span class="swtxt" id="mEnabledTxt">Pois</span></label></h3>
-<div class="hint" id="mEnabledHint">Kytkin ohjaa kaikkea APRS-IS-lähetystä: syötteet, hälytykset radioon, komentojen vastaukset ja itse kirjoitetut viestit.</div>
-
-        <div class="frow">
-          <div class="fld"><label for="mLogin">Oma APRS-IS-tunnus</label><input type="text" id="mLogin" placeholder="OH2ABC-13" style="width:150px">
-            <div class="hint">Ei samaa SSID:tä kuin Graywolfilla/iGatella</div></div>
-          <div class="fld"><label for="mPass">Passcode</label><input type="password" id="mPass" style="width:120px">
-            <div class="hint" id="mPassHint">tyhjä = lasketaan kutsusta</div></div>
-          <div class="fld"><label for="mServer">APRS-IS-palvelin</label><input type="text" id="mServer" class="addr" style="width:200px"></div>
+        <div class="hint shelp">Yhteinen majakalle ja radiolla lähetettäville viesteille. Kiinteälle asemalle WIDE2-1; liikkuvalle WIDE1-1,WIDE2-1.</div>
+      </div>
+      <div class="gsub scard" data-autosave="btnRxSave" data-sw="ksEnabled">
+        <div class="sch"><div class="scht"><h3>KISS-palvelin muille ohjelmille</h3><div class="cstate" id="ksState"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Jaa radio muille ohjelmille (esim. NeoAPRS)"><input type="checkbox" id="ksEnabled"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="ksPort">Portti</label><input type="number" id="ksPort" min="1024" max="65535" style="width:100px">
+              <div class="hint">oletus 8002</div></div>
+            <div class="fld checks">
+              <label><input type="checkbox" id="ksRxOnly"> Vain vastaanotto (muiden ohjelmien kehyksiä ei lähetetä)</label>
+              <label><input type="checkbox" id="ksLan"> Salli yhteydet lähiverkosta</label></div>
+          </div>
+          <div class="hint" id="ksLanWarn" style="display:none"><span class="warn">KISS:ssä ei ole salasanaa: lähiverkon laitteet voivat lähettää radiollasi.
+            Salli vain luotetussa verkossa.</span></div>
         </div>
-        <div id="aprsStatus" style="margin-top:6px"></div>
-        </div>
-        <div class="gsub" data-autosave="btnRxSave">
-          <h3>KISS-palvelin muille ohjelmille</h3>
-
-        <div class="frow">
-          <div class="fld checks">
-            <label><input type="checkbox" id="ksEnabled"> Jaa radio muille ohjelmille (esim. NeoAPRS)</label>
-            <label><input type="checkbox" id="ksRxOnly"> Vain vastaanotto (muiden ohjelmien kehyksiä ei lähetetä)</label>
-            <label><input type="checkbox" id="ksLan"> Salli yhteydet lähiverkosta</label></div>
-          <div class="fld"><label for="ksPort">Portti</label><input type="number" id="ksPort" min="1024" max="65535" style="width:100px">
-            <div class="hint">oletus 8002</div></div>
-        </div>
-        <div class="hint">Ohjelma välittää kaikki radioiden kuulemat paketit ja omat lähetyksensä KISS TCP -asiakkaille ja lähettää niiden
+        <div class="hint shelp">Ohjelma välittää kaikki radioiden kuulemat paketit ja omat lähetyksensä KISS TCP -asiakkaille ja lähettää niiden
           kehykset radiolla (enintään yksi kahdessa sekunnissa). Valitse toisessa ohjelmassa radioksi KISS TCP, osoite 127.0.0.1 ja tämä portti.
           Jos toinen ohjelma lähettää majakkaa tai toimii iGatena samalla kutsulla, ota sama toiminto pois toisesta ohjelmasta.</div>
-        <div class="hint" id="ksLanWarn" style="display:none"><span class="warn">KISS:ssä ei ole salasanaa: lähiverkon laitteet voivat lähettää radiollasi.
-          Salli vain luotetussa verkossa.</span></div>
-        <div class="hint" id="ksState"></div>
-        
-        </div>
-        <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnRxSave">Tallenna</button><span class="err" id="rxErr"></span></div><div class="frow svcsave"><button class="primary" id="btnAprsSave">Tallenna</button><span class="err" id="aprsErr"></span></div></div>
       </div>
-    </section>
-    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-station">
-      <h2>Oma asema <span class="gchip" id="gcStation"></span><span class="gsaved" data-gsaved></span></h2>
-      <div class="inner form msgform">
-        <div class="gsub" data-autosave="btnStationSave">
-<div class="hint">Näillä ohjelma toimii itsenäisenä APRS-asemana ilman NeoAPRS:ää tai Graywolfia: majakka lähettää kotisijaintisi
-          (Palvelut → Sijainti) tai GPS-vastaanottimen sijainnin, ja iGate välittää radiolla kuullut paketit APRS-IS:ään (aprs.fi). Älä käytä näitä yhtä aikaa toisen
-          ohjelman majakan tai iGaten kanssa samalla kutsulla.</div>
-        <h3>GPS-vastaanotin</h3>
-        <div class="hint">Mikä tahansa NMEA-standardia lähettävä GPS: USB-tikku tai Bluetooth-GPS sarjaporttina, gpsd (Linux, Mac)
+      <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnRxSave">Tallenna</button><span class="err" id="rxErr"></span></div><div class="frow svcsave"><button class="primary" id="btnAprsSave">Tallenna</button><span class="err" id="aprsErr"></span></div></div>
+    </div>
+    <!-- ======== Sijainti ja majakka ======== -->
+    <div class="setgroup agroup form msgform" data-tab="aprs" data-sg="aprs-g-pos" id="sgPos">
+      <h2>Sijainti ja majakka <span class="gsaved" data-gsaved></span></h2>
+      <div class="setlead">Mistä oma sijainti tulee ja miten asemasi näkyy muille. Majakka lähtee Radio ja yhteydet -ryhmän radiolla ja APRS-IS-yhteydellä.</div>
+      <div class="gsub scard" data-autosave="btnStationSave" data-sw="gpsEnabled">
+        <div class="sch"><div class="scht"><h3>GPS-vastaanotin</h3><div class="cstate" id="gpsState"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Käytä GPS-vastaanotinta"><input type="checkbox" id="gpsEnabled"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="gpsSource">Lähde</label><select id="gpsSource">
+              <option value="serial">Sarjaportti / USB</option><option value="gpsd">gpsd (Linux, Mac)</option><option value="tcp">NMEA verkon yli (TCP)</option></select></div>
+            <div class="fld" data-gpsrc="serial"><label for="gpsPort">Portti</label><input type="text" id="gpsPort" list="serialList" placeholder="COM5 / /dev/ttyACM0" style="width:190px" autocomplete="off"></div>
+            <div class="fld" data-gpsrc="serial"><label for="gpsBaud">Nopeus</label><select id="gpsBaud">
+              <option value="0">automaattinen</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></div>
+            <div class="fld" data-gpsrc="net"><label for="gpsHost">Osoite</label><input type="text" id="gpsHost" placeholder="127.0.0.1" style="width:150px"></div>
+            <div class="fld" data-gpsrc="net"><label for="gpsTcpPort">Portti</label><input type="number" id="gpsTcpPort" min="1" max="65535" style="width:90px"></div>
+          </div>
+          <div class="frow">
+            <div class="fld checks"><label><input type="checkbox" id="gpsHome"> Päivitä kotisijainti GPS:stä, kun olet siirtynyt</label></div>
+            <div class="fld"><select id="gpsHomeKm" aria-label="Siirtymä"><option value="1">1 km</option><option value="2">2 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option></select></div>
+          </div>
+        </div>
+        <div class="hint shelp"><p>Mikä tahansa NMEA-standardia lähettävä GPS: USB-tikku tai Bluetooth-GPS sarjaporttina, gpsd (Linux, Mac)
           tai NMEA verkon yli (esim. puhelimen GPS-jakosovellus). GPS-sijaintia käyttävät majakka (valinta alla), APRS-kartta
-          sekä etäisyydet ja suunnat.</div>
-        <div class="frow">
-          <div class="fld checks"><label><input type="checkbox" id="gpsEnabled"> Käytä GPS-vastaanotinta</label></div>
-          <div class="fld"><label for="gpsSource">Lähde</label><select id="gpsSource">
-            <option value="serial">Sarjaportti / USB</option><option value="gpsd">gpsd (Linux, Mac)</option><option value="tcp">NMEA verkon yli (TCP)</option></select></div>
-          <div class="fld" data-gpsrc="serial"><label for="gpsPort">Portti</label><input type="text" id="gpsPort" list="serialList" placeholder="COM5 / /dev/ttyACM0" style="width:190px" autocomplete="off"></div>
-          <div class="fld" data-gpsrc="serial"><label for="gpsBaud">Nopeus</label><select id="gpsBaud">
-            <option value="0">automaattinen</option><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></div>
-          <div class="fld" data-gpsrc="net"><label for="gpsHost">Osoite</label><input type="text" id="gpsHost" placeholder="127.0.0.1" style="width:150px"></div>
-          <div class="fld" data-gpsrc="net"><label for="gpsTcpPort">Portti</label><input type="number" id="gpsTcpPort" min="1" max="65535" style="width:90px"></div>
+          sekä etäisyydet ja suunnat.</p>
+          <p>Kotisijainnin päivitys siirtää myös säähälytykset, salamat, etäisyydet ja muut kotisijaintiin perustuvat
+          toiminnot mukanasi (enintään 5 minuutin välein).</p></div>
+      </div>
+      <div class="gsub scard" data-autosave="btnStationSave" data-sw="bcEnabled">
+        <div class="sch"><div class="scht"><h3>Sijaintimajakka</h3><div class="cstate" id="bcState"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Lähetä majakkaa"><input type="checkbox" id="bcEnabled"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="bcCall">Kutsu</label><input type="text" id="bcCall" placeholder="OH2ABC-10" style="width:120px;text-transform:uppercase">
+              <div class="hint">tyhjä = APRS-IS-tunnus</div></div>
+            <div class="fld"><label for="bcSymBtn">Symboli</label><input type="hidden" id="bcSymbol">
+              <button type="button" class="symbtn" id="bcSymBtn" title="Vaihda symboli"><span class="symico" id="bcSymIco"></span><span id="bcSymName"></span></button></div>
+            <div class="fld" id="bcOvlFld"><label for="bcOverlay">Kirjain tai numero päällä</label>
+              <input type="text" id="bcOverlay" maxlength="1" style="width:48px;text-align:center;text-transform:uppercase" autocomplete="off">
+              <div class="hint" id="bcOvlHint"></div></div>
+            <div class="fld"><label for="bcInterval">Väli (min)</label><input type="number" id="bcInterval" min="10" max="240" style="width:90px">
+              <div class="hint">vähintään 10; kiinteälle asemalle 20–30</div></div>
+            <div class="fld"><label for="bcRoute">Reitti</label><select id="bcRoute">
+              <option value="rf">Radio (RF)</option><option value="is">APRS-IS</option><option value="both">Radio ja APRS-IS</option></select></div>
+          </div>
+          <div class="frow">
+            <div class="fld" style="flex:1;min-width:180px"><label for="bcComment">Kommentti</label><input type="text" id="bcComment" maxlength="40" placeholder="esim. iGate 144.800" style="width:100%"></div>
+            <div class="fld"><label for="bcPosSrc">Majakan sijainti</label><select id="bcPosSrc">
+              <option value="home">Kotisijainti (Palvelut → Sijainti)</option><option value="gps">GPS-vastaanotin</option></select></div>
+            <div class="fld"><label for="bcPrecision">Sijainnin tarkkuus</label><select id="bcPrecision">
+              <option value="exact">tarkka</option><option value="200m">noin 200 m</option><option value="2km">noin 2 km</option><option value="20km">noin 20 km</option></select></div>
+            <div class="fld" style="align-self:end"><button id="btnBeaconNow">Lähetä nyt</button></div>
+          </div>
+          <div class="ssub" data-bcgps>
+            <div class="ssubh"><div><b>SmartBeaconing</b><div class="hint" style="margin:0">Väli nopeuden ja käännösten mukaan liikkuessa</div></div>
+              <label class="switch" title="SmartBeaconing: väli nopeuden ja käännösten mukaan"><input type="checkbox" id="bcSmart"><span class="sl"></span></label></div>
+            <div class="frow" data-bcsmart>
+              <div class="fld"><label for="bcSbFastRate">Väli suurella nopeudella</label><select id="bcSbFastRate">
+                <option value="60">1 min</option><option value="90">1½ min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></div>
+              <div class="fld"><label for="bcSbFastSpeed">Suuri nopeus alkaen</label><select id="bcSbFastSpeed"></select></div>
+              <div class="fld"><label for="bcSbSlowSpeed">Paikallaan, kun alle</label><select id="bcSbSlowSpeed"></select></div>
+            </div>
+          </div>
         </div>
-        <div class="frow">
-          <div class="fld checks"><label><input type="checkbox" id="gpsHome"> Päivitä kotisijainti GPS:stä, kun olet siirtynyt</label></div>
-          <div class="fld"><select id="gpsHomeKm" aria-label="Siirtymä"><option value="1">1 km</option><option value="2">2 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option></select></div>
+        <div class="hint shelp"><p>Näillä ohjelma toimii itsenäisenä APRS-asemana ilman NeoAPRS:ää tai Graywolfia: majakka lähettää kotisijaintisi
+          (Palvelut → Sijainti) tai GPS-vastaanottimen sijainnin, ja iGate välittää radiolla kuullut paketit APRS-IS:ään (aprs.fi). Älä käytä näitä yhtä aikaa toisen
+          ohjelman majakan tai iGaten kanssa samalla kutsulla.</p>
+          <p>SmartBeaconing lähettää majakan sitä tiheämmin, mitä nopeammin liikut, ja aina selvässä käännöksessä
+          (aikaisintaan 30 s edellisestä). Paikallaan majakka lähtee Väli-asetuksen mukaan. Liikkeessä majakassa on mukana suunta ja nopeus.</p></div>
+      </div>
+      <div class="gsub scard" data-autosave="btnStationSave" data-sw="bcStatusOn">
+        <div class="sch"><div class="scht"><h3>Tilaviesti</h3><div class="cstate" id="bcStatusState"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Tilaviesti"><input type="checkbox" id="bcStatusOn"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="bcStatus">Tilaviesti</label><select id="bcStatus">
+              <option value="off" hidden>pois</option><option value="text">oma teksti</option><option value="freq">radioni taajuus</option></select></div>
+            <div class="fld"><label for="bcStatusInt">Välein</label><select id="bcStatusInt">
+              <option value="10">10 min välein</option><option value="15">15 min välein</option><option value="30">30 min välein</option>
+              <option value="60">tunnin välein</option><option value="120">2 tunnin välein</option></select></div>
+            <div class="fld" style="flex:1;min-width:220px"><label for="bcStatusText">Teksti</label>
+              <div style="display:flex;gap:8px;align-items:center"><input type="text" id="bcStatusText" maxlength="62" style="flex:1" placeholder="QRV {freq} {mode}">
+                <span class="hint" id="bcStatusLeft" style="margin:0;white-space:nowrap"></span></div>
+              <div class="hint">{freq} = radion taajuus, {mode} = moodi, {call} = kutsu. Taajuuden vaihtuessa uusi viesti lähtee aikaisintaan 2 min kuluttua.</div></div>
+            <div class="fld" style="align-self:end"><button id="btnStatusNow">Lähetä nyt</button></div>
+          </div>
         </div>
-        <div class="hint">Kotisijainnin päivitys siirtää myös säähälytykset, salamat, etäisyydet ja muut kotisijaintiin perustuvat
-          toiminnot mukanasi (enintään 5 minuutin välein).</div>
-        <div class="hint" id="gpsState"></div>
-        <h3>Sijaintimajakka</h3>
-        <div class="frow">
-          <div class="fld checks"><label><input type="checkbox" id="bcEnabled"> Lähetä majakkaa</label></div>
-          <div class="fld"><label for="bcCall">Kutsu</label><input type="text" id="bcCall" placeholder="OH2ABC-10" style="width:120px;text-transform:uppercase">
-            <div class="hint">tyhjä = APRS-IS-tunnus</div></div>
-          <div class="fld"><label for="bcSymBtn">Symboli</label><input type="hidden" id="bcSymbol">
-            <button type="button" class="symbtn" id="bcSymBtn" title="Vaihda symboli"><span class="symico" id="bcSymIco"></span><span id="bcSymName"></span></button></div>
-          <div class="fld" id="bcOvlFld"><label for="bcOverlay">Kirjain tai numero päällä</label>
-            <input type="text" id="bcOverlay" maxlength="1" style="width:48px;text-align:center;text-transform:uppercase" autocomplete="off">
-            <div class="hint" id="bcOvlHint"></div></div>
-          <div class="fld" style="flex:1;min-width:180px"><label for="bcComment">Kommentti</label><input type="text" id="bcComment" maxlength="40" placeholder="esim. iGate 144.800" style="width:100%"></div>
-        </div>
-        <div class="frow">
-          <div class="fld"><label for="bcInterval">Väli (min)</label><input type="number" id="bcInterval" min="10" max="240" style="width:90px">
-            <div class="hint">vähintään 10; kiinteälle asemalle 20–30</div></div>
-          
-          <div class="fld"><label for="bcRoute">Reitti</label><select id="bcRoute">
-            <option value="rf">Radio (RF)</option><option value="is">APRS-IS</option><option value="both">Radio ja APRS-IS</option></select></div>
-          <div class="fld"><label for="bcPrecision">Sijainnin tarkkuus</label><select id="bcPrecision">
-            <option value="exact">tarkka</option><option value="200m">noin 200 m</option><option value="2km">noin 2 km</option><option value="20km">noin 20 km</option></select></div>
-          <div class="fld" style="align-self:end"><button id="btnBeaconNow">Lähetä nyt</button></div>
-        </div>
-        <div class="frow">
-          <div class="fld"><label for="bcPosSrc">Majakan sijainti</label><select id="bcPosSrc">
-            <option value="home">Kotisijainti (Palvelut → Sijainti)</option><option value="gps">GPS-vastaanotin</option></select></div>
-          <div class="fld checks" data-bcgps><label><input type="checkbox" id="bcSmart"> SmartBeaconing: väli nopeuden ja käännösten mukaan</label></div>
-        </div>
-        <div class="frow" data-bcsmart>
-          <div class="fld"><label for="bcSbFastRate">Väli suurella nopeudella</label><select id="bcSbFastRate">
-            <option value="60">1 min</option><option value="90">1½ min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></div>
-          <div class="fld"><label for="bcSbFastSpeed">Suuri nopeus alkaen</label><select id="bcSbFastSpeed"></select></div>
-          <div class="fld"><label for="bcSbSlowSpeed">Paikallaan, kun alle</label><select id="bcSbSlowSpeed"></select></div>
-        </div>
-        <div class="hint" data-bcsmart>SmartBeaconing lähettää majakan sitä tiheämmin, mitä nopeammin liikut, ja aina selvässä käännöksessä
-          (aikaisintaan 30 s edellisestä). Paikallaan majakka lähtee Väli-asetuksen mukaan. Liikkeessä majakassa on mukana suunta ja nopeus.</div>
-        <div class="hint" id="bcState"></div>
-        <h3>iGate (radio ↔ APRS-IS)</h3>
-        <div class="frow">
-          <div class="fld checks"><label><input type="checkbox" id="igEnabled"> Välitä radiolla kuullut paketit APRS-IS:ään (radio → verkko)</label>
-            <label><input type="checkbox" id="igIsRf"> Välitä APRS-IS:n viestit radiolla kuulluille asemille (verkko → radio)</label></div>
-        </div>
-        <div class="hint">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Yhteydet → APRS-IS-yhteys: tunnus ja passcode).
+        <div class="hint shelp">Lyhyt teksti, joka näkyy asemasi tietona esim. aprs.fi:ssä. Radion taajuus ja moodi luetaan radion ohjauksesta
+          (Radio ja yhteydet → Radiot ja TNC:t → Radion ohjaus). Lähtee samaa reittiä ja polkua kuin majakka.</div>
+      </div>
+      <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnStationSave">Tallenna</button><span class="err" id="stErr"></span></div></div>
+    </div>
+    <!-- ======== iGate ja toisto ======== -->
+    <div class="setgroup agroup form msgform" data-tab="aprs" data-sg="aprs-g-igate" id="sgIgate">
+      <h2>iGate ja toisto <span class="gsaved" data-gsaved></span></h2>
+      <div class="setlead">Pakettien välitys radion ja APRS-IS:n välillä sekä täydentävä toisto. Vain radioamatöörikutsut välitetään, ja estolista koskee kaikkia suuntia.</div>
+      <div class="gsub scard" data-autosave="btnStationSave">
+        <div class="sch"><div class="scht"><h3>Radio → verkko</h3><div class="cstate" id="igState"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Välitä radiolla kuullut paketit APRS-IS:ään (radio → verkko)"><input type="checkbox" id="igEnabled"><span class="sl"></span></label></div>
+        <div class="hint shelp">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Radio ja yhteydet → APRS-IS-yhteys: tunnus ja passcode).
           Vain radioamatöörikutsut välitetään kumpaankin suuntaan: kutsun pitää olla oikean muotoinen ja sen etuliitteen ITU:n jakama
           (esimerkiksi Q5VAN-7, taktiset nimet ja N0CALL hylätään). Radio → verkko ei välitä NOGATE- ja RFONLY-paketteja,
           internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä.
           Majakan symboliksi sopii iGate (I&amp;).</div>
-        <div id="igIsRfBox" style="display:none">
+      </div>
+      <div class="gsub scard" data-autosave="btnStationSave" data-sw="igIsRf">
+        <div class="sch"><div class="scht"><h3>Verkko → radio</h3><div class="cstate">Välitä APRS-IS:n viestit radiolla kuulluille asemille (verkko → radio)</div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Välitä APRS-IS:n viestit radiolla kuulluille asemille (verkko → radio)"><input type="checkbox" id="igIsRf"><span class="sl"></span></label></div>
+        <div class="scb" id="igIsRfBox">
           <div class="frow">
             <div class="fld"><label for="igHeardMin">Vastaanottaja kuultu radiolla</label><select id="igHeardMin">
               <option value="10">10 min sisällä</option><option value="30">30 min sisällä</option><option value="60">60 min sisällä</option></select></div>
@@ -1627,185 +1755,177 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
               <option value="2">2 viestiä / min</option><option value="4">4 viestiä / min</option><option value="6">6 viestiä / min</option><option value="10">10 viestiä / min</option></select></div>
           </div>
           <div class="frow"><div class="fld checks"><label><input type="checkbox" id="igSenderPos"> Välitä viestin perään lähettäjän sijainti (kerran 30 min)</label></div></div>
-          <div class="hint">Radioon välitetään vain viestit ja kuittaukset (ei sijainteja eikä muita paketteja) kolmannen osapuolen muodossa
+        </div>
+        <div class="hint shelp">Radioon välitetään vain viestit ja kuittaukset (ei sijainteja eikä muita paketteja) kolmannen osapuolen muodossa
             iGaten tunnuksella. Ehdot: vastaanottaja on kuultu radiolla valitun ajan sisällä eikä ole itse APRS-IS:ssä, samaa viestiä ei ole
             jo kuultu radiolla, ja samalle asemalle lähtee enintään 3 viestiä minuutissa. Vaatii radion, jolle lähetys on sallittu.
             Lähettäjän sijainti välitetään APRS-IS:n iGate-ohjeen mukaan vain viestin jälkeen, enintään kerran 30 minuutissa
             ja vain, jos lähettäjän oma sijaintipaketti on alle tunnin vanha; muita sijainteja ei välitetä radioon.
             Tarkista, sallivatko lupaehtosi automaattisen lähetyksen.</div>
+      </div>
+      <div class="gsub scard" data-autosave="btnStationSave">
+        <div class="sch"><div class="scht"><h3>Rajaukset (kumpaankin suuntaan)</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld" style="flex:1;min-width:220px"><label for="igBlock">Estolista</label>
+              <input type="text" id="igBlock" placeholder="esim. OH2ABC-9, DL1XYZ-*" spellcheck="false" style="width:100%"></div>
+            <div class="fld" style="flex:1;min-width:220px"><label for="igAllow">Sallitut</label>
+              <input type="text" id="igAllow" placeholder="esim. OH2ABC-*, OH3XYZ-7" spellcheck="false" style="width:100%"></div>
+          </div>
+          <div class="frow"><div class="fld checks">
+            <label><input type="checkbox" id="igAllowRfIs"> Radio → verkko vain sallituille</label>
+            <label><input type="checkbox" id="igAllowIsRf"> Verkko → radio vain sallituille</label></div></div>
+          <div class="hint">Radioamatöörikutsujen tarkistus on aina päällä.</div>
         </div>
-        <h4>Rajaukset (kumpaankin suuntaan)</h4>
-        <div class="frow">
-          <div class="fld" style="flex:1;min-width:220px"><label for="igBlock">Estolista</label>
-            <input type="text" id="igBlock" placeholder="esim. OH2ABC-9, DL1XYZ-*" spellcheck="false" style="width:100%"></div>
-          <div class="fld" style="flex:1;min-width:220px"><label for="igAllow">Sallitut</label>
-            <input type="text" id="igAllow" placeholder="esim. OH2ABC-*, OH3XYZ-7" spellcheck="false" style="width:100%"></div>
-        </div>
-        <div class="frow"><div class="fld checks">
-          <label><input type="checkbox" id="igAllowRfIs"> Radio → verkko vain sallituille</label>
-          <label><input type="checkbox" id="igAllowIsRf"> Verkko → radio vain sallituille</label></div></div>
-        <div class="hint">Kutsut pilkulla erotettuina: OH2ABC = vain tämä tunnus ilman SSID:tä, OH2ABC-7 = tarkka tunnus, OH2ABC-* = kaikki SSID:t.
+        <div class="hint shelp">Kutsut pilkulla erotettuina: OH2ABC = vain tämä tunnus ilman SSID:tä, OH2ABC-7 = tarkka tunnus, OH2ABC-* = kaikki SSID:t.
           Estolistan kutsuja ei välitetä kumpaankaan suuntaan. Radioamatöörikutsujen tarkistus on aina päällä.</div>
-        <div class="hint" id="igState"></div>
-        <h3>Täydentävä toisto (digipiitteri)</h3>
-        <div class="frow">
-          <div class="fld checks"><label><input type="checkbox" id="dgEnabled"> Toista suoraan kuullut WIDE1-1-paketit (fill-in-digi)</label></div>
-          <div class="fld"><label for="dgDelay">Viive</label><select id="dgDelay">
-            <option value="0">ei viivettä</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></div>
-          <div class="fld"><label for="dgMax">Enintään</label><select id="dgMax">
-            <option value="10">10 pakettia / min</option><option value="20">20 pakettia / min</option><option value="40">40 pakettia / min</option></select></div>
+      </div>
+      <div class="gsub scard" data-autosave="btnStationSave" data-sw="dgEnabled">
+        <div class="sch"><div class="scht"><h3>Täydentävä toisto (digipiitteri)</h3><div class="cstate" id="dgState"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Toista suoraan kuullut WIDE1-1-paketit (fill-in-digi)"><input type="checkbox" id="dgEnabled"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="dgDelay">Viive</label><select id="dgDelay">
+              <option value="0">ei viivettä</option><option value="2">2 s</option><option value="5">5 s</option><option value="10">10 s</option></select></div>
+            <div class="fld"><label for="dgMax">Enintään</label><select id="dgMax">
+              <option value="10">10 pakettia / min</option><option value="20">20 pakettia / min</option><option value="40">40 pakettia / min</option></select></div>
+          </div>
         </div>
-        <div class="hint">Toistaa paketin, jonka polun ensimmäinen hyppy on WIDE1-1 (eli lähettäjä kuultiin suoraan), muodossa
+        <div class="hint shelp">Toistaa paketin, jonka polun ensimmäinen hyppy on WIDE1-1 (eli lähettäjä kuultiin suoraan), muodossa
           OMAKUTSU*,WIDE1* – sekä paketit, joiden polussa on majakan kutsu. Viive: jos toinen digi toistaa paketin sillä aikaa, ohjelma ei toista.
           Samaa pakettia ei toisteta uudelleen 30 sekunnin sisällä. Vain radioamatöörikutsut toistetaan, ja estolista koskee myös toistoa.
           Lähettää majakan kutsulla (Sijaintimajakka) ja vaatii radion, jolle lähetys on sallittu. Älä käytä samaan aikaan TNC:n
           (esim. Direwolfin DIGIPEAT-asetuksen) omaa toistoa. Täydentävä toisto on tarkoitettu alueille, joilla laajan alueen digit eivät kuule
           käsiasemia; tarkista, sallivatko lupaehtosi automaattisen lähetyksen.</div>
-        <div class="hint" id="dgState"></div>
-        
-        </div>
-        <div class="gsub" data-autosave="btnStationSave">
-          <h3>Tilaviesti</h3>
-          <div class="hint">Lyhyt teksti, joka näkyy asemasi tietona esim. aprs.fi:ssä. Radion taajuus ja moodi luetaan radion ohjauksesta
-            (Yhteydet → Radiot ja TNC:t → Radion ohjaus). Lähtee samaa reittiä ja polkua kuin majakka.</div>
+      </div>
+    </div>
+    <!-- ======== Viestit ======== -->
+    <div class="setgroup agroup form msgform" data-tab="aprs" data-sg="aprs-g-msg" id="sgMsg">
+      <h2>Viestit <span class="gsaved" data-gsaved></span></h2>
+      <div class="setlead">Kenelle ohjelman viestit lähetetään, lähetetäänkö ne myös radiolla ja vastaako ohjelma radiosta lähetettyihin komentoihin.</div>
+      <div class="gsub scard" data-autosave="btnAprsSave">
+        <div class="sch"><div class="scht"><h3>Vastaanottajat (radioosi)</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
           <div class="frow">
-            <div class="fld"><label for="bcStatus">Tilaviesti</label><select id="bcStatus">
-              <option value="off">pois</option><option value="text">oma teksti</option><option value="freq">radioni taajuus</option></select></div>
-            <div class="fld"><label for="bcStatusInt">Välein</label><select id="bcStatusInt">
-              <option value="10">10 min välein</option><option value="15">15 min välein</option><option value="30">30 min välein</option>
-              <option value="60">tunnin välein</option><option value="120">2 tunnin välein</option></select></div>
-            <div class="fld" style="flex:1;min-width:220px"><label for="bcStatusText">Teksti</label>
-              <div style="display:flex;gap:8px;align-items:center"><input type="text" id="bcStatusText" maxlength="62" style="flex:1" placeholder="QRV {freq} {mode}">
-                <span class="hint" id="bcStatusLeft" style="margin:0;white-space:nowrap"></span></div>
-              <div class="hint">{freq} = radion taajuus, {mode} = moodi, {call} = kutsu. Taajuuden vaihtuessa uusi viesti lähtee aikaisintaan 2 min kuluttua.</div></div>
-            <div class="fld" style="align-self:end"><button id="btnStatusNow">Lähetä nyt</button></div>
+            <div class="fld" style="flex:1;min-width:260px"><label for="mRecip">Vastaanottajat (radion kutsu-SSID)</label><input type="text" id="mRecip" placeholder="OH2ABC-7" style="width:100%">
+              <div class="hint">Erota välilyönnillä, esim. OH2ABC-6 OH2ABC-8</div></div>
+            <div class="fld" style="flex:1;min-width:260px"><label for="mAprsWatch">Näytä APRS-viestit kutsuille</label><input type="text" id="mAprsWatch" placeholder="oma kutsu (oletus)" style="width:100%">
+              <div class="hint">Kaikki SSID:t, esim. OH2ABC = OH2ABC-1 … -15</div></div>
           </div>
-          <div class="hint" id="bcStatusState"></div>
         </div>
-        <div class="gsub" data-autosave="btnStationSave btnRfSave">
-          <h3>Lähetys radiolla</h3>
-          <div class="frow"><div class="fld"><label for="bcPath">Lähetyspolku (radio)</label><select id="bcPath">
-            <option value="">ei polkua (vain lähiasemat)</option><option value="WIDE1-1">WIDE1-1</option><option value="WIDE2-1">WIDE2-1</option><option value="WIDE1-1,WIDE2-1">WIDE1-1,WIDE2-1</option></select>
-            <div class="hint">Yhteinen majakalle ja radiolla lähetettäville viesteille. Kiinteälle asemalle WIDE2-1; liikkuvalle WIDE1-1,WIDE2-1.</div></div></div>
-        </div>
-        <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnStationSave">Tallenna</button><span class="err" id="stErr"></span></div></div>
-      </div>
-    </section>
-    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-g-msg">
-      <h2>Viestit <span class="gchip" id="gcMsg"></span><span class="gsaved" data-gsaved></span></h2>
-      <div class="inner form msgform">
-        <div class="gsub" data-autosave="btnRfSave">
-          <h3>APRS-viestit radiolla</h3>
-<div class="note">APRS-viestit, kuittaukset ja komentojen vastaukset voidaan lähettää myös radiolla.
-        Lähetys käyttää ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu (Radiot ja TNC:t).</div>
-      <div class="frow" style="align-items:center;margin-top:12px">
-        <label style="margin:0;color:var(--text)"><input type="checkbox" id="rfTx"> Salli lähetys radiolla</label>
-        <span id="rfState" class="rfstate"></span>
-      </div>
-      <div class="frow" id="rfFields" style="margin-top:12px">
-        <div class="fld"><label for="rfRoute">Oletusreitti</label>
-          <select id="rfRoute" style="width:220px"><option value="auto">Automaattinen</option><option value="is">APRS-IS</option><option value="rf">Radio (RF)</option><option value="both">Radio (RF) ja APRS-IS</option></select>
-          <div class="hint rfhint" id="rfRouteHint"></div></div>
-        <div class="fld" id="rfHeardFld"><label for="rfHeard">Kuultu radiolla (min)</label><input type="number" id="rfHeard" min="5" max="1440" style="width:110px">
-          <div class="hint rfhint">automaattisen reitin aikaraja</div></div>
-        <div class="fld"><label>Polku</label><div class="hint rfhint" style="margin-top:8px" id="rfPathInfo"></div></div>
-      </div>
-      <div class="hint" style="margin-top:12px">Radiolla viesti lähetetään uudelleen minuutin välein (enintään 3 kertaa); lähetysten väli on vähintään 5 s ja
-        enintään 30 lähetystä 10 minuutissa. Komentoihin vastataan samaa reittiä, jota pitkin ne tulivat.</div>
-      
-        </div>
-        <div class="gsub" data-autosave="btnAprsSave">
-<h3>Vastaanottajat (radioosi)</h3>
-        <div class="hint">Ohjelman viestit (syötteet, hälytykset, komentojen vastaukset) lähetetään näille kutsuille APRS-viesteinä. DMR-radioon viestit
+        <div class="hint shelp">Ohjelman viestit (syötteet, hälytykset, komentojen vastaukset) lähetetään näille kutsuille APRS-viesteinä. DMR-radioon viestit
           tulevat Brandmeisterin kautta: liitä kutsu ja SSID radiosi DMR-ID:hen <b>BM SelfCaren APRS-asetuksissa</b> ja kirjoita sama kutsu tähän
           (esim. <code>OH2ABC-7</code>). Viesti tulee perille, jos radio on kuultu verkossa äskettäin tai SelfCaressa on <i>Text Capture</i> päällä.</div>
-        <div class="frow">
-          <div class="fld" style="flex:1;min-width:260px"><label for="mRecip">Vastaanottajat (radion kutsu-SSID)</label><input type="text" id="mRecip" placeholder="OH2ABC-7" style="width:100%">
-            <div class="hint">Erota välilyönnillä, esim. OH2ABC-6 OH2ABC-8</div></div>
-          <div class="fld" style="flex:1;min-width:260px"><label for="mAprsWatch">Näytä APRS-viestit kutsuille</label><input type="text" id="mAprsWatch" placeholder="oma kutsu (oletus)" style="width:100%">
-            <div class="hint">Kaikki SSID:t, esim. OH2ABC = OH2ABC-1 … -15</div></div>
+      </div>
+      <div class="gsub scard" data-autosave="btnRfSave" data-sw="rfTx">
+        <div class="sch"><div class="scht"><h3>APRS-viestit radiolla</h3><div class="cstate"><span id="rfState" class="rfstate"></span></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Salli lähetys radiolla"><input type="checkbox" id="rfTx"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="frow" id="rfFields">
+            <div class="fld"><label for="rfRoute">Oletusreitti</label>
+              <select id="rfRoute" style="width:220px"><option value="auto">Automaattinen</option><option value="is">APRS-IS</option><option value="rf">Radio (RF)</option><option value="both">Radio (RF) ja APRS-IS</option></select>
+              <div class="hint rfhint" id="rfRouteHint"></div></div>
+            <div class="fld" id="rfHeardFld"><label for="rfHeard">Kuultu radiolla (min)</label><input type="number" id="rfHeard" min="5" max="1440" style="width:110px">
+              <div class="hint rfhint">automaattisen reitin aikaraja</div></div>
+            <div class="fld"><label>Polku</label><div class="hint rfhint" style="margin-top:8px" id="rfPathInfo"></div></div>
+          </div>
         </div>
-        <h3>Viestit</h3>
-        <div class="frow">
-          <div class="fld checks">
-            <label><input type="checkbox" id="mNoAck"> Älä odota kuittausta</label>
-            <div class="hint">Viesti lähetetään kerran eikä tule koskaan kahdesti, mutta perillemenoa ei voi seurata.</div>
-            <label style="margin-top:8px"><input type="checkbox" id="mNotifyMsgs"> Työpöytäilmoitus uudesta APRS-viestistä</label>
-            <div class="hint">Ilmoituksessa näkyvät lähettäjä ja viestin alku; klikkaus avaa APRS-välilehden. Uusien viestien määrä näkyy aina APRS-välilehden nimen perässä.</div></div>
+        <div class="hint shelp"><p>APRS-viestit, kuittaukset ja komentojen vastaukset voidaan lähettää myös radiolla.
+          Lähetys käyttää ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu (Radiot ja TNC:t).</p>
+          <p>Radiolla viesti lähetetään uudelleen minuutin välein (enintään 3 kertaa); lähetysten väli on vähintään 5 s ja
+          enintään 30 lähetystä 10 minuutissa. Komentoihin vastataan samaa reittiä, jota pitkin ne tulivat.</p></div>
+      </div>
+      <div class="gsub scard" data-autosave="btnAprsSave">
+        <div class="sch"><div class="scht"><h3>Viestit</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld checks">
+              <label><input type="checkbox" id="mNoAck"> Älä odota kuittausta</label>
+              <div class="hint">Viesti lähetetään kerran eikä tule koskaan kahdesti, mutta perillemenoa ei voi seurata.</div>
+              <label style="margin-top:8px"><input type="checkbox" id="mNotifyMsgs"> Työpöytäilmoitus uudesta APRS-viestistä</label></div>
+            <div class="fld"><label for="mParts">Viestejä enintään / ilmoitus</label><input type="number" id="mParts" min="1" max="5" style="width:90px">
+              <div class="hint">67 merkkiä / viesti</div></div>
+            <div class="fld checks">
+              <label><input type="checkbox" id="mAscii"> Muunna ääkköset (ä→a)</label>
+              <div class="hint">Jos radio ei näytä ääkkösiä oikein.</div></div>
+          </div>
         </div>
-        <h3>Viestit radioon</h3>
-        <div class="hint" style="margin-bottom:6px">Koskee kaikkia ohjelman lähettämiä APRS-viestejä: syötteet, hälytykset, komentojen vastaukset ja itse kirjoitetut viestit.</div>
-        <div class="frow">
-          <div class="fld"><label for="mParts">Viestejä enintään / ilmoitus</label><input type="number" id="mParts" min="1" max="5" style="width:90px">
-            <div class="hint">67 merkkiä / viesti</div></div>
-          <div class="fld checks">
-            <label><input type="checkbox" id="mAscii"> Muunna ääkköset (ä→a)</label>
-            <div class="hint">Jos radio ei näytä ääkkösiä oikein.</div></div>
+        <div class="hint shelp"><p>Koskee kaikkia ohjelman lähettämiä APRS-viestejä: syötteet, hälytykset, komentojen vastaukset ja itse kirjoitetut viestit.</p>
+          <p>Ilmoituksessa näkyvät lähettäjä ja viestin alku; klikkaus avaa APRS-välilehden. Uusien viestien määrä näkyy aina APRS-välilehden nimen perässä.</p></div>
+      </div>
+      <div class="gsub scard" data-autosave="btnCmdSave" data-sw="mCmd">
+        <div class="sch"><div class="scht"><h3>Komennot radiosta</h3><div class="cstate">Lähetä radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon <b>244999</b> (yksityisviesti) muodossa
+          <code>&lt;oma APRS-IS-tunnus&gt; &lt;komento&gt;</code>, esim. <code id="cmdExample">OH2ABC-13 TG244</code>. Ohjelma vastaa radioosi.</div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Vastaa komentoihin"><input type="checkbox" id="mCmd"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld checks"><label><input type="checkbox" id="mCmdAll"> Salli kaikille (ei suositella)</label></div>
+            <div class="fld" style="flex:1;min-width:240px"><label for="mCmdAllow">Lisäksi sallitut kutsut</label>
+              <input type="text" id="mCmdAllow" placeholder="OH1ABC OH3XYZ" style="width:100%">
+              <div class="hint">Oletuksena komentoja saa lähettää oma kutsusi ja vastaanottajien kutsut (kaikki SSID:t).</div></div>
+          </div>
         </div>
-        
-        </div>
-        <div class="gsub" data-autosave="">
-          <h3>Testiviesti</h3>
-
-        <div class="frow" style="align-items:center">
-          <input type="text" id="mTest" maxlength="134" placeholder="Monitor for Amateur Radio: testiviesti" style="flex:1;min-width:240px" aria-label="Testiviesti">
-          <button id="btnTest">Lähetä testiviesti</button>
-        </div>
-        
-        </div>
-        <div class="gsub" data-autosave="btnCmdSave">
-          <h3>Komennot radiosta</h3>
-<div class="note">Lähetä radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon <b>244999</b> (yksityisviesti) muodossa
-          <code>&lt;oma APRS-IS-tunnus&gt; &lt;komento&gt;</code>, esim. <code id="cmdExample">OH2ABC-13 TG244</code>. Ohjelma vastaa radioosi.<br>
-          Komennot: <b>OHJE</b> (komentolista) · <b>TG244</b> (kuka puhui viimeksi) · <b>KUKA OH2ABC</b> (milloin ja missä kuultu) ·
+        <div class="hint shelp">Komennot: <b>OHJE</b> (komentolista) · <b>TG244</b> (kuka puhui viimeksi) · <b>KUKA OH2ABC</b> (milloin ja missä kuultu) ·
           <b>NYT</b> (lähetykset seuratuissa ryhmissä) · <b>WX</b> (sää kotisijainnissa) · <b>RST</b> tai <b>RST OH2ABC</b>
           (signaaliraportti: viimeisin lähetys, laite, puheryhmä ja aika sekä RSSI/BER, jos toistin tai hotspot ilmoittaa ne) ·
           <b>ECHO teksti</b> (palauttaa tekstin, yhteyden testaukseen) · syötteiden komennot (esim. <b>SAA</b> = uusin otsikko).
           WX, RST ja ECHO ovat samat kaikilla kielillä. Jos syötteellä on sama komento, syöte voittaa.</div>
-        <div class="frow" style="margin-top:14px">
-          <div class="fld checks">
-            <label><input type="checkbox" id="mCmd"> Vastaa komentoihin</label>
-            <div class="hint"></div>
-            <label><input type="checkbox" id="mCmdAll"> Salli kaikille (ei suositella)</label></div>
-          <div class="fld" style="flex:1;min-width:240px"><label for="mCmdAllow">Lisäksi sallitut kutsut</label>
-            <input type="text" id="mCmdAllow" placeholder="OH1ABC OH3XYZ" style="width:100%">
-            <div class="hint">Oletuksena komentoja saa lähettää oma kutsusi ja vastaanottajien kutsut (kaikki SSID:t).</div></div>
-        </div>
-        
-        </div>
-        <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnRfSave">Tallenna</button><span class="err" id="rfErr"></span></div><div class="frow svcsave"><button class="primary" id="btnCmdSave">Tallenna</button><span class="err" id="cmdErr"></span></div></div>
       </div>
-    </section>
-    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-g-map">
-      <h2>Kartta ja tasot <span class="gchip" id="gcMap"></span><span class="gsaved" data-gsaved></span></h2>
-      <div class="inner form msgform">
-        <div class="gsub" data-autosave="btnMapSave">
-<h3>APRS-IS-asemat kartalle</h3>
-        <div class="frow">
-          <div class="fld"><label for="rxIsKm">Säde kotisijainnista (km)</label><input type="number" id="rxIsKm" min="0" max="500" style="width:110px">
-            <div class="hint">0 = pois</div></div>
-          <div class="fld" style="flex:1;min-width:260px"><div class="hint" style="margin-top:22px">APRS-IS:n kautta saadut asemat näkyvät APRS-kartan omalla tasollaan (APRS-IS-asemat).
-            Ne eivät vaikuta RF-kuuluvuuteen, digitilastoihin eivätkä hälytyksiin. Vaatii APRS-IS-yhteyden ja kotisijainnin (Palvelut-välilehti).</div></div>
+      <div class="gsub scard" data-autosave="">
+        <div class="sch"><div class="scht"><h3>Testiviesti</h3></div></div>
+        <div class="scb">
+          <div class="frow" style="align-items:center">
+            <input type="text" id="mTest" maxlength="134" placeholder="Monitor for Amateur Radio: testiviesti" style="flex:1;min-width:240px" aria-label="Testiviesti">
+            <button id="btnTest">Lähetä testiviesti</button>
+          </div>
         </div>
-        <h3>Asemien kuvakkeet</h3>
-        <div class="frow">
-          <div class="fld checks"><label><input type="checkbox" id="covSymOn"> Näytä asemat APRS-symboleilla</label>
-            <div class="hint">Pois päältä: yksinkertaiset merkit (kiinteä ●, liikkuva ▲, iGate ◆, sää ■). Valinta koskee tätä laitetta.</div></div>
+      </div>
+      <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnRfSave">Tallenna</button><span class="err" id="rfErr"></span></div><div class="frow svcsave"><button class="primary" id="btnCmdSave">Tallenna</button><span class="err" id="cmdErr"></span></div></div>
+    </div>
+    <!-- ======== Kartta ja tasot ======== -->
+    <div class="setgroup agroup form msgform" data-tab="aprs" data-sg="aprs-g-map" id="sgMap">
+      <h2>Kartta ja tasot <span class="gsaved" data-gsaved></span></h2>
+      <div class="setlead">APRS-kartan pohja ja lisätasot. Tasot kytketään päälle kartan oikeasta yläkulmasta; täällä valitaan, mistä niiden tiedot tulevat.</div>
+      <div class="gsub scard" data-autosave="btnMapSave">
+        <div class="sch"><div class="scht"><h3>APRS-IS-asemat kartalle</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="rxIsKm">Säde kotisijainnista (km)</label><input type="number" id="rxIsKm" min="0" max="500" style="width:110px">
+              <div class="hint">0 = pois</div></div>
+          </div>
         </div>
-        <h3>Karttapohja</h3>
-        <div class="frow">
-          <div class="fld" style="flex:2;min-width:280px"><label for="rxTiles">Karttatiilten osoite</label><input type="text" id="rxTiles" class="addr" style="width:100%">
-            <div class="hint">Oletus OpenStreetMap. Tiilet haetaan ohjelman kautta ja tallennetaan välimuistiin. Tyhjä = oletus.</div></div>
-          <div class="fld" style="flex:1;min-width:200px"><label for="rxTilesAttr">Lähdemerkintä</label><input type="text" id="rxTilesAttr" style="width:100%"></div>
+        <div class="hint shelp">APRS-IS:n kautta saadut asemat näkyvät APRS-kartan omalla tasollaan (APRS-IS-asemat).
+            Ne eivät vaikuta RF-kuuluvuuteen, digitilastoihin eivätkä hälytyksiin. Vaatii APRS-IS-yhteyden ja kotisijainnin (Palvelut-välilehti).</div>
+      </div>
+      <div class="gsub scard" data-autosave="">
+        <div class="sch"><div class="scht"><h3>Asemien kuvakkeet</h3><div class="cstate">Näytä asemat APRS-symboleilla</div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Näytä asemat APRS-symboleilla"><input type="checkbox" id="covSymOn"><span class="sl"></span></label></div>
+        <div class="hint shelp">Pois päältä: yksinkertaiset merkit (kiinteä ●, liikkuva ▲, iGate ◆, sää ■). Valinta koskee tätä laitetta.</div>
+      </div>
+      <div class="gsub scard" data-autosave="btnMapSave">
+        <div class="sch"><div class="scht"><h3>Karttapohja</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld" style="flex:2;min-width:280px"><label for="rxTiles">Karttatiilten osoite</label><input type="text" id="rxTiles" class="addr" style="width:100%"></div>
+            <div class="fld" style="flex:1;min-width:200px"><label for="rxTilesAttr">Lähdemerkintä</label><input type="text" id="rxTilesAttr" style="width:100%"></div>
+          </div>
         </div>
-        
-        </div>
-        <div class="gsub" id="omBox">
-          <h3>Offline-kartta</h3>
-          <div class="note">Ladattu vektorikartta toimii ilman verkkoyhteyttä, myös lähiverkon laitteilla (puhelin, tabletti).
-            Kartat ladataan maittain tämän ohjelman GitHub-sivulta ja tallennetaan tälle koneelle; tarkkuus riittää katujen ja
-            kylien tasolle (taso 14). Koko maailman karkea kartta tulee aina mukaan, jotta kartta ei katkea ladatun alueen reunalla.</div>
-          <div class="frow" style="margin-top:10px">
+        <div class="hint shelp">Oletus OpenStreetMap. Tiilet haetaan ohjelman kautta ja tallennetaan välimuistiin. Tyhjä = oletus.</div>
+      </div>
+      <div class="gsub scard" id="omBox">
+        <div class="sch"><div class="scht"><h3>Offline-kartta</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow">
             <div class="fld"><label for="mapBase">Karttojen pohja (APRS-kartta ja Radiosää)</label><select id="mapBase" style="width:340px;max-width:100%">
               <option value="online">Verkkokartta (OpenStreetMap)</option>
               <option value="offline">Ladattu kartta (toimii ilman verkkoa)</option></select>
@@ -1818,70 +1938,79 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <div id="omJob" class="hint"></div>
           <div class="hint">Karttadata © OpenStreetMap-tekijät (ODbL), pohjakartta Protomaps. Lataus vain tältä koneelta, ei lähiverkon laitteilta.</div>
         </div>
-        <div class="gsub" data-autosave="btnAisSave">
-          <h3>Laivat (AIS)</h3>
-<div class="note">Laivat näkyvät APRS-kartalla omalla tasollaan (Laivat (AIS)), jonka saat päälle kartan oikeasta yläkulmasta.
+        <div class="hint shelp">Ladattu vektorikartta toimii ilman verkkoyhteyttä, myös lähiverkon laitteilla (puhelin, tabletti).
+            Kartat ladataan maittain tämän ohjelman GitHub-sivulta ja tallennetaan tälle koneelle; tarkkuus riittää katujen ja
+            kylien tasolle (taso 14). Koko maailman karkea kartta tulee aina mukaan, jotta kartta ei katkea ladatun alueen reunalla.</div>
+      </div>
+      <div class="gsub scard" data-autosave="btnAisSave">
+        <div class="sch"><div class="scht"><h3>Laivat (AIS)</h3><div class="cstate" id="aisState"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="aisSource">Lähde</label><select id="aisSource" style="width:360px;max-width:100%">
+              <option value="digitraffic">Digitraffic (Suomi ja Itämeri, ei avainta)</option>
+              <option value="aisstream">aisstream.io (koko maailma, oma avain)</option>
+              <option value="none">Vain oma vastaanotin (radio)</option></select></div>
+            <div class="fld"><label for="aisKm">Säde kotisijainnista</label><select id="aisKm" style="width:120px">
+              <option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="450">450 km</option></select></div>
+            <div class="fld" id="aisKeyFld"><label for="aisKey">aisstream.io-avain</label><input id="aisKey" type="password" autocomplete="off" style="width:300px">
+              <div class="hint">Ilmainen avain: <a href="https://aisstream.io/" target="_blank" rel="noopener">aisstream.io</a> → API Keys. Avain tallennetaan käyttöjärjestelmän salasanavarastoon.</div></div>
+          </div>
+          <div class="hint" id="aisSrcHint"></div>
+        </div>
+        <div class="hint shelp">Laivat näkyvät APRS-kartalla omalla tasollaan (Laivat (AIS)), jonka saat päälle kartan oikeasta yläkulmasta.
           Näytettävät alustyypit valitaan kartan yläpuolelta. Laivoja vain näytetään; mitään ei lähetetä eteenpäin.
           Laivat haetaan kotisijaintisi ympäriltä (Palvelut-välilehti), ja sijainti pyöristetään hauissa noin 10 km tarkkuuteen.</div>
-        <div class="frow" style="margin-top:10px">
-          <div class="fld"><label for="aisSource">Lähde</label><select id="aisSource" style="width:360px;max-width:100%">
-            <option value="digitraffic">Digitraffic (Suomi ja Itämeri, ei avainta)</option>
-            <option value="aisstream">aisstream.io (koko maailma, oma avain)</option>
-            <option value="none">Vain oma vastaanotin (radio)</option></select></div>
-          <div class="fld"><label for="aisKm">Säde kotisijainnista</label><select id="aisKm" style="width:120px">
-            <option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="450">450 km</option></select></div>
-          <div class="fld" id="aisKeyFld"><label for="aisKey">aisstream.io-avain</label><input id="aisKey" type="password" autocomplete="off" style="width:300px">
-            <div class="hint">Ilmainen avain: <a href="https://aisstream.io/" target="_blank" rel="noopener">aisstream.io</a> → API Keys. Avain tallennetaan käyttöjärjestelmän salasanavarastoon.</div></div>
+      </div>
+      <div class="gsub scard" data-autosave="btnAdsbSave">
+        <div class="sch"><div class="scht"><h3>Lentokoneet (ADS-B)</h3><div class="cstate" id="adsbState"></div></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld"><label for="adsbSource">Lähde</label><select id="adsbSource" style="width:360px;max-width:100%">
+              <option value="adsbfi">adsb.fi (koko maailma, ei avainta)</option>
+              <option value="adsblol">adsb.lol (koko maailma, ei avainta)</option>
+              <option value="radarcape">Radarcape (oma laite lähiverkossa)</option>
+              <option value="local">Oma vastaanotin (dump1090, readsb, tar1090)</option></select></div>
+            <div class="fld"><label for="adsbKm">Säde kotisijainnista</label><select id="adsbKm" style="width:120px">
+              <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
+              <option value="200">200 km</option><option value="450">450 km</option></select></div>
+            <div class="fld" id="adsbUrlFld"><label for="adsbUrl">Vastaanottimen osoite</label><input id="adsbUrl" autocomplete="off" style="width:320px" placeholder="http://192.168.1.20:8080/data/aircraft.json"></div>
+          </div>
+          <div class="hint" id="adsbSrcHint"></div>
         </div>
-        <div class="hint" id="aisSrcHint"></div>
-        
-        </div>
-        <div class="gsub" data-autosave="btnAdsbSave">
-          <h3>Lentokoneet (ADS-B)</h3>
-<div class="note">Lentokoneet näkyvät APRS-kartalla omalla tasollaan (Lentokoneet (ADS-B)), jonka saat päälle kartan oikeasta yläkulmasta.
+        <div class="hint shelp">Lentokoneet näkyvät APRS-kartalla omalla tasollaan (Lentokoneet (ADS-B)), jonka saat päälle kartan oikeasta yläkulmasta.
           Korkeussuodatin ja tunnusten näyttö valitaan kartan yläpuolelta (Lentokoneet ▾). Koneita vain näytetään; mitään ei lähetetä eteenpäin.
           Verkkopalveluista koneet haetaan kotisijaintisi ympäriltä 15 sekunnin välein, ja sijainti pyöristetään hauissa noin 10 km tarkkuuteen.</div>
-        <div class="frow" style="margin-top:10px">
-          <div class="fld"><label for="adsbSource">Lähde</label><select id="adsbSource" style="width:360px;max-width:100%">
-            <option value="adsbfi">adsb.fi (koko maailma, ei avainta)</option>
-            <option value="adsblol">adsb.lol (koko maailma, ei avainta)</option>
-            <option value="radarcape">Radarcape (oma laite lähiverkossa)</option>
-            <option value="local">Oma vastaanotin (dump1090, readsb, tar1090)</option></select></div>
-          <div class="fld"><label for="adsbKm">Säde kotisijainnista</label><select id="adsbKm" style="width:120px">
-            <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
-            <option value="200">200 km</option><option value="450">450 km</option></select></div>
-          <div class="fld" id="adsbUrlFld"><label for="adsbUrl">Vastaanottimen osoite</label><input id="adsbUrl" autocomplete="off" style="width:320px" placeholder="http://192.168.1.20:8080/data/aircraft.json"></div>
-        </div>
-        <div class="hint" id="adsbSrcHint"></div>
-        
-        </div>
-        <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnMapSave">Tallenna</button><span class="err" id="mapErr"></span></div><div class="frow svcsave"><button class="primary" id="btnAisSave">Tallenna</button><span class="err" id="aisErr"></span></div>
-        <div class="hint" id="aisState"></div><div class="frow svcsave"><button class="primary" id="btnAdsbSave">Tallenna</button><span class="err" id="adsbErr"></span></div>
-        <div class="hint" id="adsbState"></div></div>
       </div>
-    </section>
-    <section class="msgp form agroup" data-tab="aprs" data-fold-default="closed" data-fold="aprs-g-alerts">
-      <h2>Hälytykset <span class="gchip" id="gcAlerts"></span><span class="gsaved" data-gsaved></span></h2>
-      <div class="inner form msgform">
-        <div class="gsub" data-autosave="btnRxSave">
-          <h3>Hiljentyneet digit ja iGatet</h3>
-
-        <div class="frow">
-          <div class="fld checks">
-            <label><input type="checkbox" id="rxAlerts"> Hälytä, kun seurattu asema hiljenee</label>
-            <label><input type="checkbox" id="rxAuto"> Seuraa automaattisesti kuultuja digejä</label>
-            <label><input type="checkbox" id="rxSms"> Lähetä hälytys myös radioon</label></div>
-          <div class="fld"><label for="rxSilence">Hiljaisuus (min)</label><input type="number" id="rxSilence" min="5" style="width:100px">
-            <div class="hint">kuinka pitkä tauko hälyttää</div></div>
-          <div class="fld"><label for="rxMinHeard">Digin vähimmäismäärä</label><input type="number" id="rxMinHeard" min="1" style="width:100px">
-            <div class="hint">välitettyä pakettia / 7 vrk</div></div>
-          <div class="fld" style="flex:1;min-width:240px"><label for="rxWatch">Seuraa lisäksi (esim. iGatet)</label><input type="text" id="rxWatch" placeholder="OH2RCH-10 OH2ABC-1" style="width:100%">
-            <div class="hint">Hälytys tulee vain, kun oma vastaanotto toimii: muuta liikennettä on kuultu hiljaisuuden aikana.</div></div>
+      <div class="gsaves"><div class="frow svcsave"><button class="primary" id="btnMapSave">Tallenna</button><span class="err" id="mapErr"></span></div><div class="frow svcsave"><button class="primary" id="btnAisSave">Tallenna</button><span class="err" id="aisErr"></span></div>
+        <div class="frow svcsave"><button class="primary" id="btnAdsbSave">Tallenna</button><span class="err" id="adsbErr"></span></div></div>
+    </div>
+    <!-- ======== Hälytykset ======== -->
+    <div class="setgroup agroup form msgform" data-tab="aprs" data-sg="aprs-g-alerts" id="sgAlerts">
+      <h2>Hälytykset <span class="gsaved" data-gsaved></span></h2>
+      <div class="setlead">Hälytys, kun seurattu digi tai iGate hiljenee. Laivojen ja lentokoneiden hälytykset ovat Valvonta-välilehdellä.</div>
+      <div class="gsub scard" data-autosave="btnRxSave" data-sw="rxAlerts">
+        <div class="sch"><div class="scht"><h3>Hiljentyneet digit ja iGatet</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Hälytä, kun seurattu asema hiljenee"><input type="checkbox" id="rxAlerts"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="frow">
+            <div class="fld checks">
+              <label><input type="checkbox" id="rxAuto"> Seuraa automaattisesti kuultuja digejä</label>
+              <label><input type="checkbox" id="rxSms"> Lähetä hälytys myös radioon</label></div>
+            <div class="fld"><label for="rxSilence">Hiljaisuus (min)</label><input type="number" id="rxSilence" min="5" style="width:100px">
+              <div class="hint">kuinka pitkä tauko hälyttää</div></div>
+            <div class="fld"><label for="rxMinHeard">Digin vähimmäismäärä</label><input type="number" id="rxMinHeard" min="1" style="width:100px">
+              <div class="hint">välitettyä pakettia / 7 vrk</div></div>
+            <div class="fld" style="flex:1;min-width:240px"><label for="rxWatch">Seuraa lisäksi (esim. iGatet)</label><input type="text" id="rxWatch" placeholder="OH2RCH-10 OH2ABC-1" style="width:100%"></div>
+          </div>
         </div>
-        
-        </div>
+        <div class="hint shelp">Hälytys tulee vain, kun oma vastaanotto toimii: muuta liikennettä on kuultu hiljaisuuden aikana.</div>
       </div>
-    </section>
+    </div>
+    </div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
     </div>
   </section>
   <section class="msgp" data-tab="viestit" data-fold="msg-feeds">
@@ -3084,7 +3213,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <h3>Valmista!</h3>
       <p>Perusasetukset on tallennettu. Lisää asetuksia löytyy kunkin välilehden alimmasta Asetukset-osiosta, esimerkiksi:</p>
       <ul>
-        <li>APRS-viestit, oma radio tai TNC ja iGate: APRS → Asetukset → Yhteydet</li>
+        <li>APRS-viestit, oma radio tai TNC ja iGate: APRS → Asetukset → Radio ja yhteydet</li>
         <li>Seurattavat toistimet, hotspotit ja kaverit: Laitteet</li>
         <li>BrandMeister-laitteiden hallinta (API-avain): BrandMeister → Asetukset</li>
         <li>Asetusten varmuuskopio: Ohjelma → Asetusten varmuuskopio</li>
@@ -4357,8 +4486,8 @@ function renderMsg() {
     `<span class="bad">${T("APRS-IS ei yhteyttä")}${a.error ? ": " + esc(a.error) : ""}</span>`;
   if (a.passcode_auto != null) $("mPassHint").textContent = T("tyhjä = {n} (laskettu)", {n: a.passcode_auto});
   const ready = !a.enabled && cfg.login && (cfg.recipients || []).length;
-  $("mEnabledHint").innerHTML = esc(T("Kytkin ohjaa kaikkea APRS-IS-lähetystä: syötteet, hälytykset radioon, komentojen vastaukset ja itse kirjoitetut viestit."))
-    + (ready ? ` <span class="bad">${esc(T("Tunnus ja vastaanottajat on asetettu, mutta lähetys on pois päältä."))}</span>` : "");
+  const meh = ready ? `<span class="bad">${esc(T("Tunnus ja vastaanottajat on asetettu, mutta lähetys on pois päältä."))}</span>` : "";
+  if ($("mEnabledHint").innerHTML !== meh) $("mEnabledHint").innerHTML = meh;
   $("feedsIsState").innerHTML = a.enabled ? `<span class="ok">● ${esc(T("APRS-IS-lähetys päällä"))}</span> · <a href="#" data-mencfg>${esc(T("APRS-IS-asetukset"))}</a>`
     : `<span class="bad">⚠ ${esc(T("APRS-IS-lähetys on pois päältä, joten syötteiden viestejä ei lähetetä."))}</span> <a href="#" data-mencfg>${esc(T("Kytke päälle APRS-asetuksista"))}</a>`;
   $("feedStatus").innerHTML = (cfg.feeds || []).map(f => {
@@ -4489,7 +4618,7 @@ function txPathSet(v) {
 function rfPathInfo() {
   const el = $("rfPathInfo"); if (!el) return;
   const v = $("bcPath").value;
-  el.textContent = T("{p} – muutetaan kohdassa Oma asema → Lähetys radiolla", {p: v || T("ei polkua")});
+  el.textContent = T("{p} – muutetaan kohdassa Radio ja yhteydet → Lähetys radiolla", {p: v || T("ei polkua")});
 }
 // ---------------- APRS-asetukset: automaattinen tallennus ja ryhmien tila ----------------
 const AUTO_SKIP = new Set(["rxEnabled", "mEnabled", "mTest", "symSearch", "covSymOn"]);
@@ -4525,14 +4654,16 @@ function renderAprsGroups() {
       : con.length ? ["ok", "● " + con.map(r => r.name).join(", ")] : ["bad", "● " + T("radio ei yhteydessä")],
     !m.enabled ? ["muted", T("APRS-IS pois")] : a.connected ? ["ok", "● APRS-IS"] : ["bad", "● " + T("APRS-IS ei yhteyttä")],
     (rx.kiss_server || {}).enabled ? ["muted", T("KISS {n} asiakasta", {n: ((S.aprsrx && S.aprsrx.kiss) || {}).clients || 0})] : null]);
-  const b = rx.beacon || {}, g = rx.igate || {};
+  const b = rx.beacon || {}, g = rx.igate || {}, dg = rx.digi || {};
   const gp = S.config.gps || {}, gs = S.gps || {};
-  gchip("gcStation", [
-    gp.enabled ? (gs.fix >= 2 ? ["ok", "● GPS " + (gs.locator || "")] : ["bad", "● " + T("GPS ei sijaintia")]) : null,
+  gchip("gcPos", [
+    gp.enabled ? (gs.fix >= 2 ? ["ok", "GPS " + (gs.locator || "")] : ["bad", T("GPS ei sijaintia")]) : null,
     b.enabled ? ["ok", b.pos_source === "gps" && b.smart ? T("majakka SmartBeaconing") : T("majakka {n} min", {n: b.interval || 30})] : ["muted", T("majakka pois")],
+    b.status && b.status !== "off" ? ["ok", T("tilaviesti {n} min", {n: b.status_interval || 30})] : null]);
+  gchip("gcIgate", [
     g.enabled ? ["ok", T("iGate päällä")] : ["muted", T("iGate pois")],
-    b.status && b.status !== "off" ? ["ok", T("tilaviesti {n} min", {n: b.status_interval || 30})] : null,
-    b.symbol ? ["muted", b.symbol] : null]);
+    g.is_rf ? ["ok", T("Verkko → radio")] : null,
+    dg.enabled ? ["ok", T("toisto päällä")] : ["muted", T("toisto pois")]]);
   const nr = (m.recipients || []).length;
   gchip("gcMsg", [
     m.rf_tx ? ["ok", T("radiolähetys sallittu")] : ["muted", T("vain APRS-IS")],
@@ -4543,7 +4674,66 @@ function renderAprsGroups() {
     rx.is_km ? ["muted", T("APRS-IS-asemat {n} km", {n: rx.is_km})] : null]);
   gchip("gcAlerts", [
     rx.alerts ? ["ok", T("hiljaisuus {n} min", {n: rx.silence_min})] : ["muted", T("hiljaisuushälytys pois")]]);
+  scardSync();
 }
+// ---------------- asetussivu: sivuvalikko, kortit ja ohjepalsta (malli A) ----------------
+const SG_ALIAS = {"aprs-station": "aprs-g-pos", "aprs-settings-pos": "aprs-g-pos"};
+function scardSync() {      // kortin kytkin pois → vain otsikko ja tila näkyvät
+  const st = $("bcStatus"), on = $("bcStatusOn");
+  if (st && on && document.activeElement !== on) on.checked = st.value !== "off";
+  document.querySelectorAll(".scard[data-sw]").forEach(c => {
+    const cb = $(c.dataset.sw); if (!cb) return;
+    if (c.classList.contains("off") === cb.checked) c.classList.toggle("off", !cb.checked);
+  });
+}
+function sgLay(el) { return el && el.closest(".setlay"); }
+function sgShow(g, focus = false) {
+  if (typeof g === "string") g = document.querySelector(`.setgroup[data-sg="${SG_ALIAS[g] || g}"]`);
+  const lay = sgLay(g); if (!lay) return;
+  lay.querySelectorAll(":scope > .setmain > .setgroup").forEach(x => x.classList.toggle("on", x === g));
+  lay.querySelectorAll(":scope > .setnav > button[data-sgo]").forEach(b => {
+    const on = b.dataset.sgo === g.dataset.sg; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "true" : "false"); });
+  try { localStorage.setItem("bmm.sg." + lay.dataset.setlay, g.dataset.sg); } catch (e) { /* */ }
+  sgHelp(g.querySelector(".scard .shelp") && g.querySelector(".scard .shelp").closest(".scard"), lay);
+  scardSync();
+  if (focus) { const b = lay.querySelector(`.setnav > button[data-sgo="${g.dataset.sg}"]`); if (b && window.matchMedia("(max-width: 760px)").matches) b.scrollIntoView({block: "nearest", inline: "center"}); }
+}
+function sgHelp(card, lay) {    // ohjepalstaan kortin ohje (kopio ilman id-tunnisteita)
+  lay = lay || sgLay(card); if (!lay) return;
+  const aside = lay.querySelector(":scope > .sethelp"); if (!aside) return;
+  lay.querySelectorAll(".scard.focus").forEach(c => { if (c !== card) c.classList.remove("focus"); });
+  const src = card && card.querySelector(":scope > .shelp");
+  if (!src) { aside.querySelector(".shc").textContent = ""; aside.querySelector(".shb").textContent = ""; return; }
+  card.classList.add("focus");
+  const h = card.querySelector("h3");
+  aside.querySelector(".shc").textContent = h ? "· " + h.textContent.trim() : "";
+  const cl = src.cloneNode(true); cl.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
+  aside.querySelector(".shb").innerHTML = cl.innerHTML;
+}
+document.querySelectorAll(".setlay").forEach(lay => {
+  let want = null; try { want = localStorage.getItem("bmm.sg." + lay.dataset.setlay); } catch (e) { /* */ }
+  const g = (want && lay.querySelector(`.setgroup[data-sg="${want}"]`)) || lay.querySelector(".setgroup");
+  sgShow(g);
+  lay.querySelector(".setnav").addEventListener("click", e => { const b = e.target.closest("button[data-sgo]"); if (b) sgShow(b.dataset.sgo, true); });
+  lay.querySelector(".setnav").addEventListener("keydown", e => {       // nuolinäppäimet ryhmästä toiseen
+    if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const bs = [...lay.querySelectorAll(".setnav > button[data-sgo]")], i = bs.indexOf(document.activeElement); if (i < 0) return;
+    const n = bs[(i + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : bs.length - 1)) % bs.length];
+    e.preventDefault(); n.focus(); sgShow(n.dataset.sgo, true);
+  });
+  const main = lay.querySelector(".setmain");
+  main.addEventListener("focusin", e => { const c = e.target.closest(".scard"); if (c) sgHelp(c, lay); });
+  main.addEventListener("mouseover", e => { const c = e.target.closest(".scard"); if (c && !c.classList.contains("focus")) sgHelp(c, lay); });
+  main.addEventListener("click", e => {
+    const b = e.target.closest(".shbtn"); if (!b) return;
+    const c = b.closest(".scard"); c.classList.toggle("showhelp"); sgHelp(c, lay);
+  });
+});
+document.addEventListener("change", e => { if (e.target.closest && e.target.closest(".scard")) scardSync(); });
+$("bcStatusOn").addEventListener("change", () => {    // tilaviestin kytkin: pois = "off", päälle = oma teksti
+  const on = $("bcStatusOn").checked;
+  if (!on) $("bcStatus").value = "off"; else if ($("bcStatus").value === "off") $("bcStatus").value = "text";
+});
 
 // ---------------- Valvonta: laivat ja lentokoneet listoina ----------------
 let valvShips = [], valvPlanes = [], valvTimer = null, valvBusy = false;
@@ -6347,8 +6537,11 @@ $("btnCmdSave").onclick = async () => {   // sama tallennus kuin yläosassa, tul
 $("foldOpen").onclick = () => { tabMenu(false); foldTab(false); };
 $("foldClose").onclick = () => { tabMenu(false); foldTab(true); };
 function unfold(id) {     // avaa osio ja sen ympäröivät osiot (esim. Asetukset → alaosio) ja vieritä näkyviin
+  id = SG_ALIAS[id] || id;
   let s = document.querySelector(`main section[data-fold="${id}"]`);
-  const target = s;
+  let target = s;
+  const sg = !s && document.querySelector(`.setgroup[data-sg="${id}"]`);
+  if (sg) { sgShow(sg); target = sg.closest(".setlay"); s = sg.closest("main section"); }
   while (s) { if (s.classList.contains("folded")) setFold(s, false); s = s.parentElement && s.parentElement.closest("main section"); }
   if (target) setTimeout(() => target.scrollIntoView({behavior: "smooth", block: "start"}), 50);
 }
@@ -7354,7 +7547,7 @@ function renderAprs() {
   const msgs = showAll ? [...(M.aprs_msgs || []), ...(M.other_msgs || [])].sort((x, y) => y.time - x.time) : (M.aprs_msgs || []);
   APRS_VIEW = msgs;
   let empty = "";
-  if (!S.config.messaging.login) empty = "Aseta oma APRS-IS-tunnus ja passcode kohdassa APRS → Asetukset → Yhteydet → APRS-IS-yhteys, niin viestit näkyvät tässä.";
+  if (!S.config.messaging.login) empty = "Aseta oma APRS-IS-tunnus ja passcode kohdassa APRS → Asetukset → Radio ja yhteydet → APRS-IS-yhteys, niin viestit näkyvät tässä.";
   else if (!a.connected) empty = esc(T("APRS-IS-yhteys ei ole auki")) + (a.error ? ": " + esc(a.error) : "") + ".";
   else if (!msgs.length) empty = esc(T("Ei viestejä vielä. Näytetään kutsujen {c} kaikki saapuvat ja lähtevät APRS-viestit.", {c: bases.map(b => b + "*").join(", ")}));
   $("aprsEmpty").innerHTML = empty; $("aprsEmpty").style.display = msgs.length ? "none" : "";
@@ -10009,7 +10202,7 @@ $("symSearch").addEventListener("input", symRender);
 document.addEventListener("keydown", e => { if (e.key === "Escape") symClose(); });
 function fillStation() {
   const b = (S.config.aprsrx || {}).beacon || {}, g = (S.config.aprsrx || {}).igate || {};
-  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="aprs-station"]')) return;
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-sg="aprs-g-pos"], [data-sg="aprs-g-igate"], #bcPath')) return;
   $("bcEnabled").checked = !!b.enabled; $("bcCall").value = b.call || ""; symFieldSet(b.symbol || "/-");
   $("bcComment").value = b.comment || ""; $("bcInterval").value = b.interval || 30; txPathSet(b.enabled || (S.config.messaging || {}).rf_path == null ? (b.path ?? "WIDE2-1") : S.config.messaging.rf_path);
   $("bcRoute").value = b.route || "rf"; $("bcPrecision").value = b.precision || "exact"; $("igEnabled").checked = !!g.enabled;
@@ -10031,6 +10224,7 @@ function fillStation() {
   gpsVis();
   $("bcStatus").value = b.status || "off"; $("bcStatusInt").value = String(b.status_interval || 30);
   $("bcStatusText").value = b.status_text ?? "QRV {freq} {mode}"; statusPreview();
+  $("bcStatusOn").checked = $("bcStatus").value !== "off"; scardSync();
   $("bcCall").placeholder = (S.config.messaging && S.config.messaging.login) || "OH2ABC-10";
 }
 function renderStation() {
@@ -10711,6 +10905,8 @@ function helpPath(el) {
   let s = el.closest("main section");
   const secs = [];
   while (s) { const h = s.querySelector(":scope > h2"); if (h) secs.unshift((h.firstElementChild && h.firstElementChild.matches(".fold") ? [...h.childNodes].slice(1) : [...h.childNodes]).map(n => n.nodeType === 3 || !n.matches("button, .gchip, [data-gsaved], .switch, select, input, label") ? n.textContent : "").join("").replace(/[▼▶▾▸►◀]/g, "").replace(/\s+/g, " ").trim()); s = s.parentElement && s.parentElement.closest("main section"); }
+  const sg = el.closest(".setgroup"), sgh = sg && sg.querySelector(":scope > h2");
+  if (sgh) secs.push([...sgh.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim());
   return out.concat(secs.map(x => x.split("\n")[0].trim().slice(0, 60)));
 }
 function helpBuild() {
@@ -10760,6 +10956,9 @@ function helpGo(el) {
   $("helpBg").classList.remove("open");
   const top = el.closest("main section[data-tab]");
   if (top) showTab(top.dataset.tab);
+  const sgc = el.closest(".scard");
+  if (el.closest(".setgroup")) { sgShow(el.closest(".setgroup")); if (sgc) sgHelp(sgc); }
+  if (el.closest(".shelp") && sgc) { if (window.matchMedia("(max-width: 1180px)").matches) sgc.classList.add("showhelp"); el = sgc.querySelector("h3") || sgc; }
   let s = el.closest("main section");
   while (s) { if (s.classList.contains("folded")) setFold(s, false); s = s.parentElement && s.parentElement.closest("main section"); }
   for (const d of [el.closest("details")].filter(Boolean)) d.open = true;
@@ -10772,7 +10971,7 @@ function helpGo(el) {
 }
 function helpGoTarget(t) {      // "#id" = kenttä, muuten osion data-fold-avain
   if (!t) return;
-  const el = t.startsWith("#") ? document.querySelector(t) : document.querySelector(`main section[data-fold="${t}"]`);
+  const el = t.startsWith("#") ? document.querySelector(t) : (document.querySelector(`main section[data-fold="${t}"]`) || document.querySelector(`.setgroup[data-sg="${SG_ALIAS[t] || t}"]`));
   helpGo(t.startsWith("#") || !el ? el : (el.querySelector(":scope > h2") || el));
 }
 function helpRenderResults() {

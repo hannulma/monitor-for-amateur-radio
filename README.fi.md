@@ -187,11 +187,11 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   äänitaso (viimeisin ja keskiarvo). *Äänitasot…* säätää Linuxissa äänikortin tulo- ja lähtötasoa suoraan (ALSA-mikseri);
   Windowsissa ja macOS:ssä se avaa järjestelmän ääniasetukset. *Testaa lähetys* lähettää lyhyen tilaviestin ilman
   digipolkua lähettimen avauksen ja lähtötason tarkistamiseen.
-- **KISS-palvelin muille ohjelmille** (APRS → Asetukset → Yhteydet → Radiot ja TNC:t): kun BM Monitor omistaa radion, muut
+- **KISS-palvelin muille ohjelmille** (APRS → Asetukset → Radio ja yhteydet): kun BM Monitor omistaa radion, muut
   ohjelmat (esim. NeoAPRS) voivat käyttää sitä KISS TCP:llä, oletusportti 8002. Kaikki kuullut paketit ja ohjelman omat
   lähetykset välitetään asiakkaille, ja niiden kehykset lähetetään radiolla (enintään yksi 2 s välein; valinnaisesti
   vain vastaanotto). Oletuksena vain tältä koneelta (127.0.0.1); lähiverkon voi sallia erikseen varoituksen kera.
-- **GPS-vastaanotin** (APRS → Asetukset → Oma asema): mikä tahansa NMEA 0183 -standardia lähettävä GPS, ei sidottu
+- **GPS-vastaanotin** (APRS → Asetukset → Sijainti ja majakka): mikä tahansa NMEA 0183 -standardia lähettävä GPS, ei sidottu
   tiettyyn malliin: USB-tikku tai Bluetooth-GPS sarjaporttina (nopeus tunnistetaan automaattisesti), gpsd (Linux, Mac)
   tai NMEA verkon yli (TCP, esim. puhelimen GPS-jakosovellus). Näyttää sijainnin tilan, satelliitit, HDOP:n, lokaattorin,
   korkeuden, nopeuden ja suunnan. Majakka voi lähettää GPS-sijainnin, ja kotisijainti voi halutessa seurata GPS:ää, kun
@@ -208,7 +208,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   APRS-IS:ään tai molempiin: toisto heti, 2 ja 10 min kuluttua ja sitten 20/30 min välein 1–24 h. **ANSRVR-ryhmäviestit**:
   liity ryhmään, lähetä kaikille jäsenille (yksi viesti 30 minuutissa ANSRVR:n sääntöjen mukaan), jäsenyys jatkuu
   automaattisesti, ja saapuvat ryhmäviestit merkitään APRS-viesteihin ryhmän nimellä.
-- **Oma asema: majakka ja iGate** (APRS → Asetukset): ohjelma voi korvata NeoAPRS:n tai Graywolfin kokonaan.
+- **Oma asema: majakka ja iGate** (APRS → Asetukset → Sijainti ja majakka sekä iGate ja toisto): ohjelma voi korvata NeoAPRS:n tai Graywolfin kokonaan.
   *Sijaintimajakka* lähettää kotisijainnin (tai GPS-sijainnin) valitulla kutsulla (tyhjä = APRS-IS-tunnus), symbolilla ja kommentilla
   10–240 min välein radiolla, APRS-IS:ään tai molempiin; polku ja sijainnin tarkkuus (tarkka / ~200 m / ~2 km / ~20 km)
   valittavissa, *Lähetä nyt*. *iGate* välittää radiolla kuullut paketit APRS-IS:ään ohjelman omalla APRS-IS-yhteydellä
@@ -221,7 +221,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Muita sijainteja ei välitetä radioon; iGate-ohjeen mukaan vain viestin lähettäjän tuore sijainti (alle 1 h) välitetään viestin
   perään kerran 30 minuutissa (valinta, oletus päällä kun verkko → radio on käytössä). Kumpaankin suuntaan voi asettaa estolistan ja halutessa vain sallitut kutsut (OH2ABC, OH2ABC-7, OH2ABC-*);
   radioamatöörikutsujen tarkistus on aina päällä.
-- **Täydentävä toisto (fill-in-digipiitteri)** (APRS → Asetukset → Oma asema, oletus pois): toistaa paketit, joiden polun
+- **Täydentävä toisto (fill-in-digipiitteri)** (APRS → Asetukset → iGate ja toisto, oletus pois): toistaa paketit, joiden polun
   ensimmäinen hyppy on WIDE1-1 (lähettäjä kuultiin suoraan), muodossa `OMAKUTSU*,WIDE1*`, sekä majakan kutsun kautta
   reititetyt paketit. Viskoosi viive (0/2/5/10 s) antaa laajan alueen digin ehtiä ensin; samaa pakettia ei toisteta
   uudelleen 30 s sisällä, enintään 10–40 pakettia minuutissa ja vain radioamatöörikutsut (sama tarkistus ja estolista kuin
@@ -229,13 +229,15 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **APRS-symbolit kuvakkeina:** majakan symboli valitaan kuvakkeista (haku, Yleiset, kaikki symbolit perus- ja
   vaihtoehtoisesta taulukosta). Vaihtoehtoisen taulukon symboleihin voi lisätä kirjaimen tai numeron (esim. iGate R&);
   ohje kertoo yleisimmät merkitykset. APRS-kartan asemat näkyvät samoilla symboleilla (valinnalla takaisin yksinkertaisiin merkkeihin).
-- **APRS-asetukset viidessä ryhmässä:** Yhteydet, Oma asema, Viestit, Kartta ja tasot sekä Hälytykset. Muutokset
-  tallentuvat automaattisesti, ja ryhmän otsikossa näkyy sen tila suljettunakin. Majakka ja radiolla lähetettävät
-  viestit käyttävät samaa lähetyspolkua (Oma asema → Lähetys radiolla).
+- **APRS-asetukset kuudessa ryhmässä:** Radio ja yhteydet, Sijainti ja majakka, iGate ja toisto, Viestit, Kartta ja tasot
+  sekä Hälytykset. Vasemman reunan valikossa näkyy jokaisen ryhmän tila, ja ryhmä aukeaa kortteina: kortin kytkin on
+  otsikossa, ja pois päältä olevasta toiminnosta näkyy vain otsikko ja tila. Ohjeet näkyvät oikean reunan ohjepalstassa
+  (kapealla näytöllä i-painikkeesta). Muutokset tallentuvat automaattisesti. Majakka ja radiolla lähetettävät viestit
+  käyttävät samaa lähetyspolkua (Radio ja yhteydet → Lähetys radiolla).
 - **Kartan jäljet ja sujuva liike:** laivoille (Laivat ▾), lentokoneille (Lentokoneet ▾) ja APRS-asemille (otsikon valikko)
   erikseen valittava jälki 5 min – 6 h. Lentokoneet liikkuvat kartalla sujuvasti viimeisimmän nopeuden ja suunnan
   mukaan (enintään 60 s havainnosta; valinnan voi ottaa pois), ja maassa olevan koneen kuvake kääntyy nokan suunnan mukaan.
-- **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Yhteydet → Radiot ja TNC:t): **KISS TCP** (Graywolf,
+- **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radio ja yhteydet): **KISS TCP** (Graywolf,
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan
   automaattisesti), **TNC-2-tekstitila** vanhemmille Kenwoodeille ilman KISS-tilaa, esim. TH-D7, TM-D700 ja TS-2000
@@ -429,7 +431,7 @@ radioon APRS-välilehdellä asetetuille vastaanottajille. Syötteiden tila; syö
 Kullakin syötteellä on **etuliite** (näkyy viestin alussa), **osoite** ja valinnainen **komento**: kun lähetät radiosta
 Brandmeisterin numeroon 244999 yksityisviestin `<oma APRS-IS-tunnus> <komento>`, ohjelma vastaa syötteen uusimmalla
 otsikolla (vaatii *APRS → Asetukset → Viestit → Komennot radiosta → Vastaa komentoihin*; `OHJE` listaa komennot).
-Viestit lähtevät vain, kun APRS-IS-lähetys on päällä (kytkin *APRS → Asetukset → Yhteydet → APRS-IS-yhteys*).
+Viestit lähtevät vain, kun APRS-IS-lähetys on päällä (kytkin *APRS → Asetukset → Radio ja yhteydet → APRS-IS-yhteys*).
 
 ### Winlink
 Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpat.io/)). Pat hoitaa Winlink-tilin ja yhteydet

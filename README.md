@@ -84,11 +84,11 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   level of heard packets (last and average). *Audio levels…* adjusts the sound card's input and output level directly on
   Linux (ALSA mixer); on Windows and macOS it opens the system sound settings. *Test transmit* sends a short status packet
   without a digi path to check keying and output level.
-- **KISS server for other programs** (APRS → Settings → Connections → Radios and TNCs) – when BM Monitor owns the radio, other
+- **KISS server for other programs** (APRS → Settings → Radio and connections) – when BM Monitor owns the radio, other
   programs (e.g. NeoAPRS) can use it over KISS TCP, default port 8002. Every heard packet and the app's own transmissions
   go to the clients, and their frames are transmitted on the radio (at most one every 2 s; optionally receive only).
   By default only from this computer (127.0.0.1); the local network can be allowed separately, with a warning.
-- **GPS receiver** (APRS → Settings → Own station) – any GPS that sends standard NMEA 0183, not tied to one model: a USB
+- **GPS receiver** (APRS → Settings → Position and beacon) – any GPS that sends standard NMEA 0183, not tied to one model: a USB
   stick or Bluetooth GPS as a serial port (speed detected automatically), gpsd (Linux, Mac) or NMEA over the network
   (TCP, e.g. a phone GPS-sharing app). Shows fix, satellites, HDOP, locator, altitude, speed and course. The beacon can
   send the GPS position, and the home location can optionally follow the GPS when you have moved 1–25 km (weather alerts,
@@ -105,7 +105,7 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   radio, APRS-IS or both: repeated at once, after 2 and 10 min and then every 20/30 min for 1–24 h. **ANSRVR group
   messages**: join a group, send to all members (one message per 30 min as ANSRVR allows), membership kept alive
   automatically, and incoming group messages are marked with the group name among APRS messages.
-- **Own station: beacon and iGate** (APRS → Settings) – the app can replace NeoAPRS or Graywolf entirely. The *position
+- **Own station: beacon and iGate** (APRS → Settings → Position and beacon, and iGate and digipeating) – the app can replace NeoAPRS or Graywolf entirely. The *position
   beacon* sends your home position (or the GPS position) with the chosen callsign (empty = APRS-IS login), symbol and comment every 10–240
   minutes on the radio, to APRS-IS or both; path and position precision (exact / ~200 m / ~2 km / ~20 km) can be chosen,
   *Send now*. The *iGate* passes packets heard on the radio to APRS-IS over the app's own APRS-IS connection (qAR; login
@@ -117,7 +117,7 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   minute and 3 to the same station. No other positions are gated to the radio; as the iGate guidelines recommend, only
   the message sender's fresh position (under 1 h) follows the message, once per 30 minutes (option, on by default). Both directions have a block list and an optional allowed-only list
   (OH2ABC, OH2ABC-7, OH2ABC-*); the amateur callsign check is always on.
-- **Fill-in digipeater** (APRS → Settings → Own station, off by default) – repeats packets whose first path hop is
+- **Fill-in digipeater** (APRS → Settings → iGate and digipeating, off by default) – repeats packets whose first path hop is
   WIDE1-1 (the sender was heard directly) as `MYCALL*,WIDE1*`, and packets routed via the beacon's callsign. A viscous
   delay (0/2/5/10 s) lets a wide-area digi go first; the same packet is not repeated again within 30 s, at most 10–40
   packets per minute, only amateur callsigns (the same check and block list as the iGate). Needs a radio allowed to
@@ -125,13 +125,15 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
 - **APRS symbols as icons** – the beacon symbol is picked from icons (search, Common, all symbols of the primary and
   alternate table). Alternate-table symbols can carry an overlay letter or number (e.g. iGate R&); a hint explains the
   usual meanings. Stations on the APRS map use the same symbols (can be switched back to simple markers).
-- **APRS settings in five groups** – Connections, Own station, Messages, Map and layers, and Alerts. Changes are saved
-  automatically, and each group's heading shows its status even when collapsed. The beacon and messages sent by radio
-  share one transmit path (Own station → Radio transmission).
+- **APRS settings in six groups** – Radio and connections, Position and beacon, iGate and digipeating, Messages, Map and
+  layers, and Alerts. The menu on the left shows each group's status, and a group opens as cards: each card has its switch
+  in the header, and a feature that is off shows only its title and status. Help appears in the help column on the right
+  (on narrow screens behind the i button). Changes are saved automatically. The beacon and messages sent by radio share
+  one transmit path (Radio and connections → Radio transmission).
 - **Map trails and smooth movement** – a trail of 5 min – 6 h can be chosen separately for ships (Ships ▾), aircraft
   (Aircraft ▾) and APRS stations (menu in the title). Aircraft move smoothly on the map from their last speed and track
   (at most 60 s after the observation; can be turned off), and an aircraft on the ground is turned by its heading.
-- **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Connections → Radios and TNCs): **KISS TCP** (Graywolf,
+- **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Radio and connections): **KISS TCP** (Graywolf,
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode
   automatically), **TNC-2 text mode** for older Kenwoods without KISS mode such as the TH-D7, TM-D700 and TS-2000
@@ -182,7 +184,7 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   radio and get the answer back as a text message (in Finnish also `OHJE`, `KUKA`, `NYT`).
 - **News feeds → DMR SMS** – new RSS/Atom/JSON Feed items sent to your radio as short text messages.
 - **APRS-IS sending on/off** – one switch for all APRS-IS sending (feeds, alerts to the radio, command replies and your own
-  messages) in *APRS → Settings → Connections → APRS-IS connection*.
+  messages) in *APRS → Settings → Radio and connections → APRS-IS connection*.
 
 ### Winlink
 

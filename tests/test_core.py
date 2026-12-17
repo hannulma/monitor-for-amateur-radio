@@ -2325,9 +2325,9 @@ def test_winlink_demo_and_master_switch(tmp_path):
         assert wl.snapshot()["counts"]["out"] == 0 and mon.watcher.alerts[0]["service"] == "winlink"
     asyncio.run(go())
     html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text("utf-8")
-    sec = html[html.index('data-fold="aprs-g-conn"'):]
+    sec = html[html.index('data-sg="aprs-g-conn"'):]
     sec = sec[sec.index("<h3>APRS-IS-yhteys"):]
-    assert sec.index('id="mEnabled"') < sec.index("</h3>")              # kytkin APRS-IS-yhteyden otsikossa (Yhteydet-ryhmä)
+    assert sec.index('id="mEnabled"') < sec.index('class="scb"')        # kytkin APRS-IS-kortin otsikossa (Radio ja yhteydet)
     feeds = html[html.index('data-fold="msg-main"'):]
     assert 'id="mEnabled"' not in feeds[:feeds.index("</section>")]
     assert '<button data-tab="winlink">' in html
@@ -4119,8 +4119,12 @@ def test_aprs_settings_autosave_targets():
     """APRS-asetusten ryhmät: jokainen automaattisen tallennuksen kohde on olemassa oleva Tallenna-painike."""
     html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
     box = html[html.index('id="aprsSetBox"'):html.index('data-fold="msg-feeds"')]
-    groups = re.findall(r'data-fold="(aprs-g-[a-z]+|aprs-station)"', box)
-    assert groups == ["aprs-g-conn", "aprs-station", "aprs-g-msg", "aprs-g-map", "aprs-g-alerts"]
+    groups = re.findall(r'data-sg="(aprs-g-[a-z]+)"', box)
+    assert groups == ["aprs-g-conn", "aprs-g-pos", "aprs-g-igate", "aprs-g-msg", "aprs-g-map", "aprs-g-alerts"]
+    assert re.findall(r'data-sgo="(aprs-g-[a-z]+)"', box) == groups          # sivuvalikossa sama järjestys
+    for sw in re.findall(r'data-sw="([^"]+)"', box):                       # kortin kytkin on kortin sisällä
+        i = box.index(f'data-sw="{sw}"')
+        assert f'id="{sw}"' in box[i:box.index('class="hint shelp', i)], sw
     targets = {t for v in re.findall(r'data-autosave="([^"]*)"', box) for t in v.split()}
     assert targets >= {"btnRxSave", "btnAprsSave", "btnStationSave", "btnRfSave", "btnCmdSave", "btnMapSave", "btnAisSave", "btnAdsbSave"}
     for t in targets:

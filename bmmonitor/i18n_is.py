@@ -268,7 +268,7 @@ IS: dict[str, str] = {
     "Unknown connection: {x}": "Óþekkt tenging: {x}",
     "(no subject)": "(ekkert efni)",
     "1 new message": "1 ný skilaboð",
-    "APRS-IS sending is off (APRS → Settings → Connections → APRS-IS connection)": "Slökkt er á APRS-IS-sendingu (APRS → Stillingar → Tengingar → APRS-IS-tenging)",
+    "APRS-IS sending is off (APRS → Settings → Radio and connections → APRS-IS connection)": "Slökkt er á APRS-IS-sendingu (APRS → Stillingar → Talstöð og tengingar → APRS-IS-tenging)",
     "Subject is missing": "Efni vantar",
     "Pat did not respond at {u}": "Pat svaraði ekki á {u}",
     "Pat started": "Pat ræst",

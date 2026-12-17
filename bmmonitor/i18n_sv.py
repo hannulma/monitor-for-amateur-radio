@@ -268,7 +268,7 @@ SV: dict[str, str] = {
     "Unknown connection: {x}": "Okänd anslutning: {x}",
     "(no subject)": "(inget ämne)",
     "1 new message": "1 nytt meddelande",
-    "APRS-IS sending is off (APRS → Settings → Connections → APRS-IS connection)": "APRS-IS-sändning är av (APRS → Inställningar → Anslutningar → APRS-IS-anslutning)",
+    "APRS-IS sending is off (APRS → Settings → Radio and connections → APRS-IS connection)": "APRS-IS-sändning är av (APRS → Inställningar → Radio och anslutningar → APRS-IS-anslutning)",
     "Subject is missing": "Ämne saknas",
     "Pat did not respond at {u}": "Pat svarade inte på {u}",
     "Pat started": "Pat startat",

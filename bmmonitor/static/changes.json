@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.36.0b3",
+      "date": "2026-12-17",
+      "new": [
+        {
+          "fi": "APRS-asetukset uudistettu: vasemmalla kuusi ryhmää tilarivein (Radio ja yhteydet, Sijainti ja majakka, iGate ja toisto, Viestit, Kartta ja tasot, Hälytykset), keskellä kortit ja oikealla ohjepalsta. Kortin kytkin on otsikossa, ja pois päältä olevasta toiminnosta näkyy vain otsikko ja tila.",
+          "en": "APRS settings redesigned: six groups with status lines on the left (Radio and connections, Position and beacon, iGate and digipeating, Messages, Map and layers, Alerts), cards in the middle and a help column on the right. Each card's switch is in its header, and a feature that is off shows only its title and status."
+        },
+        {
+          "fi": "Kapealla näytöllä (iPad pystyssä, puhelin) ryhmät ovat vaakavalikkona ja kortin ohje aukeaa i-painikkeesta.",
+          "en": "On narrow screens (iPad in portrait, phone) the groups are a horizontal menu and each card's help opens from the i button."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Autonäkymä: teksti \"Ei aiempia puheita\" muutettu muotoon \"Ei aiempia yhteyksiä\".",
+          "en": "Car view: the text for no earlier transmissions is clearer."
+        },
+        {
+          "fi": "Ohjeiden asetuspolut päivitetty uusiin ryhmiin (esim. aktivointiavustajan majakkaviittaus osoitti Laitteet-välilehdelle).",
+          "en": "Settings paths in help texts now point to the new groups (e.g. the activation assistant's beacon reference pointed to the Devices tab)."
+        }
+      ]
+    },
+    {
       "v": "0.36.0b2",
       "date": "2026-12-16",
       "new": [
