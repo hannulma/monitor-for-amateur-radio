@@ -71,7 +71,7 @@ Kaikki kartat (APRS-kartta, Radiosää, satelliitit, toistinkartta) saa koko ruu
 painike palauttaa. Karttojen ja lokin valikkojen valinnat (esim. jakso, paketit, aikaikkuna, lähetysmuoto) muistetaan
 tässä selaimessa.
 
-Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Valvonta · Radiosää · Aktivoinnit │ Ohjelma**.
+Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Valvonta · Radiosää · Aktivoinnit · Työkalut │ Ohjelma**.
 
 ### BrandMeister
 - **Puheryhmät:** lähetys juuri nyt (vihreä LÄHETYS), viimeisin yhteys, puhuja, kesto, toistin/hotspot,
@@ -433,6 +433,17 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 - Välilehden merkki kertoo uusien aktivointien määrän valituilla suodattimilla (★ = mukana kaveri).
 - Aktivoinnit näkyvät myös Radiosään kartalla omana tasonaan. SOTA ei ole mukana: SOTAn rajapinnan käyttöehdot
   vaativat ennakkohyväksynnän.
+
+### Työkalut
+
+- **Toistimet ja majakat** Suomesta SRALin avoimesta luettelosta (automatic.sral.fi): puhetoistimet, majakat, APRS-digit,
+  ATV-toistimet ja dataverkon asemat. Suodattimet (tyyppi, bandi, moodi, etäisyys kotoa tai GPS:stä, vain QRV, haku),
+  lista etäisyyden mukaan (taajuus, siirto, pääsy kuten CTCSS tai DMR:n värikoodi, moodi, suunta) ja kartta.
+  Luettelo haetaan enintään kerran vuorokaudessa ja säilytetään koneella. Samat asemat ovat APRS-kartan tasona,
+  ja autonäkymä voi näyttää kolme lähintä toistinta (Ohjelma → Autonäkymä).
+- **Lokaattorilaskin**: lokaattori (4/6/8 merkkiä) ↔ koordinaatit, etäisyys ja suunta kahden pisteen välillä.
+- **Muuntimet**: teho (W, dBm, dBW), signaalitaso (dBm, µV, S-yksiköt HF ja VHF/UHF), SWR ↔ paluuvaimennus ↔
+  heijastuskerroin, aallonpituus sekä dipolin ja ¼λ-antennin mitat.
 
 ### Syötteet
 RSS-, Atom- ja JSON Feed -syötteet (esim. BrandMeisterin uutiset, SRAL): uuden uutisen otsikko lähetetään

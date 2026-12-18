@@ -471,6 +471,7 @@ IT: dict[str, str] = {
     "Enter the contest ID": "Inserisci l'ID del contest",
     "Set your own callsign in the log settings": "Imposta il tuo nominativo nelle impostazioni del log",
     "The reference lists are already being updated": "Gli elenchi delle referenze sono già in aggiornamento",
+    "The list format has changed": "Il formato dell'elenco è cambiato",
     "Wait a moment before updating again": "Attendi un attimo prima di aggiornare di nuovo",
     "POTA has no program for country {x}": "POTA non ha un programma per il paese {x}",
     "Invalid frequency": "Frequenza non valida",

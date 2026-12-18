@@ -103,7 +103,8 @@ DEFAULT_CONFIG = {
     "units": "metric",          # "metric" (km) / "imperial" (mailit); asetukset tallennetaan aina kilometreinä
     "car": {"replies": [], "speak_msgs": True, "speak_talkers": False,     # autonäkymä (/car): pikavastaukset, puhe
             "planes": False, "ships": False, "traffic": True,              # tasot autonäkymän kartalla
-            "cq": False},               # näytä myös kaikille osoitetut APRS-viestit (CQ, QST, ALL)
+            "cq": False,                # näytä myös kaikille osoitetut APRS-viestit (CQ, QST, ALL)
+            "repeaters": False},        # lähimmät toistimet (SRAL) autonäkymässä
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
@@ -117,7 +118,7 @@ DEFAULT_CONFIG = {
 CALLS_LIMITS = (10, 25, 50, 100)      # 0.17: 150 poistettu (tallennettu 150 → 100)
 # välilehdet, jotka käyttäjä voi piilottaa (Ohjelma = "asetukset" on aina näkyvissä)
 HIDEABLE_TABS = ("seuranta", "tilastot", "laitteet", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
-                 "satelliitit", "valvonta", "radiosaa", "aktivoinnit")
+                 "satelliitit", "valvonta", "radiosaa", "aktivoinnit", "tyokalut")
 
 
 def nearest_calls_limit(n) -> int:
@@ -345,6 +346,8 @@ class Monitor:
         self.rptmap = RepeaterMap(self, cfg_path.parent / "rptmap_devices.json", demo=demo)
         self.ais = AisFeed(self, demo=demo)
         self.adsb = AdsbFeed(self, demo=demo)
+        from .sral import SralStations
+        self.sral = SralStations(cfg_path.parent, demo=demo)   # toistimet ja majakat (Työkalut), haetaan pyynnöstä
         self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
@@ -1092,11 +1095,12 @@ class Monitor:
 
 def normalize_car(new: dict, old: dict) -> dict:
     """Autonäkymän asetukset: enintään 6 pikavastausta (APRS-viestin pituus 67 merkkiä), puheen valinnat."""
-    out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, "cq": False, **(old or {})}
+    out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, "cq": False,
+           "repeaters": False, **(old or {})}
     if "replies" in new:
         reps = new["replies"] if isinstance(new["replies"], list) else []
         out["replies"] = [t for t in (" ".join(str(r or "").split())[:67] for r in reps[:6]) if t]
-    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq"):
+    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq", "repeaters"):
         if k in new:
             out[k] = bool(new[k])
     return out
@@ -2259,6 +2263,14 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "items": items, "state": {k: T.status.get(k) for k in ("error", "checked", "active")},
                                   "enabled": bool(T.cfg.get("enabled"))})
 
+    async def tool_stations(request):
+        """Toistimet, majakat ja digit (SRAL). Luettelo haetaan, jos se puuttuu tai on yli vuorokauden vanha;
+        refresh=1 hakee uudelleen (enintään 10 min välein)."""
+        S = mon.sral
+        if request.query.get("refresh") == "1" or S.stale():
+            await S.refresh(force=request.query.get("refresh") == "1")
+        return web.json_response({"ok": True, **S.snapshot()})
+
     async def ais_ships(request):
         return web.json_response({"ok": True, "ships": mon.ais.ship_list(trail_q(request)), "state": mon.ais.snapshot()})
 
@@ -2727,6 +2739,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/ais", ais_ships)
     app.router.add_post("/api/car/pos", car_pos)
     app.router.add_get("/api/traffic/map", traffic_map)
+    app.router.add_get("/api/tools/stations", tool_stations)
     app.router.add_get("/api/adsb", adsb_planes)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)
     app.router.add_get("/api/winlink/att/{box}/{mid}/{name}", wl_attachment)

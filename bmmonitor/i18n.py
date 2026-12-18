@@ -564,6 +564,7 @@ EN: dict[str, str] = {
     "Anna kilpailun tunnus": "Enter the contest ID",
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
+    "Luettelon muoto on muuttunut": "The list format has changed",
     "Odota hetki ennen uutta päivitystä": "Wait a moment before updating again",
     "POTAlla ei ole ohjelmaa maalle {x}": "POTA has no program for country {x}",
     "Virheellinen taajuus": "Invalid frequency",

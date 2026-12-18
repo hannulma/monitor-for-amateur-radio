@@ -469,6 +469,7 @@ SV: dict[str, str] = {
     "Enter the contest ID": "Ange contest-ID",
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
+    "The list format has changed": "Listans format har ändrats",
     "Wait a moment before updating again": "Vänta en stund innan du uppdaterar igen",
     "POTA has no program for country {x}": "POTA har inget program för landet {x}",
     "Invalid frequency": "Ogiltig frekvens",

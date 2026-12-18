@@ -29,7 +29,7 @@ Every map (APRS map, Propagation, satellites, repeater map) can be shown full sc
 same button returns. Choices in the map and log drop-downs (e.g. period, packets, time window, mode) are remembered in
 this browser.
 
-The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Monitoring · Propagation · Activations │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
+The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Monitoring · Propagation · Activations · Tools │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
 
 ### BrandMeister DMR
 
@@ -388,6 +388,17 @@ and undocumented; the integration follows Pat 1.0.
   weekend's contacts in the log (CONTEST_ID=JOTA).
 - The tab badge shows the number of new activations matching your filters (★ = a friend among them).
 - Activations are also a layer on the Propagation map. SOTA is not included: the SOTA API terms require prior approval.
+
+### Tools
+
+- **Repeaters and beacons** in Finland from SRAL's open list (automatic.sral.fi): voice repeaters, beacons, APRS
+  digipeaters, ATV repeaters and data network nodes. Filters (type, band, mode, distance from home or GPS, QRV only,
+  search), a list by distance (frequency, shift, access such as CTCSS or DMR color code, mode, bearing) and a map.
+  The list is fetched at most once a day and kept on your computer. The same stations are an APRS map layer, and the
+  car view can show the three nearest repeaters (App → Car view).
+- **Locator calculator**: locator (4/6/8 characters) ↔ coordinates, distance and bearing between two points.
+- **Converters**: power (W, dBm, dBW), signal level (dBm, µV, S units for HF and VHF/UHF), SWR ↔ return loss ↔
+  reflection coefficient, wavelength and dipole / ¼λ antenna lengths.
 
 ### App
 

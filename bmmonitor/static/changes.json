@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.38.0b1",
+      "date": "2026-12-18",
+      "new": [
+        {
+          "fi": "Uusi Työkalut-välilehti: Suomen toistimet ja majakat SRALin avoimesta luettelosta (automatic.sral.fi) – suodattimet, lista etäisyyden mukaan, kartta ja aseman tiedot (taajuus, siirto, CTCSS/värikoodi, verkko).",
+          "en": "New Tools tab: Finnish repeaters and beacons from SRAL's open list (automatic.sral.fi) – filters, list by distance, map and station details (frequency, shift, CTCSS/color code, network)."
+        },
+        {
+          "fi": "Toistimet ja majakat myös APRS-kartan tasona, ja autonäkymä voi näyttää kolme lähintä toistinta (Ohjelma → Autonäkymä).",
+          "en": "Repeaters and beacons also as an APRS map layer, and the car view can show the three nearest repeaters (App → Car view)."
+        },
+        {
+          "fi": "Lokaattorilaskin (lokaattori ↔ koordinaatit, etäisyys ja suunta) sekä muuntimet: teho, signaalitaso ja S-yksiköt, SWR ja paluuvaimennus, aallonpituus ja antennimitat.",
+          "en": "Locator calculator (locator ↔ coordinates, distance and bearing) and converters: power, signal level and S units, SWR and return loss, wavelength and antenna lengths."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.37.0b7",
       "date": "2026-12-18",
       "new": [

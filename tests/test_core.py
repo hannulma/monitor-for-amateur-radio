@@ -5596,7 +5596,7 @@ def test_car_view_config():
     from bmmonitor import lan as L
     from bmmonitor.app import DEFAULT_CONFIG, STATIC_DIR, normalize_car
     assert DEFAULT_CONFIG["car"] == {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True,
-                                     "cq": False}
+                                     "cq": False, "repeaters": False}
     assert normalize_car({"cq": 1}, {})["cq"] is True
     c = normalize_car({"replies": ["  QRV  ", "", "x" * 100] + [f"r{i}" for i in range(9)], "speak_talkers": 1}, {})
     assert c["replies"][0] == "QRV" and len(c["replies"][1]) == 67 and len(c["replies"]) == 5 and c["speak_talkers"] is True
@@ -5608,3 +5608,32 @@ def test_car_view_config():
     html = (STATIC_DIR / "index.html").read_text("utf-8")
     assert 'id="car" hidden' in html and 'href="/car"' in html and "navigator.geolocation.watchPosition" in html
     assert "isSecureContext" in html and 'wakeLock.request("screen")' in html
+
+
+def test_sral_stations_and_tools():
+    """0.38.0b1: Työkalut – SRALin automaattiasemat (normalisointi, välimuisti), lokaattorilaskin ja muuntimet sivulla."""
+    import json as _json
+
+    from bmmonitor.app import STATIC_DIR
+    from bmmonitor.sral import SralStations, demo_items, normalize
+    raw = [{"station_id": 7, "station_type": 1, "callsign": "oh2rdmr", "station_name": "Raasepori DMR", "qth_city": "Raasepori",
+            "wgs84_lat": "60.0", "wgs84_lon": "23.5", "tx_freq": "434.55000", "rep_shift": "-2.0", "band_name": "433MHz/70cm",
+            "status": "QRV", "radio_modes": [2, 1], "network_memberships": [7, 99],
+            "repeater_access": [{"type_code": "DMR_CC", "code_value": "1"}, {"type_code": "CTCSS", "code_label": "118.8 Hz"}]},
+           {"station_id": 8, "station_type": 2, "callsign": "OH0SIX", "status": "HIDDEN", "wgs84_lat": "60", "wgs84_lon": "20"},
+           {"station_id": 9, "station_type": 3, "callsign": "OH3RDE-5", "status": "QRT", "wgs84_lat": None, "wgs84_lon": None},
+           "roskaa"]
+    out = normalize(raw, {2: "DMR", 1: "FM"}, {7: "FinDMR"})
+    assert len(out) == 1
+    r = out[0]
+    assert r["call"] == "OH2RDMR" and r["type"] == "rep" and r["freq"] == 434.55 and r["shift"] == -2.0
+    assert r["modes"] == ["DMR", "FM"] and r["access"] == ["CC1", "CTCSS 118.8 Hz"] and r["networks"] == ["FinDMR"]
+    assert r["url"] == "https://automatic.sral.fi/station/7"
+    assert normalize(raw, {}, {})[0]["modes"] == ["DMR", "FM"]           # varataulu, jos viitetietoja ei saatu
+    d = SralStations(None, demo=True)
+    assert d.snapshot()["items"] and not d.stale() and demo_items()[0]["call"] == "OH2RUF"
+    html = (STATIC_DIR / "index.html").read_text("utf-8")
+    for s in ('data-tab="tyokalut"', 'id="trMap"', "function locToLL", "function llToLoc", "function cvCalc", 'id="carRep"',
+              "covRepDraw", '"/api/tools/stations"'):
+        assert s in html, s
+    assert _json.loads((STATIC_DIR / "changes.json").read_text("utf-8"))["versions"][0]["v"]

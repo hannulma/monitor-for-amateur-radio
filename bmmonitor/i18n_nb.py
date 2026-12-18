@@ -469,6 +469,7 @@ NB: dict[str, str] = {
     "Enter the contest ID": "Angi contest-ID",
     "Set your own callsign in the log settings": "Angi ditt eget kallesignal i logginnstillingene",
     "The reference lists are already being updated": "Referanselistene oppdateres allerede",
+    "The list format has changed": "Formatet på listen er endret",
     "Wait a moment before updating again": "Vent litt før du oppdaterer igjen",
     "POTA has no program for country {x}": "POTA har ikke noe program for landet {x}",
     "Invalid frequency": "Ugyldig frekvens",

@@ -469,6 +469,7 @@ IS: dict[str, str] = {
     "Enter the contest ID": "Sláðu inn auðkenni keppni",
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
+    "The list format has changed": "Snið listans hefur breyst",
     "Wait a moment before updating again": "Bíddu aðeins áður en þú uppfærir aftur",
     "POTA has no program for country {x}": "POTA er ekki með verkefni fyrir landið {x}",
     "Invalid frequency": "Ógild tíðni",
