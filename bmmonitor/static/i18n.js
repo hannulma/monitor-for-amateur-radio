@@ -2231,7 +2231,7 @@
     "Sijainti: ohjelman GPS": "Position: the app's GPS",
     "Sijainti: koti": "Position: home",
     "Ei sijaintia": "No position",
-    "Ei puheita vielä": "No talkers yet",
+    "Kukaan ei ole vielä puhunut": "No talkers yet",
     "Äänessä nyt": "Talking now",
     "Viimeksi äänessä": "Last talker",
     "Ei aiempia yhteyksiä": "No earlier talkers",

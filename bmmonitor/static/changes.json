@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.37.0b7",
+      "date": "2026-12-18",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Autonäkymä: \"Ei puheita vielä\" → \"Kukaan ei ole vielä puhunut\".",
+          "en": "Car view: clearer Finnish text when nobody has talked yet."
+        }
+      ]
+    },
+    {
       "v": "0.37.0b6",
       "date": "2026-12-18",
       "new": [

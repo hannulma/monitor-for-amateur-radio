@@ -6313,7 +6313,7 @@ function carTalker() {
   const c = (S.calls || [])[0]; return c ? {live: false, ...c} : null;
 }
 function carTalkHtml(t) {
-  if (!t) return `<div class="ctalk"><div class="lbl">${esc(T("Ei puheita vielä"))}</div></div>`;
+  if (!t) return `<div class="ctalk"><div class="lbl">${esc(T("Kukaan ei ole vielä puhunut"))}</div></div>`;
   const now = Date.now() / 1000;
   const dur = t.live ? Math.max(0, now - t.start) : null;
   return `<div class="ctalk${t.live ? " live" : ""}"><div class="lbl">${t.live ? "<i></i>" + esc(T("Äänessä nyt")) : esc(T("Viimeksi äänessä"))}</div>
