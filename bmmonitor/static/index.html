@@ -609,6 +609,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .cbody { flex: 1; display: flex; min-height: 0; }
   .cmap { flex: 1 1 0; position: relative; min-width: 0; }
   #carMap { position: absolute; inset: 0; background: var(--covmap); }
+  #car .cmsg.geo .x { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); text-underline-offset: 3px; }
+  #car .cmsg .gl { margin-top: 4px; font-size: 13px; color: var(--accent); font-weight: 600; }
   .cmapbtns { position: absolute; right: 14px; bottom: 14px; z-index: 500; display: flex; flex-direction: column; gap: 10px; }
   .cmapbtns button { width: 64px; height: 64px; padding: 0; font-size: 30px !important; background: var(--panel); }
   .cmapbtns button.on { background: var(--accent); color: var(--onaccent); border-color: var(--accent); }
@@ -6317,18 +6319,42 @@ function carTalkHtml(t) {
     <div class="tgrow"><span class="tg">TG ${esc(String(t.tg))}</span><span>${esc(t.tg_name || "")}</span>
       <span class="dur">${t.live ? `${Math.floor(dur / 60)}:${String(Math.floor(dur % 60)).padStart(2, "0")}` : esc(ago(t.stop || t.start))}</span></div></div>`;
 }
+// Tieliikennehälytysten sijainti: viesti (DMR SMS / APRS), jonka teksti on hälytyksen radioteksti, linkittyy kartalle
+const carNorm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function carTrfAlerts() {
+  return (S.alerts || []).filter(a => a.service === "traffic" && Array.isArray(a.pos) && a.pos.length === 2 && Date.now() / 1000 - a.time < 6 * 3600);
+}
 function carMessages() {
-  const bases = carMyBases(), out = [];
+  const bases = carMyBases(), out = [], alerts = carTrfAlerts(), used = new Set();
+  const place = text => {        // viestin teksti → tieliikennehälytys (sijainti)
+    const n = carNorm(text).slice(0, 28); if (n.length < 12) return null;
+    const a = alerts.find(x => { const m = carNorm(x.sms || x.short).slice(0, 28); return m.length >= 12 && (n.startsWith(m) || m.startsWith(n)); });
+    if (a) used.add(a.seq);
+    return a ? {pos: a.pos, ref: a.ref, short: a.short} : null;
+  };
   ((S.messaging && S.messaging.aprs_msgs) || []).filter(m => m.dir === "in" && !m.cmd && m.text).forEach(m =>
-    out.push({key: "a" + m.time + m.from, t: m.time, from: m.from, text: m.text, kind: "APRS", route: m.route, reply: true}));
+    out.push({key: "a" + m.time + m.from, t: m.time, from: m.from, text: m.text, kind: "APRS", route: m.route, reply: true, ...place(m.text)}));
   (S.data || []).filter(d => d.text && bases.has(String(d.to_call || "").toUpperCase().split("-")[0])).forEach(d =>
-    out.push({key: "d" + d.start + d.from_call, t: d.start, from: d.from_call || String(d.from_id || ""), text: d.text, kind: "DMR SMS", reply: false}));
+    out.push({key: "d" + d.start + d.from_call, t: d.start, from: d.from_call || String(d.from_id || ""), text: d.text, kind: "DMR SMS", reply: false, ...place(d.text)}));
+  alerts.filter(a => !used.has(a.seq)).forEach(a =>        // hälytys, jota ei lähetetty radioon: näytetään sellaisenaan
+    out.push({key: "t" + a.seq, t: a.time, from: "🚧", text: a.short || a.title, kind: T("Tieliikenne"), reply: false, pos: a.pos, ref: a.ref, short: a.short}));
   return out.sort((a, b) => b.t - a.t).slice(0, 8);
 }
+let carPin = null;
+function carShowPlace(m) {      // viestin tapahtumapaikka kartalle: kartta siirtyy, merkki ja kuvaus
+  if (!carMap || !m.pos) return;
+  carFollow = false; $("carFollow").classList.remove("on");
+  carMap.setView(m.pos, Math.max(carMap.getZoom(), 14), {animate: true});
+  const hit = carTrfL && carTrfL.getLayers().find(l => l.getLatLng && l._trfRef === m.ref);
+  if (hit) { hit.openPopup(); return; }
+  if (carPin) carPin.remove();
+  carPin = L.marker(m.pos, {icon: trfIcon({type: "TRAFFIC_ANNOUNCEMENT", severe: true}, true), keyboard: false})
+    .bindPopup(`<b>${esc(m.short || m.text)}</b>`).addTo(carMap).openPopup();
+}
 function carMsgHtml(m, seen) {
-  return `<button type="button" class="cmsg${m.t > seen ? " new" : ""}${carSel === m.key ? " sel" : ""}" data-cm="${esc(m.key)}">
+  return `<button type="button" class="cmsg${m.t > seen ? " new" : ""}${carSel === m.key ? " sel" : ""}${m.pos ? " geo" : ""}" data-cm="${esc(m.key)}">
     <div class="h"><b>${esc(m.from)}</b><span>${esc(m.kind)}</span><span style="margin-left:auto">${esc(ago(m.t))}</span></div>
-    <div class="x">${esc(m.text)}</div></button>`;
+    <div class="x">${esc(m.text)}</div>${m.pos ? `<div class="gl">📍 ${esc(T("Näytä kartalla"))}</div>` : ""}</button>`;
 }
 function renderCar() {
   if (!CAR || !S) return;
@@ -6482,6 +6508,7 @@ function carSetup() {
   const pick = e => { const b = e.target.closest("[data-cm]"); if (!b) return;
     carSel = carSel === b.dataset.cm ? null : b.dataset.cm;
     const m = carMessages().find(x => x.key === b.dataset.cm);
+    if (m && m.pos) carShowPlace(m);
     if (m && m.t > (+carPrefs().seen || 0)) carSet("seen", Math.max(...carMessages().map(x => x.t)));   // luettu
     if (m && carPrefs().speak) carSay(T("Viesti asemalta {c}: {t}", {c: carSpell(m.from), t: m.text}));
     renderCar(); };
@@ -10603,7 +10630,8 @@ function trfDraw(layer, items, big) {
     const lines = (i.geo || []).filter(l => l.length);
     if (!lines.length) return;
     lines.filter(l => l.length > 1).forEach(l => L.polyline(l, {color: trfColor(i), weight: big ? 6 : 4, opacity: .8}).bindPopup(trfPopup(i)).addTo(layer));
-    L.marker(lines[0][0], {icon: trfIcon(i, big), keyboard: false}).bindPopup(trfPopup(i)).addTo(layer);
+    const mk = L.marker(lines[0][0], {icon: trfIcon(i, big), keyboard: false}).bindPopup(trfPopup(i)).addTo(layer);
+    mk._trfRef = i.id;
   });
 }
 async function trfLoad() {

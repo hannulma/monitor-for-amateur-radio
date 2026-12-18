@@ -199,9 +199,9 @@ class Service:
     async def check(self):
         raise NotImplementedError
 
-    def alert(self, title: str, body: str, sms_text: str, level: str = "info"):
+    def alert(self, title: str, body: str, sms_text: str, level: str = "info", extra: dict | None = None):
         self.status["last_event"] = time.time()
-        self.hub.alert(self.name, title, body, sms_text if self.cfg.get("sms") else None, level)
+        self.hub.alert(self.name, title, body, sms_text if self.cfg.get("sms") else None, level, extra)
 
 
 async def fetch_text(url: str, timeout=40, headers=None) -> str:
@@ -1085,8 +1085,9 @@ class Traffic(Service):
                 continue
             if prev is None or (self.cfg.get("updates") and i["version"] > prev):
                 lvl = "bad" if re.search(r"onnettomuus|suljettu|katkaistu", i["short"].lower()) else "warn"
+                pt = next((ln[0] for ln in i.get("geo") or [] if ln), None)
                 self.alert(f"🚧 {i['short']}", f"{i['why']}" + (f" · {i['where']}" if self.cfg.get("details") else ""),
-                           i["short"], lvl)
+                           i["short"], lvl, {"pos": pt, "ref": i["id"], "short": i["short"]} if pt else None)
         self.primed = True
 
 
@@ -1472,12 +1473,12 @@ class ServiceHub:
     def touch(self):
         self.mon.touch()
 
-    def alert(self, service: str, title: str, body: str, sms: str | None, level: str):
+    def alert(self, service: str, title: str, body: str, sms: str | None, level: str, extra: dict | None = None):
         w = self.mon.watcher
         w.seq += 1
         w.alerts.appendleft({"seq": w.seq, "time": time.time(), "kind": "palvelu", "service": service,
                              "service_title": tr(self.services[service].title), "title": title, "body": body,
-                             "level": level, "call": "", "tg": None, "via": ""})
+                             "level": level, "call": "", "tg": None, "via": "", "sms": sms or "", **(extra or {})})
         if sms:
             self.mon.hub.announce("", sms, source=service)
         self.touch()

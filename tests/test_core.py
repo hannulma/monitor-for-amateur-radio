@@ -5568,6 +5568,22 @@ def test_traffic_map_and_car_position():
     type(tr_).cfg = property(lambda self: self.hub.cfg["traffic"])
     assert [i["id"] for i in tr_.near((61.5, 23.8))] == ["a"] and [i["id"] for i in tr_.near((60.25, 24.9))] == ["b"]
     html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    # tieliikennehälytykseen sijainti, jotta autonäkymän viesti linkittyy kartalle
+    from bmmonitor.services import ServiceHub
+    class W:
+        seq = 0
+        alerts: list = []
+    class M2:
+        watcher = W()
+        hub = type("HH", (), {"announce": lambda *a, **k: None})()
+    h = ServiceHub.__new__(ServiceHub); h.mon = M2(); h.services = {"traffic": type("TT", (), {"title": "Tieliikennetiedotteet"})()}
+    h.touch = lambda: None
+    from collections import deque
+    M2.watcher.alerts = deque()
+    h.alert("traffic", "🚧 Tie 1: onnettomuus", "15 km", "Tie 1: onnettomuus", "bad", {"pos": [60.2, 24.9], "ref": "GUID1", "short": "Tie 1: onnettomuus"})
+    al = M2.watcher.alerts[0]
+    assert al["pos"] == [60.2, 24.9] and al["ref"] == "GUID1" and al["sms"] == "Tie 1: onnettomuus"
+    assert "function carShowPlace" in html and "carTrfAlerts()" in html
     assert '"Tieliikenne": covTrf' in html and 'api("/api/car/pos"' in html and "/api/traffic/map?car=1" in html
 
 

@@ -2479,5 +2479,6 @@ window.I18N_LANGS.sv = {
     "Fetched around the car: the car view tells the app this device's position (only the app, nowhere else). Traffic messages within the road traffic radius (Services), aircraft and ships within the APRS settings radius. Road traffic messages must be turned on on the Services tab.": "Hämtas runt bilen: bilvyn berättar enhetens position för programmet (bara för programmet). Trafikmeddelanden inom trafikmeddelandenas radie (Tjänster), flygplan och fartyg inom APRS-inställningarnas radie. Trafikmeddelanden måste vara påslagna på fliken Tjänster.",
     "Layout": "Layout",
     "Quick reply": "Snabbsvar",
+    "Show on map": "Visa på kartan",
 
 };

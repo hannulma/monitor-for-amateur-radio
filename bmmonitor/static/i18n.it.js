@@ -2493,5 +2493,6 @@ window.I18N_LANGS.it = {
     "Fetched around the car: the car view tells the app this device's position (only the app, nowhere else). Traffic messages within the road traffic radius (Services), aircraft and ships within the APRS settings radius. Road traffic messages must be turned on on the Services tab.": "Recuperati intorno all’auto: la vista auto comunica al programma la posizione di questo dispositivo (solo al programma). Notizie nel raggio delle notizie sul traffico (Servizi), aerei e navi nel raggio delle impostazioni APRS. Le notizie sul traffico devono essere attive nella scheda Servizi.",
     "Layout": "Layout",
     "Quick reply": "Risposta rapida",
+    "Show on map": "Mostra sulla mappa",
 
 };

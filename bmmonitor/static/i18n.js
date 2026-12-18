@@ -2287,6 +2287,7 @@
     "Haetaan auton ympäriltä: autonäkymä kertoo laitteen sijainnin ohjelmalle (vain ohjelmalle, ei muualle). Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.": "Fetched around the car: the car view tells the app this device's position (only the app, nowhere else). Traffic messages within the road traffic radius (Services), aircraft and ships within the APRS settings radius. Road traffic messages must be turned on on the Services tab.",
     "Asettelu": "Layout",
     "Pikavastaus": "Quick reply",
+    "Näytä kartalla": "Show on map",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
