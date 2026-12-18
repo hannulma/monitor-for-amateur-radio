@@ -2502,5 +2502,8 @@ window.I18N_LANGS.es = {
     "Show on map": "Mostrar en el mapa",
     "Hide message": "Ocultar mensaje",
     "Show hidden ({n})": "Mostrar ocultos ({n})",
+    "to all": "a todos",
+    "Also show messages addressed to everyone (CQ, QST, ALL)": "Mostrar también los mensajes para todos (CQ, QST, ALL)",
+    "General messages from other stations, heard on the radio and APRS-IS. A quick reply goes to the sender.": "Mensajes generales de otras estaciones, por radio y APRS-IS. La respuesta rápida va al remitente.",
 
 };

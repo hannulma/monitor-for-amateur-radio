@@ -102,7 +102,8 @@ DEFAULT_CONFIG = {
     "language": "",             # "fi" / "en" / "de" / "es" / "fr" / "it" / "sv" / "nb"; tyhjä = valitaan selaimen kielen mukaan
     "units": "metric",          # "metric" (km) / "imperial" (mailit); asetukset tallennetaan aina kilometreinä
     "car": {"replies": [], "speak_msgs": True, "speak_talkers": False,     # autonäkymä (/car): pikavastaukset, puhe
-            "planes": False, "ships": False, "traffic": True},             # tasot autonäkymän kartalla
+            "planes": False, "ships": False, "traffic": True,              # tasot autonäkymän kartalla
+            "cq": False},               # näytä myös kaikille osoitetut APRS-viestit (CQ, QST, ALL)
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
@@ -1091,11 +1092,11 @@ class Monitor:
 
 def normalize_car(new: dict, old: dict) -> dict:
     """Autonäkymän asetukset: enintään 6 pikavastausta (APRS-viestin pituus 67 merkkiä), puheen valinnat."""
-    out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, **(old or {})}
+    out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, "cq": False, **(old or {})}
     if "replies" in new:
         reps = new["replies"] if isinstance(new["replies"], list) else []
         out["replies"] = [t for t in (" ".join(str(r or "").split())[:67] for r in reps[:6]) if t]
-    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic"):
+    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq"):
         if k in new:
             out[k] = bool(new[k])
     return out

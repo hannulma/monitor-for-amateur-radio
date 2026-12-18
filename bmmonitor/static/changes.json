@@ -4,7 +4,12 @@
     {
       "v": "0.37.0b7",
       "date": "2026-12-18",
-      "new": [],
+      "new": [
+        {
+          "fi": "Autonäkymä: valinnainen asetus näyttää myös kaikille osoitetut APRS-viestit (CQ, QST, ALL), merkittynä tunnisteella \"kaikille\". Asetukset → Autonäkymä, oletuksena pois. Pikavastaus menee lähettäjälle.",
+          "en": "Car view: optional setting to also show APRS messages addressed to everyone (CQ, QST, ALL), tagged \"to all\". Settings → Car view, off by default. A quick reply goes to the sender."
+        }
+      ],
       "fixed": [
         {
           "fi": "Autonäkymä: \"Ei puheita vielä\" → \"Kukaan ei ole vielä puhunut\".",

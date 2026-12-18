@@ -2504,5 +2504,8 @@ window.I18N_LANGS.de = {
     "Show on map": "Auf der Karte zeigen",
     "Hide message": "Nachricht ausblenden",
     "Show hidden ({n})": "Ausgeblendete zeigen ({n})",
+    "to all": "an alle",
+    "Also show messages addressed to everyone (CQ, QST, ALL)": "Auch Nachrichten an alle anzeigen (CQ, QST, ALL)",
+    "General messages from other stations, heard on the radio and APRS-IS. A quick reply goes to the sender.": "Allgemeine Nachrichten anderer Stationen von Funk und APRS-IS. Eine Schnellantwort geht an den Absender.",
 
 };

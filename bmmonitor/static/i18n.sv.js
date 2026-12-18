@@ -2482,5 +2482,8 @@ window.I18N_LANGS.sv = {
     "Show on map": "Visa på kartan",
     "Hide message": "Dölj meddelande",
     "Show hidden ({n})": "Visa dolda ({n})",
+    "to all": "till alla",
+    "Also show messages addressed to everyone (CQ, QST, ALL)": "Visa även meddelanden till alla (CQ, QST, ALL)",
+    "General messages from other stations, heard on the radio and APRS-IS. A quick reply goes to the sender.": "Allmänna meddelanden från andra stationer via radio och APRS-IS. Snabbsvar går till avsändaren.",
 
 };

@@ -2290,6 +2290,9 @@
     "Näytä kartalla": "Show on map",
     "Piilota viesti": "Hide message",
     "Palauta piilotetut ({n})": "Show hidden ({n})",
+    "kaikille": "to all",
+    "Näytä myös kaikille osoitetut viestit (CQ, QST, ALL)": "Also show messages addressed to everyone (CQ, QST, ALL)",
+    "Muiden asemien yleisviestit radiolta ja APRS-IS:stä. Pikavastaus lähtee viestin lähettäjälle.": "General messages from other stations, heard on the radio and APRS-IS. A quick reply goes to the sender.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

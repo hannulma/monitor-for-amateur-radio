@@ -2496,5 +2496,8 @@ window.I18N_LANGS.it = {
     "Show on map": "Mostra sulla mappa",
     "Hide message": "Nascondi messaggio",
     "Show hidden ({n})": "Mostra nascosti ({n})",
+    "to all": "a tutti",
+    "Also show messages addressed to everyone (CQ, QST, ALL)": "Mostra anche i messaggi indirizzati a tutti (CQ, QST, ALL)",
+    "General messages from other stations, heard on the radio and APRS-IS. A quick reply goes to the sender.": "Messaggi generali di altre stazioni, via radio e APRS-IS. La risposta rapida va al mittente.",
 
 };

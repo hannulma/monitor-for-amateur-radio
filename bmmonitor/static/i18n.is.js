@@ -2482,5 +2482,8 @@ window.I18N_LANGS.is = {
     "Show on map": "Sýna á korti",
     "Hide message": "Fela skilaboð",
     "Show hidden ({n})": "Sýna falin ({n})",
+    "to all": "til allra",
+    "Also show messages addressed to everyone (CQ, QST, ALL)": "Sýna líka skilaboð til allra (CQ, QST, ALL)",
+    "General messages from other stations, heard on the radio and APRS-IS. A quick reply goes to the sender.": "Almenn skilaboð frá öðrum stöðvum af talstöð og APRS-IS. Flýtisvar fer til sendanda.",
 
 };

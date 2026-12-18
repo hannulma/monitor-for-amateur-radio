@@ -5584,6 +5584,7 @@ def test_traffic_map_and_car_position():
     al = M2.watcher.alerts[0]
     assert al["pos"] == [60.2, 24.9] and al["ref"] == "GUID1" and al["sms"] == "Tie 1: onnettomuus"
     assert "function carShowPlace" in html and "carTrfAlerts()" in html
+    assert "carCfg().cq" in html and 'id="carCq"' in html
     assert "function carHide" in html and 'id="carUnhide"' in html and "!hid.has(m.key)" in html
     assert '"Tieliikenne": covTrf' in html and 'api("/api/car/pos"' in html and "/api/traffic/map?car=1" in html
 
@@ -5594,7 +5595,9 @@ def test_car_view_config():
 
     from bmmonitor import lan as L
     from bmmonitor.app import DEFAULT_CONFIG, STATIC_DIR, normalize_car
-    assert DEFAULT_CONFIG["car"] == {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True}
+    assert DEFAULT_CONFIG["car"] == {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True,
+                                     "cq": False}
+    assert normalize_car({"cq": 1}, {})["cq"] is True
     c = normalize_car({"replies": ["  QRV  ", "", "x" * 100] + [f"r{i}" for i in range(9)], "speak_talkers": 1}, {})
     assert c["replies"][0] == "QRV" and len(c["replies"][1]) == 67 and len(c["replies"]) == 5 and c["speak_talkers"] is True
     assert normalize_car({"replies": "ei lista"}, c)["replies"] == [] and normalize_car({}, c) == c

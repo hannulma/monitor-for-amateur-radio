@@ -1305,6 +1305,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="hint">Haetaan auton ympäriltä: autonäkymä kertoo laitteen sijainnin ohjelmalle (vain ohjelmalle, ei muualle).
               Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.</div></div>
         </div>
+        <div class="frow">
+          <div class="fld checks"><span class="lbl">Viestit</span>
+            <label><input type="checkbox" id="carCq"> Näytä myös kaikille osoitetut viestit (CQ, QST, ALL)</label>
+            <div class="hint">Muiden asemien yleisviestit radiolta ja APRS-IS:stä. Pikavastaus lähtee viestin lähettäjälle.</div></div>
+        </div>
         <div class="frow svcsave"><button class="primary" id="carSave">Tallenna</button><span class="err" id="carErr"></span></div>
         </div>
       </section>
@@ -6337,6 +6342,9 @@ function carMessages() {
   };
   ((S.messaging && S.messaging.aprs_msgs) || []).filter(m => m.dir === "in" && !m.cmd && m.text).forEach(m =>
     out.push({key: "a" + m.time + m.from, t: m.time, from: m.from, text: m.text, kind: "APRS", route: m.route, reply: true, ...place(m.text)}));
+  if (carCfg().cq) ((S.messaging && S.messaging.other_msgs) || []).filter(m => m.text && /^(CQ|QST|ALL)$/i.test(String(m.to || "").split("-")[0])).forEach(m =>
+    out.push({key: "c" + m.time + m.from, t: m.time, from: m.from, text: m.text, kind: "APRS · " + T("kaikille") + " (" + String(m.to).toUpperCase() + ")",
+      route: m.route, reply: true}));
   (S.data || []).filter(d => d.text && bases.has(String(d.to_call || "").toUpperCase().split("-")[0])).forEach(d =>
     out.push({key: "d" + d.start + d.from_call, t: d.start, from: d.from_call || String(d.from_id || ""), text: d.text, kind: "DMR SMS", reply: false, ...place(d.text)}));
   alerts.filter(a => !used.has(a.seq)).forEach(a =>        // hälytys, jota ei lähetetty radioon: näytetään sellaisenaan
@@ -7288,12 +7296,13 @@ function fillCarCfg() {
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="cfg-car"]')) return;
   $("carRepl").value = (c.replies || []).join("\n"); $("carSpkMsg").checked = c.speak_msgs !== false; $("carSpkTalk").checked = !!c.speak_talkers;
   $("carTrf").checked = c.traffic !== false; $("carPlanes").checked = !!c.planes; $("carShips").checked = !!c.ships;
+  $("carCq").checked = !!c.cq;
 }
 $("carSave").onclick = async () => {
   $("carErr").textContent = "";
   const j = await saveCfg({car: {replies: $("carRepl").value.split("\n").map(x => x.trim()).filter(Boolean),
     speak_msgs: $("carSpkMsg").checked, speak_talkers: $("carSpkTalk").checked,
-    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked}});
+    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked, cq: $("carCq").checked}});
   if (!j.ok) { $("carErr").textContent = j.error; return; }
   S.config = j.config; fillCarCfg(); $("carErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
