@@ -261,6 +261,7 @@ and undocumented; the integration follows Pat 1.0.
   messages, aircraft and ships around the car on its map (Settings → Car view): the car view then tells the app the
   device's position, and the app fetches them around it (instead of home, for 3 minutes after the last position).
   A road traffic alert in the message list (also the message sent to your radio) is a link: tap it to see the place on the map.
+  Hide a message with ✕ (remembered on the device; Show hidden brings it back).
 - **Road traffic messages on the APRS map** (layer *Road traffic*): the active messages matching the Services tab's road
   traffic filters (radius, regions, roads, message types) as markers and road sections; a marker shows a short
   description, place, validity and details. Finland only (Fintraffic Digitraffic).

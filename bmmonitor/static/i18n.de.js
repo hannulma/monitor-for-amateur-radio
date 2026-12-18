@@ -2502,5 +2502,7 @@ window.I18N_LANGS.de = {
     "Layout": "Layout",
     "Quick reply": "Schnellantwort",
     "Show on map": "Auf der Karte zeigen",
+    "Hide message": "Nachricht ausblenden",
+    "Show hidden ({n})": "Ausgeblendete zeigen ({n})",
 
 };

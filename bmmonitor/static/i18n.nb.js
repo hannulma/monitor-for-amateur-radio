@@ -2480,5 +2480,7 @@ window.I18N_LANGS.nb = {
     "Layout": "Oppsett",
     "Quick reply": "Hurtigsvar",
     "Show on map": "Vis på kartet",
+    "Hide message": "Skjul melding",
+    "Show hidden ({n})": "Vis skjulte ({n})",
 
 };

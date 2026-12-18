@@ -2288,6 +2288,8 @@
     "Asettelu": "Layout",
     "Pikavastaus": "Quick reply",
     "Näytä kartalla": "Show on map",
+    "Piilota viesti": "Hide message",
+    "Palauta piilotetut ({n})": "Show hidden ({n})",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -2494,5 +2494,7 @@ window.I18N_LANGS.it = {
     "Layout": "Layout",
     "Quick reply": "Risposta rapida",
     "Show on map": "Mostra sulla mappa",
+    "Hide message": "Nascondi messaggio",
+    "Show hidden ({n})": "Mostra nascosti ({n})",
 
 };

@@ -2480,5 +2480,7 @@ window.I18N_LANGS.sv = {
     "Layout": "Layout",
     "Quick reply": "Snabbsvar",
     "Show on map": "Visa på kartan",
+    "Hide message": "Dölj meddelande",
+    "Show hidden ({n})": "Visa dolda ({n})",
 
 };

@@ -2500,5 +2500,7 @@ window.I18N_LANGS.es = {
     "Layout": "Diseño",
     "Quick reply": "Respuesta rápida",
     "Show on map": "Mostrar en el mapa",
+    "Hide message": "Ocultar mensaje",
+    "Show hidden ({n})": "Mostrar ocultos ({n})",
 
 };

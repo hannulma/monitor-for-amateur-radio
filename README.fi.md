@@ -131,6 +131,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Autonäkymä) tieliikennetiedotteet, lentokoneet ja laivat auton ympäriltä: autonäkymä kertoo silloin laitteen
   sijainnin ohjelmalle, joka hakee ne sijainnin ympäriltä (kotisijainnin sijaan, 3 min ajan viimeisestä sijainnista).
   Tieliikennehälytys viestilistassa (myös radioon tullut viesti) on linkki: napautus näyttää tapahtumapaikan kartalla.
+  Viestin voi piilottaa ✕-painikkeella (muistetaan laitteessa; Palauta piilotetut tuo takaisin).
 - **Tieliikennetiedotteet APRS-kartalla** (taso *Tieliikenne*): Palvelut-välilehden tieliikennetiedotteiden rajausten
   (säde, maakunnat, tiet, tiedotetyypit) mukaiset aktiiviset tiedotteet merkkeinä ja tieosuuksina; merkistä lyhyt
   kuvaus, paikka, voimassaoloaika ja lisätiedot. Vain Suomi (Fintraffic Digitraffic).

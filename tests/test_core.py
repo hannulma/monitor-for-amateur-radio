@@ -5584,6 +5584,7 @@ def test_traffic_map_and_car_position():
     al = M2.watcher.alerts[0]
     assert al["pos"] == [60.2, 24.9] and al["ref"] == "GUID1" and al["sms"] == "Tie 1: onnettomuus"
     assert "function carShowPlace" in html and "carTrfAlerts()" in html
+    assert "function carHide" in html and 'id="carUnhide"' in html and "!hid.has(m.key)" in html
     assert '"Tieliikenne": covTrf' in html and 'api("/api/car/pos"' in html and "/api/traffic/map?car=1" in html
 
 

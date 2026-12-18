@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.37.0b6",
+      "date": "2026-12-18",
+      "new": [
+        {
+          "fi": "Autonäkymä: viestin voi piilottaa ✕-painikkeella, jolloin vanhemmat viestit mahtuvat näkyviin. Piilotus muistetaan laitteessa, ja Palauta piilotetut tuo ne takaisin.",
+          "en": "Car view: hide a message with the ✕ button to make room for older ones. Hidden messages are remembered on the device; Show hidden brings them back."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.37.0b5",
       "date": "2026-12-18",
       "new": [

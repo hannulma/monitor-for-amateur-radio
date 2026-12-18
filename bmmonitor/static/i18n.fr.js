@@ -2496,5 +2496,7 @@ window.I18N_LANGS.fr = {
     "Layout": "Disposition",
     "Quick reply": "Réponse rapide",
     "Show on map": "Afficher sur la carte",
+    "Hide message": "Masquer le message",
+    "Show hidden ({n})": "Afficher les masqués ({n})",
 
 };

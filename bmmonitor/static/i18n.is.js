@@ -2480,5 +2480,7 @@ window.I18N_LANGS.is = {
     "Layout": "Útlit",
     "Quick reply": "Flýtisvar",
     "Show on map": "Sýna á korti",
+    "Hide message": "Fela skilaboð",
+    "Show hidden ({n})": "Sýna falin ({n})",
 
 };
