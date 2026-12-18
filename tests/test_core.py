@@ -5535,13 +5535,49 @@ def test_qsl_cards(tmp_path, monkeypatch):
         "layout": "3x8-70x37", "pse": "pse", "footer": "a b", "date_fmt": "dmy", "direct": True}
 
 
+def test_traffic_map_and_car_position():
+    """Tieliikennetiedotteet kartalle (geometria viivoina) ja autonäkymän sijainti koneiden, laivojen ja tiedotteiden hakuun."""
+    import time as _t
+    from bmmonitor.services import geo_lines
+    g = geo_lines({"type": "GeometryCollection", "geometries": [
+        {"type": "Point", "coordinates": [24.9, 60.2]},
+        {"type": "LineString", "coordinates": [[24.0 + i / 100, 60.0] for i in range(500)]}]})
+    assert g[0] == [[60.2, 24.9]] and 2 <= len(g[1]) <= 62 and g[1][-1] == [60.0, 28.99] and g[1][0] == [60.0, 24.0]
+    assert geo_lines(None) == [] and geo_lines({"type": "MultiLineString", "coordinates": [[[1, 2], [3, 4]]]}) == [[[2, 1], [4, 3]]]
+
+    class Mon:
+        cfg = {"services": {"location": {"lat": 60.2, "lon": 24.9}}, "adsb": {"enabled": False}, "ais": {"enabled": False}}
+        car: dict = {}
+    from bmmonitor.app import Monitor
+    m = Mon()
+    m.CAR_FRESH = Monitor.CAR_FRESH
+    m.car_center = Monitor.car_center.__get__(m)
+    from bmmonitor.adsb import AdsbFeed
+    from bmmonitor.ais import AisFeed
+    a, s2 = AdsbFeed(m), AisFeed(m)
+    assert a.home() == (60.2, 24.9) and not a.wanted() and not s2.wanted()
+    m.car = {"lat": 61.5, "lon": 23.8, "t": _t.time(), "planes": True, "ships": False, "traffic": True}
+    assert a.home() == (61.5, 23.8) and a.wanted() and s2.home() == (60.2, 24.9) and not s2.wanted()
+    m.car["t"] -= Monitor.CAR_FRESH + 1                                  # vanhentunut → takaisin kotiin
+    assert a.home() == (60.2, 24.9) and not a.wanted()
+    # tiedotteet auton ympäriltä
+    from bmmonitor.services import Traffic
+    tr_ = Traffic.__new__(Traffic)
+    tr_.all = [{"id": "a", "geo": [[[61.5, 23.81]]]}, {"id": "b", "geo": [[[60.2, 24.9], [60.3, 24.9]]]}, {"id": "c", "geo": []}]
+    tr_.hub = type("H", (), {"cfg": {"traffic": {"radius_km": 20}}})()
+    type(tr_).cfg = property(lambda self: self.hub.cfg["traffic"])
+    assert [i["id"] for i in tr_.near((61.5, 23.8))] == ["a"] and [i["id"] for i in tr_.near((60.25, 24.9))] == ["b"]
+    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    assert '"Tieliikenne": covTrf' in html and 'api("/api/car/pos"' in html and "/api/traffic/map?car=1" in html
+
+
 def test_car_view_config():
     """0.36.0b2: autonäkymä – asetukset, oma sovellusluettelo ja kirjautumisen paluuosoite."""
     import json as _json
 
     from bmmonitor import lan as L
     from bmmonitor.app import DEFAULT_CONFIG, STATIC_DIR, normalize_car
-    assert DEFAULT_CONFIG["car"] == {"replies": [], "speak_msgs": True, "speak_talkers": False}
+    assert DEFAULT_CONFIG["car"] == {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True}
     c = normalize_car({"replies": ["  QRV  ", "", "x" * 100] + [f"r{i}" for i in range(9)], "speak_talkers": 1}, {})
     assert c["replies"][0] == "QRV" and len(c["replies"][1]) == 67 and len(c["replies"]) == 5 and c["speak_talkers"] is True
     assert normalize_car({"replies": "ei lista"}, c)["replies"] == [] and normalize_car({}, c) == c

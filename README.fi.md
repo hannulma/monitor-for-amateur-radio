@@ -127,7 +127,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   (kartta ja paneeli / kartta koko näytöllä), päivä/yö, *Lue ääneen* (laitteen puhe lukee uudet viestit ja halutessa
   kertoo uuden puhujan) ja *Pikavastaus* (enintään 6 omaa vastausta APRS-viestinä). Oma sijainti tulee laitteelta, kun
   yhteys on salattu (lähiverkon HTTPS), muuten ohjelman GPS:ltä tai kotisijainnista; näyttö pysyy päällä. Lisää näkymä
-  Koti-valikkoon: sillä on oma kuvake, joka avautuu suoraan autonäkymään.
+  Koti-valikkoon: sillä on oma kuvake, joka avautuu suoraan autonäkymään. Kartalle voi valita (Asetukset →
+  Autonäkymä) tieliikennetiedotteet, lentokoneet ja laivat auton ympäriltä: autonäkymä kertoo silloin laitteen
+  sijainnin ohjelmalle, joka hakee ne sijainnin ympäriltä (kotisijainnin sijaan, 3 min ajan viimeisestä sijainnista).
+- **Tieliikennetiedotteet APRS-kartalla** (taso *Tieliikenne*): Palvelut-välilehden tieliikennetiedotteiden rajausten
+  (säde, maakunnat, tiet, tiedotetyypit) mukaiset aktiiviset tiedotteet merkkeinä ja tieosuuksina; merkistä lyhyt
+  kuvaus, paikka, voimassaoloaika ja lisätiedot. Vain Suomi (Fintraffic Digitraffic).
 - **QSL-kortit** (Lokit → QSL-kortit): tulostettavat tarrat (PDF, A4-arkit 3×8, 3×7, 2×7, 2×4 – esim. Avery L7160/L7159/
   L7163/L7165) paperisiin QSL-kortteihin. Saman aseman yhteydet tulevat samalle tarralle (päivä, UTC, MHz, moodi,
   lähetetty RST, QSL via); valitse lähettämättömät, aikaväli tai kutsu, ohita arkin jo käytetyt tarrat ja merkitse kortit

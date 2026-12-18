@@ -2483,5 +2483,17 @@ window.I18N_LANGS.fr = {
     "BrandMeister settings": "Réglages BrandMeister",
     "App settings": "Réglages du programme",
     "Propagation settings": "Réglages de la propagation",
-    "Activation settings": "Réglages des activations",
+    "Activation settings": "Réglages des activations",    "On the map": "Sur la carte",
+    "Road traffic messages": "Infos trafic",
+    "Ships": "Navires",
+    "Road traffic": "Trafic routier",
+    "Valid": "Valable",
+    "Message {a}": "Info {a}",
+    "Turn on road traffic messages on the Services tab.": "Activez les infos trafic dans l’onglet Services.",
+    "Fetching traffic messages failed: {e}": "Échec de la récupération des infos trafic : {e}",
+    "No road traffic messages in the selected area (Services → Road traffic messages).": "Aucune info trafic dans la zone choisie (Services → Infos trafic).",
+    "Fetched around the car: the car view tells the app this device's position (only the app, nowhere else). Traffic messages within the road traffic radius (Services), aircraft and ships within the APRS settings radius. Road traffic messages must be turned on on the Services tab.": "Récupérés autour de la voiture : la vue voiture transmet la position de cet appareil au programme (uniquement au programme). Infos trafic dans le rayon des infos trafic (Services), avions et navires dans le rayon des réglages APRS. Les infos trafic doivent être activées dans l’onglet Services.",
+    "Layout": "Disposition",
+    "Quick reply": "Réponse rapide",
+
 };

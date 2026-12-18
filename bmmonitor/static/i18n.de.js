@@ -2489,5 +2489,17 @@ window.I18N_LANGS.de = {
     "BrandMeister settings": "BrandMeister-Einstellungen",
     "App settings": "Programmeinstellungen",
     "Propagation settings": "Ausbreitungs-Einstellungen",
-    "Activation settings": "Aktivierungs-Einstellungen",
+    "Activation settings": "Aktivierungs-Einstellungen",    "On the map": "Auf der Karte",
+    "Road traffic messages": "Verkehrsmeldungen",
+    "Ships": "Schiffe",
+    "Road traffic": "Straßenverkehr",
+    "Valid": "Gültig",
+    "Message {a}": "Meldung {a}",
+    "Turn on road traffic messages on the Services tab.": "Aktiviere die Verkehrsmeldungen im Reiter Dienste.",
+    "Fetching traffic messages failed: {e}": "Abruf der Verkehrsmeldungen fehlgeschlagen: {e}",
+    "No road traffic messages in the selected area (Services → Road traffic messages).": "Keine Verkehrsmeldungen im gewählten Gebiet (Dienste → Verkehrsmeldungen).",
+    "Fetched around the car: the car view tells the app this device's position (only the app, nowhere else). Traffic messages within the road traffic radius (Services), aircraft and ships within the APRS settings radius. Road traffic messages must be turned on on the Services tab.": "Abruf rund um das Auto: Die Autoansicht teilt dem Programm die Position dieses Geräts mit (nur dem Programm). Verkehrsmeldungen im Radius der Verkehrsmeldungen (Dienste), Flugzeuge und Schiffe im Radius der APRS-Einstellungen. Die Verkehrsmeldungen müssen im Reiter Dienste aktiv sein.",
+    "Layout": "Layout",
+    "Quick reply": "Schnellantwort",
+
 };

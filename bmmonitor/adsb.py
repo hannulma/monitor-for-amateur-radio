@@ -237,8 +237,15 @@ class AdsbFeed:
         return self.mon.cfg["adsb"]
 
     def home(self):
+        car = self.mon.car_center("planes") if hasattr(self.mon, "car_center") else None
+        if car:
+            return car              # autonäkymä: haetaan auton ympäriltä
         loc = self.mon.cfg["services"]["location"]
         return (loc["lat"], loc["lon"]) if loc.get("lat") is not None else None
+
+    def wanted(self) -> bool:
+        """Haku päällä: kartan taso päällä tai autonäkymä pyytää tätä tasoa."""
+        return bool(self.cfg.get("enabled")) or bool(hasattr(self.mon, "car_center") and self.mon.car_center("planes"))
 
     def reconfigure(self):
         self.planes.clear()
@@ -362,7 +369,7 @@ class AdsbFeed:
             home = self.home()
             src = self.cfg.get("source")
             wait = LOCAL_INTERVAL if (self.demo or src in ("radarcape", "local")) else NET_INTERVAL
-            if self.cfg.get("enabled") and home:
+            if self.wanted() and home:
                 try:
                     rows = self._demo_rows(home, time.time()) if self.demo else await self._fetch(home)
                     self.apply(rows, home)

@@ -2467,5 +2467,17 @@ window.I18N_LANGS.sv = {
     "BrandMeister settings": "BrandMeister-inställningar",
     "App settings": "Programinställningar",
     "Propagation settings": "Inställningar för utbredning",
-    "Activation settings": "Inställningar för aktiveringar",
+    "Activation settings": "Inställningar för aktiveringar",    "On the map": "På kartan",
+    "Road traffic messages": "Trafikmeddelanden",
+    "Ships": "Fartyg",
+    "Road traffic": "Vägtrafik",
+    "Valid": "Gäller",
+    "Message {a}": "Meddelande {a}",
+    "Turn on road traffic messages on the Services tab.": "Slå på trafikmeddelanden på fliken Tjänster.",
+    "Fetching traffic messages failed: {e}": "Hämtning av trafikmeddelanden misslyckades: {e}",
+    "No road traffic messages in the selected area (Services → Road traffic messages).": "Inga trafikmeddelanden i valt område (Tjänster → Trafikmeddelanden).",
+    "Fetched around the car: the car view tells the app this device's position (only the app, nowhere else). Traffic messages within the road traffic radius (Services), aircraft and ships within the APRS settings radius. Road traffic messages must be turned on on the Services tab.": "Hämtas runt bilen: bilvyn berättar enhetens position för programmet (bara för programmet). Trafikmeddelanden inom trafikmeddelandenas radie (Tjänster), flygplan och fartyg inom APRS-inställningarnas radie. Trafikmeddelanden måste vara påslagna på fliken Tjänster.",
+    "Layout": "Layout",
+    "Quick reply": "Snabbsvar",
+
 };

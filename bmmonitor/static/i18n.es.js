@@ -2487,5 +2487,17 @@ window.I18N_LANGS.es = {
     "BrandMeister settings": "Ajustes de BrandMeister",
     "App settings": "Ajustes del programa",
     "Propagation settings": "Ajustes de propagación",
-    "Activation settings": "Ajustes de activaciones",
+    "Activation settings": "Ajustes de activaciones",    "On the map": "En el mapa",
+    "Road traffic messages": "Avisos de tráfico",
+    "Ships": "Barcos",
+    "Road traffic": "Tráfico",
+    "Valid": "Vigente",
+    "Message {a}": "Aviso {a}",
+    "Turn on road traffic messages on the Services tab.": "Activa los avisos de tráfico en la pestaña Servicios.",
+    "Fetching traffic messages failed: {e}": "No se pudieron obtener los avisos: {e}",
+    "No road traffic messages in the selected area (Services → Road traffic messages).": "No hay avisos de tráfico en la zona elegida (Servicios → Avisos de tráfico).",
+    "Fetched around the car: the car view tells the app this device's position (only the app, nowhere else). Traffic messages within the road traffic radius (Services), aircraft and ships within the APRS settings radius. Road traffic messages must be turned on on the Services tab.": "Se obtienen alrededor del coche: la vista de coche comunica al programa la posición de este dispositivo (solo al programa). Avisos dentro del radio de los avisos de tráfico (Servicios), aviones y barcos dentro del radio de los ajustes de APRS. Los avisos de tráfico deben estar activados en la pestaña Servicios.",
+    "Layout": "Diseño",
+    "Quick reply": "Respuesta rápida",
+
 };

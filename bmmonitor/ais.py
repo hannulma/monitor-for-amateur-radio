@@ -135,8 +135,15 @@ class AisFeed:
         return self.mon.cfg["ais"]
 
     def home(self):
+        car = self.mon.car_center("ships") if hasattr(self.mon, "car_center") else None
+        if car:
+            return car              # autonäkymä: haetaan auton ympäriltä
         loc = self.mon.cfg["services"]["location"]
         return (loc["lat"], loc["lon"]) if loc.get("lat") is not None else None
+
+    def wanted(self) -> bool:
+        """Haku päällä: kartan taso päällä tai autonäkymä pyytää tätä tasoa."""
+        return bool(self.cfg.get("enabled")) or bool(hasattr(self.mon, "car_center") and self.mon.car_center("ships"))
 
     def set_key(self, key: str):
         self.key = (key or "").strip()
@@ -382,7 +389,7 @@ class AisFeed:
                 self.prune()
             home = self.home()
             wait = LOC_INTERVAL
-            if self.cfg.get("enabled") and home:
+            if self.wanted() and home:
                 try:
                     if self.demo:
                         self._demo_once(home)

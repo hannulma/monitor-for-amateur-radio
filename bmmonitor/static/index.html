@@ -1292,6 +1292,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <label><input type="checkbox" id="carSpkTalk"> Kerro ääneen uusi puhuja ja puheryhmä</label>
             <div class="hint">Puhe kytketään päälle autonäkymän Lue ääneen -painikkeella.</div></div>
         </div>
+        <div class="frow">
+          <div class="fld checks"><span class="lbl">Kartalla</span>
+            <label><input type="checkbox" id="carTrf"> Tieliikennetiedotteet</label>
+            <label><input type="checkbox" id="carPlanes"> Lentokoneet</label>
+            <label><input type="checkbox" id="carShips"> Laivat</label>
+            <div class="hint">Haetaan auton ympäriltä: autonäkymä kertoo laitteen sijainnin ohjelmalle (vain ohjelmalle, ei muualle).
+              Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.</div></div>
+        </div>
         <div class="frow svcsave"><button class="primary" id="carSave">Tallenna</button><span class="err" id="carErr"></span></div>
         </div>
       </section>
@@ -1573,6 +1581,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="covleg" id="covStaLegend"></div>
         <div class="covleg" id="covAisLegend"></div>
         <div class="hint" id="covAisState" style="display:none"></div>
+        <div class="hint" id="covTrfState" style="display:none"></div>
         <div class="covleg" id="covAdsbLegend"></div>
         <div class="hint" id="covAdsbState" style="display:none"></div>
         <div class="hint">Tasot valitaan kartan oikeasta yläkulmasta. RF-kuuluvuuden ruutu = lähettäjän ilmoittama sijainti.
@@ -6355,6 +6364,36 @@ function renderCar() {
   } else msgs.forEach(m => carSpoken.add(m.key));
   carMapUpdate(p);
   if (Date.now() - carStaAt > 30000) { carStaAt = Date.now(); carLoadStations(); }
+  carLayers(p);
+}
+// Autonäkymän lisätasot: tieliikenne, lentokoneet ja laivat auton ympäriltä (laitteen sijainti kerrotaan ohjelmalle)
+let carTrfL = null, carAcL = null, carShipL = null, carPosAt = 0, carPosSent = null, carLayAt = {};
+async function carLayers(p) {
+  if (!carMap || !p) return;
+  const c = carCfg(), want = {traffic: c.traffic !== false, planes: !!c.planes, ships: !!c.ships}, now = Date.now();
+  if (!carTrfL) { carTrfL = L.layerGroup().addTo(carMap); carShipL = L.layerGroup().addTo(carMap); carAcL = L.layerGroup().addTo(carMap); }
+  if (!want.traffic) carTrfL.clearLayers();
+  if (!want.planes) carAcL.clearLayers();
+  if (!want.ships) carShipL.clearLayers();
+  if (!want.traffic && !want.planes && !want.ships) return;
+  const moved = !carPosSent || Math.abs(carPosSent[0] - p[0]) + Math.abs(carPosSent[1] - p[1]) > 0.01;
+  if (now - carPosAt > 30000 || (moved && now - carPosAt > 5000)) {
+    carPosAt = now; carPosSent = [p[0], p[1]];
+    const j = await api("/api/car/pos", {lat: p[0], lon: p[1], ...want});
+    if (!j.ok) return;
+    carLayAt = {};                                   // uusi sijainti: haetaan tasot heti
+  }
+  const due = (k, ms) => want[k] && now - (carLayAt[k] || 0) > ms && (carLayAt[k] = now);
+  const get = async u => { try { return await (await fetchT(u, 20000)).json(); } catch (e) { return null; } };
+  if (due("traffic", 120000)) { const j = await get("/api/traffic/map?car=1"); if (j) trfDraw(carTrfL, j.items || [], true); }
+  if (due("planes", 15000)) {
+    const j = await get("/api/adsb"); if (j) { carAcL.clearLayers();
+      (j.planes || []).filter(a => !a.ground).forEach(a => L.marker([a.lat, a.lon], {icon: adsbIcon(a), keyboard: false}).bindPopup(adsbPopup(a)).addTo(carAcL)); }
+  }
+  if (due("ships", 60000)) {
+    const j = await get("/api/ais"); if (j) { carShipL.clearLayers();
+      (j.ships || []).forEach(s2 => L.marker([s2.lat, s2.lon], {icon: aisIcon(s2), keyboard: false}).bindPopup(aisPopup(s2)).addTo(carShipL)); }
+  }
 }
 function carMapUpdate(p) {
   if (!carMap || !p) return;
@@ -7210,11 +7249,13 @@ function fillCarCfg() {
   const c = (S.config.car) || {};
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="cfg-car"]')) return;
   $("carRepl").value = (c.replies || []).join("\n"); $("carSpkMsg").checked = c.speak_msgs !== false; $("carSpkTalk").checked = !!c.speak_talkers;
+  $("carTrf").checked = c.traffic !== false; $("carPlanes").checked = !!c.planes; $("carShips").checked = !!c.ships;
 }
 $("carSave").onclick = async () => {
   $("carErr").textContent = "";
   const j = await saveCfg({car: {replies: $("carRepl").value.split("\n").map(x => x.trim()).filter(Boolean),
-    speak_msgs: $("carSpkMsg").checked, speak_talkers: $("carSpkTalk").checked}});
+    speak_msgs: $("carSpkMsg").checked, speak_talkers: $("carSpkTalk").checked,
+    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked}});
   if (!j.ok) { $("carErr").textContent = j.error; return; }
   S.config = j.config; fillCarCfg(); $("carErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
@@ -7688,7 +7729,7 @@ document.getElementById("aprsAll").onchange = e => {
 };
 const APRS_ST = {"kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
 function renderAprs() {
-  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); renderAdsbState(); adsbMaybeLoad(); }
+  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); renderAdsbState(); adsbMaybeLoad(); trfMaybeLoad(); }
   if (TAB === "radiosaa") renderPropState();
   const M = S.messaging, a = M.aprs, bases = M.watch_bases || [];
   $("aprsWho").textContent = bases.length ? bases.map(b => b + "*").join(", ") : "";
@@ -9476,7 +9517,7 @@ function staIcon(kind, sel, hollow, sym) {
     html: `<svg width="12" height="12" viewBox="0 0 12 12"><path d="${k[2]}" ${paint}/></svg>`});
 }
 function covLayersSaved() { try { return JSON.parse(localStorage.getItem(COV_LAYERS_KEY) || "null") || {}; } catch (e) { return {}; } }
-function covLayerOn(name) { const v = covLayersSaved()[name]; return name === "is" ? v === true : v !== false; }
+function covLayerOn(name) { const v = covLayersSaved()[name]; return name === "is" || name === "trf" ? v === true : v !== false; }
 const COV_DARK = ["#16405a", "#1f5f86", "#2c82b6", "#4fb3ff", "#b3e0ff"];    // vähän → paljon (yksi sävy, tumma pohja)
 const COV_LIGHT = ["#c6e0f4", "#8fc2ea", "#4f9cd9", "#1f6fb5", "#0b3f75"];   // vaalea pohja: vähän = vaalea
 const covColors = () => isLight() ? COV_LIGHT : COV_DARK;
@@ -9497,19 +9538,20 @@ async function covInit() {
   baseRegister("aprs", covMap, {minZoom: 2, maxZoom: 18});
   covCells = L.layerGroup(); covStations = L.layerGroup(); covDigis = L.layerGroup(); covMarks = L.layerGroup().addTo(covMap);
   covWx = L.layerGroup(); covObj = L.layerGroup(); covIs = L.layerGroup(); covAis = L.layerGroup(); covAct = L.layerGroup();
-  covAdsb = L.layerGroup();
-  const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs, act: covAct};
+  covAdsb = L.layerGroup(); covTrf = L.layerGroup();
+  const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs, act: covAct, trf: covTrf};
   Object.entries(layers).forEach(([k, l]) => { if (covLayerOn(k)) l.addTo(covMap); });
   if (aisCfg().enabled) covAis.addTo(covMap);
   if (adsbCfg().enabled) covAdsb.addTo(covMap);         // laivataso: tila asetuksissa (haku vain kun päällä)
   foldLayers(L.control.layers(null, {"RF-kuuluvuus": covCells, "APRS-asemat": covStations, "Digipiitterit": covDigis,
-    "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Aktivoijat (POTA, WWFF)": covAct, "Laivat (AIS)": covAis, "Lentokoneet (ADS-B)": covAdsb},
-    {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
+    "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Aktivoijat (POTA, WWFF)": covAct, "Laivat (AIS)": covAis, "Lentokoneet (ADS-B)": covAdsb,
+    "Tieliikenne": covTrf}, {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
+  trfLoad();
   aisLayerChanged(); adsbLayerChanged(); covActKey = ""; covActDraw();
   const remember = () => { const o = {}; Object.entries(layers).forEach(([k, l]) => { o[k] = covMap.hasLayer(l); });
     try { localStorage.setItem(COV_LAYERS_KEY, JSON.stringify(o)); } catch (e) { /* ei tallennusta */ } };
   covMap.on("overlayadd", e => { remember(); if (e.layer === covStations || e.layer === covWx) covLoadStations();
-    if (e.layer === covCells) covLoadCells(); if ([covWx, covObj, covIs].includes(e.layer)) covLoadExtra(); });
+    if (e.layer === covCells) covLoadCells(); if ([covWx, covObj, covIs].includes(e.layer)) covLoadExtra(); if (e.layer === covTrf) trfLoad(); });
   covMap.on("overlayremove", e => { remember(); if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged(); });
   covMap.on("overlayadd", e => { if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged(); });
   covMap.on("zoomend", () => { if (covMap.hasLayer(covAdsb)) renderAdsb(); });
@@ -10535,6 +10577,50 @@ const AIS_GROUPS = {cargo: ["Rahtialukset", "#43a047"], tanker: ["Säiliöalukse
   pleasure: ["Huviveneet ja purjeveneet", "#ab47bc"], other: ["Muut ja tuntemattomat", "#9e9e9e"]};
 const AIS_NAV = {0: "kulussa konevoimalla", 1: "ankkurissa", 2: "ei ohjailtavissa", 3: "rajoitettu ohjailukyky", 4: "syväyksen rajoittama",
   5: "laiturissa", 6: "karilla", 7: "kalastamassa", 8: "kulussa purjein"};
+// ---------- tieliikennetiedotteet kartalle (Digitraffic; sama haku kuin Palvelut-välilehdellä) ----------
+let covTrf = null, trfLoadedFor = null, trfAt = 0;
+const TRF_STYLE = {TRAFFIC_ANNOUNCEMENT: ["#e65100", "!"], ROAD_WORK: ["#f9a825", "⚒"], WEIGHT_RESTRICTION: ["#6a1b9a", "t"], EXEMPTED_TRANSPORT: ["#1565c0", "⇄"]};
+function trfColor(i) { return i.severe ? "#c62828" : (TRF_STYLE[i.type] || TRF_STYLE.TRAFFIC_ANNOUNCEMENT)[0]; }
+function trfIcon(i, big) {
+  const c = trfColor(i), g = (TRF_STYLE[i.type] || TRF_STYLE.TRAFFIC_ANNOUNCEMENT)[1], px = big ? 30 : 22;
+  return L.divIcon({className: "stamark", iconSize: [px, px], iconAnchor: [px / 2, px - 2],
+    html: `<svg width="${px}" height="${px}" viewBox="0 0 24 24"><path d="M12 2 L23 21 H1 Z" fill="${c}" stroke="${col("--bg")}" stroke-width="1.4" stroke-linejoin="round"/>`
+      + `<text x="12" y="18" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${esc(g)}</text></svg>`});
+}
+function trfPopup(i) {
+  const fmt = t => t ? new Date(t * 1000).toLocaleString(LOC(), {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
+  const r = [`<b>${esc(i.short || i.title)}</b>`];
+  if (i.where) r.push(esc(i.where));
+  if (i.what && i.what !== i.short) r.push(`<span class="muted">${esc(i.what)}</span>`);
+  if (i.start || i.end) r.push(`${esc(T("Voimassa"))}: ${esc(fmt(i.start))}${i.end ? " – " + esc(fmt(i.end)) : ""}`);
+  if (i.comment) r.push(`<span class="muted">${esc(i.comment.slice(0, 200))}</span>`);
+  r.push(`<span class="muted">${esc(T("Tiedote {a}", {a: ago(i.time)}))} · Fintraffic</span>`);
+  return `<div style="max-width:300px">${r.join("<br>")}</div>`;
+}
+function trfDraw(layer, items, big) {
+  layer.clearLayers();
+  items.forEach(i => {
+    const lines = (i.geo || []).filter(l => l.length);
+    if (!lines.length) return;
+    lines.filter(l => l.length > 1).forEach(l => L.polyline(l, {color: trfColor(i), weight: big ? 6 : 4, opacity: .8}).bindPopup(trfPopup(i)).addTo(layer));
+    L.marker(lines[0][0], {icon: trfIcon(i, big), keyboard: false}).bindPopup(trfPopup(i)).addTo(layer);
+  });
+}
+async function trfLoad() {
+  if (!covMap || !covTrf || !covMap.hasLayer(covTrf)) { trfState(""); return; }
+  let j; try { j = await (await fetchT("/api/traffic/map", 20000)).json(); } catch (e) { return; }
+  trfAt = Date.now(); trfLoadedFor = j.state && j.state.checked;
+  trfDraw(covTrf, j.items || [], false);
+  trfState(!j.enabled ? T("Ota tieliikennetiedotteet käyttöön Palvelut-välilehdellä.")
+    : j.state && j.state.error ? T("Tiedotteiden haku epäonnistui: {e}", {e: j.state.error})
+    : !(j.items || []).length ? T("Ei tieliikennetiedotteita valitulla alueella (Palvelut → Tieliikennetiedotteet).") : "");
+}
+function trfState(t) { const el = $("covTrfState"); if (el && el.textContent !== t) { el.textContent = t; el.style.display = t ? "" : "none"; } }
+function trfMaybeLoad() {     // haetaan, kun palvelu on päivittänyt tiedotteet (tai 3 min välein)
+  if (!covMap || !covTrf || !covMap.hasLayer(covTrf)) return;
+  const u = S && S.services && S.services.traffic && S.services.traffic.checked;
+  if ((u && u !== trfLoadedFor) || Date.now() - trfAt > 180000) trfLoad();
+}
 let covAis = null, aisData = [], aisTimer = null, aisAttr = "", aisLoadedFor = null, aisBusy = false;
 // Laivat haetaan, kun palvelimen tieto on päivittynyt (S.ais.updated muuttuu) – ei odoteta seuraavaa kierrosta.
 function aisMaybeLoad() {

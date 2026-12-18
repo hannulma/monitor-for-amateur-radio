@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.37.0b4",
+      "date": "2026-12-18",
+      "new": [
+        {
+          "fi": "APRS-kartalle taso Tieliikenne: Palvelut-välilehden rajausten mukaiset aktiiviset tieliikennetiedotteet merkkeinä ja tieosuuksina (Suomi).",
+          "en": "New Road traffic layer on the APRS map: active road traffic messages matching the Services tab's filters as markers and road sections (Finland)."
+        },
+        {
+          "fi": "Autonäkymän kartalle tieliikennetiedotteet, lentokoneet ja laivat auton ympäriltä (Asetukset → Autonäkymä). Autonäkymä kertoo silloin laitteen sijainnin ohjelmalle.",
+          "en": "Road traffic messages, aircraft and ships around the car on the car view's map (Settings → Car view). The car view then tells the app the device's position."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Autonäkymän painikkeiden Asettelu ja Pikavastaus käännökset.",
+          "en": "Translations for the car view's Layout and Quick reply buttons."
+        }
+      ]
+    },
+    {
       "v": "0.37.0b3",
       "date": "2026-12-17",
       "new": [],

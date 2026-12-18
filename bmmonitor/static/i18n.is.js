@@ -2467,5 +2467,17 @@ window.I18N_LANGS.is = {
     "BrandMeister settings": "BrandMeister-stillingar",
     "App settings": "Stillingar forrits",
     "Propagation settings": "Stillingar útbreiðslu",
-    "Activation settings": "Stillingar virkjana",
+    "Activation settings": "Stillingar virkjana",    "On the map": "Á kortinu",
+    "Road traffic messages": "Umferðartilkynningar",
+    "Ships": "Skip",
+    "Road traffic": "Umferð",
+    "Valid": "Í gildi",
+    "Message {a}": "Tilkynning {a}",
+    "Turn on road traffic messages on the Services tab.": "Kveiktu á umferðartilkynningum á flipanum Þjónustur.",
+    "Fetching traffic messages failed: {e}": "Ekki tókst að sækja umferðartilkynningar: {e}",
+    "No road traffic messages in the selected area (Services → Road traffic messages).": "Engar umferðartilkynningar á völdu svæði (Þjónustur → Umferðartilkynningar).",
+    "Fetched around the car: the car view tells the app this device's position (only the app, nowhere else). Traffic messages within the road traffic radius (Services), aircraft and ships within the APRS settings radius. Road traffic messages must be turned on on the Services tab.": "Sótt í kringum bílinn: bílasýnin segir forritinu staðsetningu tækisins (aðeins forritinu). Umferðartilkynningar innan radíuss umferðartilkynninga (Þjónustur), flugvélar og skip innan radíuss APRS-stillinga. Kveikt þarf að vera á umferðartilkynningum á flipanum Þjónustur.",
+    "Layout": "Útlit",
+    "Quick reply": "Flýtisvar",
+
 };

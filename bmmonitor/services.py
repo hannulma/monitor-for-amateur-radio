@@ -1021,6 +1021,7 @@ class Traffic(Service):
         super().__init__(hub)
         self.seen: dict[str, int] = {}
         self.active: list[dict] = []
+        self.all: list[dict] = []          # kaikki Suomen aktiiviset (valitut tyypit) – autonäkymä suodattaa auton ympäriltä
 
     def center(self):
         if self.cfg.get("use_location", True):
@@ -1041,7 +1042,7 @@ class Traffic(Service):
             d = await fetch_json(f"{self.API}?inactiveHours=0&includeAreaGeometry=false&situationType={t}",
                                  headers=self.HEADERS)
             feats += d.get("features", [])
-        items = []
+        items, every = [], []
         for f in feats:
             p = f.get("properties", {})
             ann = (p.get("announcements") or [{}])[0]
@@ -1060,15 +1061,21 @@ class Traffic(Service):
                 why.append(", ".join(sorted(prov & provinces)))
             if rds & roads:
                 why.append(tr("tie {roads}", roads=", ".join(str(r) for r in sorted(rds & roads))))
-            if not why:
-                continue
             feats_txt = ", ".join(x.get("name", "") for x in ann.get("features", []) if x.get("name"))
-            items.append({"id": p.get("situationId"), "version": p.get("version") or 0, "short": short_traffic(p, ann),
-                          "type": p.get("situationType"), "title": (ann.get("title") or "").strip(),
-                          "what": feats_txt, "where": ((ann.get("location") or {}).get("description") or "").strip(),
-                          "municipality": ", ".join(dict.fromkeys(muni)), "km": d_km, "why": "; ".join(why),
-                          "time": _iso_to_ts(p.get("releaseTime")) or _iso_to_ts(p.get("versionTime")),
-                          "comment": (ann.get("comment") or "")[:300]})
+            tt = ann.get("timeAndDuration") or {}
+            it = {"id": p.get("situationId"), "version": p.get("version") or 0, "short": short_traffic(p, ann),
+                  "type": p.get("situationType"), "title": (ann.get("title") or "").strip(),
+                  "what": feats_txt, "where": ((ann.get("location") or {}).get("description") or "").strip(),
+                  "municipality": ", ".join(dict.fromkeys(muni)), "km": d_km, "why": "; ".join(why),
+                  "time": _iso_to_ts(p.get("releaseTime")) or _iso_to_ts(p.get("versionTime")),
+                  "start": _iso_to_ts(tt.get("startTime")), "end": _iso_to_ts(tt.get("endTime")),
+                  "comment": (ann.get("comment") or "")[:300],
+                  "geo": geo_lines(f.get("geometry")), "severe": bool(re.search(r"onnettomuus|suljettu|katkaistu",
+                                                                                   short_traffic(p, ann).lower()))}
+            every.append(it)
+            if why:
+                items.append(it)
+        self.all = every
         self.active = sorted(items, key=lambda i: (i["km"] if i["km"] is not None else 9999))
         self.status.update(active=len(items))
         for i in sorted(items, key=lambda i: i["time"] or 0):
@@ -1081,6 +1088,53 @@ class Traffic(Service):
                 self.alert(f"🚧 {i['short']}", f"{i['why']}" + (f" · {i['where']}" if self.cfg.get("details") else ""),
                            i["short"], lvl)
         self.primed = True
+
+
+    def near(self, center) -> list[dict]:
+        """Kaikista aktiivisista ne, jotka ovat asetetun säteen sisällä annetusta pisteestä (autonäkymä)."""
+        radius = float(self.cfg.get("radius_km") or 0) or 30
+        out = []
+        for i in self.all:
+            pts = [pt for line in i.get("geo") or [] for pt in line]
+            if not pts:
+                continue
+            d = min(distance_km(center[0], center[1], la, lo) for la, lo in pts)
+            if d <= radius:
+                out.append({**i, "km": round(d, 1)})
+        return sorted(out, key=lambda i: i["km"])
+
+
+def geo_lines(geom, max_pts: int = 60) -> list[list[list[float]]]:
+    """GeoJSON (Point/LineString/Multi…/GeometryCollection) → viivat [[lat, lon], …], harvennettuna ja pyöristettynä."""
+    out: list = []
+
+    def line(coords):
+        if not coords:
+            return
+        step = max(1, -(-len(coords) // max_pts))
+        pts = coords[::step] + ([coords[-1]] if (len(coords) - 1) % step else [])
+        out.append([[round(c[1], 5), round(c[0], 5)] for c in pts if isinstance(c, (list, tuple)) and len(c) >= 2])
+
+    def walk(g):
+        if not g:
+            return
+        t, c = g.get("type"), g.get("coordinates")
+        if t == "Point" and c:
+            line([c])
+        elif t in ("LineString", "MultiPoint"):
+            line(c)
+        elif t in ("MultiLineString", "Polygon"):
+            for x in c or []:
+                line(x)
+        elif t == "MultiPolygon":
+            for poly in c or []:
+                for x in poly:
+                    line(x)
+        elif t == "GeometryCollection":
+            for x in g.get("geometries") or []:
+                walk(x)
+    walk(geom)
+    return [x for x in out if x][:20]
 
 
 # Tiedotteiden lyhennys: pitkät vakioilmaukset -> lyhyet, tärkeysjärjestyksessä (pienempi = tärkeämpi)

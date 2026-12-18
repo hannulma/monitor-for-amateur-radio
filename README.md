@@ -257,7 +257,12 @@ and undocumented; the integration follows Pat 1.0.
   map), day/night, *Read aloud* (the device's speech reads new messages and optionally announces new talkers) and
   *Quick reply* (up to 6 replies of your own, sent as an APRS message). Your position comes from the device's location
   when the connection is encrypted (LAN HTTPS), otherwise from the app's GPS or home location; the screen stays on.
-  Add it to the Home Screen: it has its own icon and opens straight into the car view.
+  Add it to the Home Screen: it has its own icon and opens straight into the car view. You can show road traffic
+  messages, aircraft and ships around the car on its map (Settings → Car view): the car view then tells the app the
+  device's position, and the app fetches them around it (instead of home, for 3 minutes after the last position).
+- **Road traffic messages on the APRS map** (layer *Road traffic*): the active messages matching the Services tab's road
+  traffic filters (radius, regions, roads, message types) as markers and road sections; a marker shows a short
+  description, place, validity and details. Finland only (Fintraffic Digitraffic).
 - **QSL cards** (Logs → QSL cards): printable labels (PDF, A4 sheets 3×8, 3×7, 2×7, 2×4 – e.g. Avery L7160/L7159/
   L7163/L7165) for paper QSL cards. Contacts with the same station share a label (date, UTC, MHz, mode, sent RST, QSL
   via); choose cards not yet sent, a date range or callsign, skip labels already used on a sheet, and mark the cards as

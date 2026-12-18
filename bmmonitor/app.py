@@ -53,7 +53,7 @@ from .webpush import PushHub, device_name
 from .messaging import (ssl_context as client_ssl_context, DEFAULT_MESSAGING, MessagingHub, friendly_error, http_session, normalize_messaging, split_message,
                         validate_passcode, ws_options)
 from .bmapi import BMApi, BMApiError
-from .services import DEFAULT_SERVICES, MA_COUNTRIES, MA_FEED, ServiceHub, fetch_text, ma_areas, normalize_services, parse_meteoalarm
+from .services import DEFAULT_SERVICES, MA_COUNTRIES, MA_FEED, ServiceHub, distance_km, fetch_text, ma_areas, normalize_services, parse_meteoalarm
 from .features import (CALL_OR_ID, DEFAULT_DEVICES, DEFAULT_WATCH, Commands, DeviceMonitor, Heard, Stats,
                        Watcher, bm_user_history)
 
@@ -101,7 +101,8 @@ DEFAULT_CONFIG = {
     "bm_api_key": "",           # BM SelfCare API-avain (vain laitteen hallintaan)
     "language": "",             # "fi" / "en" / "de" / "es" / "fr" / "it" / "sv" / "nb"; tyhjä = valitaan selaimen kielen mukaan
     "units": "metric",          # "metric" (km) / "imperial" (mailit); asetukset tallennetaan aina kilometreinä
-    "car": {"replies": [], "speak_msgs": True, "speak_talkers": False},   # autonäkymä (/car): pikavastaukset, puhe
+    "car": {"replies": [], "speak_msgs": True, "speak_talkers": False,     # autonäkymä (/car): pikavastaukset, puhe
+            "planes": False, "ships": False, "traffic": True},             # tasot autonäkymän kartalla
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
@@ -211,6 +212,25 @@ TEXT_FIELDS = ("Text", "Message", "TextMessage", "SMS", "Payload", "Data")
 # Sovelluksen tila
 # --------------------------------------------------------------------------
 class Monitor:
+    CAR_FRESH = 180      # s: autonäkymän sijainti vanhenee (ohjelma palaa kotisijaintiin)
+
+    def car_center(self, what: str):
+        """Autonäkymän sijainti (lat, lon), jos laite on lähettänyt sen äskettäin ja haluaa tämän tason (planes/ships/traffic)."""
+        c = self.car
+        if c and c.get(what) and time.time() - c.get("t", 0) < self.CAR_FRESH:
+            return (c["lat"], c["lon"])
+        return None
+
+    def set_car(self, lat: float, lon: float, planes: bool, ships: bool, traffic: bool):
+        prev = dict(self.car)
+        self.car = {"lat": lat, "lon": lon, "t": time.time(), "planes": planes, "ships": ships, "traffic": traffic}
+        moved = not prev or distance_km(prev["lat"], prev["lon"], lat, lon) > 5 \
+            or time.time() - prev.get("t", 0) >= self.CAR_FRESH
+        if moved or prev.get("planes") != planes:
+            self.adsb._wake.set()
+        if moved or prev.get("ships") != ships:
+            self.ais._wake.set()
+
     def __init__(self, cfg_path: Path, demo: bool = False):
         self.cfg_path = cfg_path
         self.demo = demo
@@ -324,6 +344,7 @@ class Monitor:
         self.rptmap = RepeaterMap(self, cfg_path.parent / "rptmap_devices.json", demo=demo)
         self.ais = AisFeed(self, demo=demo)
         self.adsb = AdsbFeed(self, demo=demo)
+        self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
         self.act = Activations(self, STATIC_DIR / "countries.json", cfg_path.parent / "activations_state.json", demo=demo)
@@ -1070,11 +1091,11 @@ class Monitor:
 
 def normalize_car(new: dict, old: dict) -> dict:
     """Autonäkymän asetukset: enintään 6 pikavastausta (APRS-viestin pituus 67 merkkiä), puheen valinnat."""
-    out = {"replies": [], "speak_msgs": True, "speak_talkers": False, **(old or {})}
+    out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, **(old or {})}
     if "replies" in new:
         reps = new["replies"] if isinstance(new["replies"], list) else []
         out["replies"] = [t for t in (" ".join(str(r or "").split())[:67] for r in reps[:6]) if t]
-    for k in ("speak_msgs", "speak_talkers"):
+    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic"):
         if k in new:
             out[k] = bool(new[k])
     return out
@@ -1375,7 +1396,7 @@ def make_app(mon: Monitor) -> web.Application:
         deny = (path, method) in lanmod.REMOTE_DENY or \
             (mon.cfg["lan"]["mode"] == "view" and method not in ("GET", "HEAD") and path != "/api/lan/logout"
              and not path.startswith("/api/push/")       # oman laitteen ilmoitukset myös Vain katselu -tilassa
-             and path not in ("/api/activations/ref", "/api/aprs/preview"))   # vain luku (tiedot viestin rungossa)
+             and path not in ("/api/activations/ref", "/api/aprs/preview", "/api/car/pos"))   # vain luku / laitteen sijainti
         if deny:
             return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")},
                                      status=403)
@@ -2217,6 +2238,26 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "planes": mon.adsb.plane_list(trail_q(request)), "state": mon.adsb.snapshot(),
                                   "now": time.time()})
 
+    async def car_pos(request):
+        """Autonäkymä kertoo laitteen sijainnin: lentokoneet, laivat ja tieliikenne haetaan auton ympäriltä."""
+        b = await request.json()
+        try:
+            lat, lon = float(b.get("lat")), float(b.get("lon"))
+        except (TypeError, ValueError):
+            return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
+        mon.set_car(lat, lon, bool(b.get("planes")), bool(b.get("ships")), bool(b.get("traffic")))
+        return web.json_response({"ok": True})
+
+    async def traffic_map(request):
+        """Tieliikennetiedotteet kartalle (sijainti viivoina ja pisteenä). car=1: autonäkymän sijainnin ympäriltä."""
+        T = mon.services.services["traffic"]
+        car = mon.car_center("traffic") if request.query.get("car") == "1" else None
+        items = T.near(car) if car else T.active
+        return web.json_response({"ok": True, "items": items, "state": {k: T.status.get(k) for k in ("error", "checked", "active")},
+                                  "enabled": bool(T.cfg.get("enabled"))})
+
     async def ais_ships(request):
         return web.json_response({"ok": True, "ships": mon.ais.ship_list(trail_q(request)), "state": mon.ais.snapshot()})
 
@@ -2683,6 +2724,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/aprsrx/rig/test", aprsrx_rig_test)
     app.router.add_get("/api/aprsrx/extra", aprsrx_extra)
     app.router.add_get("/api/ais", ais_ships)
+    app.router.add_post("/api/car/pos", car_pos)
+    app.router.add_get("/api/traffic/map", traffic_map)
     app.router.add_get("/api/adsb", adsb_planes)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)
     app.router.add_get("/api/winlink/att/{box}/{mid}/{name}", wl_attachment)
