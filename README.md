@@ -108,7 +108,7 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
 - **Own station: beacon and iGate** (APRS → Settings → Position and beacon, and iGate and digipeating) – the app can replace NeoAPRS or Graywolf entirely. The *position
   beacon* sends your home position (or the GPS position) with the chosen callsign (empty = APRS-IS login), symbol and comment every 10–240
   minutes on the radio, to APRS-IS or both; path and position precision (exact / ~200 m / ~2 km / ~20 km) can be chosen,
-  *Send now*. The *iGate* passes packets heard on the radio to APRS-IS over the app's own APRS-IS connection (qAR; login
+  *Send now*. The *iGate* passes packets heard on the radio to APRS-IS over the app's own APRS-IS connection (qAR, or qAO when APRS-IS → radio is off; login
   and passcode needed). Only amateur radio callsigns are gated: the callsign must have a valid shape and an
   ITU-allocated prefix (e.g. Q5VAN-7, tactical names and N0CALL are rejected; rejected stations are listed in the status). Not gated: NOGATE and RFONLY packets, packets from the internet, third-party packets, your own,
   or the same packet again within 30 s. Optional *network → radio* (off by default) transmits APRS-IS messages and acks to

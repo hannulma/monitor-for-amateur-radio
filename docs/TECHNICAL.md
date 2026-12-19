@@ -197,19 +197,20 @@ contact's station on the same band within ±30 min of the contact.
   tocall APZBMM via `aprsrx.transmit` and/or `CALL>APZBMM,TCPIP*:` on APRS-IS; `POST /api/station/beacon` sends now.
   `aprsrx.igate.enabled`: every RF frame goes through `Station.gate`, which first drops sources that are not amateur
   callsigns (`hamcall.check`: shape prefix+digit+suffix ≤ 6, SSID 0–15, ITU-allocated prefix – no Q*, 0*, 1*, unallocated
-  letter+digit blocks –, N0CALL/NOCALL/MYCALL; counted in `rejected` / `rejected_calls`) → `gate_line` (`SRC>DEST,PATH,qAR,LOGIN:info`;
+  letter+digit blocks –, N0CALL/NOCALL/MYCALL; counted in `rejected` / `rejected_calls`) → `gate_line` (`SRC>DEST,PATH,qAR,LOGIN:info`, qAO when IS→RF is off or no radio can transmit;
   skipped: NOGATE/RFONLY/TCPIP/TCPXX in path, `?` queries, own login; a `}` third-party packet is unwrapped and its inner
   packet gated unless its header has TCPIP/TCPXX). Since 0.39 (aprsc `doc/IGATE-HINTS.md`, aprs-is.net IGateDetails) the
   info is forwarded as raw bytes up to the first CR/LF (no charset conversion, NUL and trailing spaces kept), duplicates
   are not filtered (the APRS-IS servers do it) and queue items older than 10 s (`GATE_MAX_AGE`) are dropped instead of
   being sent late after an outage. The line is written to the APRS-IS socket at once (queue item `gate`, no 2 s
   spacing); only with a verified passcode. IS→RF uses the raw line bytes (`is_rf_packet(..., raw)`), so the message text
-  goes to RF unchanged.
+  goes to RF unchanged. A third-party packet heard on RF with TCPIP/TCPXX in its inner header marks the inner
+  source as an APRS-IS station (`note_rf_third_party`). TNC-2 init sends `PASSALL OFF`.
   IS→RF (0.31, `igate.is_rf`): `Station.is_filter()` adds `g/` and `b/` for up to 30 RF-heard amateur calls
   (`last_heard` = direct, `heard_src` with `heard_via: digi`) to the APRS-IS filter (`#filter` at most once a minute).
   `AprsClient._handle_line` passes `::` lines to `Station.gate_is`: sender and addressee pass `hamcall.check` and the
-  block/allow lists, addressee heard within `heard_min`, not seen on APRS-IS itself (qAC/qAS/qAO/qAX or TCPIP* within 1 h,
-  `note_is_line`), same (src, addressee, text) not heard on RF (`note_rf_message`, also third-party copies) – checked again
+  block/allow lists, addressee heard within `heard_min`, not seen on APRS-IS itself (TCPIP*/TCPXX*, qAC/qAX/qAU within 1 h, `note_is_line`, or gated to RF by
+  another iGate), sender not heard on RF itself within `heard_min` (`heard_src`), no TCPXX/NOGATE/RFONLY in the sender's header, same (src, addressee, text) not heard on RF (`note_rf_message`, also third-party copies) – checked again
   after a 3 s delay; limit `max_per_min` total and 3/min per addressee. Sent with `aprsrx.transmit(login, TOCALL,
   rf_path, b"}SRC>DEST,TCPIP,LOGIN*::ADDRESSEE:text")`; `is_rf_log` keeps the last 20.
   Sender position (0.31.0b2, `igate.sender_pos`, default on): `note_is_line` caches each station's own position packets

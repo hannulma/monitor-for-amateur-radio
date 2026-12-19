@@ -222,7 +222,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   *Sijaintimajakka* lähettää kotisijainnin (tai GPS-sijainnin) valitulla kutsulla (tyhjä = APRS-IS-tunnus), symbolilla ja kommentilla
   10–240 min välein radiolla, APRS-IS:ään tai molempiin; polku ja sijainnin tarkkuus (tarkka / ~200 m / ~2 km / ~20 km)
   valittavissa, *Lähetä nyt*. *iGate* välittää radiolla kuullut paketit APRS-IS:ään ohjelman omalla APRS-IS-yhteydellä
-  (qAR; tunnus ja passcode tarvitaan). Vain radioamatöörikutsujen paketit välitetään: kutsun pitää olla oikean
+  (qAR, tai qAO, jos verkosta radioon -suunta ei ole käytössä; tunnus ja passcode tarvitaan). Vain radioamatöörikutsujen paketit välitetään: kutsun pitää olla oikean
   muotoinen ja etuliitteen ITU:n jakama (esim. Q5VAN-7, taktiset nimet ja N0CALL hylätään; hylätyt näkyvät tilassa). Ei välitetä NOGATE- ja RFONLY-paketteja, internetistä tulleita, kolmannen
   osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 s sisällä.
   Valinnainen *verkko → radio* (oletus pois) lähettää radiolla APRS-IS:n viestit ja kuittaukset asemille, jotka on kuultu

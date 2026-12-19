@@ -256,8 +256,8 @@ def is_rf_packet(line: str, login: str, raw: bytes | None = None) -> tuple[str, 
     if not m:
         return None
     src, dest, path, addressee, body = m[1].upper(), m[2], m[3], m[4], m[5]
-    if any(NO_GATE.match(c) and c.upper().startswith(("NOGATE", "RFONLY")) for c in path.split(",") if c):
-        return None
+    if any(NO_GATE.match(c) and c.upper().startswith(("NOGATE", "RFONLY", "TCPXX")) for c in path.split(",") if c):
+        return None                                     # IGateDetails: lähettäjän otsikossa TCPXX, NOGATE tai RFONLY
     if "\r" in body or "\n" in body or "\x00" in body:
         return None
     head = f"}}{src}>{dest},TCPIP,{login}*::"
@@ -300,11 +300,12 @@ def position_info(lat: float, lon: float, symbol: str, comment: str = "", precis
 THIRD_RE = re.compile(rb"^\}([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([A-Z0-9-]{1,9})((?:,[A-Za-z0-9*-]{1,10})*):")
 
 
-def gate_packet(p: dict, login: str) -> tuple[str, bytes] | None:
+def gate_packet(p: dict, login: str, q: str = "qAR") -> tuple[str, bytes] | None:
     """Radiolla kuultu paketti (aprsrx.parse_ax25) → (lähettäjä, APRS-IS-rivi tavuina) tai None, jos ei välitetä.
     aprsc:n IGATE-HINTS ja aprs-is.net/IGateDetails: sisältö välitetään muuttamattomana tavuina ensimmäiseen CR/LF:ään
     asti (ei merkistömuunnosta, ei välilyöntien tai NUL-tavujen poistoa). Kolmannen osapuolen paketista (}) välitetään
-    sisempi paketti, ellei sen otsikossa ole TCPIP tai TCPXX (silloin se tuli APRS-IS:stä)."""
+    sisempi paketti, ellei sen otsikossa ole TCPIP tai TCPXX (silloin se tuli APRS-IS:stä).
+    q = qAR (kaksisuuntainen iGate) tai qAO (vain vastaanottava iGate, ei lähetä verkosta radioon)."""
     src, dest, info = p.get("src") or "", p.get("dest") or "", p.get("info") or b""
     if not src or not dest or not info:
         return None
@@ -328,7 +329,7 @@ def gate_packet(p: dict, login: str) -> tuple[str, bytes] | None:
     info = info.split(b"\r")[0].split(b"\n")[0]
     if not info:
         return None
-    return src, f"{src}>{dest}{',' + path if path else ''},qAR,{login}:".encode("ascii") + info
+    return src, f"{src}>{dest}{',' + path if path else ''},{q},{login}:".encode("ascii") + info
 
 
 def gate_line(p: dict, login: str) -> str | None:
@@ -361,7 +362,7 @@ class Station:
                        "is_rf": 0, "is_rf_pos": 0, "is_rf_skipped": 0, "is_rf_at": None, "is_rf_error": None, "is_rf_log": []}
         self.wake = asyncio.Event()
         self.rf_msgs: dict[tuple, float] = {}            # radiolla kuullut viestit (ei välitetä samaa takaisin radioon)
-        self.is_local: dict[str, float] = {}             # asemat, jotka ovat itse APRS-IS:ssä (qAC/qAS/qAO/TCPIP)
+        self.is_local: dict[str, float] = {}             # asemat, jotka ovat itse APRS-IS:ssä (TCPIP*/TCPXX*, qAC/qAX/qAU)
         self.is_rf_sent: list[tuple[float, str]] = []     # (aika, vastaanottaja) rajoitusta varten
         self.is_pos: dict[str, tuple[float, str, bytes]] = {}   # APRS-IS:stä nähty viimeisin oma sijainti (aika, kohde, info)
         self.pos_want: dict[str, float] = {}             # viestin lähettäjä → milloin asti sijaintia odotetaan
@@ -411,9 +412,11 @@ class Station:
     # ---------------- iGate ----------------
     def gate(self, p: dict, now: float | None = None):
         """Kutsutaan jokaisesta radiolla kuullusta paketista (aprsrx.handle_frame)."""
+        now = now or time.time()
+        if (p.get("info") or b"")[:1] == b"}":
+            self.note_rf_third_party(p["info"], now)
         if not self.igate.get("enabled"):
             return
-        now = now or time.time()
         a = self.mon.hub.aprs
         login = self.login()
         if not login or not a.connected or a.verified is not True:
@@ -429,7 +432,9 @@ class Station:
         if why:
             self._reject(src, why, now)
             return
-        g = gate_packet(p, login)
+        rx = getattr(self.mon, "aprsrx", None)
+        bidir = bool(self.igate.get("is_rf")) and callable(getattr(rx, "can_transmit", None)) and rx.can_transmit()
+        g = gate_packet(p, login, "qAR" if bidir else "qAO")
         if g is None:
             self.status["skipped"] += 1
             return
@@ -537,6 +542,19 @@ class Station:
         m = rx.last_heard if self.igate.get("heard_via", "direct") == "direct" else rx.heard_src
         return now - m.get(call.upper(), 0) < secs
 
+    def heard_rf_src(self, call: str, now: float) -> bool:
+        """Asema kuultu itse radiolla (mitä reittiä tahansa, ei iGatejen kolmannen osapuolen paketeissa)."""
+        rx = getattr(self.mon, "aprsrx", None)
+        if rx is None:
+            return False
+        return now - rx.heard_src.get(call.upper(), 0) < int(self.igate.get("heard_min") or 30) * 60
+
+    def note_rf_third_party(self, info: bytes, now: float):
+        """Radiolla kuultu toisen iGaten verkosta välittämä paketti (}…,TCPIP,…): sisempi lähettäjä on APRS-IS:ssä."""
+        m = THIRD_RE.match(info)
+        if m and any(re.match(rb"^TCP(IP|XX)\*?$", c, re.I) for c in m[3].split(b",") if c):
+            self.is_local[m[1].decode().upper()] = now
+
     def is_filter(self, now: float | None = None) -> str:
         """APRS-IS-suodatin: viestit radiolla kuulluille radioamatööreille (g/) ja niiden omat paketit (b/)."""
         g = self.igate
@@ -565,7 +583,8 @@ class Station:
 
     def note_is_line(self, line: str, now: float):
         """APRS-IS:n rivi: asema, joka on itse kytketty APRS-IS:ään, saa viestinsä sieltä (ei radioon)."""
-        m = re.match(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>[^:]*?(,qA[CSOX]|,TCPIP\*)", line)
+        # IGateDetails: TCPIP* tai TCPXX* otsikossa (aprsc lisää perään qAC/qAX/qAU). qAO/qAo/qAR/qAS = radioasema.
+        m = re.match(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>[^:]*?(,qA[CXU],|,TCPIP\*|,TCPXX\*)", line)
         if m:
             self.is_local[m[1].upper()] = now
             if len(self.is_local) > 1000:
@@ -606,6 +625,8 @@ class Station:
                 return why
         if now - self.is_local.get(to, 0) < 3600:
             return "vastaanottaja on APRS-IS:ssä"
+        if self.heard_rf_src(src, now):
+            return "lähettäjä kuultu radiolla"            # IGateDetails 2: vastaanottaja kuulee lähettäjän suoraan
         for c in (src, to):
             why = self.user_block(c, g.get("allow_is_rf"))
             if why:

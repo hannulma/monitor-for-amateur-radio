@@ -5793,3 +5793,35 @@ def test_tnc2_transmit_queue(monkeypatch):
     asyncio.run(body())
     assert got.count(b"CONV\r") == 2 and b">testi\r" in got and got.index(b">testi\r") < got.index(b">toinen\r")
     assert ln.status["tx"] == 2
+
+
+def test_igate_details_rules():
+    """0.39.0b2: aprs-is.net/IGateDetails – lähettäjä kuultu radiolla, TCPXX, verkossa kuultu vastaanottaja, qAO."""
+    from types import SimpleNamespace
+    from bmmonitor import station as S
+    sent = []
+    now = 10000.0
+    rx = SimpleNamespace(last_heard={"OH2ABC-7": now - 60, "OH2LOC": now - 60}, heard_src={"OH2ABC-7": now - 60, "OH2LOC": now - 60},
+                         transmit=lambda *a: sent.append(a), can_transmit=lambda: True)
+    mon = SimpleNamespace(cfg={"aprsrx": {"igate": S.normalize_igate({"enabled": True, "is_rf": True})},
+                               "messaging": {"login": "OH2BEA-3"}}, aprsrx=rx)
+    st = S.Station(mon)
+    # 2. lähettäjä kuultu itse radiolla → vastaanottaja kuulee sen suoraan
+    assert st.gate_is("OH2LOC>APRS,TCPIP*::OH2ABC-7 :hi", now) == "lähettäjä kuultu radiolla" and not sent
+    # 3. TCPXX lähettäjän otsikossa
+    assert st.gate_is("DL1ABC>APRS,TCPXX*::OH2ABC-7 :hi", now) == "ei viesti" and not sent
+    # 4. qAO/qAS eivät tee asemasta verkkoasemaa, TCPXX* tekee
+    st.note_is_line("OH2ABC-7>APRS,WIDE1-1,qAO,OH2XX:>s", now)
+    assert "OH2ABC-7" not in st.is_local
+    st.note_is_line("OH2ABC-7>APRS,TCPXX*,qAX,T2FI:>s", now)
+    assert "OH2ABC-7" in st.is_local
+    st.is_local.clear()
+    # 4. toisen iGaten radioon välittämä paketti → sisempi lähettäjä on verkossa
+    st.note_rf_third_party(b"}OH2ABC-7>APRS,TCPIP,OH5GW*:>s", now)
+    assert "OH2ABC-7" in st.is_local
+    st.is_local.clear()
+    assert st.gate_is("DL1ABC>APRS,TCPIP*::OH2ABC-7 :ok", now) is None and len(sent) == 1
+    # qAR vain, jos iGate välittää myös verkosta radioon ja voi lähettää; muuten qAO
+    assert S.gate_packet({"src": "OH2X", "dest": "APRS", "path": [], "info": b">s"}, "OH2BEA-3", "qAO")[1] == b"OH2X>APRS,qAO,OH2BEA-3:>s"
+    from bmmonitor import radios as R
+    assert b"PASSALL OFF\r" in R.TNC2_INIT

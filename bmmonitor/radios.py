@@ -29,7 +29,7 @@ TNC2_TX_DELAY = 0.4                                      # käskyjen väli lähe
 # TNC-2-tekstitila (Kenwood TH-D7, TM-D700, TS-2000 ym.): monitorointi päälle, otsake ja tieto samalle riville.
 # Tuntemattomat käskyt TNC ohittaa virheilmoituksella (?EH), joten mukana on yleisimmät nimet.
 TNC2_INIT = [b"\r", b"\x03", b"\r", b"ECHO OFF\r", b"MONITOR ON\r", b"MRPT ON\r", b"HEADERLN OFF\r",
-             b"MCOM OFF\r", b"MSTAMP OFF\r", b"MXMIT OFF\r"]
+             b"MCOM OFF\r", b"MSTAMP OFF\r", b"MXMIT OFF\r", b"PASSALL OFF\r"]
 
 
 def tnc2_tx_commands(ax25: bytes) -> list[bytes]:

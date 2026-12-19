@@ -934,7 +934,7 @@ def normalize_messaging(new: dict, old: dict) -> dict:
         if len(path) > 8:
             raise ValueError(tr("Polussa voi olla enintään 8 osaa"))
         for p in path:
-            if not re.match(r"^[A-Z0-9]{1,6}(-([0-9]|1[0-5]))?$", p):
+            if not re.match(r"^[A-Z0-9]{1,6}(-([0-9]|1[0-5]))?$", p) or p in ("TCPIP", "TCPXX"):
                 raise ValueError(tr("Virheellinen polku: {x}", x=p))
         out["rf_path"] = ",".join(path)
     if "rf_heard_min" in new:

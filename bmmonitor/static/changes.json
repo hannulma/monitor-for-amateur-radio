@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.39.0b2",
+      "date": "2026-12-19",
+      "stable": false,
+      "new": [],
+      "fixed": [
+        {
+          "fi": "iGate tarkistettu aprs-is.netin IGateDetails-ohjetta vasten: verkosta radioon ei välitetä viestiä, jos lähettäjä on itse kuultu radiolla (vastaanottaja kuulee sen suoraan) tai lähettäjän otsikossa on TCPXX.",
+          "en": "iGate checked against the aprs-is.net IGateDetails rules: a message is not gated from APRS-IS to the radio if the sender itself has been heard on the radio (the recipient hears it directly) or the sender's header has TCPXX."
+        },
+        {
+          "fi": "iGate: vastaanottaja tulkitaan APRS-IS-asemaksi vain TCPIP*/TCPXX*-otsikosta tai kun toinen iGate välittää sen paketteja radioon. qAO- ja qAS-paketit ovat radioasemien, joten niille meneviä viestejä ei enää jätetä välittämättä.",
+          "en": "iGate: a recipient counts as an APRS-IS station only by a TCPIP*/TCPXX* header or when another iGate gates its packets to the radio. qAO and qAS packets come from radio stations, so messages to them are no longer held back."
+        },
+        {
+          "fi": "iGate merkitsee radiosta välitetyt paketit qAO:lla, jos verkosta radioon -suunta ei ole käytössä tai lähettävää radiota ei ole (muuten qAR).",
+          "en": "The iGate marks packets gated from the radio with qAO when APRS-IS → radio is off or no radio can transmit (otherwise qAR)."
+        },
+        {
+          "fi": "TNC-2-tekstitila: PASSALL OFF, jotta virheellisiä kehyksiä ei välitetä. TCPIP ja TCPXX eivät kelpaa radiopolkuun.",
+          "en": "TNC-2 text mode: PASSALL OFF so corrupted frames are not gated. TCPIP and TCPXX are not allowed in the radio path."
+        }
+      ]
+    },
+    {
       "v": "0.39.0b1",
       "date": "2026-12-19",
       "new": [
