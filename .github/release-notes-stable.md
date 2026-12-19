@@ -1,5 +1,10 @@
-**Vakaa versio 0.38.0.** Autonäkymä autoon, uusi Työkalut-välilehti ja uudistetut asetussivut.
-*Stable release 0.38.0 – car view, new Tools tab and redesigned settings pages.*
+**Vakaa versio 0.38.1.** Korjaus 0.38.0:aan: APRS-asetusten iGate- ja toistolistat pysyvät auki. Alla 0.38.0:n uudistukset.
+*Stable release 0.38.1 – fix for 0.38.0: the iGate and digipeater lists in APRS settings stay open. Below, what's new in 0.38.0.*
+
+### Korjattu 0.38.1:ssä / Fixed in 0.38.1
+
+- APRS → Asetukset → iGate ja toisto: listat *Hylätty … pakettia*, *Radioon välitetyt* ja *Toistetut* sulkeutuivat heti avaamisen jälkeen. Nyt avattu lista pysyy auki, ja pitkä lista vierittyy.
+  *APRS → Settings → iGate and digipeating: the lists Rejected … packets, Sent to radio and Repeated closed right after opening. An opened list now stays open, and a long list scrolls.*
 
 ### Uutta 0.35.0:n jälkeen / New since 0.35.0
 

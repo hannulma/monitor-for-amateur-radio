@@ -779,6 +779,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   a.filter.disabled { opacity: .5; pointer-events: none; }
   /* Tekstien ja osioiden koko (Asetukset → Autonäkymä): zoom pienentää myös paneelin leveyttä; kartta ei skaalaudu */
   #car .ctop, #car .cside, #car .covl, #car .csheet .box, #car .ctoast { zoom: var(--carz, 1); }
+  details.igrej[open] { max-height: 260px; overflow: auto; }
   .satwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 12px 14px; }
   @media (max-width: 980px) { .satwrap { grid-template-columns: 1fr; } }
   .satmapbox { position: relative; }
@@ -10608,21 +10609,29 @@ function renderStation() {
           : esc(T("Verkko → radio: välitetty {n} viestiä, ohitettu {k}", {n: st.is_rf || 0, k: st.is_rf_skipped || 0})
             + (st.is_rf_pos ? " · " + T("lähettäjän sijainteja {n}", {n: st.is_rf_pos}) : "")
             + (st.is_rf_at ? " · " + T("viimeisin {a}", {a: ago(st.is_rf_at)}) : "")))
-        + ((st.is_rf_log || []).length ? ` <details class="igrej"><summary>${esc(T("Radioon välitetyt"))}</summary>`
+        + ((st.is_rf_log || []).length ? ` <details class="igrej" data-k="isrf"><summary>${esc(T("Radioon välitetyt"))}</summary>`
           + st.is_rf_log.map(r => r.pos ? `<div>${esc(ago(r.t))}: <b>${esc(r.from)}</b> · ${esc(T("sijainti"))}</div>`
             : `<div>${esc(ago(r.t))}: <b>${esc(r.from)}</b> → <b>${esc(r.to)}</b> ${esc(r.text)}</div>`).join("") + "</details>" : "") : "")
-      + (st.rejected ? ` <details class="igrej"><summary>${esc(T("Hylätty {n} pakettia (ei radioamatöörikutsu tai rajattu)", {n: st.rejected}))}</summary>`
+      + (st.rejected ? ` <details class="igrej" data-k="rej"><summary>${esc(T("Hylätty {n} pakettia (ei radioamatöörikutsu tai rajattu)", {n: st.rejected}))}</summary>`
         + (st.rejected_calls || []).map(r => `<div><b>${esc(r.call)}</b> ${r.way === "is_rf" ? "↓" : r.way === "digi" ? "⟳" : "↑"} – ${esc(r.why)} · ${esc(T("{n} kertaa", {n: r.n}))} · ${esc(ago(r.last))}</div>`).join("")
         + "</details>" : "");
-  if ($("igState").dataset.h !== ih) { $("igState").innerHTML = ih; $("igState").dataset.h = ih; }
+  if ($("igState").dataset.h !== ih) { setHtmlKeepOpen($("igState"), ih); $("igState").dataset.h = ih; }
   const dc = (S.config.aprsrx || {}).digi || {}, ds = st.digi || {};
   const dh = !dc.enabled ? esc(T("Täydentävä toisto pois päältä"))
     : (ds.error ? `<span class="bad">${esc(ds.error)}</span> · ` : "")
       + esc(T("Toistettu {n} pakettia, toinen digi ehti {c}, ohitettu {k}, hylätty {r}", {n: ds.digied || 0, c: ds.cancelled || 0, k: ds.skipped || 0, r: ds.rejected || 0})
         + (ds.at ? " · " + T("viimeisin {a}", {a: ago(ds.at)}) : "") + (st.beacon_call ? ` · ${st.beacon_call}` : ""))
-      + ((ds.log || []).length ? ` <details class="igrej"><summary>${esc(T("Toistetut"))}</summary>`
+      + ((ds.log || []).length ? ` <details class="igrej" data-k="dlog"><summary>${esc(T("Toistetut"))}</summary>`
         + ds.log.map(r => `<div>${esc(ago(r.t))}: <b>${esc(r.src)}</b> ${esc(r.path)}</div>`).join("") + "</details>" : "");
-  if ($("dgState").dataset.h !== dh) { $("dgState").innerHTML = dh; $("dgState").dataset.h = dh; }
+  if ($("dgState").dataset.h !== dh) { setHtmlKeepOpen($("dgState"), dh); $("dgState").dataset.h = dh; }
+}
+// Tilarivi päivittyy sekunnin välein ("viimeisin 3 s sitten"): avatut <details data-k> -listat pysyvät auki, ja
+// listan vierityskohta säilyy
+function setHtmlKeepOpen(el, html) {
+  const open = {};
+  el.querySelectorAll("details[data-k]").forEach(d => { if (d.open) open[d.dataset.k] = d.scrollTop; });
+  el.innerHTML = html;
+  el.querySelectorAll("details[data-k]").forEach(d => { if (d.dataset.k in open) { d.open = true; d.scrollTop = open[d.dataset.k]; } });
 }
 $("igIsRf").addEventListener("change", () => { $("igIsRfBox").style.display = $("igIsRf").checked ? "" : "none"; });
 // ---------- GPS ja SmartBeaconing ----------
