@@ -441,9 +441,17 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   lista etäisyyden mukaan (taajuus, siirto, pääsy kuten CTCSS tai DMR:n värikoodi, moodi, suunta) ja kartta.
   Luettelo haetaan enintään kerran vuorokaudessa ja säilytetään koneella. Samat asemat ovat APRS-kartan tasona,
   ja autonäkymä voi näyttää kolme lähintä toistinta (Ohjelma → Autonäkymä).
+  Suodatetun listan FM-asemat saa CHIRP-tiedostoksi radion ohjelmointiin.
+- **Näköyhteys**: maastoprofiili omalta asemalta toistimelle tai mihin tahansa pisteeseen (Open-Meteon korkeusmalli,
+  maan kaarevuus k = 4/3 ja 1. Fresnel-vyöhyke): vapaa / Fresnel-vyöhyke osin estynyt / maasto estää, este ja
+  vapaan tilan vaimennus. Toistimen antennikorkeus tulee SRALista; toistimen tiedoista pääsee suoraan laskentaan.
+- **APRS-digikattavuus**: SRALin rekisteröidyt APRS-digit verrattuna omalla radiolla kuultuun (toistaa / kuuluu
+  mutta ei toistoja / ei kuultu) 7 tai 30 vrk:n ajalta.
 - **Lokaattorilaskin**: lokaattori (4/6/8 merkkiä) ↔ koordinaatit, etäisyys ja suunta kahden pisteen välillä.
 - **Muuntimet**: teho (W, dBm, dBW), signaalitaso (dBm, µV, S-yksiköt HF ja VHF/UHF), SWR ↔ paluuvaimennus ↔
   heijastuskerroin, aallonpituus sekä dipolin ja ¼λ-antennin mitat.
+- Radiosään kartalla on taso **Majakat (SRAL)**: suomalaiset majakat ja onko niitä kuultu PSK Reporterin tai RBN:n
+  raporteissa (vihreä = kuultu valitulla aikaikkunalla).
 
 ### Syötteet
 RSS-, Atom- ja JSON Feed -syötteet (esim. BrandMeisterin uutiset, SRAL): uuden uutisen otsikko lähetetään

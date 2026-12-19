@@ -345,6 +345,33 @@ class PropFeed:
             return "sent"
         return None
 
+    def beacon_heard(self, beacons: list, minutes: int = 360) -> dict:
+        """Majakat Radiosäähän: onko majakka (kutsu + taajuus ±3 kHz) kuultu PSK Reporterin tai RBN:n raporteissa.
+        Avain "KUTSU|MHz" → viimeisin kuulija, raportti ja raporttien määrä."""
+        cut = time.time() - minutes * 60
+        want = {}
+        for call, mhz in beacons:
+            want.setdefault(str(call).upper(), []).append(float(mhz))
+        out: dict = {}
+        for s in self.spots:
+            if s["t"] < cut:
+                continue
+            sc = str(s.get("sc") or "").upper().split("/")[0]
+            fl = want.get(sc)
+            if not fl or not s.get("f"):
+                continue
+            khz = s["f"] / 1000
+            for mhz in fl:
+                if abs(khz - mhz * 1000) <= 3:
+                    k = f"{sc}|{mhz:g}"
+                    cur = out.get(k)
+                    if not cur or s["t"] > cur["t"]:
+                        out[k] = {"t": s["t"], "rc": s.get("rc"), "rp": s.get("rp"), "src": s.get("src"),
+                                  "n": (cur["n"] if cur else 0) + 1}
+                    else:
+                        cur["n"] += 1
+        return out
+
     def query(self, minutes: int = 60, bands=None, modes=None) -> dict:
         """Kartalle ja yhteenvetoon: kaukaiset päät kaistoittain (uusin/paras), yhteenveto kaistoittain."""
         now = time.time()

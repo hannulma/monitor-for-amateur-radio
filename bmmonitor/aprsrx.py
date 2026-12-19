@@ -942,6 +942,19 @@ class AprsRx:
         return {"now_km": round(cur) if cur else None, "now_call": cur_call, "typical_km": round(typical) if typical else None,
                 "days": len(vals)}
 
+    def heard_calls(self, days: int = 30) -> dict:
+        """Digikattavuutta varten: kutsukohtaisesti viimeksi kuultu digin toistamana (via) ja suoraan (src)."""
+        db = self._reader()
+        try:
+            since = time.time() - max(1, min(KEEP_DAYS, days)) * 86400
+            via = {c: {"n": n, "last": t} for c, n, t in db.execute(
+                "SELECT via, COUNT(*), MAX(ts) FROM packets WHERE ts > ? AND direct = 0 AND via IS NOT NULL GROUP BY via", (since,))}
+            direct = {c: {"n": n, "last": t} for c, n, t in db.execute(
+                "SELECT src, COUNT(*), MAX(ts) FROM packets WHERE ts > ? AND direct = 1 GROUP BY src", (since,))}
+            return {"via": via, "direct": direct}
+        finally:
+            db.close()
+
     def summary(self, period: str, home: tuple[float, float] | None) -> dict:
         db = self._reader()
         try:

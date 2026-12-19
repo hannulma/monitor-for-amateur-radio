@@ -170,3 +170,118 @@ def demo_items() -> list[dict]:
                     "radio_modes": modes, "repeater_access": acc, "network_memberships": nets, "status": "QRV"})
     return normalize(out, {}, {7: "FinDMR"})
 
+
+
+# ---------------- Näköyhteys (maastoprofiili) ----------------
+ELEV_URL = "https://api.open-meteo.com/v1/elevation"     # Copernicus DEM GLO-90, enintään 100 pistettä / haku
+EARTH_R = 6371.0
+K_FACTOR = 4 / 3                                          # normaali ilmakehän taittuminen
+LOS_MAX_KM = 400
+_elev_cache: dict = {}
+
+
+def _interp(a, b, n):
+    """n pistettä isoympyrää pitkin a → b (mukaan lukien päät)."""
+    import math
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    d = 2 * math.asin(math.sqrt(math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2))
+    pts = []
+    for i in range(n):
+        f = i / (n - 1)
+        if d < 1e-12:
+            pts.append((a[0], a[1]))
+            continue
+        A, B = math.sin((1 - f) * d) / math.sin(d), math.sin(f * d) / math.sin(d)
+        x = A * math.cos(la1) * math.cos(lo1) + B * math.cos(la2) * math.cos(lo2)
+        y = A * math.cos(la1) * math.sin(lo1) + B * math.cos(la2) * math.sin(lo2)
+        z = A * math.sin(la1) + B * math.sin(la2)
+        pts.append((math.degrees(math.atan2(z, math.hypot(x, y))), math.degrees(math.atan2(y, x))))
+    return pts, d * EARTH_R
+
+
+def los_analyze(dist_km: float, ground: list, ha: float, hb: float, f_mhz: float, hb_abs: float | None = None) -> dict:
+    """Maastoprofiilin analyysi: maan kaarevuus (k = 4/3), suora näköyhteysviiva ja 1. Fresnel-vyöhyke."""
+    import math
+    n = len(ground)
+    ya = ground[0] + ha
+    # SRALin korkeus merenpinnasta on (yleensä) antennin korkeus; joissain asemissa se on maanpinnan korkeus →
+    # ei koskaan alle maaston + antennin korkeuden maasta
+    yb = max(hb_abs, ground[-1] + hb) if hb_abs is not None else ground[-1] + hb
+    fghz = max(f_mhz, 1.0) / 1000
+    out = {"d": [], "ground": [], "eff": [], "line": [], "fres": []}
+    worst, worst_i = math.inf, None
+    for i, g in enumerate(ground):
+        di = dist_km * i / (n - 1)
+        bulge = di * (dist_km - di) / (2 * K_FACTOR * EARTH_R) * 1000
+        line = ya + (yb - ya) * (di / dist_km if dist_km else 0)
+        r1 = 17.32 * math.sqrt(di * (dist_km - di) / (fghz * dist_km)) if 0 < di < dist_km else 0.0
+        eff = g + bulge
+        out["d"].append(round(di, 3)); out["ground"].append(round(g, 1)); out["eff"].append(round(eff, 1))
+        out["line"].append(round(line, 1)); out["fres"].append(round(line - r1, 1))
+        if 0 < i < n - 1 and r1 > 0:
+            ratio = (line - eff) / r1
+            if ratio < worst:
+                worst, worst_i = ratio, i
+    if worst_i is None:
+        worst = 1.0
+    verdict = "clear" if worst >= 0.6 else ("partial" if worst >= 0 else "blocked")
+    fspl = 32.45 + 20 * math.log10(max(dist_km, 0.001)) + 20 * math.log10(max(f_mhz, 1.0))
+    res = {**out, "km": round(dist_km, 2), "ya": round(ya, 1), "yb": round(yb, 1), "verdict": verdict,
+           "clear_ratio": round(worst, 2), "fspl": round(fspl, 1)}
+    if worst_i is not None:
+        r1 = 17.32 * math.sqrt(out["d"][worst_i] * (dist_km - out["d"][worst_i]) / (fghz * dist_km))
+        res["worst"] = {"km": out["d"][worst_i], "above_line": round(out["eff"][worst_i] - out["line"][worst_i], 1),
+                        "fresnel_r": round(r1, 1)}
+    return res
+
+
+async def los_profile(a, b, ha: float, hb: float, f_mhz: float, hb_abs: float | None = None) -> dict:
+    """Hakee maaston korkeudet Open-Meteosta (100 pistettä) ja analysoi näköyhteyden."""
+    pts, dist = _interp(a, b, 100)
+    if dist > LOS_MAX_KM:
+        raise ValueError(tr("Etäisyys on liian pitkä (enintään {n} km)").format(n=LOS_MAX_KM))
+    key = tuple((round(p[0], 4), round(p[1], 4)) for p in (pts[0], pts[-1]))
+    ground = _elev_cache.get(key)
+    if ground is None:
+        from .messaging import http_session, read_body
+        params = {"latitude": ",".join(f"{p[0]:.5f}" for p in pts), "longitude": ",".join(f"{p[1]:.5f}" for p in pts)}
+        async with http_session(timeout=30) as sess:
+            async with sess.get(ELEV_URL, params=params, headers={"User-Agent": UA}) as r:
+                if r.status != 200:
+                    raise RuntimeError(f"Open-Meteo HTTP {r.status}")
+                data = json.loads((await read_body(r, 200_000)).decode("utf-8", "replace"))
+        ground = [float(x) if x is not None else 0.0 for x in (data.get("elevation") or [])]
+        if len(ground) != len(pts):
+            raise RuntimeError(tr("Korkeustietoja ei saatu"))
+        if len(_elev_cache) > 200:
+            _elev_cache.clear()
+        _elev_cache[key] = ground
+    return los_analyze(dist, ground, ha, hb, f_mhz, hb_abs)
+
+
+def chirp_csv(items: list[dict]) -> str:
+    """CHIRP-yhteensopiva CSV analogisille (FM) toistimille ja simplex-asemille."""
+    import csv
+    import io
+    import re as _re
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\r\n")
+    w.writerow(["Location", "Name", "Frequency", "Duplex", "Offset", "Tone", "rToneFreq", "cToneFreq", "DtcsCode",
+                "DtcsPolarity", "Mode", "TStep", "Skip", "Comment", "URCALL", "RPT1CALL", "RPT2CALL"])
+    loc = 1
+    for r in items:
+        if not r.get("freq") or "FM" not in (r.get("modes") or []):
+            continue
+        tone = ""
+        for a in r.get("access") or []:
+            m = _re.search(r"(\d{2,3}\.\d)", a) if a.startswith("CTCSS") else None
+            if m:
+                tone = m.group(1)
+                break
+        sh = r.get("shift") or 0
+        comment = " · ".join(x for x in (r.get("name"), ", ".join(r.get("access") or []), r.get("loc")) if x)
+        w.writerow([loc, (r.get("call") or "")[:8], f"{r['freq']:.6f}", "-" if sh < 0 else ("+" if sh > 0 else ""),
+                    f"{abs(sh):.6f}", "Tone" if tone else "", tone or "88.5", "88.5", "023", "NN", "FM", "12.50", "",
+                    comment[:100], "", "", ""])
+        loc += 1
+    return buf.getvalue()

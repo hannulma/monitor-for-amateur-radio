@@ -5637,3 +5637,70 @@ def test_sral_stations_and_tools():
               "covRepDraw", '"/api/tools/stations"'):
         assert s in html, s
     assert _json.loads((STATIC_DIR / "changes.json").read_text("utf-8"))["versions"][0]["v"]
+
+
+def test_tools_los_chirp_beacons_digicover(tmp_path):
+    """0.38.0b2: näköyhteys, CHIRP-vienti, majakat Radiosäähän ja APRS-digikattavuus."""
+    import csv as _csv
+    import io as _io
+    import math as _m
+    import time as _t
+
+    from bmmonitor.sral import _interp, chirp_csv, los_analyze
+    # tasainen maasto 20 km: kaarevuuden pullistuma keskellä ~5,9 m (k = 4/3) → 10 m mastoilla Fresnel osin estynyt
+    flat = los_analyze(20, [0.0] * 100, 10, 10, 145)
+    assert flat["verdict"] == "partial" and 0 < flat["clear_ratio"] < 0.6
+    assert abs(max(flat["eff"]) - 20 * 20 / 4 / (2 * 4 / 3 * 6371) * 1000) < 0.2
+    assert los_analyze(20, [0.0] * 100, 120, 120, 145)["verdict"] == "clear"   # 1. Fresnel-säde keskellä ~102 m
+    hill = [0.0] * 100
+    hill[50] = 80.0
+    blk = los_analyze(20, hill, 10, 10, 145)
+    assert blk["verdict"] == "blocked" and blk["worst"]["above_line"] > 60
+    assert abs(blk["fspl"] - (32.45 + 20 * _m.log10(20) + 20 * _m.log10(145))) < 0.1
+    assert los_analyze(20, [0.0] * 100, 10, 0, 145, hb_abs=200)["yb"] == 200
+    assert los_analyze(20, [50.0] * 100, 10, 100, 145, hb_abs=87)["yb"] == 150      # ristiriitainen SRAL-tieto
+    pts, d = _interp((60.0, 24.0), (60.0, 25.0), 100)
+    assert len(pts) == 100 and abs(d - 55.6) < 0.5 and abs(pts[50][1] - 24.505) < 0.01
+    # CHIRP: vain FM, sävy CTCSS:stä, siirron suunta
+    rows = list(_csv.DictReader(_io.StringIO(chirp_csv([
+        {"id": 1, "call": "OH2RUF", "name": "Vantaa", "freq": 434.9, "shift": -2.0, "modes": ["FM"],
+         "access": ["CTCSS T18 / 118.8 Hz"], "loc": "KP20"},
+        {"id": 2, "call": "OH2DMRH", "freq": 434.575, "shift": -2.0, "modes": ["DMR"], "access": ["CC1"]},
+        {"id": 3, "call": "OH3RAC", "freq": 145.725, "shift": -0.6, "modes": ["FM", "C4FM"], "access": ["1750 Hz"]}]))))
+    assert [r["Name"] for r in rows] == ["OH2RUF", "OH3RAC"]
+    assert rows[0]["Duplex"] == "-" and rows[0]["Offset"] == "2.000000" and rows[0]["Tone"] == "Tone" and rows[0]["rToneFreq"] == "118.8"
+    assert rows[1]["Tone"] == "" and rows[1]["Frequency"] == "145.725000"
+
+    import aiohttp
+    from aiohttp import web
+    from bmmonitor.app import Monitor, make_app
+
+    async def body(tmp):
+        m = Monitor(tmp / "cfg.json", demo=True)
+        now = _t.time()
+        m.prop.spots.append({"t": now - 60, "sc": "OH2SIX", "rc": "OH1ABC", "f": 50_428_100, "rp": 12, "src": "rbn",
+                             "b": "6m", "md": "CW", "s": (60, 24), "r": (61, 25), "sl": "", "rl": ""})
+        h = m.prop.beacon_heard([("OH2SIX", 50.428), ("OH2SIX", 50.050)], 60)
+        assert "OH2SIX|50.428" in h and "OH2SIX|50.05" not in h and h["OH2SIX|50.428"]["rc"] == "OH1ABC"
+        runner = web.AppRunner(make_app(m))
+        await runner.setup()
+        p = _free_port()
+        await web.TCPSite(runner, "127.0.0.1", p).start()
+        m.runner, m.local_port = runner, p
+        u = f"http://127.0.0.1:{p}"
+        try:
+          async with aiohttp.ClientSession() as c:
+            j = await (await c.get(u + "/api/tools/beacons?mins=60")).json()
+            six = [x for x in j["items"] if x["call"] == "OH2SIX"][0]
+            assert six["heard"] is None             # demon majakka 50,050 MHz – raportti oli 50,428 MHz:llä
+            r = await c.get(u + "/api/tools/chirp.csv?ids=1,2,3,x")
+            assert r.status == 200 and "attachment" in r.headers["Content-Disposition"]
+            txt = await r.text()
+            assert txt.startswith("Location,Name,Frequency") and "OH2RAA" in txt and "OH2RUF" not in txt   # demo: OH2RUF on DMR
+            j = await (await c.get(u + "/api/tools/digicover?days=7")).json()
+            assert j["ok"] and [x["call"] for x in j["items"]] == ["OH2RDK-7"] and "rx_on" in j
+            j = await (await c.get(u + "/api/tools/los?alat=1&alon=x")).json()
+            assert not j["ok"]
+        finally:
+            await runner.cleanup()
+    asyncio.run(body(tmp_path))

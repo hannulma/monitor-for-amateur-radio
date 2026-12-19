@@ -396,9 +396,17 @@ and undocumented; the integration follows Pat 1.0.
   search), a list by distance (frequency, shift, access such as CTCSS or DMR color code, mode, bearing) and a map.
   The list is fetched at most once a day and kept on your computer. The same stations are an APRS map layer, and the
   car view can show the three nearest repeaters (App → Car view).
+  The FM stations of the filtered list can be exported as a CHIRP file for radio programming.
+- **Line of sight**: terrain profile from your station to a repeater or any point (Open-Meteo elevation model, Earth
+  curvature k = 4/3 and the first Fresnel zone): clear / Fresnel zone partly obstructed / blocked by terrain, the
+  obstacle and the free-space loss. The repeater's antenna height comes from SRAL; repeater details link straight here.
+- **APRS digipeater coverage**: SRAL's registered APRS digipeaters compared with what your radio has heard (repeating /
+  heard but no repeats / not heard) over 7 or 30 days.
 - **Locator calculator**: locator (4/6/8 characters) ↔ coordinates, distance and bearing between two points.
 - **Converters**: power (W, dBm, dBW), signal level (dBm, µV, S units for HF and VHF/UHF), SWR ↔ return loss ↔
   reflection coefficient, wavelength and dipole / ¼λ antenna lengths.
+- The Propagation map has a **Beacons (SRAL)** layer: Finnish beacons and whether they have been heard in PSK Reporter
+  or RBN reports (green = heard within the selected time window).
 
 ### App
 

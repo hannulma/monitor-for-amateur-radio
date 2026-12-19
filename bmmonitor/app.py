@@ -2271,6 +2271,83 @@ def make_app(mon: Monitor) -> web.Application:
             await S.refresh(force=request.query.get("refresh") == "1")
         return web.json_response({"ok": True, **S.snapshot()})
 
+    async def tool_los(request):
+        """Näköyhteys: maastoprofiili A → B (Open-Meteo, Copernicus DEM), kaarevuus ja 1. Fresnel-vyöhyke."""
+        from .sral import los_profile
+        q = request.query
+        try:
+            a = (float(q["alat"]), float(q["alon"]))
+            b = (float(q["blat"]), float(q["blon"]))
+            ha = min(500.0, max(0.0, float(q.get("ha", 10))))
+            hb = min(500.0, max(0.0, float(q.get("hb", 10))))
+            f = min(300000.0, max(1.0, float(q.get("f", 145))))
+            hb_abs = float(q["hbabs"]) if q.get("hbabs") not in (None, "") else None
+            if not all(-90 <= p[0] <= 90 and -180 <= p[1] <= 180 for p in (a, b)):
+                raise ValueError
+            if hb_abs is not None and not -500 <= hb_abs <= 9000:
+                raise ValueError
+        except (KeyError, ValueError):
+            return web.json_response({"ok": False, "error": tr("Tarkista pisteet ja korkeudet")}, status=400)
+        try:
+            return web.json_response({"ok": True, **(await los_profile(a, b, ha, hb, f, hb_abs))})
+        except Exception as e:  # noqa: BLE001
+            from .messaging import friendly_error
+            return web.json_response({"ok": False, "error": friendly_error(e) if not isinstance(e, ValueError) else str(e)})
+
+    async def tool_chirp(request):
+        """CHIRP-tiedosto valituista SRALin asemista (ids=1,2,3), vain analogiset FM-asemat."""
+        from .sral import chirp_csv
+        ids = []
+        for x in request.query.get("ids", "").split(","):
+            if x.strip().isdigit():
+                ids.append(int(x))
+        ids = ids[:500]
+        by = {r["id"]: r for r in mon.sral.items}
+        body = chirp_csv([by[i] for i in ids if i in by])
+        return web.Response(body=body.encode("utf-8"), content_type="text/csv", charset="utf-8", headers={
+            "Content-Disposition": f'attachment; filename="chirp-sral-{time.strftime("%Y%m%d")}.csv"', "Cache-Control": "no-store"})
+
+    async def tool_beacons(request):
+        """Majakat (SRAL) ja niiden kuuleminen PSK Reporterissa / RBN:ssä."""
+        try:
+            mins = max(15, min(1440, int(request.query.get("mins", 360))))
+        except ValueError:
+            mins = 360
+        S = mon.sral
+        if S.stale():
+            await S.refresh()
+        bc = [r for r in S.items if r["type"] == "beacon" and r.get("freq")]
+        heard = await in_thread(mon.prop.beacon_heard, [(r["call"], r["freq"]) for r in bc], mins)
+        return web.json_response({"ok": True, "mins": mins, "error": S.error,
+                                  "items": [{**r, "heard": heard.get(f"{r['call']}|{r['freq']:g}")} for r in bc]})
+
+    async def tool_digicover(request):
+        """APRS-digikattavuus: SRALin rekisteröidyt digit vs. radiolla kuullut (digin toistamana tai suoraan)."""
+        try:
+            days = max(1, min(30, int(request.query.get("days", 30))))
+        except ValueError:
+            days = 30
+        S = mon.sral
+        if S.stale():
+            await S.refresh()
+        mon.aprsrx._commit()
+        heard = await in_thread(mon.aprsrx.heard_calls, days)
+        base = lambda c: c.split("-")[0]
+        def pick(tbl, call):
+            if call in tbl:
+                return {**tbl[call], "as": call}
+            if "-" not in call:          # SRALissa ilman SSID:tä → mikä tahansa saman peruskutsun SSID
+                hits = [(c, v) for c, v in tbl.items() if base(c) == call]
+                if hits:
+                    c, v = max(hits, key=lambda kv: kv[1]["last"])
+                    return {"n": sum(x[1]["n"] for x in hits), "last": v["last"], "as": c}
+            return None
+        items = [{**r, "via": pick(heard["via"], r["call"]), "direct": pick(heard["direct"], r["call"])}
+                 for r in S.items if r["type"] == "digi"]
+        st = mon.aprsrx.snapshot()
+        return web.json_response({"ok": True, "days": days, "items": items, "error": S.error,
+                                  "rx_on": bool(st.get("enabled")), "rx_connected": bool(st.get("connected"))})
+
     async def ais_ships(request):
         return web.json_response({"ok": True, "ships": mon.ais.ship_list(trail_q(request)), "state": mon.ais.snapshot()})
 
@@ -2740,6 +2817,10 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/car/pos", car_pos)
     app.router.add_get("/api/traffic/map", traffic_map)
     app.router.add_get("/api/tools/stations", tool_stations)
+    app.router.add_get("/api/tools/los", tool_los)
+    app.router.add_get("/api/tools/chirp.csv", tool_chirp)
+    app.router.add_get("/api/tools/beacons", tool_beacons)
+    app.router.add_get("/api/tools/digicover", tool_digicover)
     app.router.add_get("/api/adsb", adsb_planes)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)
     app.router.add_get("/api/winlink/att/{box}/{mid}/{name}", wl_attachment)

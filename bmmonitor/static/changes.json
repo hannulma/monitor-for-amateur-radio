@@ -2,6 +2,29 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.38.0b2",
+      "date": "2026-12-19",
+      "new": [
+        {
+          "fi": "Työkalut → Näköyhteys: maastoprofiili omalta asemalta toistimelle tai pisteeseen (maan kaarevuus ja Fresnel-vyöhyke) – vapaa, osin estynyt tai maasto estää. Toistimen tiedoista pääsee suoraan laskentaan.",
+          "en": "Tools → Line of sight: terrain profile from your station to a repeater or point (Earth curvature and Fresnel zone) – clear, partly obstructed or blocked. Repeater details link straight to it."
+        },
+        {
+          "fi": "Toistinlistan FM-asemat CHIRP-tiedostoksi radion ohjelmointiin.",
+          "en": "FM stations of the repeater list as a CHIRP file for radio programming."
+        },
+        {
+          "fi": "Työkalut → APRS-digikattavuus: SRALin rekisteröidyt digit verrattuna omalla radiolla kuultuun.",
+          "en": "Tools → APRS digipeater coverage: SRAL's registered digipeaters compared with what your radio has heard."
+        },
+        {
+          "fi": "Radiosään kartalle taso Majakat (SRAL): onko majakkaa kuultu PSK Reporterin tai RBN:n raporteissa.",
+          "en": "Propagation map layer Beacons (SRAL): whether a beacon has been heard in PSK Reporter or RBN reports."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.38.0b1",
       "date": "2026-12-18",
       "new": [
