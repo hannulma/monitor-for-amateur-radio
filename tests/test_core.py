@@ -3948,7 +3948,7 @@ def test_station_beacon_and_igate():
     mon = SimpleNamespace(cfg={"aprsrx": {"igate": {"enabled": True}}, "messaging": {"login": "OH2BEA-3"}},
                           hub=SimpleNamespace(aprs=aprs))
     st = S.Station.__new__(S.Station)
-    st.mon, st.recent = mon, {}
+    st.mon, st.recent, st.counts = mon, {}, S.Counts24(None)
     st.status = {"gated": 0, "skipped": 0, "gate_at": None, "gate_error": None}
     st.gate(p, 1000)
     st.gate(p, 1010)
@@ -6030,3 +6030,31 @@ def test_openspot_osp_and_osb():
             await r.cleanup()
 
     asyncio.run(main(None))
+
+
+def test_counts24_and_bm_match(tmp_path):
+    """0.40.0b2: yläpalkin iGate/toisto-laskurit 24 h (tallennus) ja DMR-toistimien BrandMeister-tila."""
+    from bmmonitor import station as S, sral
+    p = tmp_path / "c.json"
+    c = S.Counts24(p)
+    t0 = 1_000_000 * 3600.0
+    c.add("rf_is", t0)
+    c.add("rf_is", t0 + 10)
+    c.add("is_rf", t0 + 3600 * 5)
+    c.add("digi", t0 - 3600 * 30)                  # yli vuorokausi vanha → ei mukana
+    tot = c.totals(t0 + 3600 * 5)
+    assert (tot["rf_is"], tot["is_rf"], tot["digi"]) == (2, 1, 0) and tot["last"]["is_rf"] == t0 + 3600 * 5
+    c.save(force=True)
+    c2 = S.Counts24(p)
+    assert c2.totals(t0 + 3600 * 5)["rf_is"] == 2
+    assert c2.totals(t0 + 3600 * 25)["rf_is"] == 0   # vuorokauden päästä pois
+    items = [{"id": 1, "type": "rep", "call": "OH2DMRH", "modes": ["DMR"], "freq": 434.575},
+             {"id": 2, "type": "rep", "call": "OH2RUF", "modes": ["DMR"], "freq": 438.075},
+             {"id": 3, "type": "rep", "call": "OH2RAA", "modes": ["FM"], "freq": 145.7},
+             {"id": 4, "type": "rep", "call": "OH9XX", "modes": ["DMR"], "freq": 434.6}]
+    bm = [{"number": 244200, "name": "OH2DMRH Pasila", "frequency1": 434.57501220703125, "frequency2": 432.575},
+          {"number": 244244, "name": "OH2RUF", "frequency1": 438.075, "frequency2": 433.075},
+          {"number": 244299, "name": "OH2RUF 2m", "frequency1": 145.6, "frequency2": 145.0},
+          {"number": 244100, "name": "OH2RAA", "frequency1": 145.7}]
+    m = sral.bm_match(items, bm)
+    assert m[1]["id"] == 244200 and m[2]["id"] == 244244 and 3 not in m and 4 not in m

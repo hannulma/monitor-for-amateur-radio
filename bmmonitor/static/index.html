@@ -774,6 +774,18 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   #car .crep button { min-height: 36px; border-radius: 6px; font-size: 17px; font-weight: 400; }
   .crep button { display: flex; gap: 10px; width: 100%; padding: 3px 0; line-height: 1.3; min-height: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: baseline; }
   .crep b { min-width: 90px; color: var(--strong); } .crep .muted { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; } .crep .t { margin-left: auto; color: var(--muted); white-space: nowrap; }
+  .osprow[hidden] { display: none; }
+  .osprow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  .osprow label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .osplbl { width: 10.5em; color: var(--muted); font-size: 13px; flex: none; }
+  .ospslots { display: inline-flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .ospacts { margin-left: auto; display: inline-flex; gap: 6px; }
+  .ospstat { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 6px 0 4px; }
+  .ospstat > div { display: flex; flex-direction: column; } .ospstat .k { color: var(--muted); font-size: 12px; }
+  .gatebadge { color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 13px; padding: 1px 6px; border-radius: 10px; transition: background .4s, color .4s; }
+  .gatebadge:hover { color: var(--text); } .gatebadge.flash { background: var(--live); color: var(--bg); transition: none; }
+  @media (max-width: 900px) { .gatebadge { display: none !important; } }
+  .bmb { font-size: 12px; font-weight: 600; } .bmb.on { color: var(--live); } .bmb.off { color: var(--muted); }
   .losout { margin: 8px 0; } .losvg { width: 100%; height: auto; max-height: 280px; display: block; margin: 6px 0; }
   .losvg .ax { font-size: 12px; fill: var(--muted); } .losv { font-size: 15px; margin-top: 4px; }
   a.filter.disabled { opacity: .5; pointer-events: none; }
@@ -955,8 +967,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <span class="muted" id="watching"></span>
   <span class="clock" id="clock" style="display:none"><span id="clockLoc"></span><span class="clocksep"> · </span><span id="clockUtc"></span> UTC</span>
   <span id="updPill" class="pill updpill" style="display:none; cursor:pointer"></span>
+  <a href="#" id="gateBadge" class="gatebadge" style="display:none"></a>
   <span id="aprsBadge" class="muted"></span>
-  <a href="/car" class="muted" id="carLink" title="Iso näkymä autoon: kartta, puhujat ja viestit">Autonäkymä</a>
   <a href="#" id="lanLogout" class="muted" style="display:none">Kirjaudu ulos</a>
 </header>
 <nav class="tabs" id="tabs">
@@ -983,6 +995,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <span class="tabmenu" id="tabMenu" role="menu" hidden>
       <button role="menuitem" id="foldOpen">Avaa kaikki osiot</button>
       <button role="menuitem" id="foldClose">Pienennä kaikki osiot</button>
+      <button role="menuitem" id="tabMenuCar" title="Iso näkymä autoon: kartta, puhujat ja viestit">Autonäkymä ↗</button>
       <button role="menuitem" id="tabMenuTabs">Näytettävät välilehdet…</button>
       <button role="menuitem" id="tabMenuHelp">Ohje ja vianetsintä…</button>
       <button role="menuitem" id="tabMenuOb" class="localonly">Ohjattu käyttöönotto…</button>
@@ -1122,12 +1135,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     </div>
     <div class="trwrap">
       <div class="trmap" id="trMap" aria-label="Kartta: toistimet ja majakat"></div>
-      <div class="scroll trlist"><table><thead><tr><th>Kutsu</th><th>Paikka</th><th class="num">MHz</th><th class="num">Siirto</th><th>Pääsy</th><th>Moodi</th>
+      <div class="scroll trlist"><table><thead><tr><th>Kutsu</th><th>Paikka</th><th class="num">MHz</th><th class="num">Siirto</th><th>Pääsy</th><th>Moodi</th><th title="Yhteys BrandMeisteriin ja viimeisin liikenne seuratuissa puheryhmissä">BrandMeister</th>
         <th class="num">Etäisyys</th><th>Suunta</th></tr></thead><tbody id="trBody"></tbody></table><div class="empty" id="trEmpty"></div></div>
     </div>
     <div class="hint" style="margin:4px 14px 10px" id="trState"></div>
     <div class="hint" style="margin:0 14px 12px">Suomen radioamatöörien automaattiasemat SRALin avoimesta luettelosta. Luettelo haetaan kerran vuorokaudessa ja säilytetään koneella.
       Napauta riviä nähdäksesi aseman kartalla. Samat asemat saa APRS-kartalle tasona ja lähimmät toistimet autonäkymään (Ohjelma → Autonäkymä).</div>
+    <div class="hint" style="margin:0 14px 12px">BrandMeister-sarake: ● BM = DMR-toistin on nyt yhteydessä BrandMeisteriin (BrandMeister Suomen laitelista SRALin kautta, haetaan enintään 5 min välein), BM – = ei yhteydessä juuri nyt.
+      Aika kertoo, milloin toistimen kautta on viimeksi ollut liikennettä seuraamissasi puheryhmissä (ohjelman oma seuranta).</div>
   </section>
   <section class="wide" data-tab="tyokalut" data-fold="tool-los">
     <h2>Näköyhteys</h2>
@@ -1155,9 +1170,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="trbar form">
       <select id="ospSel" aria-label="Laite"></select>
       <button type="button" id="ospAdd">Lisää laite</button>
-      <button type="button" id="ospEdit">Muokkaa</button>
-      <button type="button" id="ospRe">Yhdistä uudelleen</button>
-      <button type="button" id="ospBak" title="Aktiivisen asetusprofiilin varmuuskopio tiedostoon (ilman salasanoja)">Varmuuskopio</button>
+      <span class="ospacts"><button type="button" id="ospEdit">Muokkaa</button><button type="button" id="ospRe">Yhdistä uudelleen</button><button type="button" id="ospBak" title="Aktiivisen asetusprofiilin varmuuskopio tiedostoon (ilman salasanoja)">Varmuuskopio</button></span>
     </div>
     <div class="form" id="ospForm" hidden style="padding:4px 14px 10px">
       <div class="frow">
@@ -1170,24 +1183,22 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint">Laitteen web-liittymän osoite ja salasana. Salasana tallennetaan käyttöjärjestelmän salasanavarastoon. Laitteen ja tämän koneen pitää olla samassa lähiverkossa.</div>
     </div>
     <div id="ospStat" style="padding:4px 14px"></div>
-    <div class="form" id="ospCtl" style="padding:4px 14px 8px">
-      <div class="frow">
-        <div class="fld"><label for="ospTg">Pikakutsu (puheryhmä)</label><input id="ospTg" inputmode="numeric" style="width:8em" placeholder="244"></div>
-        <div class="fld"><label for="ospTs">Aikaväli</label><select id="ospTs"><option value="1">TS1</option><option value="2">TS2</option></select></div>
-        <div class="fld"><span class="lbl">&nbsp;</span><label class="chk"><input type="checkbox" id="ospPriv"> Yksityispuhelu</label></div>
-        <div class="fld"><span class="lbl">&nbsp;</span><button type="button" id="ospCall">Yhdistä puheryhmään</button></div>
-        <div class="fld"><span class="lbl">Tallennetut</span><span id="ospSlots"></span></div>
-      </div>
-      <div class="frow">
-        <div class="fld"><label for="ospProf">Asetusprofiili</label><select id="ospProf"></select></div>
-        <div class="fld"><span class="lbl">&nbsp;</span><button type="button" id="ospProfGo">Vaihda profiili</button></div>
-      </div>
-      <div class="frow">
-        <div class="fld"><label for="ospSmsTo">Tekstiviesti DMR ID:lle</label><input id="ospSmsTo" inputmode="numeric" style="width:9em" placeholder="2441234"></div>
-        <div class="fld"><label for="ospSmsText">Viesti</label><input id="ospSmsText" maxlength="256" autocomplete="off" style="width:24em;max-width:100%"></div>
-        <div class="fld"><span class="lbl">&nbsp;</span><label class="chk"><input type="checkbox" id="ospSmsGrp"> Ryhmälle</label></div>
-        <div class="fld"><span class="lbl">&nbsp;</span><button type="button" id="ospSmsGo">Lähetä</button></div>
-      </div>
+    <div id="ospCtl" style="padding:2px 14px 8px">
+      <div class="osprow"><span class="osplbl">Pikakutsu</span>
+        <input id="ospTg" inputmode="numeric" style="width:7em" placeholder="TG, esim. 244" aria-label="Puheryhmä">
+        <select id="ospTs" aria-label="Aikaväli"><option value="1">TS1</option><option value="2">TS2</option></select>
+        <label><input type="checkbox" id="ospPriv"> Yksityispuhelu</label>
+        <button type="button" id="ospCall">Yhdistä puheryhmään</button>
+        <span id="ospSlots" class="ospslots"></span></div>
+      <div class="osprow"><span class="osplbl">Asetusprofiili</span>
+        <select id="ospProf" aria-label="Asetusprofiili"></select>
+        <button type="button" id="ospProfGo">Vaihda profiili</button></div>
+      <div class="osprow" id="ospSmsRow"><span class="osplbl">Tekstiviesti</span>
+        <input id="ospSmsTo" inputmode="numeric" style="width:8em" placeholder="DMR ID" aria-label="Tekstiviesti DMR ID:lle">
+        <input id="ospSmsText" maxlength="256" autocomplete="off" style="flex:1;min-width:12em;max-width:28em" placeholder="Viesti" aria-label="Viesti">
+        <label><input type="checkbox" id="ospSmsGrp"> Ryhmälle</label>
+        <button type="button" id="ospSmsGo">Lähetä</button></div>
+      <div class="osprow hint" id="ospSmsOff" hidden></div>
       <div class="hint" id="ospMsg"></div>
     </div>
     <div class="scroll" style="padding:0 14px;max-height:360px"><table><thead><tr><th>Aika</th><th>Lähettäjä</th><th>Kohde (TG/ID)</th><th>Tyyppi</th><th class="num">Kesto</th><th class="num">BER</th><th class="num">RSSI</th></tr></thead>
@@ -4707,6 +4718,7 @@ function render() {
       : T("Ei yhteyttä") + (st.error ? ` (${st.error})` : ""));
   $("watching").textContent = T("Seurataan: {list}", {list: S.config.talkgroups.join(", ") || "–"});
   safe(renderRigMarks);
+  safe(renderGate);
   safe(renderUpdate);
   if (TAB === "checkin") safe(renderCheckin);
   if (TAB === "tyokalut") safe(ospRender);
@@ -11312,12 +11324,41 @@ function repIcon(r, big) {
     html: `<svg width="${px}" height="${px}" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="4" fill="${c}"${r.status !== "QRV" ? ' fill-opacity=".45"' : ""} stroke="${col("--bg")}" stroke-width="1.5"/>`
       + `<text x="10" y="14.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${g}</text></svg>`});
 }
+// DMR-toistimien BrandMeister-tila (SRALin välittämä BM Suomen laitelista) ja viimeisin liikenne seuratuissa puheryhmissä
+let BMS = {known: false, items: {}}, bmsAt = 0, bmsBusy = false;
+async function bmsLoad(force) {
+  if (bmsBusy || (!force && Date.now() - bmsAt < 60000)) return;
+  bmsBusy = true;
+  try { const j = await (await fetchT("/api/tools/bm", 60000)).json(); if (j.ok) BMS = j; } catch (e) { /* tila jää ennalleen */ }
+  bmsAt = Date.now(); bmsBusy = false;
+}
+function isDmrRep(r) { return r.type === "rep" && (r.modes || []).includes("DMR"); }
+function bmTip(r) {
+  const b = BMS.items[r.id];
+  if (!b) return T("Ei yhteydessä BrandMeisteriin juuri nyt (BrandMeister Suomen laitelista).");
+  const l = b.last;
+  return T("Yhteydessä BrandMeisteriin, laite {id}.", {id: b.id}) + " " + (l ? T("Viimeisin liikenne seuratuissa puheryhmissä: TG {tg}, {call}, {a}.", {tg: l.tg, call: l.call || "?", a: l.active ? T("nyt") : ago(l.t)})
+    : T("Ei liikennettä seuratuissa puheryhmissä tämän laitteen kautta."));
+}
+function bmBadge(r, long) {
+  if (!isDmrRep(r) || !BMS.known) return "";
+  const b = BMS.items[r.id], tip = esc(bmTip(r));
+  if (!b) return `<span class="bmb off" title="${tip}">BM –</span>`;
+  const l = b.last;
+  return `<span class="bmb on" title="${tip}">● BM</span>` + (l ? (l.active ? ` <span class="livebadge">TG ${esc(l.tg)}</span>`
+    : ` <span class="muted">${long ? esc(T("TG {tg} {a}", {tg: l.tg, a: ago(l.t)})) : esc(bmAgo(l.t))}</span>`) : "");
+}
+function bmAgo(t) {      // lyhyt: 5 min / 3 h / 2 pv
+  const s = Math.max(0, now() - t);
+  return s < 3600 ? Math.max(1, Math.round(s / 60)) + " min" : s < 86400 ? Math.round(s / 3600) + " h" : Math.round(s / 86400) + " " + T("pv");
+}
 function repPopup(r, from) {
   const rows = [`<b>${esc(r.call)}</b> ${esc(r.name)}${r.status !== "QRV" ? ` <span class="bad">${esc(r.status)}</span>` : ""}`,
     `<span class="muted">${esc(T(REP_TYPES[r.type] || "Muu"))}${r.band ? " · " + esc(r.band) : ""}${r.channel ? " · " + esc(r.channel) : ""}</span>`];
   if (r.freq) rows.push(`${esc(T("Lähetys"))} <b>${esc(repMhz(r.freq))} MHz</b>${r.shift ? ` · ${esc(T("siirto"))} ${esc(repShift(r))} MHz (${esc(T("sisään"))} ${esc(repMhz(r.freq + r.shift))})` : ""}`);
   const m = [repModes(r), repAccess(r)].filter(Boolean).join(" · "); if (m) rows.push(esc(m));
   if (r.networks && r.networks.length) rows.push(esc(T("Verkko: {x}", {x: r.networks.join(", ")})));
+  if (isDmrRep(r) && BMS.known) rows.push(bmBadge(r, true) + `<br><span class="muted">${esc(bmTip(r))}</span>`);
   const tech = [r.power ? r.power + " W" : "", r.asl != null ? T("{n} m mpy", {n: r.asl}) : "", r.agl != null ? T("{n} m maasta", {n: r.agl}) : "", r.loc].filter(Boolean);
   if (tech.length) rows.push(`<span class="muted">${esc(tech.join(" · "))}</span>`);
   if (r.remarks) rows.push(`<span class="muted">${esc(r.remarks.slice(0, 300))}</span>`);
@@ -11394,7 +11435,7 @@ function trRender() {
   $("trCount").textContent = list.length ? `· ${list.length}` : "";
   $("trBody").innerHTML = list.slice(0, 400).map(r => `<tr data-rid="${+r.id}" class="${r.status !== "QRV" ? "dim" : ""}${trSel === r.id ? " sel" : ""}">`
     + `<td><span class="rtype" style="background:${REP_COL[r.type] || REP_COL.data}"></span><b>${esc(r.call)}</b></td><td>${esc(r.name)}</td>`
-    + `<td class="num">${esc(repMhz(r.freq))}</td><td class="num">${esc(repShift(r))}</td><td>${esc(repAccess(r))}</td><td>${esc(repModes(r))}</td>`
+    + `<td class="num">${esc(repMhz(r.freq))}</td><td class="num">${esc(repShift(r))}</td><td>${esc(repAccess(r))}</td><td>${esc(repModes(r))}</td><td style="white-space:nowrap">${bmBadge(r, false)}</td>`
     + `<td class="num">${r.km == null ? "" : esc(D(r.km, r.km < 10 ? 1 : 0))}</td><td>${r.km == null ? "" : esc(DIRS8()[Math.round(bearingDeg(from, [r.lat, r.lon]) / 45) % 8])}</td></tr>`).join("");
   $("trEmpty").style.display = list.length ? "none" : "";
   $("trEmpty").textContent = !(REP.items || []).length ? (REP.error ? T("Luetteloa ei saatu haettua.") : T("Haetaan luetteloa…")) : T("Ei asemia valituilla suodattimilla.");
@@ -11417,6 +11458,7 @@ async function toolsShow() {
   if (!(REP.items || []).length) trRender();
   $("losHomeInfo").innerHTML = homeInfo();
   await repEnsure(); trFill(); trRender(); losFillList();
+  await bmsLoad(); trRender();
 }
 function dcShow() {
   if (dcData || dcBusy) return;
@@ -11437,13 +11479,14 @@ async function carRepUpdate(p) {
   if (!on) { if (carRepL) carRepL.clearLayers(); carRepKey = ""; $("carRep").hidden = true; return; }
   if (!p || Date.now() - carRepAt < 4000) return;
   carRepAt = Date.now();
-  await repEnsure();
+  await repEnsure(); await bmsLoad();
   if (!carRepL) carRepL = L.layerGroup().addTo(carMap);
   const near = (REP.items || []).filter(r => r.type === "rep" && r.status === "QRV")
     .map(r => ({...r, km: kmFrom(p, r.lat, r.lon)})).sort((a, b) => a.km - b.km);
   const top = near.slice(0, 3);
   const html = top.length ? `<div class="lbl">${esc(T("Lähimmät toistimet"))}</div>` + top.map(r => `<button type="button" data-rep="${+r.id}"><b>${esc(r.call)}</b>`
       + `<span>${esc(repMhz(r.freq))}${r.shift ? " " + esc(repShift(r)) : ""}</span><span class="muted">${esc([repModes(r), repAccess(r)].filter(Boolean).join(" · "))}</span>`
+      + (isDmrRep(r) && BMS.known ? `<span class="bm">${bmBadge(r, false)}</span>` : "")
       + `<span class="t">${esc(D(r.km, r.km < 10 ? 1 : 0))} ${esc(DIRS8()[Math.round(bearingDeg(p, [r.lat, r.lon]) / 45) % 8])}</span></button>`).join("")
     : `<div class="lbl">${esc(T("Lähimmät toistimet"))}</div><span class="muted">${esc(REP.error ? T("Luetteloa ei saatu haettua.") : T("Ei toistimia luettelossa."))}</span>`;
   if ($("carRep").dataset.h !== html) { $("carRep").innerHTML = html; $("carRep").dataset.h = html; }
@@ -11707,6 +11750,7 @@ function ospInit() {
   };
   $("ospSmsText").onkeydown = e => { if (e.key === "Enter") $("ospSmsGo").click(); };
 }
+function ospCallOf(c) { const v = c.call || (c.src && !/^\d+$/.test(c.src) ? c.src : ""); return /^[A-Z0-9/-]+$/i.test(v) ? v : ""; }
 function ospRender() {
   if (!ospInited || !S) return;
   const devs = ospDevs(), d = ospDev();
@@ -11724,22 +11768,27 @@ function ospRender() {
   }
   const st = d.status ? T(OSP_STATUS[d.status] || d.status) : "";
   const tal = d.talking;
-  const lines = [];
-  lines.push(`<b>${esc(d.name || d.host)}</b> <span class="muted">${esc([d.model, d.fw && "fw " + d.fw, d.host].filter(Boolean).join(" · "))}</span>`);
-  if (!d.online) lines.push(`<span class="${d.paused ? "warn" : "bad"}">${esc(d.error || T("Yhdistetään…"))}</span>`);
+  const head = `<b>${esc(d.name || d.host)}</b> <span class="muted" style="font-size:12px">${esc([d.model, d.fw && "fw " + d.fw, d.host].filter(Boolean).join(" · "))}</span>`;
+  let body;
+  if (!d.online) body = `<div style="margin:4px 0"><span class="${d.paused ? "warn" : "bad"}">${esc(d.error || T("Yhdistetään…"))}</span></div>`;
   else {
-    lines.push([`<span class="ok">● ${esc(st || T("Yhdistetty"))}</span>`,
-      d.connector ? esc(d.connector_name || "#" + d.connector) + (d.connected_to ? " → <b>" + esc(d.connected_to) + "</b>" : "") : `<span class="warn">${esc(T("Yhteystapaa ei ole valittu"))}</span>`,
-      d.modem_mode && d.modem_mode !== "idle" ? esc(d.modem_mode) : "",
-      d.rssi != null ? esc(T("RSSI {v} dBm", {v: d.rssi})) : "",
-      d.wifi != null ? esc(T("Wi-Fi {v} dBm", {v: d.wifi})) : "",
-      d.batt && d.batt.percent != null ? esc(T("Akku {p} %", {p: d.batt.percent})) + (OSP_BATT[d.batt.state] ? " " + esc(T(OSP_BATT[d.batt.state])) : (d.batt.state >= 6 ? ` <span class="bad">${esc(T("akkuvika"))}</span>` : "")) : "",
-    ].filter(Boolean).join(" · "));
-    if (tal) lines.push(`<span class="livebadge">${esc(T("PUHE"))}</span> <b>${esc(tal.src)}</b>${tal.ta ? " " + esc(tal.ta) : ""} → ${esc(tal.dst)} <span class="muted">TS${esc(tal.ts)} · ${esc(tal.from_modem ? T("radiolta") : T("verkosta"))}</span>`);
+    const kv = (k, v) => v ? `<div><span class="k">${esc(T(k))}</span><span>${v}</span></div>` : "";
+    const batt = d.batt && d.batt.percent != null ? esc(d.batt.percent + " %") + (OSP_BATT[d.batt.state] ? ` <span class="muted">${esc(T(OSP_BATT[d.batt.state]))}</span>` : (d.batt.state >= 6 ? ` <span class="bad">${esc(T("akkuvika"))}</span>` : "")) : "";
+    const sig = [d.rssi != null ? esc(d.rssi + " dBm") : "", d.wifi != null ? esc(T("Wi-Fi {v} dBm", {v: d.wifi})) : ""].filter(Boolean).join(" · ");
+    body = `<div class="ospstat">${kv("Tila", `<span class="ok">● ${esc(st || T("Yhdistetty"))}</span>`)}`
+      + kv("Yhteys", d.connector ? esc(d.connector_name || "#" + d.connector) : `<span class="warn">${esc(T("Yhteystapaa ei ole valittu"))}</span>`)
+      + kv("Puheryhmä / reflektori", d.connected_to ? `<b>${esc(d.connected_to)}</b>` : "–")
+      + kv("Moodi", d.modem_mode && d.modem_mode !== "idle" ? esc(d.modem_mode) : "–")
+      + kv("Signaali", sig) + kv("Akku", batt) + `</div>`;
+    if (tal) body += `<div style="margin:2px 0 4px"><span class="livebadge">${esc(T("PUHE"))}</span> <b>${esc(tal.call || tal.src)}</b>${tal.call && tal.call !== tal.src ? ` <span class="muted">${esc(tal.src)}</span>` : ""}${tal.ta ? " " + esc(tal.ta) : ""} → ${esc(tal.dst)} <span class="muted">TS${esc(tal.ts)} · ${esc(tal.from_modem ? T("radiolta") : T("verkosta"))}</span></div>`;
   }
-  $("ospStat").innerHTML = lines.map(x => `<div style="margin:2px 0">${x}</div>`).join("");
+  const sh = head + body;
+  if ($("ospStat").dataset.h !== sh) { $("ospStat").innerHTML = sh; $("ospStat").dataset.h = sh; }
+  const dmr = !d.modem_mode || d.modem_mode === "DMR";
+  $("ospSmsRow").hidden = !dmr; $("ospSmsOff").hidden = dmr;
+  if (!dmr) $("ospSmsOff").textContent = T("Tekstiviestit toimivat vain, kun laite on DMR-tilassa (nyt {m}).", {m: d.modem_mode});
   const slots = (d.slots || []).map(s => `<button type="button" class="pill" data-tg="${esc(s[0])}" data-p="${s[1] ? 1 : 0}" data-ts="${s[2] ? 2 : 1}">${esc(s[0])}</button>`).join(" ");
-  if ($("ospSlots").dataset.k !== slots) { $("ospSlots").innerHTML = slots || `<span class="muted">–</span>`; $("ospSlots").dataset.k = slots; }
+  if ($("ospSlots").dataset.k !== slots) { $("ospSlots").innerHTML = slots ? `<span class="muted">${esc(T("Tallennetut"))}:</span> ` + slots : ""; $("ospSlots").dataset.k = slots; }
   const pk = d.id + "|" + (d.profiles || []).join("|") + "|" + d.active_cp;
   if (pk !== ospProfKey) {
     ospProfKey = pk;
@@ -11752,10 +11801,10 @@ function ospRender() {
     ospMsg(d.sms_tx === "ok" ? T("Viesti lähetetty.") : T("Viestin lähetys epäonnistui."), d.sms_tx === "ok" ? "ok" : "bad");
   }
   const calls = d.calls || [];
-  $("ospCalls").innerHTML = calls.map(c => `<tr class="${c.dur == null ? "live" : ""}"><td>${esc(fmtTime(c.t))}</td><td><b${c.src && /^[A-Z0-9]+$/i.test(c.src) && !/^\d+$/.test(c.src) ? ` data-q="${esc(c.src)}"` : ""}>${esc(c.src)}</b>${c.ta ? ` <span class="muted">${esc(c.ta)}</span>` : ""}</td>`
+  $("ospCalls").innerHTML = calls.map(c => `<tr class="${c.dur == null ? "live" : ""}"><td>${esc(fmtTime(c.t))}</td><td><b${ospCallOf(c) ? ` data-q="${esc(ospCallOf(c))}"` : ""}>${esc(ospCallOf(c) || c.src)}</b>${ospCallOf(c) && ospCallOf(c) !== c.src ? ` <span class="muted">${esc(c.src)}</span>` : ""}${c.ta ? ` <span class="muted">${esc(c.ta)}</span>` : ""}</td>`
     + `<td>${esc(c.dst)}${c.private ? ` <span class="muted">${esc(T("yksityinen"))}</span>` : ""}</td>`
     + `<td>${esc([c.mode, c.mode === "DMR" ? "TS" + c.ts : "", c.data ? T("data") : "", c.from_modem ? T("radiolta") : T("verkosta")].filter(Boolean).join(" · "))}</td>`
-    + `<td class="num">${c.dur == null ? `<span class="livebadge">${esc(T("PUHE"))}</span>` : esc(dur(c.dur))}</td>`
+    + `<td class="num">${c.dur == null ? `<span class="livebadge">${esc(T("PUHE"))}</span>` : c.dur < 1 ? "&lt; 1 s" : esc(dur(c.dur))}</td>`
     + `<td class="num">${c.ber == null ? "" : esc(dec(c.ber)) + " %"}</td><td class="num">${c.rssi ? esc(c.rssi) + " dBm" : ""}</td></tr>`).join("");
   $("ospCallsEmpty").style.display = calls.length ? "none" : "";
   const sms = d.sms || [];
@@ -11899,6 +11948,28 @@ $("obGeo").onclick = () => {
   }, e => { $("obErr").textContent = T("Sijaintia ei saatu: {e}", {e: e.message}); }, {timeout: 15000});
 };
 $("tabMenuOb").onclick = () => { tabMenu(false); obOpen(); };
+$("tabMenuCar").onclick = () => { tabMenu(false); location.href = "/car"; };
+$("gateBadge").onclick = e => { e.preventDefault(); helpGoTarget("aprs-g-igate"); };
+let gatePrev = null, gateFlashT = null;
+function renderGate() {      // yläpalkki: iGate- ja toistolaskurit viimeiset 24 h
+  const el = $("gateBadge"), a = S.config && S.config.aprsrx, st = S.station, c = st && st.c24;
+  const ig = !!(a && a.igate && a.igate.enabled), dg = !!(a && a.digi && a.digi.enabled);
+  if (!c || (!ig && !dg)) { el.style.display = "none"; return; }
+  const parts = [];
+  if (ig) parts.push(`iGate <span title="${esc(T("Radiosta verkkoon (RF → IS)"))}">↑${esc(c.rf_is)}</span> <span title="${esc(T("Verkosta radioon (IS → RF)"))}">↓${esc(c.is_rf)}</span>`);
+  if (dg) parts.push(`Digi <span title="${esc(T("Toistetut paketit"))}">${esc(c.digi)}</span>`);
+  const html = parts.join(" · ");
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+  const L = c.last || {}, at = t => t ? ago(t) : "–";
+  el.title = T("Viimeiset 24 h: radiosta verkkoon {a}, verkosta radioon {b}, toistettu {c}.", {a: c.rf_is, b: c.is_rf, c: c.digi}) + "\n"
+    + T("Viimeksi: radiosta verkkoon {a}, verkosta radioon {b}, toisto {c}.", {a: at(L.rf_is), b: at(L.is_rf), c: at(L.digi)}) + "\n"
+    + T("Ohjelman käynnistyksestä: radiosta verkkoon {a}, verkosta radioon {b}, toistettu {c}.", {a: st.gated || 0, b: (st.is_rf || 0) + (st.is_rf_pos || 0), c: (st.digi && st.digi.digied) || 0}) + "\n"
+    + T("Napsauta: APRS → Asetukset → iGate ja toisto");
+  el.style.display = "";
+  const sum = c.rf_is + c.is_rf + c.digi;
+  if (gatePrev != null && sum > gatePrev) { el.classList.add("flash"); clearTimeout(gateFlashT); gateFlashT = setTimeout(() => el.classList.remove("flash"), 1200); }
+  gatePrev = sum;
+}
 function maybeOnboard() {
   // vain ohjelman omalla koneella (lähiverkon laitteelle ei avata, vaikka /api/lan/me ei olisi vielä vastannut)
   if (S.config.onboarded === false && /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname) && !LAN_REMOTE) obOpen();

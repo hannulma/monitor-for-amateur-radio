@@ -406,6 +406,9 @@ and undocumented; the integration follows Pat 1.0.
 - **APRS digipeater coverage** (on the APRS tab, above the settings): SRAL's registered APRS digipeaters compared with what your radio has heard (repeating /
   heard but no repeats / not heard) over 7 or 30 days.
 - **Locator calculator**: locator (4/6/8 characters) ↔ coordinates, distance and bearing between two points.
+- **BrandMeister status in the repeater list**: each DMR repeater shows whether it is connected to BrandMeister right now
+  (BrandMeister Finland device list via SRAL) and when it last carried traffic in your watched talkgroups. The same mark
+  is shown for the nearest repeaters in the car view.
 - **openSPOT hotspots** (SharkRF openSPOT, openSPOT2, openSPOT3): device status (connector and talkgroup/reflector,
   RSSI, battery and Wi-Fi), call log with talker alias, quick call to a talkgroup (including the ones stored in the device),
   configuration profile change, DMR text messages and a backup of the active profile. Add the device with its address and

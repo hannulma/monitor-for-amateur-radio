@@ -2332,6 +2332,17 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "mins": mins, "error": S.error,
                                   "items": [{**r, "heard": heard.get(f"{r['call']}|{r['freq']:g}")} for r in bc]})
 
+    async def tool_bm(request):
+        """DMR-toistimien BrandMeister-tila (yhdistetty nyt) ja viimeisin liikenne seuratuissa puheryhmissä."""
+        from .sral import bm_match
+        S = mon.sral
+        if S.stale():
+            await S.refresh()
+        await S.refresh_bm()
+        m = bm_match(S.items, S.bm) if S.bm_at else {}
+        items = {str(sid): {**v, "last": mon.rptmap.last_for(v["id"])} for sid, v in m.items()}
+        return web.json_response({"ok": True, "known": bool(S.bm_at), "updated": S.bm_at, "error": S.bm_error, "items": items})
+
     async def openspot_action(request):
         """openSPOT-hotspotit: laitteen lisäys/muokkaus/poisto (vain ohjelman omalta koneelta), pikakutsu, profiili, SMS."""
         OS = mon.openspot
@@ -2876,6 +2887,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/tools/beacons", tool_beacons)
     app.router.add_get("/api/tools/digicover", tool_digicover)
     app.router.add_post("/api/openspot", openspot_action)
+    app.router.add_get("/api/tools/bm", tool_bm)
     app.router.add_get("/api/openspot/backup", openspot_backup)
     app.router.add_get("/api/adsb", adsb_planes)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)
@@ -3332,6 +3344,8 @@ async def _run(args, mon, cfg_path, ui):
             except Exception:  # noqa: BLE001
                 pass
         await runner.cleanup()
+        mon.station.counts.save(force=True)
+        mon.rptmap.save_last()
         mon.aprsrx.close()
         mon.qso.close()
         mon.winlink.rigprocs.stop_all()

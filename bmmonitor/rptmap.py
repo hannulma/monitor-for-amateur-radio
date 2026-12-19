@@ -99,6 +99,10 @@ class RepeaterMap:
         self.rev = 0
         self.wanted = 0.0                        # kartta näkyvissä jossain selaimessa tähän asti (haut vain silloin)
         self._dirty_cache = False
+        self.last_path = cache_path.parent / "rpt_last.json"
+        self.dev_last: dict[str, dict] = {}      # laite-ID → viimeisin seuratun puheryhmän liikenne {t, tg, call}
+        self._last_dirty = False
+        self._last_saved = 0.0
         self._load()
 
     # ---------- välimuisti ----------
@@ -109,6 +113,37 @@ class RepeaterMap:
                 self.devices = {str(k): v for k, v in d.items() if isinstance(v, dict)}
         except (OSError, ValueError):
             pass
+        try:
+            d = json.loads(self.last_path.read_text(encoding="utf-8"))
+            if isinstance(d, dict):
+                cut = time.time() - 30 * 86400
+                self.dev_last = {str(k): v for k, v in d.items() if isinstance(v, dict) and float(v.get("t") or 0) > cut}
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def save_last(self, force: bool = True):
+        if not self._last_dirty or (not force and time.time() - self._last_saved < 120):
+            return
+        try:
+            if len(self.dev_last) > 3000:
+                keep = sorted(self.dev_last.items(), key=lambda kv: -float(kv[1].get("t") or 0))[:2000]
+                self.dev_last = dict(keep)
+            tmp = self.last_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.dev_last, separators=(",", ":")), encoding="utf-8")
+            tmp.replace(self.last_path)
+            self._last_dirty, self._last_saved = False, time.time()
+        except OSError as e:
+            log.debug("Toistinliikenteen tallennus epäonnistui: %s", e)
+
+    def last_for(self, dev) -> dict | None:
+        """Laitteen viimeisin liikenne seuratuissa puheryhmissä; active = lähetys käynnissä nyt."""
+        dev = str(dev)
+        act = [r for r in self.active.values() if r["dev"] == dev]
+        if act:
+            r = max(act, key=lambda x: x["start"])
+            return {"t": r["start"], "tg": r["tg"], "call": r["call"], "active": True}
+        d = self.dev_last.get(dev)
+        return {**d, "active": False} if d else None
 
     def _save(self):
         if not self._dirty_cache:
@@ -131,6 +166,8 @@ class RepeaterMap:
         rec = {"dev": dev, "call": info.get("call") or "", "cc": country_of(info.get("id")),
                "tg": info.get("tg"), "start": float(info.get("start") or time.time()),
                "stop": float(info.get("stop") or 0), "via": info.get("via") or ""}
+        self.dev_last[dev] = {"t": rec["stop"] or rec["start"], "tg": rec["tg"], "call": rec["call"]}
+        self._last_dirty = True
         if done:
             self.active.pop(sid, None)
             self.calls.append(rec)
@@ -166,6 +203,7 @@ class RepeaterMap:
         """Hakee puuttuvat laitesijainnit BrandMeisterista yksi kerrallaan."""
         while True:
             try:
+                self.save_last(force=False)
                 if not self.queue or time.time() > self.wanted:
                     self._save()
                     await asyncio.sleep(2)

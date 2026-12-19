@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.40.0b2",
+      "date": "2026-12-19",
+      "new": [
+        {
+          "fi": "Toistinlistassa (Työkalut) DMR-toistimen BrandMeister-tila: onko toistin nyt yhteydessä BrandMeisteriin ja milloin sen kautta on viimeksi ollut liikennettä seuraamissasi puheryhmissä. Sama merkki autonäkymän lähimmissä toistimissa ja karttojen toistinponnahduksissa.",
+          "en": "Repeater list (Tools) shows the BrandMeister status of DMR repeaters: whether the repeater is connected to BrandMeister right now and when it last carried traffic in your watched talkgroups. The same mark appears for the nearest repeaters in the car view and in repeater popups on the maps."
+        },
+        {
+          "fi": "Yläpalkissa iGaten ja täydentävän toiston laskurit viimeisen 24 tunnin ajalta (radiosta verkkoon ↑, verkosta radioon ↓, toistetut); laskurit säilyvät uudelleenkäynnistyksen yli. Autonäkymä-linkki siirtyi ⋯-valikkoon.",
+          "en": "The top bar shows iGate and fill-in digipeater counters for the last 24 hours (radio to network ↑, network to radio ↓, repeated); the counters survive a restart. The car view link moved to the ⋯ menu."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "openSPOT-osio selkeämmäksi: tila omina kenttinään, pikakutsu, asetusprofiili ja tekstiviesti omilla riveillään, puhelulokissa kutsu DMR ID:n sijaan (BrandMeisterin rekisteristä), alle sekunnin puhelut \"< 1 s\" ja tekstiviestilomake vain DMR-tilassa.",
+          "en": "openSPOT section tidied: status as separate fields, quick call, configuration profile and text message on their own rows, callsign instead of DMR ID in the call log (from the BrandMeister registry), calls under a second shown as \"< 1 s\", and the text message form only in DMR mode."
+        }
+      ]
+    },
+    {
       "v": "0.40.0b1",
       "date": "2026-12-19",
       "new": [

@@ -9,9 +9,11 @@ paketteja (}), omia, kyselyjä (?), rikkinäisiä eikä samaa pakettia uudelleen
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
+from pathlib import Path
 
 from . import hamcall
 from .i18n import tr
@@ -352,9 +354,60 @@ def status_text(template: str, freq_hz=None, mode: str = "", call: str = "") -> 
     return re.sub(" +", " ", t).strip()[:STATUS_MAX]
 
 
+class Counts24:
+    """iGate- ja toistolaskurit tunneittain viimeisen vuorokauden ajalta (yläpalkki). Tallennetaan tiedostoon, jottei
+    uudelleenkäynnistys nollaa lukuja."""
+    KEYS = ("rf_is", "is_rf", "digi")
+
+    def __init__(self, path: Path | None):
+        self.path = path
+        self.hours: dict[int, list[int]] = {}
+        self.last: dict[str, float | None] = {k: None for k in self.KEYS}
+        self.dirty = False
+        self.saved = 0.0
+        try:
+            d = json.loads(path.read_text("utf-8")) if path and path.exists() else {}
+            self.hours = {int(h): [int(x) for x in v][:3] + [0] * (3 - len(v)) for h, v in (d.get("h") or {}).items()}
+            self.last.update({k: v for k, v in (d.get("last") or {}).items() if k in self.KEYS})
+        except (OSError, ValueError, TypeError, AttributeError):
+            self.hours = {}
+
+    def add(self, key: str, now: float):
+        h = int(now // 3600)
+        b = self.hours.setdefault(h, [0, 0, 0])
+        b[self.KEYS.index(key)] += 1
+        self.last[key] = now
+        for old in [x for x in self.hours if x < h - 24]:
+            del self.hours[old]
+        self.dirty = True
+
+    def totals(self, now: float) -> dict:
+        """Viimeiset 24 h (kuluva tunti + 23 edellistä täyttä tuntia)."""
+        h0 = int(now // 3600) - 23
+        out = {k: 0 for k in self.KEYS}
+        for h, v in self.hours.items():
+            if h >= h0:
+                for i, k in enumerate(self.KEYS):
+                    out[k] += v[i]
+        return {**out, "last": dict(self.last)}
+
+    def save(self, force: bool = False):
+        if not self.dirty or not self.path or (not force and time.time() - self.saved < 60):
+            return
+        try:
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"h": {str(h): v for h, v in self.hours.items()}, "last": self.last}), "utf-8")
+            tmp.replace(self.path)
+            self.dirty, self.saved = False, time.time()
+        except OSError as e:
+            log.debug("Laskurien tallennus epäonnistui: %s", e)
+
+
 class Station:
     def __init__(self, mon):
         self.mon = mon
+        cp = getattr(mon, "cfg_path", None)
+        self.counts = Counts24(Path(cp).parent / "station_counts.json" if cp else None)
         self.recent: dict[tuple, float] = {}
         self.status = {"beacon_at": None, "beacon_error": None, "beacon_next": None, "beacon_retry": 0, "smart_rate": None,
                        "status_at": None, "status_error": None, "status_next": None, "status_sent": "",
@@ -450,6 +503,7 @@ class Station:
             self.status["gate_error"] = str(e)
             return
         self.status["gated"] += 1
+        self.counts.add("rf_is", now)
         self.status["gate_at"] = now
 
     # ---------------- täydentävä toisto (fill-in-digipiitteri) ----------------
@@ -521,6 +575,7 @@ class Station:
             return
         self.digi_sent.append(now)
         st.update(digied=st["digied"] + 1, at=now, error=None)
+        self.counts.add("digi", now)
         st["log"] = ([{"t": now, "src": key[0], "path": ",".join(path)}] + st["log"])[:10]
         log.info("Digi: %s>%s,%s", key[0], key[1], ",".join(path))
 
@@ -670,6 +725,7 @@ class Station:
             return "virhe"
         self.is_rf_sent.append((now, to))
         self.status["is_rf"] += 1
+        self.counts.add("is_rf", now)
         self.status["is_rf_at"] = now
         self.status["is_rf_error"] = None
         lg = self.status["is_rf_log"]
@@ -710,6 +766,7 @@ class Station:
         self.pos_sent[src] = now
         self.pos_want.pop(src, None)
         self.status["is_rf_pos"] += 1
+        self.counts.add("is_rf", now)
         lg = self.status["is_rf_log"]
         lg.insert(0, {"t": now, "from": src, "to": "", "pos": True, "text": ""})
         del lg[20:]
@@ -850,6 +907,7 @@ class Station:
             else:
                 self.status["beacon_next"] = None
             wait = min(wait, self._status_tick())
+            self.counts.save()
             self.wake.clear()
             try:
                 await asyncio.wait_for(self.wake.wait(), wait)
@@ -911,4 +969,5 @@ class Station:
         return max(5.0, min(60.0, due - time.time()))
 
     def snapshot(self) -> dict:
-        return {**self.status, "beacon_call": self.beacon_call(), "igate_login": self.login(), "digi": self.digi_status}
+        return {**self.status, "beacon_call": self.beacon_call(), "igate_login": self.login(), "digi": self.digi_status,
+                "c24": self.counts.totals(time.time())}

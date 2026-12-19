@@ -451,6 +451,9 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 - **APRS-digikattavuus** (APRS-välilehdellä, ennen asetuksia): SRALin rekisteröidyt APRS-digit verrattuna omalla radiolla kuultuun (toistaa / kuuluu
   mutta ei toistoja / ei kuultu) 7 tai 30 vrk:n ajalta.
 - **Lokaattorilaskin**: lokaattori (4/6/8 merkkiä) ↔ koordinaatit, etäisyys ja suunta kahden pisteen välillä.
+- **BrandMeister-tila toistinlistassa**: DMR-toistimen kohdalla näkyy, onko se nyt yhteydessä BrandMeisteriin
+  (BrandMeister Suomen laitelista SRALin kautta) ja milloin sen kautta on viimeksi ollut liikennettä seuraamissasi
+  puheryhmissä. Sama merkki näkyy autonäkymän lähimmissä toistimissa.
 - **openSPOT-hotspotit** (SharkRF openSPOT, openSPOT2, openSPOT3): laitteen tila (yhteystapa ja puheryhmä/reflektori,
   RSSI, akku ja Wi-Fi), puheluloki talker aliaksineen, pikakutsu puheryhmään (myös laitteeseen tallennetut),
   asetusprofiilin vaihto, DMR-tekstiviestit ja aktiivisen profiilin varmuuskopio. Laite lisätään osoitteella ja

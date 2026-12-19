@@ -21,6 +21,7 @@ REFRESH = 24 * 3600          # luettelo päivitetään enintään kerran vuoroka
 RETRY = 15 * 60              # epäonnistuneen haun jälkeen uusi yritys aikaisintaan 15 min päästä
 MAX_BYTES = 5_000_000
 TYPES = {1: "rep", 2: "beacon", 3: "digi", 4: "atv", 5: "data"}
+BM_TTL = 300                 # BrandMeister Suomen laitetila (SRALin välityspalvelu) enintään 5 min välein, vain pyynnöstä
 FALLBACK_MODES = {1: "FM", 2: "DMR", 3: "DSTAR", 4: "C4FM", 5: "P25", 6: "TETRA", 7: "APRS", 9: "ATV",
                   10: "CW", 11: "SSB", 12: "AM", 13: "OTHER", 14: "PI4"}
 
@@ -80,6 +81,35 @@ def normalize(raw: list, modes: dict, networks: dict) -> list[dict]:
     return out
 
 
+def bm_match(items: list[dict], bm: list[dict]) -> dict[int, dict]:
+    """SRALin DMR-toistimet ↔ BrandMeister Suomen tällä hetkellä yhdistetyt laitteet (kutsu ja taajuus).
+    Palauttaa SRAL-id → {id: BM-laitetunnus, name, type}."""
+    by: dict[str, list[dict]] = {}
+    for b in bm or []:
+        if not isinstance(b, dict) or not b.get("number"):
+            continue
+        call = str(b.get("name") or "").split(" ")[0].upper()
+        if call:
+            by.setdefault(call, []).append(b)
+    out = {}
+    for r in items or []:
+        if r.get("type") != "rep" or "DMR" not in (r.get("modes") or []):
+            continue
+        cands = by.get(r.get("call") or "")
+        if not cands:
+            continue
+        f = r.get("freq")
+
+        def dist(b):
+            fs = [x for x in (_f(b.get("frequency1")), _f(b.get("frequency2"))) if x]
+            return min((abs(f - x) for x in fs), default=99) if f else 0
+        best = min(cands, key=dist)
+        if len(cands) > 1 and f and dist(best) > 0.02:
+            continue
+        out[r["id"]] = {"id": int(best["number"]), "name": _s(best.get("name"), 40), "type": _s(best.get("type"), 40)}
+    return out
+
+
 class SralStations:
     def __init__(self, cfg_dir: Path | None, demo: bool = False):
         self.path = (cfg_dir / "sral_stations.json") if cfg_dir else None
@@ -89,6 +119,10 @@ class SralStations:
         self.tried = 0.0
         self.error: str | None = None
         self.busy = False
+        self.bm: list[dict] = []
+        self.bm_at = 0.0
+        self.bm_tried = 0.0
+        self.bm_error: str | None = None
         self._load()
 
     def _load(self):
@@ -152,6 +186,34 @@ class SralStations:
             log.warning("SRAL-haku epäonnistui: %s", self.error)
         finally:
             self.busy = False
+
+
+    async def refresh_bm(self) -> None:
+        """BrandMeister Suomen yhdistetyt laitteet (automatic.sral.fi/api/bm-dmr-fi-status), enintään 5 min välein."""
+        now = time.time()
+        if now - self.bm_tried < (BM_TTL if self.bm_error is None else 120):
+            return
+        self.bm_tried = now
+        if self.demo:
+            self.bm = [{"number": 244000 + i, "name": r["call"], "frequency1": r["freq"], "type": "MMDVM Host"}
+                       for i, r in enumerate(self.items) if r["type"] == "rep" and "DMR" in r["modes"]]
+            self.bm_at, self.bm_error = now, None
+            return
+        from .messaging import friendly_error, http_session, read_body
+        try:
+            async with http_session(timeout=30) as sess:
+                async with sess.get(f"{BASE}/bm-dmr-fi-status", headers={"User-Agent": UA, "Accept": "application/json"}) as r:
+                    if r.status != 200:
+                        raise RuntimeError(f"HTTP {r.status}")
+                    data = json.loads((await read_body(r, MAX_BYTES)).decode("utf-8", "replace"))
+            if not isinstance(data, list):
+                raise RuntimeError(tr("Luettelon muoto on muuttunut"))
+            self.bm = [{k: d.get(k) for k in ("number", "name", "frequency1", "frequency2", "type", "link", "color")}
+                       for d in data if isinstance(d, dict)]
+            self.bm_at, self.bm_error = time.time(), None
+        except Exception as e:  # noqa: BLE001
+            self.bm_error = friendly_error(e)
+            log.info("BrandMeister-tilan haku epäonnistui: %s", self.bm_error)
 
 
 def demo_items() -> list[dict]:

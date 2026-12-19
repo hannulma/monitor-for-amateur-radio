@@ -275,6 +275,8 @@ class Device:
             c = {"t": ts or time.time(), "src": src, "dst": dst, "ts": f["ts"], "private": f["private"], "data": f["data"],
                  "from_modem": f["from_modem"], "mode": f["mode"], "dur": None, "ber": None, "rssi": None, "loss": None, "ta": ""}
             self.open_calls[key] = c
+            if src.isdigit() and 6 <= len(src) <= 8:
+                self.mgr.lookup(c)
             self.st["calls"].insert(0, c)
             del self.st["calls"][CALLS_MAX:]
             self.st["talking"] = c
@@ -601,6 +603,38 @@ class OpenSpot:
         self.demo = demo
         self.devices: dict[str, Device] = {}
         self.started = False
+        self.names: dict[str, str] = {}          # DMR ID → kutsu (BrandMeisterin rekisteri, välimuisti)
+        self.pending: dict[str, list[dict]] = {}
+
+    def lookup(self, c: dict):
+        """Puhelun lähettäjän DMR ID:lle kutsu BrandMeisterin rekisteristä (taustalla, kerran ID:tä kohden)."""
+        did = str(c.get("src") or "")
+        if did in self.names:
+            c["call"] = self.names[did]
+            return
+        api = getattr(self.mon, "api", None)
+        if api is None or self.demo:
+            return
+        if did in self.pending:
+            self.pending[did].append(c)
+            return
+        self.pending[did] = [c]
+
+        async def run():
+            call = ""
+            try:
+                r = await api.registry(int(did))
+                r = r[0] if isinstance(r, list) and r else r
+                call = str((r or {}).get("Call") or "").upper()[:12] if isinstance(r, dict) else ""
+            except Exception as e:  # noqa: BLE001
+                log.debug("DMR ID %s: %s", did, e)
+            if len(self.names) > 2000:
+                self.names.clear()
+            self.names[did] = call
+            for x in self.pending.pop(did, []):
+                x["call"] = call
+            self.mon.dirty = True
+        asyncio.create_task(run())
 
     @property
     def cfg(self) -> dict:

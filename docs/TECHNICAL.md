@@ -489,6 +489,17 @@ WebSocket close code 4000 (another session, e.g. the device web UI) or three 403
 user presses Reconnect, so the app and the web UI do not keep kicking each other out. Not touched: password, network,
 modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo mode shows a simulated openSPOT3.
 
+## Top bar counters, BrandMeister status of repeaters (0.40)
+
+`station.Counts24`: hourly buckets of RF→IS (`gate`), IS→RF (`_send_is_rf`, `_send_pos`) and fill-in digipeats
+(`_digi_send`) for the last 24 h, saved to `station_counts.json` (at most once a minute and at shutdown) so a restart does
+not reset them; `Station.snapshot()["c24"]`. The header badge `#gateBadge` shows them when the iGate or the fill-in
+digipeater is on (hidden under 900 px); the car view link moved to the ⋯ menu.
+DMR repeaters: `SralStations.refresh_bm()` fetches `automatic.sral.fi/api/bm-dmr-fi-status` (BrandMeister Finland's
+currently connected devices) at most every 5 min, on request only; `sral.bm_match()` pairs SRAL DMR repeaters by callsign
+(first word of the BM name) and frequency. `GET /api/tools/bm` adds `RepeaterMap.last_for(id)` – the latest traffic in
+watched talkgroups via that device (ContextID), kept in `rpt_last.json` for 30 days.
+
 ## Car view (0.36)
 
 - `GET /car` serves `index.html` with `manifest-car.webmanifest` (start_url `/car`); LAN: an unauthenticated `/car`
