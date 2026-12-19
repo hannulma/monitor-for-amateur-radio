@@ -2587,5 +2587,12 @@ window.I18N_LANGS.is = {
     "Size of text and sections": "Stærð texta og hluta",
     "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "Minni stærð gefur kortinu meira pláss. Hnappar haldast nógu stórir til að ýta á við akstur; hnappar kortsins halda stærð sinni.",
     "Own station (this app)": "Eigin stöð (þetta forrit)",
+    "experimental": "tilraun",
+    "Experimental: transmitting in TNC-2 text mode with the UNPROTO and CONV commands": "Tilraun: sending í TNC-2 textaham með skipunum UNPROTO og CONV",
+    "TNC-2 text mode: Kenwood TH-D7, TM-D700, TS-2000 (experimental)": "TNC-2 textahamur: Kenwood TH-D7, TM-D700, TS-2000 (tilraun)",
+    "Older Kenwood or other TNC without KISS mode: put the radio's TNC in packet mode (1200 bd); the app turns monitoring on and reads heard packets as text lines. Transmitting (optional) uses the TNC's UNPROTO and CONV commands, and the TNC's callsign (MYCALL) is set to the sender. Experimental: tell us via feedback whether it works with your radio.": "Eldri Kenwood eða annar TNC án KISS-hams: settu TNC talstöðvarinnar í packet-ham (1200 bd); forritið kveikir á vöktun og les heyrða pakka sem textalínur. Sending (valfrjáls) fer fram með skipunum UNPROTO og CONV, og kallmerki TNC (MYCALL) er stillt á sendanda. Tilraun: láttu vita með endurgjöf hvort það virkar með talstöðinni þinni.",
+    "HF packet 300 bd: radio in SSB mode (USB, data mode if your radio has one), tones 1600/1800 Hz. The most common HF APRS frequency is 10.1476 MHz (30 m). The app uses seven parallel demodulators, so slight mistuning (±90 Hz) does not matter. On HF the transmit path is usually left empty, and the beacon interval should be long.": "HF-packet 300 bd: talstöð í SSB (USB, gagnahamur ef til staðar), tónar 1600/1800 Hz. Algengasta HF-APRS-tíðnin er 10,1476 MHz (30 m). Forritið notar sjö samhliða afmótara svo lítil misstilling (±90 Hz) skiptir ekki máli. Á HF er sendileiðin yfirleitt höfð tóm og vitabilið langt.",
+    "APRS-IS stations around the car (30 km)": "APRS-IS-stöðvar umhverfis bílinn (30 km)",
+    "APRS-IS stations require the APRS-IS connection (APRS → Settings). The car's area is sent to the APRS-IS server in the filter, to about 10 km accuracy.": "APRS-IS-stöðvar krefjast APRS-IS-tengingar (APRS → Stillingar). Svæði bílsins er sent APRS-IS-þjóninum í síunni með um 10 km nákvæmni.",
 
 };

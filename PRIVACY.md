@@ -39,6 +39,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | Reverse Beacon Network (telnet.reversebeacon.net) | vain kun Radiosää ja RBN ovat päällä | kirjautuminen omalla kutsullasi; ohjelma lukee koko CW/RTTY-syötteen ja suodattaa sen itse | Radiosää → Asetukset → RBN pois |
 | Open-Meteo (tropoarvio) ja NOAA SWPC OVATION (revontuliovaali) | vain kun Radiosää on päällä, enintään 3 h / 10 min välein | ruudukko kotisijaintisi ympäriltä (0,1° tarkkuus) | Radiosää pois |
 | POTA (api.pota.app) ja WWFF (spots.wwff.co) | vain kun Aktivoinnit-haku on päällä, minuutin välein (suunnitellut 30 min; suunniteltujen POTA-kohteiden sijainnit puistorajapinnasta, enintään 25 kerrallaan, välimuisti 60 vrk) | ei mitään: ohjelma hakee julkiset listat ja kohteiden tiedot ja suodattaa ne itse | Aktivoinnit pois |
+| APRS-IS (autonäkymän APRS-IS-asemat) | kun Asetukset → Autonäkymä → APRS-IS-asemat auton ympäriltä on päällä ja autonäkymä on auki | APRS-IS-suodattimeen auton alue (keskipiste 0,1°:een pyöristettynä, säde 30 km); suodatin näkyy vain APRS-IS-palvelimelle | valinta pois |
 | APRS-IS (aktivoijat APRS-kartalle) | kun Aktivoinnit-haku ja APRS-IS-yhteys ovat päällä | APRS-IS-suodattimeen lisätään käynnissä olevien ja 12 h sisällä alkavien aktivointien kutsut (enintään 40), jotta heidän sijaintinsa tulevat kartalle | Aktivoinnit pois |
 | PSK Reporter (report.pskreporter.info, UDP) | vain kun Lokit → PSK Reporter on päällä, noin 5 min välein | kirjattujen suorien radioyhteyksien toisen aseman kutsu, taajuus, moodi, lokaattori ja aika sekä oma kutsusi ja 4/6-merkkinen lokaattorisi – julkaistaan PSK Reporterin kartalla | Lokit → PSK Reporter pois |
 | POTA (api.pota.app/program/parks) ja WWFF (wwff.co/wwff-data), kohdeluettelot | vain kun painat Aktivoinnit → Oma aktivointi → *Päivitä kohdeluettelot* (enintään kerran vuorokaudessa) | ei mitään omaa tietoa: POTAlle sijaintisi ja kotisi maatunnus (esim. FI); ohjelman nimi ja versio User-Agentissa. Lähimpien kohteiden haku tehdään omalla koneella | älä päivitä luetteloita |
@@ -95,6 +96,8 @@ and what is requested, as with any internet connection; their own privacy polici
 - **Device push service** (Apple, Google, Mozilla, Microsoft) – only after you turn on push notifications on a device:
   the notification title and text, end-to-end encrypted (the service cannot read them), and the device's subscription ID.
 - **APRS-IS** – only when APRS messaging or feeds to your radio are enabled (your callsign, passcode, outgoing messages).
+  With "APRS-IS stations around the car" in the car view, the car's area (centre rounded to 0.1°, radius 30 km) is put
+  in the APRS-IS filter, which only the APRS-IS server sees.
 - **GitHub** – daily update check and downloading updates (can be switched off in Settings).
 - **Open data services** (FMI, MeteoAlarm, NOAA SWPC, STUK via FMI, Fintraffic Digitraffic, Open-Meteo, CelesTrak,
   SatNOGS DB) – only for services you switch on; requests concern your area.

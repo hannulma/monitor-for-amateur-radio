@@ -105,7 +105,8 @@ DEFAULT_CONFIG = {
             "planes": False, "ships": False, "traffic": True,              # tasot autonäkymän kartalla
             "cq": False,                # näytä myös kaikille osoitetut APRS-viestit (CQ, QST, ALL)
             "repeaters": False,         # lähimmät toistimet (SRAL) autonäkymässä
-            "size": "m"},               # tekstien ja osioiden koko: s pieni, m normaali, l suuri
+            "size": "m",                # tekstien ja osioiden koko: s pieni, m normaali, l suuri
+            "aprs_is": False},          # APRS-IS-asemat auton ympäriltä (APRS-IS-suodatin auton sijainnin mukaan)
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
@@ -224,9 +225,10 @@ class Monitor:
             return (c["lat"], c["lon"])
         return None
 
-    def set_car(self, lat: float, lon: float, planes: bool, ships: bool, traffic: bool):
+    def set_car(self, lat: float, lon: float, planes: bool, ships: bool, traffic: bool, is_: bool = False):
         prev = dict(self.car)
-        self.car = {"lat": lat, "lon": lon, "t": time.time(), "planes": planes, "ships": ships, "traffic": traffic}
+        self.car = {"lat": lat, "lon": lon, "t": time.time(), "planes": planes, "ships": ships, "traffic": traffic,
+                    "is": is_}
         moved = not prev or distance_km(prev["lat"], prev["lon"], lat, lon) > 5 \
             or time.time() - prev.get("t", 0) >= self.CAR_FRESH
         if moved or prev.get("planes") != planes:
@@ -1097,11 +1099,11 @@ class Monitor:
 def normalize_car(new: dict, old: dict) -> dict:
     """Autonäkymän asetukset: enintään 6 pikavastausta (APRS-viestin pituus 67 merkkiä), puheen valinnat."""
     out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, "cq": False,
-           "repeaters": False, "size": "m", **(old or {})}
+           "repeaters": False, "size": "m", "aprs_is": False, **(old or {})}
     if "replies" in new:
         reps = new["replies"] if isinstance(new["replies"], list) else []
         out["replies"] = [t for t in (" ".join(str(r or "").split())[:67] for r in reps[:6]) if t]
-    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq", "repeaters"):
+    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq", "repeaters", "aprs_is"):
         if k in new:
             out[k] = bool(new[k])
     if new.get("size") in ("s", "m", "l"):
@@ -2257,7 +2259,7 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
-        mon.set_car(lat, lon, bool(b.get("planes")), bool(b.get("ships")), bool(b.get("traffic")))
+        mon.set_car(lat, lon, bool(b.get("planes")), bool(b.get("ships")), bool(b.get("traffic")), bool(b.get("is")))
         return web.json_response({"ok": True})
 
     async def traffic_map(request):

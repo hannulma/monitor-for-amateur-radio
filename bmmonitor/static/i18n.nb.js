@@ -2587,5 +2587,12 @@ window.I18N_LANGS.nb = {
     "Size of text and sections": "Størrelse på tekst og deler",
     "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "En mindre størrelse gir kartet mer plass. Knappene forblir store nok til å trykke på under kjøring; kartknappene beholder størrelsen.",
     "Own station (this app)": "Egen stasjon (dette programmet)",
+    "experimental": "eksperimentell",
+    "Experimental: transmitting in TNC-2 text mode with the UNPROTO and CONV commands": "Eksperimentell: sending i TNC-2-tekstmodus med kommandoene UNPROTO og CONV",
+    "TNC-2 text mode: Kenwood TH-D7, TM-D700, TS-2000 (experimental)": "TNC-2-tekstmodus: Kenwood TH-D7, TM-D700, TS-2000 (eksperimentell)",
+    "Older Kenwood or other TNC without KISS mode: put the radio's TNC in packet mode (1200 bd); the app turns monitoring on and reads heard packets as text lines. Transmitting (optional) uses the TNC's UNPROTO and CONV commands, and the TNC's callsign (MYCALL) is set to the sender. Experimental: tell us via feedback whether it works with your radio.": "Eldre Kenwood eller annen TNC uten KISS-modus: sett radioens TNC i packet-modus (1200 bd); programmet slår på overvåking og leser hørte pakker som tekstlinjer. Sending (valgfritt) skjer med TNC-ens kommandoer UNPROTO og CONV, og TNC-ens kallesignal (MYCALL) settes til avsenderen. Eksperimentell: gi beskjed via tilbakemelding om det fungerer med radioen din.",
+    "HF packet 300 bd: radio in SSB mode (USB, data mode if your radio has one), tones 1600/1800 Hz. The most common HF APRS frequency is 10.1476 MHz (30 m). The app uses seven parallel demodulators, so slight mistuning (±90 Hz) does not matter. On HF the transmit path is usually left empty, and the beacon interval should be long.": "HF-packet 300 bd: radioen i SSB (USB, datamodus hvis radioen har det), toner 1600/1800 Hz. Vanligste HF-APRS-frekvens er 10,1476 MHz (30 m). Programmet bruker sju parallelle demodulatorer, så litt feilinnstilling (±90 Hz) gjør ingenting. På HF står sendebanen vanligvis tom, og fyrintervallet bør være langt.",
+    "APRS-IS stations around the car (30 km)": "APRS-IS-stasjoner rundt bilen (30 km)",
+    "APRS-IS stations require the APRS-IS connection (APRS → Settings). The car's area is sent to the APRS-IS server in the filter, to about 10 km accuracy.": "APRS-IS-stasjoner krever APRS-IS-tilkoblingen (APRS → Innstillinger). Bilens område sendes til APRS-IS-serveren i filteret med omtrent 10 km nøyaktighet.",
 
 };

@@ -472,6 +472,8 @@ FR: dict[str, str] = {
     "Set your own callsign in the log settings": "Indiquez votre indicatif dans les réglages du log",
     "The reference lists are already being updated": "Les listes de références sont déjà en cours de mise à jour",
     "The list format has changed": "Le format de la liste a changé",
+    "The packet cannot be transmitted": "Le paquet ne peut pas être émis",
+    "Transmitting in TNC-2 text mode failed: {e}": "Échec de l'émission en mode texte TNC-2 : {e}",
     "The distance is too long (at most {n} km)": "La distance est trop grande (au plus {n} km)",
     "Elevation data could not be fetched": "Impossible d'obtenir les données d'altitude",
     "Check the points and heights": "Vérifiez les points et les hauteurs",

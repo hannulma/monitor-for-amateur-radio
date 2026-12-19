@@ -254,6 +254,19 @@ class AprsClient:
                 pass
         self.reader = self.writer = None
 
+    _filter_chk = 0.0
+
+    async def _refilter(self):
+        """Suodatin vaihdetaan yhteyttä katkaisematta (#filter-komento), kun aktivoijalista tai autonäkymän sijainti
+        muuttuu; enintään kerran minuutissa."""
+        self._filter_chk = time.time()
+        flt = self._filter()
+        if flt != self._filter_sent and time.time() - self._filter_at > 60:
+            self._filter_sent, self._filter_at = flt, time.time()
+            self.writer.write(f"#filter {flt}\r\n".encode())
+            await self.writer.drain()
+            log.info("APRS-IS-suodatin päivitetty")
+
     def _filter(self) -> str:
         pats = "/".join(f"{b}*" for b in sorted(self.hub.watch_bases()))
         f = f"g/{pats} b/{pats}"
@@ -288,13 +301,7 @@ class AprsClient:
                 try:
                     line = await asyncio.wait_for(self.reader.readline(), 5)
                 except asyncio.TimeoutError:
-                    flt = self._filter()
-                    if flt != self._filter_sent and time.time() - self._filter_at > 60:
-                        # aktivoijalista muuttui: suodatin vaihdetaan yhteyttä katkaisematta (#filter-komento)
-                        self._filter_sent, self._filter_at = flt, time.time()
-                        self.writer.write(f"#filter {flt}\r\n".encode())
-                        await self.writer.drain()
-                        log.info("APRS-IS-suodatin päivitetty")
+                    await self._refilter()
                     if time.time() > keepalive_at:
                         self.writer.write(b"#keepalive\r\n")
                         await self.writer.drain()
@@ -303,6 +310,8 @@ class AprsClient:
                 if not line:
                     raise ConnectionError(tr("APRS-IS sulki yhteyden"))
                 self._handle_line(line.decode("utf-8", "replace").strip(), login)
+                if time.time() - self._filter_chk > 15:       # vilkas syöte: aikakatkaisua ei tule
+                    await self._refilter()
         finally:
             sender.cancel()
 
@@ -323,7 +332,7 @@ class AprsClient:
                 log.debug("Aktivoija APRS-IS:ssä", exc_info=True)
         if self.hub.rf is not None and ":" in line and not line.startswith(("#",)):
             try:
-                if self.hub.rf.cfg.get("is_km"):
+                if self.hub.rf.wants_is():
                     self.hub.rf.handle_is_line(line)
             except Exception:  # noqa: BLE001
                 log.debug("APRS-IS-kartta", exc_info=True)

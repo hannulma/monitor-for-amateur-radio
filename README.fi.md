@@ -134,6 +134,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Viestin voi piilottaa ✕-painikkeella (muistetaan laitteessa; Palauta piilotetut tuo takaisin).
   Valinnaisesti myös kaikille osoitetut APRS-viestit (CQ, QST, ALL): Asetukset → Autonäkymä.
   Tekstien ja osioiden koko (Pieni, Normaali, Suuri) valitaan samassa paikassa; pienempi koko jättää kartalle enemmän tilaa.
+  Valinnaisesti APRS-IS-asemat auton ympäriltä (30 km): APRS-IS-suodatin seuraa auton sijaintia.
 - **Tieliikennetiedotteet APRS-kartalla** (taso *Tieliikenne*): Palvelut-välilehden tieliikennetiedotteiden rajausten
   (säde, maakunnat, tiet, tiedotetyypit) mukaiset aktiiviset tiedotteet merkkeinä ja tieosuuksina; merkistä lyhyt
   kuvaus, paikka, voimassaoloaika ja lisätiedot. Vain Suomi (Fintraffic Digitraffic).
@@ -188,7 +189,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **Äänikorttiradio ilman muita ohjelmia:** radiotyyppi *Äänikortti, packet 1200 (ohjelman oma Direwolf)* radiolle, jonka
   ääni on kytketty tietokoneen äänikorttiin (esim. Yaesu HRI-200, SignaLink, Digirig tai radion USB-ääni). Ohjelma
   käynnistää mukana tulevan [Dire Wolfin](https://github.com/wb2osz/direwolf) taustalle ja kirjoittaa sen asetukset itse:
-  valitset äänikortin (tulo ja lähtö), nopeuden (1200 VHF/UHF, 300 HF) ja lähettimen avauksen – radion ohjauksella
+  valitset äänikortin (tulo ja lähtö), nopeuden (1200 VHF/UHF, 300 HF – HF:llä seitsemän rinnakkaista demodulaattoria sietää virhevirityksen) ja lähettimen avauksen – radion ohjauksella
   (rigctld, esim. HRI-200), sarjaportin RTS- tai DTR-linjalla, äänikortin CM108-GPIO:lla (Digirig, AllScan) tai VOX.
   Tilarivillä näkyy äänitaso (hyvä noin 30–70) ja virheet selkokielisinä (esim. äänikortti toisen ohjelman käytössä).
   Äänikorttia voi käyttää vain yksi ohjelma kerrallaan: sulje NeoAPRS tai Graywolf, jos ne käyttävät samaa korttia.
@@ -251,7 +252,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan
   automaattisesti), **TNC-2-tekstitila** vanhemmille Kenwoodeille ilman KISS-tilaa, esim. TH-D7, TM-D700 ja TS-2000
-  (kokeellinen, vain vastaanotto: ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä), **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
+  (kokeellinen: ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä; lähetys valinnaisesti
+  UNPROTO- ja CONV-käskyillä), **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
   käy ohjelman oma Direwolf (yllä) tai erillinen Graywolf, Dire Wolf tai NeoAPRS. Lähetykseen käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
   Tyypit on ryhmitelty sen mukaan, mitä sinulla on (radio tai TNC sarjaportissa · oma ohjelma verkossa · ilman radiota),
   ja jokaisen alla on lyhyt ohje. **Etsi radioni** käy sarjaportit läpi pelkästään kuuntelemalla (ei lähetä mitään, RTS ja

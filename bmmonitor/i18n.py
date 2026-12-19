@@ -565,6 +565,8 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Paketti ei kelpaa lähetettäväksi": "The packet cannot be transmitted",
+    "Lähetys TNC-2-tekstitilassa epäonnistui: {e}": "Transmitting in TNC-2 text mode failed: {e}",
     "Etäisyys on liian pitkä (enintään {n} km)": "The distance is too long (at most {n} km)",
     "Korkeustietoja ei saatu": "Elevation data could not be fetched",
     "Tarkista pisteet ja korkeudet": "Check the points and heights",

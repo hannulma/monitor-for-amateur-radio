@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.39.0b1",
+      "date": "2026-12-19",
+      "new": [
+        {
+          "fi": "Autonäkymä: APRS-IS-asemat auton ympäriltä (30 km; Asetukset → Autonäkymä). APRS-IS-suodatin seuraa auton sijaintia noin 10 km:n tarkkuudella.",
+          "en": "Car view: APRS-IS stations around the car (30 km; Settings → Car view). The APRS-IS filter follows the car's position to about 10 km."
+        },
+        {
+          "fi": "HF-packet 300 bd ohjelman omalla Direwolfilla: seitsemän rinnakkaista demodulaattoria sietää SSB:n virhevirityksen, ja asetuksissa on HF-ohje (USB, 10,1476 MHz).",
+          "en": "HF packet 300 bd with the app's own Direwolf: seven parallel demodulators tolerate SSB mistuning, and the settings include HF guidance (USB, 10.1476 MHz)."
+        },
+        {
+          "fi": "TNC-2-tekstitila (vanhemmat Kenwoodit): lähetys UNPROTO- ja CONV-käskyillä (kokeellinen, valinnainen).",
+          "en": "TNC-2 text mode (older Kenwoods): transmitting with the UNPROTO and CONV commands (experimental, optional)."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.38.1",
       "date": "2026-12-19",
       "stable": true,

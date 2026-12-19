@@ -76,7 +76,7 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
 - **Sound-card radio without other programs** – radio type *Sound card, packet 1200 (the app's own Direwolf)* for a radio
   whose audio is connected to the computer's sound card (e.g. Yaesu HRI-200, SignaLink, Digirig or the radio's USB audio).
   The app starts the bundled [Dire Wolf](https://github.com/wb2osz/direwolf) in the background and writes its settings:
-  you choose the sound card (input and output), the speed (1200 VHF/UHF, 300 HF) and how the transmitter is keyed – with
+  you choose the sound card (input and output), the speed (1200 VHF/UHF, 300 HF – on HF seven parallel demodulators tolerate mistuning) and how the transmitter is keyed – with
   radio control (rigctld, e.g. HRI-200), a serial port RTS or DTR line, the sound card's CM108 GPIO (Digirig, AllScan) or
   VOX. The status shows the audio level (good is about 30–70) and errors in plain language (e.g. the sound card is used
   by another program). Only one program can use a sound card at a time: close NeoAPRS or Graywolf if they use the same
@@ -138,7 +138,8 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode
   automatically), **TNC-2 text mode** for older Kenwoods without KISS mode such as the TH-D7, TM-D700 and TS-2000
-  (experimental, receive only: the program turns monitoring on and reads heard packets as text lines), **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
+  (experimental: the program turns monitoring on and reads heard packets as text lines; optional transmitting with the
+  UNPROTO and CONV commands), **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
   the app's own Direwolf (above) or a separate Graywolf, Dire Wolf or NeoAPRS. Transmitting uses the first connected radio that is allowed to transmit. Types are
   grouped by what you have (radio or TNC on a serial port · your own program on the network · no radio), each with a short
   hint. **Find my radio** goes through the serial ports by listening only (sends nothing, RTS and DTR low) and tells which
@@ -264,6 +265,7 @@ and undocumented; the integration follows Pat 1.0.
   Hide a message with ✕ (remembered on the device; Show hidden brings it back).
   Optionally also APRS messages addressed to everyone (CQ, QST, ALL): Settings → Car view.
   The size of text and sections (Small, Normal, Large) is chosen in the same place; a smaller size leaves more room for the map.
+  Optionally APRS-IS stations around the car (30 km): the APRS-IS filter follows the car's position.
 - **Road traffic messages on the APRS map** (layer *Road traffic*): the active messages matching the Services tab's road
   traffic filters (radius, regions, roads, message types) as markers and road sections; a marker shows a short
   description, place, validity and details. Finland only (Fintraffic Digitraffic).

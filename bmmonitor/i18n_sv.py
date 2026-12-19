@@ -470,6 +470,8 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "The packet cannot be transmitted": "Paketet kan inte sändas",
+    "Transmitting in TNC-2 text mode failed: {e}": "Sändning i TNC-2-textläge misslyckades: {e}",
     "The distance is too long (at most {n} km)": "Avståndet är för långt (högst {n} km)",
     "Elevation data could not be fetched": "Höjddata kunde inte hämtas",
     "Check the points and heights": "Kontrollera punkter och höjder",

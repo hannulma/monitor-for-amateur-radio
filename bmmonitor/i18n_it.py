@@ -472,6 +472,8 @@ IT: dict[str, str] = {
     "Set your own callsign in the log settings": "Imposta il tuo nominativo nelle impostazioni del log",
     "The reference lists are already being updated": "Gli elenchi delle referenze sono già in aggiornamento",
     "The list format has changed": "Il formato dell'elenco è cambiato",
+    "The packet cannot be transmitted": "Il pacchetto non può essere trasmesso",
+    "Transmitting in TNC-2 text mode failed: {e}": "Trasmissione in modalità testo TNC-2 non riuscita: {e}",
     "The distance is too long (at most {n} km)": "La distanza è troppo lunga (al massimo {n} km)",
     "Elevation data could not be fetched": "Impossibile ottenere i dati di quota",
     "Check the points and heights": "Controlla punti e altezze",

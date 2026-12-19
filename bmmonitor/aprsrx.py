@@ -60,6 +60,9 @@ def _addr(b: bytes) -> tuple[str, bool, bool]:
     return (f"{call}-{ssid}" if ssid else call), bool(b[6] & 0x80), bool(b[6] & 0x01)
 
 
+CAR_IS_KM = 30            # autonäkymän APRS-IS-asemat tältä säteeltä auton ympäriltä
+
+
 def encode_ax25(src: str, dest: str, path: list[str], info: bytes) -> bytes:
     """Rakentaa AX.25 UI -kehyksen. Polun alkio, jonka lopussa on *, merkitään käytetyksi."""
     for c in [src, dest, *[p.rstrip("*") for p in path]]:
@@ -641,10 +644,23 @@ class AprsRx:
             self._extra("sta", src, source, now, pos[0], pos[1], parse_symbol(dest, info), reporter, via, direct)
 
     def is_filter(self) -> str:
-        """APRS-IS-aluesuodatin (r/lat/lon/km) kartan APRS-IS-tasolle, jos käytössä."""
+        """APRS-IS-aluesuodatin (r/lat/lon/km) kartan APRS-IS-tasolle, jos käytössä, ja autonäkymän sijainnin ympärille.
+        Auton keskipiste pyöristetään 0,1 asteeseen (~10 km), ettei suodatin vaihdu jatkuvasti ajon aikana."""
         k = int(self.cfg.get("is_km") or 0)
         home = self._home()
-        return f"r/{home[0]:.3f}/{home[1]:.3f}/{k}" if k and home else ""
+        out = [f"r/{home[0]:.3f}/{home[1]:.3f}/{k}"] if k and home else []
+        car = self.car_is()
+        if car:
+            out.append(f"r/{car[0]:.1f}/{car[1]:.1f}/{CAR_IS_KM}")
+        return " ".join(out)
+
+    def car_is(self):
+        """Autonäkymän sijainti, jos se on tuore ja APRS-IS-asemat auton ympäriltä on valittu."""
+        f = getattr(self.mon, "car_center", None)
+        return f("is") if f else None
+
+    def wants_is(self) -> bool:
+        return bool(self.cfg.get("is_km")) or self.car_is() is not None
 
     def handle_is_line(self, line: str):
         """APRS-IS:n paketti (aluesuodattimen asemat kartalle; ei vaikuta RF-tilastoihin)."""

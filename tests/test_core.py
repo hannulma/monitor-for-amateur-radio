@@ -3335,7 +3335,18 @@ def test_tnc2_text_mode():
     assert parse_position(p[1]["dest"], p[1]["info"]) == (61.0, 23.0)
     assert Rd.tnc2_to_ax25("bad header", b"x") is None
     r = Rd.normalize_radios([{"type": "tnc2", "serial": "COM3", "baud": 9600, "tx": True}])[0]
-    assert r["tx"] is False and "tnc2" in Rd.SERIAL_TYPES
+    assert r["tx"] is True and "tnc2" in Rd.SERIAL_TYPES                       # 0.39: lähetys tekstitilassa sallittu
+    assert Rd.normalize_radios([{"type": "tnc2", "serial": "COM3", "baud": 9600}])[0]["tx"] is False   # oletus pois
+    # lähetys tekstitilassa: MYCALL, UNPROTO kohde VIA polku (käytetyt pois), CONV, teksti, Ctrl-C
+    from bmmonitor.aprsrx import encode_ax25
+    cmds = Rd.tnc2_tx_commands(encode_ax25("OH2BEA-7", "APZBMM", ["OH2RDK*", "WIDE2-1"], b":OH2ABC   :hei{1"))
+    assert cmds == [b"\x03", b"\r", b"MYCALL OH2BEA-7\r", b"UNPROTO APZBMM VIA WIDE2-1\r", b"CONV\r",
+                    b":OH2ABC   :hei{1\r", b"\x03", b"\r"]
+    assert Rd.tnc2_tx_commands(encode_ax25("OH2BEA", "APZBMM", [], b">rivi\r\nkaksi"))[3:6] == [
+        b"UNPROTO APZBMM\r", b"CONV\r", b">rivi  kaksi\r"]
+    import pytest as _pt
+    with _pt.raises(ValueError):
+        Rd.tnc2_tx_commands(encode_ax25("OH2BEA", "APZBMM", [], b"x\x03y"))
 
 
 def test_lan_ipv6_and_firewall_ports():
@@ -5601,7 +5612,8 @@ def test_car_view_config():
     from bmmonitor import lan as L
     from bmmonitor.app import DEFAULT_CONFIG, STATIC_DIR, normalize_car
     assert DEFAULT_CONFIG["car"] == {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True,
-                                     "cq": False, "repeaters": False, "size": "m"}
+                                     "cq": False, "repeaters": False, "size": "m",
+                                     "aprs_is": False}
     assert normalize_car({"size": "s"}, {})["size"] == "s" and normalize_car({"size": "xl"}, {})["size"] == "m"
     assert normalize_car({"cq": 1}, {})["cq"] is True
     c = normalize_car({"replies": ["  QRV  ", "", "x" * 100] + [f"r{i}" for i in range(9)], "speak_talkers": 1}, {})
@@ -5726,3 +5738,46 @@ def test_own_station_not_silent():
     st.digi_status["at"] = now - 120
     st.status["gate_at"] = now - 5
     assert st.own_activity("OH2BEA-10") == now - 120 and st.own_activity("OH2BEA-3") == now - 5
+
+
+def test_car_aprs_is_filter_and_hf_modem():
+    """0.39.0b1: APRS-IS-asemat auton ympäriltä (suodatin auton sijainnin mukaan) ja HF-packet 300 bd."""
+    import time as _t
+    from types import SimpleNamespace
+
+    from bmmonitor import direwolf as DW
+    from bmmonitor.aprsrx import AprsRx
+    rx = AprsRx.__new__(AprsRx)
+    car = {}
+    rx.mon = SimpleNamespace(cfg={"services": {"location": {"lat": 60.17, "lon": 24.94}}, "aprsrx": {"is_km": 0}},
+                             car_center=lambda what: (car["lat"], car["lon"]) if car.get(what) else None)
+    assert rx.is_filter() == "" and not rx.wants_is()
+    car.update(lat=61.4987, lon=23.7611, **{"is": True})
+    assert rx.is_filter() == "r/61.5/23.8/30" and rx.wants_is()        # 0,1°: ei vaihdu jokaisella sijainnilla
+    rx.mon.cfg["aprsrx"]["is_km"] = 50
+    assert rx.is_filter() == "r/60.170/24.940/50 r/61.5/23.8/30"
+    conf = DW.build_conf({"adev_in": "plughw:1,0", "modem": 300, "ptt": "none"}, 23456)
+    assert "MODEM 300 1600:1800 7@30" in conf
+    assert "MODEM 1200" in DW.build_conf({"adev_in": "plughw:1,0", "modem": 1200, "ptt": "none"}, 23456)
+
+
+def test_tnc2_transmit_queue(monkeypatch):
+    """0.39.0b1: TNC-2-tekstitilan lähetys jonossa käsky kerrallaan."""
+    from types import SimpleNamespace
+
+    from bmmonitor import radios as Rd
+    from bmmonitor.aprsrx import encode_ax25
+    monkeypatch.setattr(Rd, "TNC2_TX_DELAY", 0)
+    got = []
+    cfg = Rd.normalize_radios([{"type": "tnc2", "serial": "COM3", "baud": 9600, "tx": True}])[0]
+    ln = Rd.KissSerialLink(cfg, lambda *a: None, lambda *a: None)
+    ln.ser = SimpleNamespace(write=lambda b: got.append(b))
+    ln.status["connected"] = True
+
+    async def body():
+        ln.transmit(encode_ax25("OH2BEA-7", "APZBMM", [], b">testi"))
+        ln.transmit(encode_ax25("OH2BEA-7", "APZBMM", [], b">toinen"))
+        await ln._tx_task
+    asyncio.run(body())
+    assert got.count(b"CONV\r") == 2 and b">testi\r" in got and got.index(b">testi\r") < got.index(b">toinen\r")
+    assert ln.status["tx"] == 2

@@ -112,7 +112,9 @@ def build_conf(dw: dict, kiss_port: int, rig_addr: str = "") -> str:
         raise ValueError(tr("Valitse äänikortti"))
     lines = ["# Monitor for Amateur Radio kirjoittaa tämän tiedoston itse – muutokset ohjelman asetuksissa.",
              f"ADEVICE {_q(din)} {_q(dout or din)}", "ACHANNELS 1", "CHANNEL 0", "MYCALL N0CALL",
-             "MODEM AIS" if dw.get("modem") == "ais" else f"MODEM {int(dw.get('modem') or 1200)}"]
+             "MODEM AIS" if dw.get("modem") == "ais" else
+             # HF 300 bd: 1600/1800 Hz ja 7 rinnakkaista demodulaattoria 30 Hz:n välein (sietää SSB:n virhevirityksen)
+             "MODEM 300 1600:1800 7@30" if int(dw.get("modem") or 1200) == 300 else f"MODEM {int(dw.get('modem') or 1200)}"]
     if dw.get("modem") == "ais":
         lines.insert(2, "ARATE 48000")      # 9600 bps vaatii suuren näytetaajuuden
     ptt, dev = ("none", "") if dw.get("modem") == "ais" else (dw.get("ptt") or "none", dw.get("ptt_dev") or "")

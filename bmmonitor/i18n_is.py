@@ -470,6 +470,8 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "The packet cannot be transmitted": "Ekki er hægt að senda pakkann",
+    "Transmitting in TNC-2 text mode failed: {e}": "Sending í TNC-2 textaham mistókst: {e}",
     "The distance is too long (at most {n} km)": "Fjarlægðin er of löng (mest {n} km)",
     "Elevation data could not be fetched": "Ekki tókst að sækja hæðargögn",
     "Check the points and heights": "Athugaðu punkta og hæðir",

@@ -24,11 +24,29 @@ log = logging.getLogger("bmmonitor.radios")
 
 TYPES = ("dw_audio", "kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "agwpe", "sim")
 SERIAL_TYPES = ("kiss_serial", "kenwood", "kpc3", "tnc2")
-RX_ONLY = ("tnc2",)                                      # vain vastaanotto (lähetys tekstitilassa ei ole tuettu)
+RX_ONLY: tuple = ()                                      # 0.39: TNC-2-tekstitila lähettää UNPROTO/CONV-käskyillä (kokeellinen)
+TNC2_TX_DELAY = 0.4                                      # käskyjen väli lähetettäessä tekstitilassa (s)
 # TNC-2-tekstitila (Kenwood TH-D7, TM-D700, TS-2000 ym.): monitorointi päälle, otsake ja tieto samalle riville.
 # Tuntemattomat käskyt TNC ohittaa virheilmoituksella (?EH), joten mukana on yleisimmät nimet.
 TNC2_INIT = [b"\r", b"\x03", b"\r", b"ECHO OFF\r", b"MONITOR ON\r", b"MRPT ON\r", b"HEADERLN OFF\r",
-             b"MCOM OFF\r", b"MSTAMP OFF\r"]
+             b"MCOM OFF\r", b"MSTAMP OFF\r", b"MXMIT OFF\r"]
+
+
+def tnc2_tx_commands(ax25: bytes) -> list[bytes]:
+    """AX.25 UI -kehys TNC-2-tekstitilan käskyiksi: komentotilaan (Ctrl-C), MYCALL, UNPROTO kohde VIA polku, CONV,
+    paketin teksti ja takaisin komentotilaan. Polun käytetyt (*) osat jätetään pois. Kokeellinen (TH-D7, TM-D700,
+    TS-2000, KPC-3 tekstitilassa)."""
+    from .aprsrx import parse_ax25
+    p = parse_ax25(ax25)
+    if not p:
+        raise ValueError(tr("Paketti ei kelpaa lähetettäväksi"))
+    info = p["info"].replace(b"\r", b" ").replace(b"\n", b" ")
+    if b"\x03" in info or len(info) > 256:
+        raise ValueError(tr("Paketti ei kelpaa lähetettäväksi"))
+    via = [c for c, used in p["path"] if not used]
+    unproto = f"UNPROTO {p['dest']}" + (f" VIA {','.join(via)}" if via else "")
+    return [b"\x03", b"\r", f"MYCALL {p['src']}\r".encode(), f"{unproto}\r".encode(), b"CONV\r",
+            info + b"\r", b"\x03", b"\r"]
 # TNC KISS-tilaan käynnistyksessä ja takaisin suljettaessa (kokeellinen: ei testattu oikeilla laitteilla)
 KISS_INIT = {
     "kenwood": [b"\r", b"TC 1\r", b"TN 2,0\r", b"KISS ON\r", b"RESTART\r"],     # TM-D710 / TH-D72: sisäinen TNC
@@ -218,7 +236,7 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
         r["id"] = rid
         r["name"] = str(it.get("name") or "").strip()[:NAME_MAX]
         r["enabled"] = bool(it.get("enabled", True))
-        r["tx"] = bool(it.get("tx", kind != "sim")) and kind not in RX_ONLY
+        r["tx"] = bool(it.get("tx", kind not in ("sim", "tnc2"))) and kind not in RX_ONLY
         if kind in ("kiss_tcp", "agwpe"):
             h = str(it.get("host") or "").strip() or "127.0.0.1"
             if not HOST_RE.match(h):
@@ -523,6 +541,8 @@ class KissSerialLink(RadioLink):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.ser = None
+        self._tx_q: list[list[bytes]] = []
+        self._tx_task = None
 
     def explain(self, e):
         name = e.__class__.__name__
@@ -570,9 +590,27 @@ class KissSerialLink(RadioLink):
             super().transmit(ax25)
         if self.cfg.get("type") in RX_ONLY:
             raise ConnectionError(tr("Radio {n} on vain vastaanottoon (TNC-2-tekstitila)", n=self.name))
-        self.ser.write(kiss_frame(ax25))
+        if self.cfg.get("type") == "tnc2":
+            cmds = tnc2_tx_commands(ax25)          # virhe heti kutsujalle, jos paketti ei kelpaa
+            self._tx_q.append(cmds)
+            if self._tx_task is None or self._tx_task.done():
+                self._tx_task = asyncio.get_running_loop().create_task(self._tnc2_sender())
+        else:
+            self.ser.write(kiss_frame(ax25))
         self.status["tx"] += 1
         self.status["tx_at"] = time.time()
+
+    async def _tnc2_sender(self):
+        """TNC-2-tekstitilan lähetykset jonossa: käskyjen väliin tauko, ettei TNC hukkaa niitä."""
+        while self._tx_q and self.ser is not None:
+            cmds = self._tx_q.pop(0)
+            try:
+                for c in cmds:
+                    await asyncio.to_thread(self.ser.write, c)
+                    await asyncio.sleep(TNC2_TX_DELAY)
+            except Exception as e:  # noqa: BLE001
+                self._set(error=tr("Lähetys TNC-2-tekstitilassa epäonnistui: {e}", e=str(e) or e.__class__.__name__))
+                log.warning("TNC-2-lähetys %s: %s", self.name, e)
 
     def close(self):
         if self.ser:

@@ -1409,8 +1409,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <label><input type="checkbox" id="carPlanes"> Lentokoneet</label>
             <label><input type="checkbox" id="carShips"> Laivat</label>
             <label><input type="checkbox" id="carRepOn"> Lähimmät toistimet (Suomi, SRAL)</label>
+            <label><input type="checkbox" id="carIsOn"> APRS-IS-asemat auton ympäriltä (30 km)</label>
             <div class="hint">Haetaan auton ympäriltä: autonäkymä kertoo laitteen sijainnin ohjelmalle (vain ohjelmalle, ei muualle).
-              Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.</div></div>
+              Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.</div>
+            <div class="hint">APRS-IS-asemat vaativat APRS-IS-yhteyden (APRS → Asetukset). APRS-IS-palvelimelle kerrotaan suodattimessa auton alue noin 10 km:n tarkkuudella.</div></div>
         </div>
         <div class="frow">
           <div class="fld"><label for="carSize">Tekstien ja osioiden koko</label>
@@ -6540,18 +6542,19 @@ let carTrfL = null, carAcL = null, carShipL = null, carPosAt = 0, carPosSent = n
 async function carLayers(p) {
   if (!carMap || !p) return;
   carRepUpdate(p);
-  const c = carCfg(), want = {traffic: c.traffic !== false, planes: !!c.planes, ships: !!c.ships}, now = Date.now();
+  const c = carCfg(), want = {traffic: c.traffic !== false, planes: !!c.planes, ships: !!c.ships, is: !!c.aprs_is}, now = Date.now();
   if (!carTrfL) { carTrfL = L.layerGroup().addTo(carMap); carShipL = L.layerGroup().addTo(carMap); carAcL = L.layerGroup().addTo(carMap); }
   if (!want.traffic) carTrfL.clearLayers();
   if (!want.planes) carAcL.clearLayers();
   if (!want.ships) carShipL.clearLayers();
-  if (!want.traffic && !want.planes && !want.ships) return;
+  if (!want.traffic && !want.planes && !want.ships && !want.is) return;
   const moved = !carPosSent || Math.abs(carPosSent[0] - p[0]) + Math.abs(carPosSent[1] - p[1]) > 0.01;
   if (now - carPosAt > 30000 || (moved && now - carPosAt > 5000)) {
     carPosAt = now; carPosSent = [p[0], p[1]];
     const j = await api("/api/car/pos", {lat: p[0], lon: p[1], ...want});
     if (!j.ok) return;
     carLayAt = {};                                   // uusi sijainti: haetaan tasot heti
+    if (want.is && moved) carStaAt = Date.now() - 20000;   // APRS-IS-asemat: suodatin vaihtuu palvelimella, haku pian
   }
   const due = (k, ms) => want[k] && now - (carLayAt[k] || 0) > ms && (carLayAt[k] = now);
   const get = async u => { try { return await (await fetchT(u, 20000)).json(); } catch (e) { return null; } };
@@ -7427,13 +7430,13 @@ function fillCarCfg() {
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="cfg-car"]')) return;
   $("carRepl").value = (c.replies || []).join("\n"); $("carSpkMsg").checked = c.speak_msgs !== false; $("carSpkTalk").checked = !!c.speak_talkers;
   $("carTrf").checked = c.traffic !== false; $("carPlanes").checked = !!c.planes; $("carShips").checked = !!c.ships;
-  $("carCq").checked = !!c.cq; $("carRepOn").checked = !!c.repeaters; $("carSize").value = ["s", "m", "l"].includes(c.size) ? c.size : "m";
+  $("carCq").checked = !!c.cq; $("carRepOn").checked = !!c.repeaters; $("carIsOn").checked = !!c.aprs_is; $("carSize").value = ["s", "m", "l"].includes(c.size) ? c.size : "m";
 }
 $("carSave").onclick = async () => {
   $("carErr").textContent = "";
   const j = await saveCfg({car: {replies: $("carRepl").value.split("\n").map(x => x.trim()).filter(Boolean),
     speak_msgs: $("carSpkMsg").checked, speak_talkers: $("carSpkTalk").checked,
-    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked, cq: $("carCq").checked, repeaters: $("carRepOn").checked, size: $("carSize").value}});
+    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked, cq: $("carCq").checked, repeaters: $("carRepOn").checked, aprs_is: $("carIsOn").checked, size: $("carSize").value}});
   if (!j.ok) { $("carErr").textContent = j.error; return; }
   S.config = j.config; fillCarCfg(); $("carErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
@@ -10119,7 +10122,7 @@ $("digiBody").addEventListener("click", e => { const r = e.target.closest("tr[da
 // Radiolista (KISS TCP, KISS sarjaportti, AGWPE, simuloitu). Luonnos säilyy, kunnes tallennetaan.
 const RADIO_TYPES = [["dw_audio", "Äänikortti, packet 1200 (ohjelman oma Direwolf)"], ["kiss_tcp", "KISS TCP (Graywolf, Direwolf)"], ["kiss_serial", "KISS TNC sarjaportissa (USB, Bluetooth)"],
   ["kenwood", "Kenwood TM-D710 / TH-D72 (kokeellinen)"], ["kpc3", "Kantronics KPC-3+ (kokeellinen)"],
-  ["tnc2", "TNC-2-tekstitila: Kenwood TH-D7, TM-D700, TS-2000 (kokeellinen, vain vastaanotto)"],
+  ["tnc2", "TNC-2-tekstitila: Kenwood TH-D7, TM-D700, TS-2000 (kokeellinen)"],
   ["agwpe", "AGWPE (Direwolf, soundmodem)"], ["sim", "Simuloitu radio (testaukseen)"]];
 // ryhmät sen mukaan, mitä käyttäjällä on (malli NeoAPRS:stä); jokaiselle lyhyt "mihin sopii" ja "kun toimii"
 const SERIAL_RTYPES = ["kiss_serial", "kenwood", "kpc3", "tnc2"];
@@ -10131,7 +10134,7 @@ const RADIO_HELP = {
   kiss_serial: "Radio, jossa on KISS-TNC (Kenwood TH-D74/D75, Mobilinkd, NinoTNC, TNC-Pi) tai erillinen TNC, joka on KISS-tilassa käynnistyessään. NinoTNC: 57600. Kun toimii: tila Yhdistetty; KISS-TNC on hiljaa, kunnes kuulee paketin.",
   kenwood: "Kenwoodin TNC komentotilassa: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
   kpc3: "Kantronics KPC-3+: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
-  tnc2: "Vanhempi Kenwood tai muu TNC, jossa ei ole KISS-tilaa: kytke radion TNC packet-tilaan (1200 bd); ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä. Vain vastaanotto. Kokeellinen: kerro palautteella, toimiiko radiollasi.",
+  tnc2: "Vanhempi Kenwood tai muu TNC, jossa ei ole KISS-tilaa: kytke radion TNC packet-tilaan (1200 bd); ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä. Lähetys (valinnainen) tehdään TNC:n UNPROTO- ja CONV-käskyillä, ja TNC:n kutsuksi (MYCALL) asetetaan lähettäjä. Kokeellinen: kerro palautteella, toimiiko radiollasi.",
   kiss_tcp: "Ohjelma, joka tekee äänikortista TNC:n ja tarjoaa KISS-portin: Direwolf (8001), Graywolf, NeoAPRS tai soundmodem (8100). Kun toimii: tila Yhdistetty heti, kun ohjelma vastaa.",
   agwpe: "Direwolfin tai soundmodemin AGWPE-portti (8000).",
   sim: "Keksittyjä asemia kodin ympärillä ohjelman kokeiluun; mitään ei lähetetä."};
@@ -10188,7 +10191,7 @@ function renderRadios() {
         ${conn}
         <div class="fld checks" style="align-self:end">
           <label><input type="checkbox" data-k="enabled"${r.enabled !== false ? " checked" : ""}> ${esc(T("Käytössä"))}</label>
-          <label${r.type === "tnc2" ? ` title="${esc(T("TNC-2-tekstitilassa vain vastaanotto"))}"` : ""}><input type="checkbox" data-k="tx"${r.tx && r.type !== "tnc2" && !(r.dw && r.dw.modem === "ais") ? " checked" : ""}${r.type === "tnc2" || (r.dw && r.dw.modem === "ais") ? " disabled" : ""}> ${esc(T("Lähetys sallittu"))}</label></div>
+          <label${r.type === "tnc2" ? ` title="${esc(T("Kokeellinen: lähetys TNC-2-tekstitilassa UNPROTO- ja CONV-käskyillä"))}"` : ""}><input type="checkbox" data-k="tx"${r.tx && !(r.dw && r.dw.modem === "ais") ? " checked" : ""}${r.dw && r.dw.modem === "ais" ? " disabled" : ""}> ${esc(T("Lähetys sallittu"))}${r.type === "tnc2" ? ` <span class="muted">(${esc(T("kokeellinen"))})</span>` : ""}</label></div>
         <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista radio"))}">✕</button></div>
       </div>
       ${r.type === "dw_audio" ? dwPttFields(r) : ""}
@@ -10261,6 +10264,7 @@ const PTT_KINDS = [["rig", "Radion ohjauksella (rigctld)"], ["rts", "Sarjaportin
   ["cm108", "Äänikortin GPIO (CM108/CM119, esim. Digirig, AllScan)"], ["none", "VOX / ei avausta (vain kuuntelu tai radion VOX)"]];
 function dwPttFields(r) {
   const d = r.dw || {}, p = d.ptt || "none", rigOn = r.rig && r.rig.kind && r.rig.kind !== "none";
+  if (+d.modem === 300) return `<div class="hint" style="margin-top:6px">${esc(T("HF-packet 300 bd: radio SSB-tilaan (USB, datatila jos radiossa on), äänet 1600/1800 Hz. Yleisin HF-APRS-taajuus on 10,1476 MHz (30 m). Ohjelma käyttää seitsemää rinnakkaista demodulaattoria, joten pieni virheviritys (±90 Hz) ei haittaa. HF:llä lähetyspolku jätetään yleensä tyhjäksi, ja majakkaväli kannattaa pitää pitkänä."))}</div>`;
   if (d.modem === "ais") return `<div class="hint" style="margin-top:6px">${esc(T("AIS-vastaanotin: kytke radion 9600 bps -datalähtö (ei kaiutinääntä) ja valitse radiosta AIS-kanava 161,975 tai 162,025 MHz. Laivat näkyvät APRS-kartan Laivat-tasolla ja Valvonta-välilehdellä. Radiolla ei lähetetä mitään."))}</div>
   <div class="frow" style="margin-top:6px;align-items:center"><button data-act="mixer">${esc(T("Äänitasot…"))}</button><span class="hint" data-mixres style="margin:0"></span></div>
   <div data-mixer></div>`;
@@ -10306,7 +10310,7 @@ $("radioList").addEventListener("change", e => {
   if (e.target.dataset.k === "type") {
     radioDraft = collectRadios();
     const r = radioDraft.find(x => x.id === e.target.closest(".radio").dataset.id);
-    if (r) { r.port = RADIO_PORTS[r.type] || r.port; r.tx = r.type !== "sim"; if (r.type === "dw_audio" && !r.dw) r.dw = {ptt: "rig", modem: 1200, txdelay: 300}; }
+    if (r) { r.port = RADIO_PORTS[r.type] || r.port; r.tx = r.type !== "sim" && r.type !== "tnc2"; if (r.type === "dw_audio" && !r.dw) r.dw = {ptt: "rig", modem: 1200, txdelay: 300}; }
     renderRadios();
   }
 });

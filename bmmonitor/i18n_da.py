@@ -470,6 +470,8 @@ DA: dict[str, str] = {
     "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
     "The reference lists are already being updated": "Referencelisterne opdateres allerede",
     "The list format has changed": "Listens format er ændret",
+    "The packet cannot be transmitted": "Pakken kan ikke sendes",
+    "Transmitting in TNC-2 text mode failed: {e}": "Afsendelse i TNC-2-teksttilstand mislykkedes: {e}",
     "The distance is too long (at most {n} km)": "Afstanden er for lang (højst {n} km)",
     "Elevation data could not be fetched": "Højdedata kunne ikke hentes",
     "Check the points and heights": "Kontrollér punkter og højder",
