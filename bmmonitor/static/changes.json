@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.39.0",
+      "date": "2026-12-19",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.39.0: autonäkymään APRS-IS-asemat auton ympäriltä, HF-packet 300 bd, TNC-2-tekstitilan lähetys (kokeellinen) ja iGate APRS-IS:n iGate-ohjeiden (aprsc IGATE-HINTS, aprs-is.net IGateDetails) mukaiseksi.",
+          "en": "Stable release 0.39.0: APRS-IS stations around the car in the car view, HF packet 300 bd, TNC-2 text mode transmit (experimental) and an iGate that follows the APRS-IS iGate guidelines (aprsc IGATE-HINTS, aprs-is.net IGateDetails)."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.39.0b2",
       "date": "2026-12-19",
       "stable": false,
