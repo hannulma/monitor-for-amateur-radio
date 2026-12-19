@@ -198,8 +198,13 @@ contact's station on the same band within ±30 min of the contact.
   `aprsrx.igate.enabled`: every RF frame goes through `Station.gate`, which first drops sources that are not amateur
   callsigns (`hamcall.check`: shape prefix+digit+suffix ≤ 6, SSID 0–15, ITU-allocated prefix – no Q*, 0*, 1*, unallocated
   letter+digit blocks –, N0CALL/NOCALL/MYCALL; counted in `rejected` / `rejected_calls`) → `gate_line` (`SRC>DEST,PATH,qAR,LOGIN:info`;
-  skipped: NOGATE/RFONLY/TCPIP/TCPXX in path, `}` third party, `?` queries, own login, CR/LF/NUL; duplicates 30 s) and is
-  written to the APRS-IS socket at once (queue item `gate`, no 2 s spacing); only with a verified passcode.
+  skipped: NOGATE/RFONLY/TCPIP/TCPXX in path, `?` queries, own login; a `}` third-party packet is unwrapped and its inner
+  packet gated unless its header has TCPIP/TCPXX). Since 0.39 (aprsc `doc/IGATE-HINTS.md`, aprs-is.net IGateDetails) the
+  info is forwarded as raw bytes up to the first CR/LF (no charset conversion, NUL and trailing spaces kept), duplicates
+  are not filtered (the APRS-IS servers do it) and queue items older than 10 s (`GATE_MAX_AGE`) are dropped instead of
+  being sent late after an outage. The line is written to the APRS-IS socket at once (queue item `gate`, no 2 s
+  spacing); only with a verified passcode. IS→RF uses the raw line bytes (`is_rf_packet(..., raw)`), so the message text
+  goes to RF unchanged.
   IS→RF (0.31, `igate.is_rf`): `Station.is_filter()` adds `g/` and `b/` for up to 30 RF-heard amateur calls
   (`last_heard` = direct, `heard_src` with `heard_via: digi`) to the APRS-IS filter (`#filter` at most once a minute).
   `AprsClient._handle_line` passes `::` lines to `Station.gate_is`: sender and addressee pass `hamcall.check` and the

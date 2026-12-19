@@ -3935,7 +3935,14 @@ def test_station_beacon_and_igate():
     assert S.gate_line({**p, "info": b"?APRS?"}, "OH2BEA-3") is None
     assert S.gate_line({**p, "src": "OH2BEA-3"}, "OH2BEA-3") is None
     assert S.gate_line({**p, "path": []}, "OH2BEA-3").startswith("OH2ABC-9>APRS,qAR,OH2BEA-3:")
-    # gate(): vain APRS-IS-yhteyden ollessa auki ja passcode hyväksytty, kaksoiskappaleet 30 s
+    # 0.39 (aprsc IGATE-HINTS, IGateDetails): tavut muuttamatta, NUL ja loppuvälilyönnit säilyvät, CR/LF katkaisee
+    raw = b"!6010.00N/02456.00E>\xe4\xc4 \x00x \x1c  \rjunk"
+    assert S.gate_packet({**p, "info": raw}, "OH2BEA-3")[1] == b"OH2ABC-9>APRS,OH2RDK*,WIDE2,qAR,OH2BEA-3:!6010.00N/02456.00E>\xe4\xc4 \x00x \x1c  "
+    # kolmas osapuoli ilman TCPIP/TCPXX: sisempi paketti välitetään (RF-otsikko pois)
+    tp = S.gate_packet({**p, "info": b"}OH5XX-7>APRS,WIDE1:!6000.00N/02500.00E-"}, "OH2BEA-3")
+    assert tp == ("OH5XX-7", b"OH5XX-7>APRS,WIDE1,qAR,OH2BEA-3:!6000.00N/02500.00E-")
+    assert S.gate_packet({**p, "info": b"}OH5XX-7>APRS,TCPXX*,OH2Y*:!x"}, "OH2BEA-3") is None
+    # gate(): vain APRS-IS-yhteyden ollessa auki ja passcode hyväksytty; kaksoiskappaleita ei suodateta (APRS-IS hoitaa)
     q = []
     aprs = SimpleNamespace(connected=True, verified=True, queue=SimpleNamespace(put_nowait=q.append))
     mon = SimpleNamespace(cfg={"aprsrx": {"igate": {"enabled": True}}, "messaging": {"login": "OH2BEA-3"}},
@@ -3946,7 +3953,9 @@ def test_station_beacon_and_igate():
     st.gate(p, 1000)
     st.gate(p, 1010)
     st.gate(p, 1040)
-    assert [x[0] for x in q] == ["gate", "gate"] and st.status["gated"] == 2 and st.status["skipped"] == 1
+    assert [x[0] for x in q] == ["gate"] * 3 and st.status["gated"] == 3 and st.status["skipped"] == 0
+    assert isinstance(q[0][1], bytes) and q[0][2] == 1000
+    del q[2:]
     aprs.verified = None
     st.gate({**p, "info": b"!other"}, 2000)
     assert len(q) == 2 and st.status["gate_error"]
@@ -4329,6 +4338,9 @@ def test_igate_is_to_rf():
     assert st.gate_is(line, now) is None                        # ilman tapahtumasilmukkaa lähtee heti
     assert sent and sent[0][0] == "OH2BEA-3" and sent[0][2] == []
     assert sent[0][3] == b"}DL1ABC-9>APDR16,TCPIP,OH2BEA-3*::OH2ABC-7 :Hello from Germany{12"
+    # 0.39: viesti radioon tavuina muuttamatta (ei UTF-8-purkua ja uudelleenkoodausta)
+    r = S.is_rf_packet("DL1ABC>APRS,TCPIP*::OH2ABC-7 :Gr\ufffd\ufffde", "OH2BEA-3", b"DL1ABC>APRS,TCPIP*::OH2ABC-7 :Gr\xfc\xdfe")
+    assert r[3] == b"}DL1ABC>APRS,TCPIP,OH2BEA-3*::OH2ABC-7 :Gr\xfc\xdfe"
     assert st.status["is_rf"] == 1 and st.status["is_rf_log"][0]["to"] == "OH2ABC-7"
     # sama viesti uudelleen → ei toista kertaa
     assert st.gate_is(line, now + 5) == "kuultu jo radiolla" and len(sent) == 1
@@ -4379,7 +4391,7 @@ def test_igate_is_to_rf():
     mon.cfg["aprsrx"]["igate"]["allow_rf_is"] = True
     st.gate({**p, "src": "OH5ZZ"}, now)
     st.gate({**p, "src": "DL1ABC"}, now)
-    assert len(q) == 1 and q[0][1].startswith("DL1ABC>")
+    assert len(q) == 1 and q[0][1].startswith(b"DL1ABC>")
     with pytest.raises(ValueError):
         S.normalize_igate({"block": "OH2ABC/P"})
     assert S.call_matches("OH2ABC", ["OH2ABC"]) and not S.call_matches("OH2ABC-7", ["OH2ABC"])

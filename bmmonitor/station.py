@@ -50,7 +50,6 @@ PRECISION = {"exact": 0, "200m": 2, "2km": 3, "20km": 4}     # APRS:n sijaintiep
 SYMBOL_RE = re.compile(r"^[/\\A-Z0-9][!-~]$")
 CALL_RE = re.compile(r"^[A-Z0-9]{1,6}(-([0-9]|1[0-5]))?$")
 NO_GATE = re.compile(r"^(TCPIP|TCPXX|NOGATE|RFONLY)\*?$", re.I)
-DUP_SECS = 30
 
 # Täydentävä toisto (fill-in-digipiitteri, 0.36): vain WIDE1-1 ensimmäisenä hyppynä (eli suoraan kuultu) ja oma kutsu
 DEFAULT_DIGI = {"enabled": False, "delay": 5, "max_per_min": 20}
@@ -249,9 +248,10 @@ def normalize_igate(new: dict, old: dict | None = None) -> dict:
 MSG_RE = re.compile(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([^:,]+)((?:,[^:]*)?)::([^:]{9}):(.*)$")
 
 
-def is_rf_packet(line: str, login: str) -> tuple[str, str, str, bytes] | None:
+def is_rf_packet(line: str, login: str, raw: bytes | None = None) -> tuple[str, str, str, bytes] | None:
     """APRS-IS-viestirivi → (lähettäjä, vastaanottaja, viesti, radioon lähtevä kolmannen osapuolen info) tai None.
-    Muoto radiolla: }LÄHETTÄJÄ>KOHDE,TCPIP,IGATE*::VASTAANOTT:teksti{nn"""
+    Muoto radiolla: }LÄHETTÄJÄ>KOHDE,TCPIP,IGATE*::VASTAANOTT:teksti{nn. raw = rivi tavuina: viesti välitetään
+    radioon muuttamattomana (ei UTF-8-purkua ja uudelleenkoodausta)."""
     m = MSG_RE.match(line)
     if not m:
         return None
@@ -260,8 +260,13 @@ def is_rf_packet(line: str, login: str) -> tuple[str, str, str, bytes] | None:
         return None
     if "\r" in body or "\n" in body or "\x00" in body:
         return None
-    info = f"}}{src}>{dest},TCPIP,{login}*::{addressee}:{body}"
-    return src, addressee.strip().upper(), body, info.encode("utf-8", "replace")
+    head = f"}}{src}>{dest},TCPIP,{login}*::"
+    if raw is not None and b"::" in raw:
+        tail = raw.split(b"::", 1)[1].split(b"\r")[0].split(b"\n")[0]
+        if b"\x00" in tail:
+            return None
+        return src, addressee.strip().upper(), body, head.encode("ascii") + tail
+    return src, addressee.strip().upper(), body, (head + f"{addressee}:{body}").encode("utf-8", "replace")
 
 
 def _dm(v: float, width: int, pos: str, neg: str, ambiguity: int) -> str:
@@ -292,8 +297,14 @@ def position_info(lat: float, lon: float, symbol: str, comment: str = "", precis
     return f"={_dm(lat, 2, 'N', 'S', amb)}{symbol[0]}{_dm(lon, 3, 'E', 'W', amb)}{symbol[1]}{ext}{comment}"
 
 
-def gate_line(p: dict, login: str) -> str | None:
-    """Radiolla kuultu paketti (aprsrx.parse_ax25) → APRS-IS-rivi tai None, jos sitä ei välitetä."""
+THIRD_RE = re.compile(rb"^\}([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([A-Z0-9-]{1,9})((?:,[A-Za-z0-9*-]{1,10})*):")
+
+
+def gate_packet(p: dict, login: str) -> tuple[str, bytes] | None:
+    """Radiolla kuultu paketti (aprsrx.parse_ax25) → (lähettäjä, APRS-IS-rivi tavuina) tai None, jos ei välitetä.
+    aprsc:n IGATE-HINTS ja aprs-is.net/IGateDetails: sisältö välitetään muuttamattomana tavuina ensimmäiseen CR/LF:ään
+    asti (ei merkistömuunnosta, ei välilyöntien tai NUL-tavujen poistoa). Kolmannen osapuolen paketista (}) välitetään
+    sisempi paketti, ellei sen otsikossa ole TCPIP tai TCPXX (silloin se tuli APRS-IS:stä)."""
     src, dest, info = p.get("src") or "", p.get("dest") or "", p.get("info") or b""
     if not src or not dest or not info:
         return None
@@ -301,17 +312,29 @@ def gate_line(p: dict, login: str) -> str | None:
         return None                                     # oma paketti
     if any(NO_GATE.match(c) for c, _ in p.get("path") or []):
         return None
-    if info[:1] in (b"}", b"?"):                        # kolmas osapuoli tai yleiskysely
+    path = ",".join(c + ("*" if h else "") for c, h in p.get("path") or [])
+    if info[:1] == b"}":
+        m = THIRD_RE.match(info)
+        if not m:
+            return None
+        ipath = [c.decode() for c in m[3].split(b",") if c]
+        if any(NO_GATE.match(c) for c in ipath):          # TCPIP/TCPXX: tuli verkosta → ei takaisin; NOGATE/RFONLY
+            return None
+        src, dest, path, info = m[1].decode(), m[2].decode(), ",".join(ipath), info[m.end():]
+        if src.upper() == login.upper():
+            return None
+    if info[:1] == b"?":                                # yleiskysely
         return None
     info = info.split(b"\r")[0].split(b"\n")[0]
-    if not info or b"\x00" in info:
+    if not info:
         return None
-    try:
-        text = info.decode("utf-8")
-    except UnicodeDecodeError:
-        text = info.decode("latin-1")
-    path = ",".join(c + ("*" if h else "") for c, h in p.get("path") or [])
-    return f"{src}>{dest}{',' + path if path else ''},qAR,{login}:{text}"
+    return src, f"{src}>{dest}{',' + path if path else ''},qAR,{login}:".encode("ascii") + info
+
+
+def gate_line(p: dict, login: str) -> str | None:
+    """Yhteensopivuus ja testit: gate_packet tekstinä (latin-1, tavut säilyvät)."""
+    g = gate_packet(p, login)
+    return g[1].decode("latin-1") if g else None
 
 
 def fmt_freq(hz) -> str:
@@ -406,19 +429,18 @@ class Station:
         if why:
             self._reject(src, why, now)
             return
-        line = gate_line(p, login)
-        if line is None:
+        g = gate_packet(p, login)
+        if g is None:
             self.status["skipped"] += 1
             return
-        key = (p["src"], p["dest"], p["info"])
-        if now - self.recent.get(key, 0) < DUP_SECS:
-            self.status["skipped"] += 1
-            return
-        self.recent[key] = now
-        if len(self.recent) > 1000:
-            self.recent = {k: t for k, t in self.recent.items() if now - t < DUP_SECS}
+        if g[0] != src:                                   # kolmannen osapuolen sisempi lähettäjä
+            why = hamcall.check(g[0]) or self.user_block(g[0], self.igate.get("allow_rf_is"))
+            if why:
+                self._reject(g[0], why, now)
+                return
+        # Kaksoiskappaleita ei suodateta: APRS-IS-palvelimet hoitavat sen (aprsc IGATE-HINTS: RX-iGate ei suodata)
         try:
-            a.queue.put_nowait(("gate", line))
+            a.queue.put_nowait(("gate", g[1], now))
         except Exception as e:  # noqa: BLE001
             self.status["gate_error"] = str(e)
             return
@@ -560,7 +582,7 @@ class Station:
         if self.pos_want.get(src, 0) > now:
             self._send_pos(src, now)
 
-    def gate_is(self, line: str, now: float | None = None) -> str | None:
+    def gate_is(self, line: str, now: float | None = None, raw: bytes | None = None) -> str | None:
         """APRS-IS:n viesti radioon, jos ehdot täyttyvät. Palauttaa syyn, jos ei välitetä (None = jonossa)."""
         g = self.igate
         if not g.get("is_rf"):
@@ -568,7 +590,7 @@ class Station:
         now = now or time.time()
         self.note_is_line(line, now)
         login = self.login()
-        r = is_rf_packet(line, login) if login else None
+        r = is_rf_packet(line, login, raw) if login else None
         if r is None:
             return "ei viesti"
         src, to, body, info = r

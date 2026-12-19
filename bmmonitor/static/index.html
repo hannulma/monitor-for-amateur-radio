@@ -1926,8 +1926,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="hint shelp">Käyttää ohjelman APRS-IS-yhteyttä (APRS → Asetukset → Radio ja yhteydet → APRS-IS-yhteys: tunnus ja passcode).
           Vain radioamatöörikutsut välitetään kumpaankin suuntaan: kutsun pitää olla oikean muotoinen ja sen etuliitteen ITU:n jakama
           (esimerkiksi Q5VAN-7, taktiset nimet ja N0CALL hylätään). Radio → verkko ei välitä NOGATE- ja RFONLY-paketteja,
-          internetistä tulleita (TCPIP), kolmannen osapuolen paketteja, omia eikä samaa pakettia uudelleen 30 sekunnin sisällä.
-          Majakan symboliksi sopii iGate (I&amp;).</div>
+          internetistä tulleita (TCPIP), omia eikä yleiskyselyjä; kolmannen osapuolen paketista välitetään sisempi paketti.
+          Paketit välitetään muuttamatta, ja kaksoiskappaleet suodattaa APRS-IS. Majakan symboliksi sopii iGate (I&amp;).</div>
       </div>
       <div class="gsub scard" data-autosave="btnStationSave" data-sw="igIsRf">
         <div class="sch"><div class="scht"><h3>Verkko → radio</h3><div class="cstate">Välitä APRS-IS:n viestit radiolla kuulluille asemille (verkko → radio)</div></div>

@@ -32,6 +32,7 @@ SEND_PARTS = 3              # käsin kirjoitettu viesti jaetaan enintään näin
 TOCALL = "APZBMM"
 RETRY_INTERVAL = 45
 MAX_TRIES = 3
+GATE_MAX_AGE = 10        # iGate: radiolla kuultua pakettia ei lähetetä APRS-IS:ään myöhemmin kuin tämän jälkeen (s)
 RF_RETRY_INTERVAL = 60        # radiolla harvemmin kuin APRS-IS:ssä: kanava on yhteinen
 RF_MIN_GAP = 5                # sekuntia peräkkäisten radiolähetysten välillä
 RF_MAX_PER_10MIN = 30         # yläraja radiolähetyksille (viestit + kuittaukset)
@@ -309,13 +310,13 @@ class AprsClient:
                     continue
                 if not line:
                     raise ConnectionError(tr("APRS-IS sulki yhteyden"))
-                self._handle_line(line.decode("utf-8", "replace").strip(), login)
+                self._handle_line(line.decode("utf-8", "replace").strip(), login, line.rstrip(b"\r\n"))
                 if time.time() - self._filter_chk > 15:       # vilkas syöte: aikakatkaisua ei tule
                     await self._refilter()
         finally:
             sender.cancel()
 
-    def _handle_line(self, line: str, login: str):
+    def _handle_line(self, line: str, login: str, raw: bytes | None = None):
         if line.startswith("#"):
             if "logresp" in line:
                 self.verified = " verified" in line and "unverified" not in line
@@ -339,7 +340,7 @@ class AprsClient:
         if self.hub.station is not None and ":" in line:
             try:
                 if "::" in line:
-                    self.hub.station.gate_is(line)          # iGate: viesti radiolla kuullulle asemalle
+                    self.hub.station.gate_is(line, raw=raw)  # iGate: viesti radiolla kuullulle asemalle (tavut muuttamatta)
                 else:
                     self.hub.station.note_is_line(line, time.time())
             except Exception:  # noqa: BLE001
@@ -368,9 +369,12 @@ class AprsClient:
         while True:
             item = await self.queue.get()
             if item[0] == "gate":                   # iGate: radiolla kuultu paketti APRS-IS:ään heti (ei 2 s taukoa)
-                self.writer.write((item[1] + "\r\n").encode("utf-8", errors="replace"))
+                if len(item) > 2 and time.time() - item[2] > GATE_MAX_AGE:
+                    continue                        # ei myöhästyneitä (yhteyskatkon ajalta): asemat hyppisivät kartalla
+                data = item[1] if isinstance(item[1], bytes) else item[1].encode("utf-8", errors="replace")
+                self.writer.write(data + b"\r\n")
                 await self.writer.drain()
-                log.debug("iGate > %s", item[1])
+                log.debug("iGate > %r", data[:120])
                 continue
             if item[0] == "raw":
                 line = item[1]

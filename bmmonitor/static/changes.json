@@ -16,9 +16,18 @@
         {
           "fi": "TNC-2-tekstitila (vanhemmat Kenwoodit): lähetys UNPROTO- ja CONV-käskyillä (kokeellinen, valinnainen).",
           "en": "TNC-2 text mode (older Kenwoods): transmitting with the UNPROTO and CONV commands (experimental, optional)."
+        },
+        {
+          "fi": "iGate (radio → verkko) aprsc:n IGATE-HINTS-ohjeen ja aprs-is.net:n iGate-määrittelyn mukaiseksi: paketit välitetään tavuina muuttamatta, kaksoiskappaleita ei enää suodateta (APRS-IS hoitaa), kolmannen osapuolen paketeista välitetään sisempi paketti (ellei se tullut verkosta) eikä yhteyskatkon ajalta lähetetä myöhästyneitä paketteja.",
+          "en": "iGate (radio → network) per aprsc's IGATE-HINTS and the aprs-is.net iGate specification: packets are forwarded as bytes unchanged, duplicates are no longer filtered (APRS-IS does it), the inner packet of third-party packets is gated (unless it came from the network), and no delayed packets are sent after a connection outage."
         }
       ],
-      "fixed": []
+      "fixed": [
+        {
+          "fi": "iGate (verkko → radio): viestin teksti lähtee radioon tavuina muuttamatta; aiemmin muut kuin UTF-8-merkit vaihtuivat korvausmerkeiksi.",
+          "en": "iGate (network → radio): the message text goes to the radio as bytes unchanged; previously non-UTF-8 characters were replaced."
+        }
+      ]
     },
     {
       "v": "0.38.1",
