@@ -5825,3 +5825,208 @@ def test_igate_details_rules():
     assert S.gate_packet({"src": "OH2X", "dest": "APRS", "path": [], "info": b">s"}, "OH2BEA-3", "qAO")[1] == b"OH2X>APRS,qAO,OH2BEA-3:>s"
     from bmmonitor import radios as R
     assert b"PASSALL OFF\r" in R.TNC2_INIT
+
+
+def test_openspot_osp_and_osb():
+    """0.40.0b1: openSPOT 1 (HTTP *.cgi) ja openSPOT3 (WebSocket) valeilla laitteilla: kirjautuminen, tila, puhelut,
+    pikakutsu, profiili, tekstiviesti, varmuuskopio, 4000-sulkeminen (ei automaattista uudelleenyhdistystä)."""
+    import hashlib
+    from types import SimpleNamespace
+    from aiohttp import web, WSCloseCode  # noqa: F401
+    from bmmonitor import openspot as O
+
+    assert O.valid_host("http://openspot.local/") == "openspot.local" and O.valid_host("192.168.1.5:8080") == "192.168.1.5:8080"
+    for bad in ("", "a b", "x/y", "evil.com/../"):
+        try:
+            O.valid_host(bad)
+            assert False, bad
+        except ValueError:
+            pass
+    assert O.sms_hex("BEER") == "0042004500450052" and O.sms_text("0042004500450052") == "BEER"
+    f = O.call_flags((1 << 11) | (1 << 3) | (1 << 6) | 2, True)
+    assert f["mode"] == "DMR" and f["start"] and f["ts"] == 2 and f["from_modem"]
+
+    got = {"osp": [], "osb": []}
+
+    def osp_app():
+        app = web.Application()
+        tok = "1f9a8b7c"
+        jwt = "J1"
+        st = {"n": 0}
+
+        def auth(r):
+            if r.headers.get("Authorization") != f"Bearer {jwt}":
+                raise web.HTTPForbidden()
+
+        async def gettok(r):
+            return web.json_response({"token": tok})
+
+        async def login(r):
+            b = await r.json()
+            if b["digest"] != hashlib.sha256((tok + "pw1").encode()).hexdigest():
+                raise web.HTTPUnauthorized()
+            return web.json_response({"hostname": "openspot", "jwt": jwt})
+
+        async def cgi(r):
+            auth(r)
+            name = r.match_info["name"]
+            body = await r.json() if r.method == "POST" else None
+            got["osp"].append((name, body))
+            if name == "info":
+                return web.json_response({"swver": "0001", "subver": "142"})
+            if name == "cpsettings":
+                return web.json_response({"active_cp": 0, "cp_names": ["BM", "YSF", "", "", ""]})
+            if name == "modemmode":
+                return web.json_response({"mode": 2, "submode": 1})
+            if name == "status":
+                st["n"] += 1
+                ci = [["244", "OH2ABC", (1 << 10) | (1 << 3) | 2]] if st["n"] == 1 else [["244", "OH2ABC", 1 << 10]] if st["n"] == 2 else []
+                return web.json_response({"status": 1 if st["n"] == 1 else 0, "connector": 2, "connected_to": "TG244",
+                                          "rssi_tc0_values_dbm": [-60, -62], "rssi_tc1_values_dbm": [], "ber_tc0_values": [0, 1],
+                                          "ber_tc1_values": [], "callinfo": ci})
+            if name == "status-dmrsms":
+                return web.json_response({"rx_msg_valid": 1, "rx_msg_srcid": 2441, "rx_msg_dstid": 2442, "rx_msg": "00480069",
+                                          "send_ongoing": 0, "send_success": 1})
+            if name == "config-export":
+                n = (body or {}).get("chunk_nr", 0)
+                return web.json_response({"config_size": 5, "chunk_count": 2, "chunk_nr": n, "chunk": ["010203", "0405ff"][n]})
+            return web.json_response({})
+        app.router.add_get("/gettok.cgi", gettok)
+        app.router.add_post("/login.cgi", login)
+        app.router.add_route("*", "/{name}.cgi", cgi)
+        return app
+
+    def osb_app(close_4000):
+        app = web.Application()
+        tok = "abcd0001"
+
+        async def check(r):
+            return web.json_response({"product": "SRF-OSB-1.0", "hostname": "openspot3"})
+
+        async def gettok(r):
+            return web.json_response({"token": tok})
+
+        async def login(r):
+            b = await r.json()
+            if b["digest"] != hashlib.sha256((tok + "pw3").encode()).hexdigest():
+                raise web.HTTPUnauthorized()
+            return web.json_response({"jwt": "J3"})
+
+        async def ws_h(r):
+            assert r.match_info["jwt"] == "J3"
+            ws = web.WebSocketResponse(protocols=("openspot3",))
+            await ws.prepare(r)
+            assert ws.ws_protocol == "openspot3"
+            for m in ({"type": "state", "state": 16}, {"type": "connectedto", "to": "TG 91", "server": "bm", "primary": 1},
+                      {"type": "modemmode", "mode": 1}, {"type": "batt", "state": 3, "percent": 77, "mv": 3900},
+                      {"type": "wifirssi", "rssi": -55},
+                      {"type": "calllog", "id": "c1", "ts": 1, "src": "OH3XYZ", "dst": "91", "entrytype": (1 << 11) | (1 << 3)},
+                      {"type": "ta", "id": "c1", "ta": "OH3XYZ Matti"},
+                      {"type": "calllog", "id": "c1", "ts": 2, "src": "OH3XYZ", "dst": "91", "entrytype": 1 << 11,
+                       "duration": 4.5, "ber": 0.3, "loss": -1, "rssi": -70},
+                      {"type": "rxsms", "dstid": 2442, "srcid": 2441, "calltype": 0, "format": 0, "frommodem": 0, "msg": "00480069"}):
+                await ws.send_json(m)
+            if close_4000:
+                await asyncio.sleep(0.3)
+                await ws.close(code=4000)
+                return ws
+            async for msg in ws:
+                q = json.loads(msg.data)
+                data = json.loads(q["data"] or "{}")
+                got["osb"].append((q["type"], q["cgi"], data))
+                resp = {}
+                if q["cgi"] == "info":
+                    resp = {"frwver": "0068"}
+                elif q["cgi"] == "cpsettings":
+                    resp = {"active_cp": 1, "cp_names": ["A", "B", "", "", ""]}
+                elif q["cgi"] == "connector":
+                    resp = {"connector": 2}
+                elif q["cgi"] == "quickcall":
+                    resp = {"slots": [[91, 0, 0], [0, 0, 0]]}
+                elif q["cgi"] == "config-export":
+                    resp = {"config_size": 3, "chunk_count": 1, "chunk": "aabbcc"}
+                elif q["cgi"] == "dmrsms":
+                    await ws.send_json({"type": "txsms", "status": 1})
+                await ws.send_json({"type": "resp", "cgi": q["cgi"], "id": q["id"], "resp": resp, "code": 200})
+            return ws
+        app.router.add_get("/check", check)
+        app.router.add_get("/gettok", gettok)
+        app.router.add_post("/login", login)
+        app.router.add_get("/{jwt}", ws_h)
+        return app
+
+    async def serve(app):
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        return runner, site._server.sockets[0].getsockname()[1]
+
+    async def wait(cond, secs=6):
+        for _ in range(int(secs * 20)):
+            if cond():
+                return True
+            await asyncio.sleep(0.05)
+        return False
+
+    async def main(tmp):
+        r1, p1 = await serve(osp_app())
+        r3, p3 = await serve(osb_app(False))
+        r4, p4 = await serve(osb_app(True))
+        saved = []
+        mon = SimpleNamespace(cfg={"openspot": {"devices": []}}, dirty=False, save_config=lambda: saved.append(1))
+        O.secret_store.put = lambda n, v: False          # ei käyttöjärjestelmän varastoa testissä → asetukseen
+        O.POLL_SECS = 0.1
+        mgr = O.OpenSpot(mon)
+        task = asyncio.create_task(mgr.run())
+        await asyncio.sleep(0)
+        id1 = mgr.save_device({"name": "OS1", "host": f"127.0.0.1:{p1}", "password": "pw1"})
+        id3 = mgr.save_device({"name": "OS3", "host": f"127.0.0.1:{p3}", "password": "pw3"})
+        id4 = mgr.save_device({"host": f"127.0.0.1:{p4}", "password": "pw3"})
+        assert mgr.public()["devices"][0] == {"id": id1, "name": "OS1", "host": f"127.0.0.1:{p1}", "has_password": True}
+        d1, d3, d4 = mgr.get(id1), mgr.get(id3), mgr.get(id4)
+        assert await wait(lambda: d1.st["online"] and d1.st["calls"] and d1.st["calls"][0]["dur"] is not None)
+        s1 = d1.snapshot()
+        assert s1["kind"] == "osp" and s1["fw"] == "0001-142" and s1["connected_to"] == "TG244" and s1["modem_mode"] == "DMR"
+        assert s1["calls"][0]["src"] == "OH2ABC" and s1["calls"][0]["from_modem"] and s1["profiles"][:2] == ["BM", "YSF"]
+        assert await wait(lambda: d1.st["sms"])
+        assert d1.st["sms"][0]["text"] == "Hi" and len(d1.st["sms"]) == 1          # sama viesti uudelleen → kerran
+        await d1.quickcall(244, 2)
+        await d1.send_sms(2441234, "Moi")
+        assert ("quickcall", {"dst_id": 244, "call_type": 0, "tdma_channel": 1}) in got["osp"]
+        sms = [b for n, b in got["osp"] if n == "status-dmrsms" and b]
+        assert sms and sms[0]["send_msg"] == "004d006f0069" and sms[0]["send_dstid"] == 2441234
+        assert await d1.backup() == bytes([1, 2, 3, 4, 5])
+        try:
+            await d1.send_sms(1, "x" * 76)
+            assert False
+        except ValueError:
+            pass
+        # openSPOT3
+        assert await wait(lambda: d3.st["online"] and d3.st["fw"] == "0068" and d3.st["slots"])
+        s3 = d3.snapshot()
+        assert s3["kind"] == "osb" and s3["model"] == "SRF-OSB-1.0" and s3["status"] == "connected" and s3["connected_to"] == "TG 91"
+        assert s3["batt"]["percent"] == 77 and s3["wifi"] == -55 and s3["active_cp"] == 1 and s3["slots"] == [[91, 0, 0]]
+        c = s3["calls"][0]
+        assert c["src"] == "OH3XYZ" and c["ta"] == "OH3XYZ Matti" and c["dur"] == 4.5 and c["ber"] == 0.3 and c["loss"] is None
+        assert s3["sms"][0]["text"] == "Hi" and s3["connector_name"] == "Homebrew/MMDVM"
+        await d3.quickcall(2441, 1, True)
+        assert ("post", "quickcall", {"dst_id": 2441, "private_call": 1, "tdma_channel": 0}) in got["osb"]
+        await d3.send_sms(2442, "Moi", group=True)
+        assert await wait(lambda: d3.st["sms_tx"] == "ok")
+        assert await d3.backup() == b"\xaa\xbb\xcc"
+        await d3.set_profile(0)
+        assert ("post", "cpsettings", {"active_cp": 0}) in got["osb"]
+        # 4000: toinen istunto → ei yhdistetä itse uudelleen
+        assert await wait(lambda: d4.st["paused"] == "busy")
+        assert d4.st["online"] is False
+        # poisto
+        mgr.remove_device(id4)
+        assert id4 not in mgr.devices and len(mon.cfg["openspot"]["devices"]) == 2
+        task.cancel()
+        for d in list(mgr.devices.values()):
+            await d.stop()
+        for r in (r1, r3, r4):
+            await r.cleanup()
+
+    asyncio.run(main(None))

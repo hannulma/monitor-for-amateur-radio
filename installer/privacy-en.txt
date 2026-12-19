@@ -16,6 +16,7 @@ The program contacts external services only while the corresponding feature is i
 - POTA and WWFF (public activation lists), if you switch Activations on; POTA, WWFF or APSPOT when you send a spot of your own activation
 - Fintraffic Digitraffic or aisstream.io for ships, if you switch the Ships (AIS) map layer on
 - SRAL (automatic.sral.fi) for the repeater and beacon list, when you use the Tools tab or the repeater layer
+- your own openSPOT hotspot on the local network, if you add it in Tools (not the internet)
 - Open-Meteo for terrain elevations, when you calculate a line of sight (coordinates of the path points)
 - adsb.fi or adsb.lol for aircraft, if you switch the Aircraft (ADS-B) map layer on
 - net calendars (6kw.fi, Google Calendar) while the Nets section is on

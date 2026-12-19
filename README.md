@@ -403,9 +403,14 @@ and undocumented; the integration follows Pat 1.0.
 - **Line of sight**: terrain profile from your station to a repeater or any point (Open-Meteo elevation model, Earth
   curvature k = 4/3 and the first Fresnel zone): clear / Fresnel zone partly obstructed / blocked by terrain, the
   obstacle and the free-space loss. The repeater's antenna height comes from SRAL; repeater details link straight here.
-- **APRS digipeater coverage**: SRAL's registered APRS digipeaters compared with what your radio has heard (repeating /
+- **APRS digipeater coverage** (on the APRS tab, above the settings): SRAL's registered APRS digipeaters compared with what your radio has heard (repeating /
   heard but no repeats / not heard) over 7 or 30 days.
 - **Locator calculator**: locator (4/6/8 characters) ↔ coordinates, distance and bearing between two points.
+- **openSPOT hotspots** (SharkRF openSPOT, openSPOT2, openSPOT3): device status (connector and talkgroup/reflector,
+  RSSI, battery and Wi-Fi), call log with talker alias, quick call to a talkgroup (including the ones stored in the device),
+  configuration profile change, DMR text messages and a backup of the active profile. Add the device with its address and
+  web interface password (kept in the password store); it must be on the same local network. The openSPOT3 allows one
+  connection at a time: when you open its web interface, the app steps aside and reconnects only from *Reconnect*.
 - **Converters**: power (W, dBm, dBW), signal level (dBm, µV, S units for HF and VHF/UHF), SWR ↔ return loss ↔
   reflection coefficient, wavelength and dipole / ¼λ antenna lengths.
 - The Propagation map has a **Beacons (SRAL)** layer: Finnish beacons and whether they have been heard in PSK Reporter

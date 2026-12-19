@@ -1150,18 +1150,52 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         Rakennukset ja puusto eivät ole mukana, joten tulos on suuntaa antava. Toistimen antennikorkeus tulee SRALin luettelosta; toistimen kartta- tai listatiedoista pääsee suoraan tähän (Näköyhteys).</div>
     </div>
   </section>
-  <section class="wide" data-tab="tyokalut" data-fold="tool-digi">
-    <h2>APRS-digikattavuus <span class="count" id="dcCount"></span></h2>
+  <section class="wide" data-tab="tyokalut" data-fold="tool-osp">
+    <h2>openSPOT-hotspotit <span class="count" id="ospCount"></span></h2>
     <div class="trbar form">
-      <select id="dcKm" aria-label="Etäisyys"><option value="50">≤ 50 km</option><option value="100" selected>≤ 100 km</option><option value="200">≤ 200 km</option><option value="0">Kaikki</option></select>
-      <select id="dcDays" aria-label="Jakso"><option value="7">7 vrk</option><option value="30" selected>30 vrk</option></select>
-      <button type="button" id="dcLoad">Päivitä</button>
-      <span class="hint" id="dcSum"></span>
+      <select id="ospSel" aria-label="Laite"></select>
+      <button type="button" id="ospAdd">Lisää laite</button>
+      <button type="button" id="ospEdit">Muokkaa</button>
+      <button type="button" id="ospRe">Yhdistä uudelleen</button>
+      <button type="button" id="ospBak" title="Aktiivisen asetusprofiilin varmuuskopio tiedostoon (ilman salasanoja)">Varmuuskopio</button>
     </div>
-    <div class="scroll" style="padding:0 14px"><table><thead><tr><th>Digi</th><th>Paikka</th><th class="num">Etäisyys</th><th>Toistanut (digin kautta)</th><th>Kuultu suoraan</th><th>Tila</th></tr></thead>
-      <tbody id="dcBody"></tbody></table><div class="empty" id="dcEmpty"></div></div>
-    <div class="hint" style="margin:6px 14px 12px">SRALin luettelon APRS-digit verrattuna siihen, mitä oma radiosi on kuullut. "Toistaa" = olet kuullut digin toistamia paketteja;
-      "kuuluu, ei toistoja" = digin oma majakka kuuluu mutta sen toistoja ei; "ei kuultu" = ei kumpaakaan (digi voi olla kantaman ulkopuolella tai poissa käytöstä).</div>
+    <div class="form" id="ospForm" hidden style="padding:4px 14px 10px">
+      <div class="frow">
+        <div class="fld"><label for="ospName">Nimi</label><input id="ospName" maxlength="40" placeholder="esim. openSPOT3 auto" autocomplete="off"></div>
+        <div class="fld"><label for="ospHost">Osoite</label><input id="ospHost" placeholder="openspot3.local tai 192.168.1.50" autocomplete="off" spellcheck="false"></div>
+        <div class="fld"><label for="ospPw">Salasana</label><input id="ospPw" type="password" autocomplete="new-password"></div>
+        <div class="fld"><span class="lbl">&nbsp;</span><span><button type="button" class="primary" id="ospSave">Tallenna</button>
+          <button type="button" id="ospCancel">Peruuta</button> <button type="button" id="ospDel">Poista laite</button></span></div>
+      </div>
+      <div class="hint">Laitteen web-liittymän osoite ja salasana. Salasana tallennetaan käyttöjärjestelmän salasanavarastoon. Laitteen ja tämän koneen pitää olla samassa lähiverkossa.</div>
+    </div>
+    <div id="ospStat" style="padding:4px 14px"></div>
+    <div class="form" id="ospCtl" style="padding:4px 14px 8px">
+      <div class="frow">
+        <div class="fld"><label for="ospTg">Pikakutsu (puheryhmä)</label><input id="ospTg" inputmode="numeric" style="width:8em" placeholder="244"></div>
+        <div class="fld"><label for="ospTs">Aikaväli</label><select id="ospTs"><option value="1">TS1</option><option value="2">TS2</option></select></div>
+        <div class="fld"><span class="lbl">&nbsp;</span><label class="chk"><input type="checkbox" id="ospPriv"> Yksityispuhelu</label></div>
+        <div class="fld"><span class="lbl">&nbsp;</span><button type="button" id="ospCall">Yhdistä puheryhmään</button></div>
+        <div class="fld"><span class="lbl">Tallennetut</span><span id="ospSlots"></span></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="ospProf">Asetusprofiili</label><select id="ospProf"></select></div>
+        <div class="fld"><span class="lbl">&nbsp;</span><button type="button" id="ospProfGo">Vaihda profiili</button></div>
+      </div>
+      <div class="frow">
+        <div class="fld"><label for="ospSmsTo">Tekstiviesti DMR ID:lle</label><input id="ospSmsTo" inputmode="numeric" style="width:9em" placeholder="2441234"></div>
+        <div class="fld"><label for="ospSmsText">Viesti</label><input id="ospSmsText" maxlength="256" autocomplete="off" style="width:24em;max-width:100%"></div>
+        <div class="fld"><span class="lbl">&nbsp;</span><label class="chk"><input type="checkbox" id="ospSmsGrp"> Ryhmälle</label></div>
+        <div class="fld"><span class="lbl">&nbsp;</span><button type="button" id="ospSmsGo">Lähetä</button></div>
+      </div>
+      <div class="hint" id="ospMsg"></div>
+    </div>
+    <div class="scroll" style="padding:0 14px;max-height:360px"><table><thead><tr><th>Aika</th><th>Lähettäjä</th><th>Kohde (TG/ID)</th><th>Tyyppi</th><th class="num">Kesto</th><th class="num">BER</th><th class="num">RSSI</th></tr></thead>
+      <tbody id="ospCalls"></tbody></table><div class="empty" id="ospCallsEmpty">Ei puheluita tämän yhteyden aikana.</div></div>
+    <div id="ospSms" style="padding:4px 14px"></div>
+    <div class="hint" style="margin:6px 14px 12px">SharkRF openSPOT, openSPOT2 ja openSPOT3 laitteen omalla rajapinnalla lähiverkossa. Ohjelma näyttää tilan, puhelut ja tekstiviestit
+      ja voi tehdä pikakutsun, vaihtaa asetusprofiilin ja lähettää DMR-tekstiviestin. Muut asetukset muutetaan laitteen omassa web-liittymässä.
+      openSPOT3 sallii yhden yhteyden kerrallaan: kun avaat laitteen web-liittymän, ohjelman yhteys katkeaa, ja ohjelma yhdistää uudelleen vasta, kun painat Yhdistä uudelleen.</div>
   </section>
   <section data-tab="tyokalut" data-fold="tool-loc">
     <h2>Lokaattorilaskin</h2>
@@ -1737,6 +1771,19 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <table><thead><tr><th>Polku (* = välittänyt)</th><th class="num">Paketit</th></tr></thead><tbody id="pathBody"></tbody></table>
       <div class="empty" id="pathEmpty">Ei paketteja tällä jaksolla.</div>
     </div>
+  </section>
+  <section class="wide" data-tab="aprs" data-fold="aprs-digicover">
+    <h2>APRS-digikattavuus <span class="count" id="dcCount"></span></h2>
+    <div class="trbar form">
+      <select id="dcKm" aria-label="Etäisyys"><option value="50">≤ 50 km</option><option value="100" selected>≤ 100 km</option><option value="200">≤ 200 km</option><option value="0">Kaikki</option></select>
+      <select id="dcDays" aria-label="Jakso"><option value="7">7 vrk</option><option value="30" selected>30 vrk</option></select>
+      <button type="button" id="dcLoad">Päivitä</button>
+      <span class="hint" id="dcSum"></span>
+    </div>
+    <div class="scroll" style="padding:0 14px"><table><thead><tr><th>Digi</th><th>Paikka</th><th class="num">Etäisyys</th><th>Toistanut (digin kautta)</th><th>Kuultu suoraan</th><th>Tila</th></tr></thead>
+      <tbody id="dcBody"></tbody></table><div class="empty" id="dcEmpty"></div></div>
+    <div class="hint" style="margin:6px 14px 12px">SRALin luettelon APRS-digit verrattuna siihen, mitä oma radiosi on kuullut. "Toistaa" = olet kuullut digin toistamia paketteja;
+      "kuuluu, ei toistoja" = digin oma majakka kuuluu mutta sen toistoja ei; "ei kuultu" = ei kumpaakaan (digi voi olla kantaman ulkopuolella tai poissa käytöstä).</div>
   </section>
   <section class="wide setbox" id="aprsSetBox" data-tab="aprs" data-fold="aprs-settings" data-fold-default="closed">
     <h2>Asetukset</h2>
@@ -4662,6 +4709,7 @@ function render() {
   safe(renderRigMarks);
   safe(renderUpdate);
   if (TAB === "checkin") safe(renderCheckin);
+  if (TAB === "tyokalut") safe(ospRender);
   safe(renderQso);
   safe(renderAct);
   safe(baseCheck);
@@ -6799,7 +6847,7 @@ function showTab(tab) {
   if (!S) return;
   if (tab === "asetukset") { fillSettings(); fillTabPick(); if (!LAN_REMOTE) fillLan(); renderPush(); }
   if (tab === "viestit" || tab === "aprs") fillMsg();
-  if (tab === "aprs") { fillRx(); fillRf(); fillAis(); fillAdsb(); covShow(); }
+  if (tab === "aprs") { fillRx(); fillRf(); fillAis(); fillAdsb(); covShow(); dcShow(); }
   if (tab === "seuranta") { netsShow(); fillBmCfg(); }
   if (tab === "lokit") { fillLogCfg(); loadLog(); }
   if (tab === "winlink") { fillWinlink(); renderWinlink(); }
@@ -11365,11 +11413,14 @@ function trRender() {
   trStateTxt();
 }
 async function toolsShow() {
-  trInit(); tlInit(); cvInit(); losInit();
+  trInit(); tlInit(); cvInit(); losInit(); ospInit(); ospRender();
   if (!(REP.items || []).length) trRender();
   $("losHomeInfo").innerHTML = homeInfo();
   await repEnsure(); trFill(); trRender(); losFillList();
-  if (!dcData) { $("dcKm").onchange = dcRender; $("dcDays").onchange = dcLoad; $("dcLoad").onclick = dcLoad; dcLoad(); }
+}
+function dcShow() {
+  if (dcData || dcBusy) return;
+  $("dcKm").onchange = dcRender; $("dcDays").onchange = dcLoad; $("dcLoad").onclick = dcLoad; dcLoad();
 }
 // APRS-kartan taso "Toistimet ja majakat"
 let covRep = null;
@@ -11586,10 +11637,135 @@ function trChirpLink(list) {
   a.classList.toggle("disabled", !ids.length);
   a.href = ids.length ? "/api/tools/chirp.csv?ids=" + ids.join(",") : "#";
 }
+// openSPOT-hotspotit
+let ospCur = (() => { try { return localStorage.getItem("bmm.osp") || ""; } catch (e) { return ""; } })(), ospInited = false, ospSmsWait = false, ospProfKey = "", ospEditing = null;
+const OSP_STATUS = {standby: "Valmiina", call: "Puhelu käynnissä", no_connector: "Yhteystapaa ei ole valittu", connecting: "Yhdistää…",
+  modem_init: "Modeemi käynnistyy", modem_off: "Modeemi ei vastaa", modem_mismatch: "Modeemin versio ei täsmää", modem_fw: "Modeemin päivitys käynnissä",
+  hw_error: "Laitevika", tx: "Lähettää", cwid: "Lähettää CW-tunnusta", bclo: "Kanava varattu (BCLO)", rx: "Vastaanottaa", ap: "Tukiasematila",
+  no_inet: "Ei internetyhteyttä", special: "Erityinen yhteystapa käytössä", connected: "Yhdistetty", rx_ignore: "Ohittaa vastaanoton"};
+const OSP_BATT = {0: "akulla", 1: "laturi tunnistetaan", 2: "latautuu", 3: "latautuu", 4: "latautuu", 5: "ladattu"};
+function ospDevs() { return (S && S.openspot && S.openspot.devices) || []; }
+function ospDev() { const d = ospDevs(); return d.find(x => x.id === ospCur) || d[0] || null; }
+function ospCfg(id) { return (((S && S.config && S.config.openspot) || {}).devices || []).find(x => x.id === id) || null; }
+function ospMsg(text, cls) { $("ospMsg").innerHTML = text ? `<span class="${cls || ""}">${esc(text)}</span>` : ""; }
+async function ospDo(body, okText) {
+  const d = ospDev(); if (!d && body.action !== "save") return;
+  const j = await api("/api/openspot", {id: d && d.id, ...body});
+  if (!j.ok) { ospMsg(j.error || "?", "bad"); return null; }
+  if (j.openspot) S.openspot = j.openspot;
+  if (j.cfg && S.config) S.config.openspot = j.cfg;
+  ospMsg(okText || "", "ok"); ospRender(); return j;
+}
+function ospForm(dev) {
+  ospEditing = dev ? dev.id : "";
+  const c = dev ? ospCfg(dev.id) : null;
+  $("ospForm").hidden = false;
+  $("ospName").value = dev ? dev.name : ""; $("ospHost").value = dev ? dev.host : "";
+  $("ospPw").value = ""; $("ospPw").placeholder = c && c.has_password ? T("ennallaan") : "";
+  $("ospDel").style.display = dev ? "" : "none";
+  $("ospHost").focus();
+}
+function ospInit() {
+  if (ospInited) return; ospInited = true;
+  $("ospSel").onchange = () => { ospCur = $("ospSel").value; try { localStorage.setItem("bmm.osp", ospCur); } catch (e) { /* */ } ospProfKey = ""; ospRender(); };
+  $("ospAdd").onclick = () => ospForm(null);
+  $("ospEdit").onclick = () => { const d = ospDev(); if (d && d.id !== "demo") ospForm(d); };
+  $("ospCancel").onclick = () => { $("ospForm").hidden = true; };
+  $("ospSave").onclick = async () => {
+    const j = await ospDo({action: "save", id: ospEditing || undefined, name: $("ospName").value, host: $("ospHost").value, password: $("ospPw").value}, T("Tallennettu."));
+    if (j) { $("ospForm").hidden = true; if (j.id) { ospCur = j.id; try { localStorage.setItem("bmm.osp", ospCur); } catch (e) { /* */ } } ospRender(); }
+  };
+  $("ospDel").onclick = async () => {
+    const d = ospDevs().find(x => x.id === ospEditing); if (!d || !confirm(T("Poistetaanko laite {n}?", {n: d.name || d.host}))) return;
+    const j = await ospDo({action: "remove", id: d.id}, T("Laite poistettu.")); if (j) $("ospForm").hidden = true;
+  };
+  $("ospRe").onclick = () => ospDo({action: "reconnect"}, T("Yhdistetään…"));
+  $("ospBak").onclick = async () => {
+    const d = ospDev(); if (!d) return;
+    ospMsg(T("Haetaan varmuuskopiota…"));
+    const r = await fetchT("/api/openspot/backup?id=" + encodeURIComponent(d.id), 60000).catch(e => null);
+    if (!r || !r.ok) { let e = ""; try { e = (await r.json()).error; } catch (x) { /* */ } ospMsg(e || T("Varmuuskopio epäonnistui."), "bad"); return; }
+    const blob = await r.blob(), cd = r.headers.get("Content-Disposition") || "", m = cd.match(/filename="([^"]+)"/);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = m ? m[1] : "openspot.cfg"; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    ospMsg(T("Varmuuskopio tallennettu: {f}", {f: a.download}), "ok");
+  };
+  const call = tg => ospDo({action: "quickcall", tg: +tg, ts: +$("ospTs").value, private: $("ospPriv").checked}, T("Pikakutsu lähetetty: {tg}", {tg}));
+  $("ospCall").onclick = () => { const tg = $("ospTg").value.trim(); if (/^\d+$/.test(tg)) call(tg); else ospMsg(T("Anna puheryhmän numero."), "bad"); };
+  $("ospTg").onkeydown = e => { if (e.key === "Enter") $("ospCall").click(); };
+  $("ospSlots").onclick = e => { const b = e.target.closest("[data-tg]"); if (b) { $("ospTs").value = b.dataset.ts; $("ospPriv").checked = b.dataset.p === "1"; call(b.dataset.tg); } };
+  $("ospProfGo").onclick = () => {
+    const d = ospDev(), n = +$("ospProf").value; if (!d || n === d.active_cp) return;
+    if (!confirm(T("Vaihdetaanko asetusprofiiliksi {p}? Laite käynnistyy uudelleen.", {p: (d.profiles[n] || "") + " (" + (n + 1) + ")"}))) return;
+    ospDo({action: "profile", n}, T("Profiili vaihdettu, laite käynnistyy uudelleen."));
+  };
+  $("ospSmsGo").onclick = async () => {
+    const to = $("ospSmsTo").value.trim(), text = $("ospSmsText").value.trim();
+    if (!/^\d+$/.test(to) || !text) { ospMsg(T("Anna DMR ID ja viesti."), "bad"); return; }
+    const j = await ospDo({action: "sms", dst: +to, text, group: $("ospSmsGrp").checked}, T("Viesti lähetetään…"));
+    if (j) { $("ospSmsText").value = ""; ospSmsWait = true; }
+  };
+  $("ospSmsText").onkeydown = e => { if (e.key === "Enter") $("ospSmsGo").click(); };
+}
+function ospRender() {
+  if (!ospInited || !S) return;
+  const devs = ospDevs(), d = ospDev();
+  $("ospCount").textContent = devs.length ? `· ${devs.filter(x => x.online).length}/${devs.length}` : "";
+  const sel = devs.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.host)}</option>`).join("");
+  if ($("ospSel").dataset.k !== sel) { $("ospSel").innerHTML = sel; $("ospSel").dataset.k = sel; }
+  if (d) $("ospSel").value = d.id;
+  $("ospSel").style.display = devs.length > 1 ? "" : "none";
+  ["ospEdit", "ospRe", "ospBak"].forEach(k => { $(k).style.display = d ? "" : "none"; });
+  $("ospAdd").style.display = devs.filter(x => x.id !== "demo").length >= ((S.openspot && S.openspot.max) || 4) ? "none" : "";
+  $("ospCtl").style.display = d ? "" : "none";
+  if (!d) {
+    $("ospStat").innerHTML = `<div class="muted">${esc(T("Ei laitteita. Lisää openSPOT-laite sen osoitteella ja web-liittymän salasanalla."))}</div>`;
+    $("ospCalls").innerHTML = ""; $("ospCallsEmpty").style.display = "none"; $("ospSms").innerHTML = ""; return;
+  }
+  const st = d.status ? T(OSP_STATUS[d.status] || d.status) : "";
+  const tal = d.talking;
+  const lines = [];
+  lines.push(`<b>${esc(d.name || d.host)}</b> <span class="muted">${esc([d.model, d.fw && "fw " + d.fw, d.host].filter(Boolean).join(" · "))}</span>`);
+  if (!d.online) lines.push(`<span class="${d.paused ? "warn" : "bad"}">${esc(d.error || T("Yhdistetään…"))}</span>`);
+  else {
+    lines.push([`<span class="ok">● ${esc(st || T("Yhdistetty"))}</span>`,
+      d.connector ? esc(d.connector_name || "#" + d.connector) + (d.connected_to ? " → <b>" + esc(d.connected_to) + "</b>" : "") : `<span class="warn">${esc(T("Yhteystapaa ei ole valittu"))}</span>`,
+      d.modem_mode && d.modem_mode !== "idle" ? esc(d.modem_mode) : "",
+      d.rssi != null ? esc(T("RSSI {v} dBm", {v: d.rssi})) : "",
+      d.wifi != null ? esc(T("Wi-Fi {v} dBm", {v: d.wifi})) : "",
+      d.batt && d.batt.percent != null ? esc(T("Akku {p} %", {p: d.batt.percent})) + (OSP_BATT[d.batt.state] ? " " + esc(T(OSP_BATT[d.batt.state])) : (d.batt.state >= 6 ? ` <span class="bad">${esc(T("akkuvika"))}</span>` : "")) : "",
+    ].filter(Boolean).join(" · "));
+    if (tal) lines.push(`<span class="livebadge">${esc(T("PUHE"))}</span> <b>${esc(tal.src)}</b>${tal.ta ? " " + esc(tal.ta) : ""} → ${esc(tal.dst)} <span class="muted">TS${esc(tal.ts)} · ${esc(tal.from_modem ? T("radiolta") : T("verkosta"))}</span>`);
+  }
+  $("ospStat").innerHTML = lines.map(x => `<div style="margin:2px 0">${x}</div>`).join("");
+  const slots = (d.slots || []).map(s => `<button type="button" class="pill" data-tg="${esc(s[0])}" data-p="${s[1] ? 1 : 0}" data-ts="${s[2] ? 2 : 1}">${esc(s[0])}</button>`).join(" ");
+  if ($("ospSlots").dataset.k !== slots) { $("ospSlots").innerHTML = slots || `<span class="muted">–</span>`; $("ospSlots").dataset.k = slots; }
+  const pk = d.id + "|" + (d.profiles || []).join("|") + "|" + d.active_cp;
+  if (pk !== ospProfKey) {
+    ospProfKey = pk;
+    $("ospProf").innerHTML = (d.profiles || []).map((n, i) => `<option value="${i}">${i + 1}. ${esc(n || T("(nimetön)"))}${i === d.active_cp ? " ✓" : ""}</option>`).join("");
+    if (d.active_cp != null) $("ospProf").value = d.active_cp;
+  }
+  $("ospCtl").querySelectorAll("button,input,select").forEach(el => { el.disabled = !d.online; });
+  if (ospSmsWait && (d.sms_tx === "ok" || d.sms_tx === "fail")) {
+    ospSmsWait = false;
+    ospMsg(d.sms_tx === "ok" ? T("Viesti lähetetty.") : T("Viestin lähetys epäonnistui."), d.sms_tx === "ok" ? "ok" : "bad");
+  }
+  const calls = d.calls || [];
+  $("ospCalls").innerHTML = calls.map(c => `<tr class="${c.dur == null ? "live" : ""}"><td>${esc(fmtTime(c.t))}</td><td><b${c.src && /^[A-Z0-9]+$/i.test(c.src) && !/^\d+$/.test(c.src) ? ` data-q="${esc(c.src)}"` : ""}>${esc(c.src)}</b>${c.ta ? ` <span class="muted">${esc(c.ta)}</span>` : ""}</td>`
+    + `<td>${esc(c.dst)}${c.private ? ` <span class="muted">${esc(T("yksityinen"))}</span>` : ""}</td>`
+    + `<td>${esc([c.mode, c.mode === "DMR" ? "TS" + c.ts : "", c.data ? T("data") : "", c.from_modem ? T("radiolta") : T("verkosta")].filter(Boolean).join(" · "))}</td>`
+    + `<td class="num">${c.dur == null ? `<span class="livebadge">${esc(T("PUHE"))}</span>` : esc(dur(c.dur))}</td>`
+    + `<td class="num">${c.ber == null ? "" : esc(dec(c.ber)) + " %"}</td><td class="num">${c.rssi ? esc(c.rssi) + " dBm" : ""}</td></tr>`).join("");
+  $("ospCallsEmpty").style.display = calls.length ? "none" : "";
+  const sms = d.sms || [];
+  $("ospSms").innerHTML = sms.length ? `<h3>${esc(T("Tekstiviestit"))}</h3>` + sms.map(m => `<div style="margin:3px 0"><span class="muted">${esc(fmtShort(m.t))}</span> <b>${esc(m.sent ? T("Lähetetty") : m.src)}</b> → ${esc(m.dst)}${m.group ? " " + esc(T("(ryhmä)")) : ""}: ${esc(m.text)}</div>`).join("") : "";
+}
 // APRS-digikattavuus
 let dcBusy = false, dcData = null;
 async function dcLoad() {
   if (dcBusy) return; dcBusy = true;
+  $("dcSum").textContent = T("Haetaan…");
   try { dcData = await (await fetchT("/api/tools/digicover?days=" + encodeURIComponent($("dcDays").value), 60000)).json(); } catch (e) { dcData = {ok: false, error: String(e && e.message || e)}; }
   dcBusy = false; dcRender();
 }

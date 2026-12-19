@@ -474,6 +474,21 @@ where `go` is `#id` of a field or a `data-fold` key.
   > 3-day gaps), `GET /api/log/cabrillo?id&start&end` (Cabrillo 3.0, CRLF; kHz on HF, band designators from 50 MHz up;
   modes CW/PH/FM/RY/DG; empty exchange tokens as "-").
 
+## openSPOT hotspots (0.40)
+
+`bmmonitor/openspot.py`, Tools tab section `tool-osp`, routes `POST /api/openspot` (actions save/remove – local machine
+only –, reconnect, quickcall, profile, sms) and `GET /api/openspot/backup?id=` (local only). Config `openspot.devices`
+(`id`, `name`, `host`, password via `secret_store` name `openspot_<id>`; excluded from the settings backup), at most 4.
+The model is detected: `GET /check` with a `product` → openSPOT3 style (github.com/sharkrf/osb-http-api: `/gettok`,
+`/login`, then WebSocket `ws://host/<JWT>` with subprotocols openspot3/openspot4/openspot2; push messages status, state,
+connectedto, connector, modemmode, batt, wifirssi, calllog, callupdate, ta, rxsms, txsms, info; requests
+`{"type","cgi","id","data": stringified}` answered by `resp`). Otherwise `gettok.cgi` → 1st generation
+(github.com/sharkrf/osp-http-api: `*.cgi`, `status.cgi` polled every 2 s, `cpsettings`/`modemmode` every 60 s,
+`status-dmrsms` every 3 s in DMR mode; an unchanged `rx_msg` is added once). Login: SHA256(token + password) lowercase hex.
+WebSocket close code 4000 (another session, e.g. the device web UI) or three 403s within 5 min pause the device until the
+user presses Reconnect, so the app and the web UI do not keep kicking each other out. Not touched: password, network,
+modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo mode shows a simulated openSPOT3.
+
 ## Car view (0.36)
 
 - `GET /car` serves `index.html` with `manifest-car.webmanifest` (start_url `/car`); LAN: an unauthenticated `/car`

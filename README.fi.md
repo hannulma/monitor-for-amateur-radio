@@ -448,9 +448,14 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 - **Näköyhteys**: maastoprofiili omalta asemalta toistimelle tai mihin tahansa pisteeseen (Open-Meteon korkeusmalli,
   maan kaarevuus k = 4/3 ja 1. Fresnel-vyöhyke): vapaa / Fresnel-vyöhyke osin estynyt / maasto estää, este ja
   vapaan tilan vaimennus. Toistimen antennikorkeus tulee SRALista; toistimen tiedoista pääsee suoraan laskentaan.
-- **APRS-digikattavuus**: SRALin rekisteröidyt APRS-digit verrattuna omalla radiolla kuultuun (toistaa / kuuluu
+- **APRS-digikattavuus** (APRS-välilehdellä, ennen asetuksia): SRALin rekisteröidyt APRS-digit verrattuna omalla radiolla kuultuun (toistaa / kuuluu
   mutta ei toistoja / ei kuultu) 7 tai 30 vrk:n ajalta.
 - **Lokaattorilaskin**: lokaattori (4/6/8 merkkiä) ↔ koordinaatit, etäisyys ja suunta kahden pisteen välillä.
+- **openSPOT-hotspotit** (SharkRF openSPOT, openSPOT2, openSPOT3): laitteen tila (yhteystapa ja puheryhmä/reflektori,
+  RSSI, akku ja Wi-Fi), puheluloki talker aliaksineen, pikakutsu puheryhmään (myös laitteeseen tallennetut),
+  asetusprofiilin vaihto, DMR-tekstiviestit ja aktiivisen profiilin varmuuskopio. Laite lisätään osoitteella ja
+  web-liittymän salasanalla (salasanavarastoon); laitteen pitää olla samassa lähiverkossa. openSPOT3 sallii yhden
+  yhteyden kerrallaan: kun avaat sen web-liittymän, ohjelma irrottautuu ja yhdistää uudelleen vasta *Yhdistä uudelleen* -painikkeesta.
 - **Muuntimet**: teho (W, dBm, dBW), signaalitaso (dBm, µV, S-yksiköt HF ja VHF/UHF), SWR ↔ paluuvaimennus ↔
   heijastuskerroin, aallonpituus sekä dipolin ja ¼λ-antennin mitat.
 - Radiosään kartalla on taso **Majakat (SRAL)**: suomalaiset majakat ja onko niitä kuultu PSK Reporterin tai RBN:n

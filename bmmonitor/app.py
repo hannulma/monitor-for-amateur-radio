@@ -351,6 +351,8 @@ class Monitor:
         self.adsb = AdsbFeed(self, demo=demo)
         from .sral import SralStations
         self.sral = SralStations(cfg_path.parent, demo=demo)   # toistimet ja majakat (Työkalut), haetaan pyynnöstä
+        from .openspot import OpenSpot
+        self.openspot = OpenSpot(self, demo=demo)              # openSPOT-hotspotit (Työkalut)
         self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
@@ -382,7 +384,8 @@ class Monitor:
                 "activations": {**self.cfg["activations"], "wwff_key": "********" if self.act.wwff_key()[1] == "own" else ""},
                 "lan": {**{k: v for k, v in self.cfg["lan"].items() if k != "gen"}, "pw": "********" if self.lan_hash else ""},
                 "checkin": {**(self.cfg.get("checkin") or {}),
-                            "sheet": {**((self.cfg.get("checkin") or {}).get("sheet") or {}), "key": "********"}}}
+                            "sheet": {**((self.cfg.get("checkin") or {}).get("sheet") or {}), "key": "********"}},
+                "openspot": self.openspot.public()}
 
     async def lan_apply(self):
         """Käynnistää / pysäyttää / vaihtaa lähiverkkokuuntelijan asetusten mukaan."""
@@ -522,7 +525,7 @@ class Monitor:
                 "platform": sys.platform}
 
     # ---------------- asetusten varmuuskopio ----------------
-    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base", "gps")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat, GPS-portti)
+    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base", "gps", "openspot")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat, GPS-portti)
 
     def backup(self) -> dict:
         """Asetukset yhteen tiedostoon ilman salasanoja ja avaimia."""
@@ -1064,6 +1067,7 @@ class Monitor:
             "act": self.act.snapshot(),
             "log": {**self.qso.snapshot(), "pskr": self.pskr.snapshot()},
             "rpt": self.rptmap.snapshot(),
+            "openspot": self.openspot.snapshot(),
             "config": self.public_config(),
             "status": self.status,
             "started": self.started,
@@ -2328,6 +2332,49 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "mins": mins, "error": S.error,
                                   "items": [{**r, "heard": heard.get(f"{r['call']}|{r['freq']:g}")} for r in bc]})
 
+    async def openspot_action(request):
+        """openSPOT-hotspotit: laitteen lisäys/muokkaus/poisto (vain ohjelman omalta koneelta), pikakutsu, profiili, SMS."""
+        OS = mon.openspot
+        try:
+            body = await request.json()
+            action = body.get("action")
+            if action in ("save", "remove") and request.get(REMOTE_KEY):
+                return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")},
+                                         status=403)
+            out = {}
+            if action == "save":
+                out["id"] = OS.save_device(body)
+            elif action == "remove":
+                OS.remove_device(str(body.get("id") or ""))
+            elif action == "reconnect":
+                OS.get(body.get("id")).reconnect()
+            elif action == "quickcall":
+                await OS.get(body.get("id")).quickcall(int(body.get("tg") or 0), int(body.get("ts") or 1), bool(body.get("private")))
+            elif action == "profile":
+                await OS.get(body.get("id")).set_profile(int(body.get("n")))
+            elif action == "sms":
+                await OS.get(body.get("id")).send_sms(int(body.get("dst") or 0), str(body.get("text") or ""),
+                                                      bool(body.get("group")), bool(body.get("to_radio")))
+            else:
+                raise ValueError(tr("Tuntematon toiminto"))
+            return web.json_response({"ok": True, **out, "openspot": OS.snapshot(), "cfg": OS.public()})
+        except (ValueError, TypeError, ConnectionError, asyncio.TimeoutError, aiohttp.ClientError) as e:
+            return web.json_response({"ok": False, "error": str(e) or e.__class__.__name__}, status=400)
+
+    async def openspot_backup(request):
+        if request.get(REMOTE_KEY):
+            return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")}, status=403)
+        try:
+            dev = mon.openspot.get(request.query.get("id"))
+            data = await dev.backup()
+        except (ValueError, TypeError, ConnectionError, asyncio.TimeoutError, aiohttp.ClientError) as e:
+            return web.json_response({"ok": False, "error": str(e) or e.__class__.__name__}, status=400)
+        host = re.sub(r"[^A-Za-z0-9.-]", "_", dev.host)
+        prof = (dev.st.get("active_cp") or 0) + 1
+        name = f"{host}-profiili{prof}-{time.strftime('%Y%m%d')}.cfg"
+        return web.Response(body=data, content_type="application/octet-stream",
+                            headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
     async def tool_digicover(request):
         """APRS-digikattavuus: SRALin rekisteröidyt digit vs. radiolla kuullut (digin toistamana tai suoraan)."""
         try:
@@ -2828,6 +2875,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/tools/chirp.csv", tool_chirp)
     app.router.add_get("/api/tools/beacons", tool_beacons)
     app.router.add_get("/api/tools/digicover", tool_digicover)
+    app.router.add_post("/api/openspot", openspot_action)
+    app.router.add_get("/api/openspot/backup", openspot_backup)
     app.router.add_get("/api/adsb", adsb_planes)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)
     app.router.add_get("/api/winlink/att/{box}/{mid}/{name}", wl_attachment)
@@ -3266,6 +3315,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
     tasks.append(asyncio.create_task(mon.tropo.run()))
     tasks.append(asyncio.create_task(mon.rptmap.run()))
+    tasks.append(asyncio.create_task(mon.openspot.run()))
     start_loop_watchdog(asyncio.get_running_loop())
     if not args.demo:
         tasks.append(asyncio.create_task(mon.updater.run()))

@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.40.0b1",
+      "date": "2026-12-19",
+      "new": [
+        {
+          "fi": "Työkalut → openSPOT-hotspotit (SharkRF openSPOT, openSPOT2, openSPOT3): laitteen tila (yhteystapa, puheryhmä tai reflektori, RSSI, akku, Wi-Fi), puheluloki talker aliaksineen, pikakutsu puheryhmään, asetusprofiilin vaihto, DMR-tekstiviestit ja aktiivisen profiilin varmuuskopio. Laite lisätään osoitteella ja web-liittymän salasanalla; enintään 4 laitetta.",
+          "en": "Tools → openSPOT hotspots (SharkRF openSPOT, openSPOT2, openSPOT3): device status (connector, talkgroup or reflector, RSSI, battery, Wi-Fi), call log with talker alias, quick call to a talkgroup, configuration profile change, DMR text messages and a backup of the active profile. Add a device with its address and web interface password; up to 4 devices."
+        },
+        {
+          "fi": "APRS-digikattavuus siirtyi Työkaluista APRS-välilehdelle, juuri ennen asetuksia.",
+          "en": "APRS digipeater coverage moved from Tools to the APRS tab, just above the settings."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.39.0",
       "date": "2026-12-19",
       "stable": true,

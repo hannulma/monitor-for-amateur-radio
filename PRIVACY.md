@@ -50,6 +50,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | Lentokoneet (ADS-B): adsb.fi (opendata.adsb.fi) tai adsb.lol (api.adsb.lol) | vain kun Lentokoneet (ADS-B) -taso on päällä APRS-kartalla ja lähteeksi on valittu verkkopalvelu, 15 s välein | kotisijaintisi noin 10 km tarkkuuteen pyöristettynä ja hakusäde (Radarcape ja oma vastaanotin haetaan vain lähiverkosta) | kytke taso pois tai valitse oma vastaanotin |
 | Laivat (AIS): Fintraffic Digitraffic (meri.digitraffic.fi) tai aisstream.io | vain kun Laivat (AIS) -taso on päällä APRS-kartalla, noin minuutin välein | kotisijaintisi noin 10 km tarkkuuteen pyöristettynä ja hakusäde; aisstream.io:lle myös oma API-avaimesi | kytke Laivat (AIS) -taso pois |
 | Näköyhteys: Open-Meteo (api.open-meteo.com, korkeusmalli) | vain kun painat Näköyhteys-laskennan Laske-painiketta | reitin pisteiden koordinaatit (oma piste A ja piste B) | älä käytä näköyhteyslaskentaa |
+| Oma openSPOT-hotspotti (lähiverkossa, ei internetiin) | kun olet lisännyt laitteen Työkalut-välilehdelle | kirjautuminen laitteen salasanasta laskettulla tiivisteellä, pikakutsut, profiilin vaihto ja lähettämäsi tekstiviestit; yhteys on lähiverkon salaamaton HTTP/WebSocket kuten laitteen omassa web-liittymässä; salasana on salasanavarastossa | poista laite Työkaluista |
 | Toistimet ja majakat: SRAL (automatic.sral.fi) | kun avaat Työkalut-välilehden, kytket APRS-kartan toistintason tai autonäkymän lähimmät toistimet; enintään kerran vuorokaudessa | koko luettelon haku, ei sijaintiasi | älä käytä näitä toimintoja |
 | Net-kalenterit: FinDMR-kierros (6kw.fi), W0WC:n BM DMR Nets (Google-kalenteri) ja itse lisäämäsi | kun Netit-osio on päällä (BrandMeister-välilehti), noin 6 tunnin välein | kalenterin haku | Netit-kytkin pois tai poista kalenteri |
 | Uutis- ja kalenterisyötteet, jotka itse lisäät | kun syötteet ovat käytössä | syötteen haku | poista syöte |
@@ -165,6 +166,9 @@ and what is requested, as with any internet connection; their own privacy polici
   tool: the coordinates of points along the path (your point A and point B).
 - **Repeaters and beacons** – SRAL (automatic.sral.fi), when you open the Tools tab, turn on the repeater layer in the
   APRS map or the nearest repeaters in the car view; at most once a day. The whole list is fetched; your location is not sent.
+- **Your own openSPOT hotspot** (on the local network, not the internet) – once you add the device in the Tools tab:
+  login with a hash computed from the device password, quick calls, profile changes and text messages you send; the
+  connection is unencrypted local HTTP/WebSocket like the device's own web interface; the password is in the password store.
 - **Ships (AIS)** – Fintraffic Digitraffic (meri.digitraffic.fi) or aisstream.io, only while the Ships (AIS) layer is on
   in the APRS map, about once a minute: your home location rounded to about 10 km and the search radius; for
   aisstream.io also your own API key.
