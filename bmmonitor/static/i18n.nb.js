@@ -2586,5 +2586,6 @@ window.I18N_LANGS.nb = {
     "Set home location": "Angi hjemmeposisjon",
     "Size of text and sections": "Størrelse på tekst og deler",
     "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "En mindre størrelse gir kartet mer plass. Knappene forblir store nok til å trykke på under kjøring; kartknappene beholder størrelsen.",
+    "Own station (this app)": "Egen stasjon (dette programmet)",
 
 };

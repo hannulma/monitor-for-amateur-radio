@@ -2400,6 +2400,7 @@
     "Aseta kotisijainti": "Set home location",
     "Tekstien ja osioiden koko": "Size of text and sections",
     "Pienempi koko jättää kartalle enemmän tilaa. Painikkeet pysyvät riittävän suurina ajon aikana napautettaviksi; kartan painikkeiden koko ei muutu.": "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.",
+    "Oma asema (tämä ohjelma)": "Own station (this app)",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -4309,7 +4309,7 @@ def test_igate_is_to_rf():
     sent = []
     now = 10000.0
     rx = SimpleNamespace(last_heard={"OH2ABC-7": now - 60, "OH3XYZ": now - 7200, "Q5VAN-7": now - 10},
-                         heard_src={"OH2ABC-7": now - 60, "OH4DIG-9": now - 60},
+                         heard_src={"OH2ABC-7": now - 60, "OH4DIG-9": now - 60, "Q5VAN-7": now - 10},
                          transmit=lambda *a: sent.append(a))
     mon = SimpleNamespace(cfg={"aprsrx": {"igate": S.normalize_igate({"enabled": True, "is_rf": True})},
                                "messaging": {"login": "OH2BEA-3"}}, aprsrx=rx)
@@ -4332,6 +4332,11 @@ def test_igate_is_to_rf():
     assert st.gate_is("Q5VAN-7>APRS,TCPIP*::OH2ABC-7 :spam", now) == "etuliitettä ei ole jaettu millekään maalle"
     assert st.gate_is("DL1ABC>APRS,TCPIP*::Q5VAN-7  :x", now) == "etuliitettä ei ole jaettu millekään maalle"
     assert {r["call"] for r in st.status["rejected_calls"] if r["way"] == "is_rf"} == {"Q5VAN-7"}
+    # 0.38.1: muille kuin radiolla kuulluille menevät (tiedotteet, palvelut) eivät ole ehdokkaita → ei hylätty-laskuriin
+    n0, k0 = st.status["rejected"], st.status["is_rf_skipped"]
+    assert st.gate_is("OH1ZZ>APRS,TCPIP*::BLN1     :tiedote", now) == "ei kuultu radiolla"
+    assert st.gate_is("WXBOT>APRS,TCPIP*::OH9ZZZ   :wx", now) == "ei kuultu radiolla"
+    assert (st.status["rejected"], st.status["is_rf_skipped"]) == (n0, k0)
     # vastaanottaja itse APRS-IS:ssä → viesti menee sinne, ei radioon
     st.note_is_line("OH2ABC-7>APRS,TCPIP*,qAC,T2FI:>status", now)
     assert st.gate_is("DL1ABC>APRS,TCPIP*::OH2ABC-7 :again", now) == "vastaanottaja on APRS-IS:ssä"
@@ -5705,3 +5710,19 @@ def test_tools_los_chirp_beacons_digicover(tmp_path):
         finally:
             await runner.cleanup()
     asyncio.run(body(tmp_path))
+
+
+def test_own_station_not_silent():
+    """0.38.1: oman aseman kutsut (majakka/täydentävä toisto, iGate) eivät ole hiljaa, vaikka omaa lähetystä ei kuulla."""
+    import time as _t
+    from types import SimpleNamespace
+
+    import bmmonitor.station as S
+    now = _t.time()
+    mon = SimpleNamespace(cfg={"aprsrx": {"igate": S.normalize_igate({"enabled": True}), "beacon": {"call": "OH2BEA-10"}},
+                               "messaging": {"login": "OH2BEA-3"}}, aprsrx=None)
+    st = S.Station(mon)
+    assert st.own_activity("OH2BEA-10") is None and st.is_own("oh2bea-10") and st.is_own("OH2BEA-3") and not st.is_own("OH2RDU")
+    st.digi_status["at"] = now - 120
+    st.status["gate_at"] = now - 5
+    assert st.own_activity("OH2BEA-10") == now - 120 and st.own_activity("OH2BEA-3") == now - 5

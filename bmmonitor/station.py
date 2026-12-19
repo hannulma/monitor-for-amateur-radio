@@ -360,6 +360,24 @@ class Station:
     def login(self) -> str:
         return (self.mon.cfg["messaging"].get("login") or "").upper()
 
+    def own_activity(self, call: str) -> float | None:
+        """Ohjelman oman aseman viimeisin lähetys kutsulla call (majakka, tilaviesti, täydentävä toisto, iGate).
+        Omaa lähetystä ei kuulla omalla radiolla, joten hiljaisuusseuranta käyttää tätä."""
+        call = (call or "").upper()
+        ts = []
+        if call and call == self.beacon_call():
+            ts += [self.status.get("beacon_at"), self.status.get("status_at"), self.digi_status.get("at")]
+        if call and call == self.login():
+            ts += [self.status.get("gate_at"), self.status.get("is_rf_at")]
+            if self.beacon_call() == call:
+                ts.append(self.status.get("beacon_at"))
+        ts = [t for t in ts if t]
+        return max(ts) if ts else None
+
+    def is_own(self, call: str) -> bool:
+        call = (call or "").upper()
+        return bool(call) and call in (self.beacon_call(), self.login())
+
     def beacon_call(self) -> str:
         b = self.beacon
         return (b.get("call") or self.login() or "").upper()
@@ -556,14 +574,14 @@ class Station:
         src, to, body, info = r
         if src == login or to == login:
             return "oma"                                  # ohjelma itse hoitaa omat viestinsä
+        if not self.heard_rf(to, now):
+            return "ei kuultu radiolla"                   # ei ehdokas: ei lasketa ohitetuksi eikä hylätyksi
         for c in (src, to):
             why = hamcall.check(c)
             if why:
                 self._reject(c, why, now, "is_rf")
                 self.status["is_rf_skipped"] += 1
                 return why
-        if not self.heard_rf(to, now):
-            return "ei kuultu radiolla"
         if now - self.is_local.get(to, 0) < 3600:
             return "vastaanottaja on APRS-IS:ssä"
         for c in (src, to):

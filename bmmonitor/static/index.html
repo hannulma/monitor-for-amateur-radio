@@ -10091,6 +10091,7 @@ function renderCov() {
   $("digiEmpty").style.display = j.digis.length ? "none" : "";
   $("digiBody").innerHTML = j.digis.map(d => {
     const state = d.silent ? `<span class="st-bad">${esc(T("Hiljaa"))}</span>` : d.alias ? `<span class="muted">${esc(T("yleisnimi (välittäjä ei tiedossa)"))}</span>`
+      : d.self ? `<span class="st-ok">${esc(T("Oma asema (tämä ohjelma)"))}</span>`
       : d.watched ? `<span class="st-ok">${esc(T("Seurannassa"))}</span>` : "";
     return `<tr class="clkrow${covVia === d.call ? " sel" : ""}" data-via="${esc(d.call)}"><td><b>${esc(d.call)}</b></td><td class="num">${d.packets}</td><td class="num">${d.stations}</td>
       <td class="num">${d.packets ? Math.round(100 * d.packets / vd) + " %" : ""}</td><td class="muted">${esc(d.last ? ago(d.last) : T("ei kuultu"))}</td>

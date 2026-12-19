@@ -2586,5 +2586,6 @@ window.I18N_LANGS.is = {
     "Set home location": "Stilla heimastaðsetningu",
     "Size of text and sections": "Stærð texta og hluta",
     "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "Minni stærð gefur kortinu meira pláss. Hnappar haldast nógu stórir til að ýta á við akstur; hnappar kortsins halda stærð sinni.",
+    "Own station (this app)": "Eigin stöð (þetta forrit)",
 
 };

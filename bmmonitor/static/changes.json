@@ -14,6 +14,14 @@
         {
           "fi": "Asetussivut: kortin ohje (i-painike tai hiiri kortin päällä) näkyy nyt kortin kohdalla ohjepalstassa. Pitkissä ryhmissä alempien korttien ohje jäi palstan yläreunaan näkymättömiin, joten painike ei näyttänyt tekevän mitään.",
           "en": "Settings pages: a card's help (i button or hovering the card) now appears next to the card in the help column. In long groups, the help for lower cards stayed out of sight at the top of the column, so the button seemed to do nothing."
+        },
+        {
+          "fi": "iGate verkko → radio: APRS-IS-viestit muille kuin radiolla kuulluille asemille (esim. tiedotteet ja palvelut) laskettiin ohitetuiksi ja hylätyiksi, vaikka ne eivät koskaan kuulu radioon. Nyt laskurit ja Hylätty-lista koskevat vain todellisia ehdokkaita.",
+          "en": "iGate network → radio: APRS-IS messages to stations not heard on the radio (e.g. bulletins and services) were counted as skipped and rejected although they never go to the radio. The counters and the Rejected list now cover real candidates only."
+        },
+        {
+          "fi": "Digipiitterit ja seuratut asemat: ohjelman oma asema (majakan ja täydentävän toiston kutsu sekä iGate-tunnus) näytettiin hiljaisena ja siitä tuli hiljaisuushälytys, koska omaa lähetystä ei kuulla omalla radiolla. Nyt oma asema näkyy tilassa Oma asema (tämä ohjelma) viimeisimmän oman lähetyksen mukaan.",
+          "en": "Digipeaters and watched stations: the app's own station (beacon and fill-in digipeater call and iGate login) was shown as silent and raised a silence alert, because your own transmissions are not heard by your own radio. It now shows as Own station (this app), based on its latest own transmission."
         }
       ]
     },

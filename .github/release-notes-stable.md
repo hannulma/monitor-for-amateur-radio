@@ -1,5 +1,5 @@
-**Vakaa versio 0.38.1.** Korjauksia 0.38.0:aan: asetussivujen ohjeet ja APRS-asetusten iGate- ja toistolistat. Alla 0.38.0:n uudistukset.
-*Stable release 0.38.1 – fixes for 0.38.0: settings help and the iGate and digipeater lists in APRS settings. Below, what's new in 0.38.0.*
+**Vakaa versio 0.38.1.** Korjauksia 0.38.0:aan: asetussivujen ohjeet, iGaten listat ja laskurit sekä oman aseman seuranta. Alla 0.38.0:n uudistukset.
+*Stable release 0.38.1 – fixes for 0.38.0: settings help, iGate lists and counters, and monitoring of your own station. Below, what's new in 0.38.0.*
 
 ### Korjattu 0.38.1:ssä / Fixed in 0.38.1
 
@@ -7,6 +7,10 @@
   *APRS → Settings → iGate and digipeating: the lists Rejected … packets, Sent to radio and Repeated closed right after opening. An opened list now stays open, and a long list scrolls.*
 - Asetussivujen i-painike: ohje näkyy nyt kortin kohdalla ohjepalstassa. Pitkissä ryhmissä (esim. APRS → Radio ja yhteydet) alempien korttien ohje jäi palstan yläreunaan näkymättömiin.
   *Settings pages' i button: the help now appears next to the card in the help column. In long groups (e.g. APRS → Radio and connections) the help for lower cards stayed out of sight at the top of the column.*
+- iGate verkko → radio: laskurit ja Hylätty-lista koskevat nyt vain radiolla kuultuihin asemiin meneviä viestejä (aiemmin mukana mm. tiedotteet ja palveluviestit).
+  *iGate network → radio: the counters and the Rejected list now cover only messages to stations heard on the radio (previously bulletins and service messages were included).*
+- Ohjelman oma asema (majakka, täydentävä toisto, iGate) ei enää näy hiljaisena eikä aiheuta hiljaisuushälytystä digiseurannassa.
+  *The app's own station (beacon, fill-in digipeater, iGate) no longer shows as silent or raises a silence alert in digipeater monitoring.*
 
 ### Uutta 0.35.0:n jälkeen / New since 0.35.0
 

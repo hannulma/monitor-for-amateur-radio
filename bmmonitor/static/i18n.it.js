@@ -2600,5 +2600,6 @@ window.I18N_LANGS.it = {
     "Set home location": "Imposta posizione di casa",
     "Size of text and sections": "Dimensione di testo e sezioni",
     "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "Una dimensione minore lascia più spazio alla mappa. I pulsanti restano abbastanza grandi da toccare durante la guida; quelli della mappa non cambiano.",
+    "Own station (this app)": "Stazione propria (questo programma)",
 
 };

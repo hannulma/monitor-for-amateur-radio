@@ -2608,5 +2608,6 @@ window.I18N_LANGS.de = {
     "Set home location": "Heimatstandort festlegen",
     "Size of text and sections": "Größe von Text und Bereichen",
     "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "Eine kleinere Größe lässt der Karte mehr Platz. Die Schaltflächen bleiben groß genug zum Tippen während der Fahrt; die Kartenschaltflächen behalten ihre Größe.",
+    "Own station (this app)": "Eigene Station (dieses Programm)",
 
 };

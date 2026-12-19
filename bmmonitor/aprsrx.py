@@ -763,6 +763,17 @@ class AprsRx:
                     out.setdefault(call, "digi")
         return out
 
+    def _own(self, call: str) -> bool:
+        st = getattr(self.mon, "station", None)
+        return bool(st and st.is_own(call))
+
+    def _last_activity(self, call: str):
+        """Viimeksi kuultu radiolla; oman aseman kutsuille (majakka, iGate, täydentävä toisto) myös omat lähetykset."""
+        t = self.last_heard.get(call)
+        st = getattr(self.mon, "station", None)
+        own = st.own_activity(call) if st else None
+        return max(x for x in (t, own) if x) if (t or own) else None
+
     def check_silence(self, now: float | None = None) -> list[str]:
         now = now or time.time()
         cfg = self.cfg
@@ -774,8 +785,12 @@ class AprsRx:
         if now - st["since"] < lim or not st.get("last") or now - st["last"] > lim:
             return []
         fired = []
+        for call in list(self.silent):          # oma asema lähettää taas → pois hiljaisista
+            t = self._last_activity(call)
+            if self._own(call) and t and now - t <= lim:
+                self.silent.discard(call)
         for call in self.watched():
-            t = self.last_heard.get(call)
+            t = self._last_activity(call)
             if t is None or call in self.silent:
                 continue
             if now - t > lim:
@@ -982,18 +997,18 @@ class AprsRx:
         for call, n, st, last in q("SELECT via, COUNT(*), COUNT(DISTINCT src), MAX(ts) FROM packets "
                                    "WHERE ts > ? AND direct = 0 GROUP BY via ORDER BY COUNT(*) DESC LIMIT 60", (since,)):
             lat, lon, d = where(call)
-            lh = self.last_heard.get(call, last)
+            lh = max(self.last_heard.get(call, last) or 0, self._last_activity(call) or 0) or None
             digis.append({"call": call, "packets": n, "stations": st, "last": lh, "lat": lat, "lon": lon, "km": d,
-                          "alias": is_alias(call), "watched": call in watched,
+                          "alias": is_alias(call), "watched": call in watched, "self": self._own(call),
                           "silent": call in self.silent or (call in watched and now - lh > lim)})
         listed = {d["call"] for d in digis}
         for call, why in watched.items():          # seuratut, joita ei kuultu tällä jaksolla
             if call in listed:
                 continue
             lat, lon, d = where(call)
-            lh = self.last_heard.get(call)
+            lh = self._last_activity(call)
             digis.append({"call": call, "packets": 0, "stations": 0, "last": lh, "lat": lat, "lon": lon, "km": d,
-                          "alias": False, "watched": True, "own": why == "oma",
+                          "alias": False, "watched": True, "own": why == "oma", "self": self._own(call),
                           "silent": lh is None or now - lh > lim})
         paths = [{"path": p or "", "count": n} for p, n in
                  q("SELECT path, COUNT(*) FROM packets WHERE ts > ? GROUP BY path ORDER BY COUNT(*) DESC LIMIT 25",

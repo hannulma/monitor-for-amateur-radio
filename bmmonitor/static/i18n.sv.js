@@ -2586,5 +2586,6 @@ window.I18N_LANGS.sv = {
     "Set home location": "Ange hemposition",
     "Size of text and sections": "Storlek på text och delar",
     "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "En mindre storlek ger kartan mer plats. Knapparna förblir tillräckligt stora att trycka på under körning; kartans knappar behåller sin storlek.",
+    "Own station (this app)": "Egen station (detta program)",
 
 };
