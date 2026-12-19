@@ -777,6 +777,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .losout { margin: 8px 0; } .losvg { width: 100%; height: auto; max-height: 280px; display: block; margin: 6px 0; }
   .losvg .ax { font-size: 12px; fill: var(--muted); } .losv { font-size: 15px; margin-top: 4px; }
   a.filter.disabled { opacity: .5; pointer-events: none; }
+  /* Tekstien ja osioiden koko (Asetukset → Autonäkymä): zoom pienentää myös paneelin leveyttä; kartta ei skaalaudu */
+  #car .ctop, #car .cside, #car .covl, #car .csheet .box, #car .ctoast { zoom: var(--carz, 1); }
   .satwrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; padding: 12px 14px; }
   @media (max-width: 980px) { .satwrap { grid-template-columns: 1fr; } }
   .satmapbox { position: relative; }
@@ -1114,6 +1116,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <label><input type="checkbox" id="trQrv" checked> Vain toiminnassa (QRV)</label>
       <input type="search" id="trQ" placeholder="Haku: kutsu, paikka, verkko" aria-label="Haku">
       <button type="button" id="trRefresh">Päivitä luettelo</button>
+      <span class="hint" id="trHome"></span>
       <a class="filter" id="trChirp" href="#" download title="Suodatetun listan FM-asemat CHIRP-ohjelmaan (radion ohjelmointi)">CHIRP-tiedosto</a>
     </div>
     <div class="trwrap">
@@ -1139,6 +1142,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="fld"><label for="losF">Taajuus, MHz</label><input id="losF" inputmode="decimal" value="145" style="width:7em"></div>
         <div class="fld"><span class="lbl">&nbsp;</span><button type="button" class="primary" id="losGo">Laske</button></div>
       </div>
+      <div class="hint" id="losHomeInfo"></div>
       <datalist id="losList"></datalist>
       <div id="losOut" class="losout"></div>
       <div class="hint">Maaston korkeudet: Open-Meteo (Copernicus DEM, noin 90 m ruudut). Laskenta huomioi maan kaarevuuden (k = 4/3) ja ensimmäisen Fresnel-vyöhykkeen.
@@ -1406,6 +1410,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <label><input type="checkbox" id="carRepOn"> Lähimmät toistimet (Suomi, SRAL)</label>
             <div class="hint">Haetaan auton ympäriltä: autonäkymä kertoo laitteen sijainnin ohjelmalle (vain ohjelmalle, ei muualle).
               Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.</div></div>
+        </div>
+        <div class="frow">
+          <div class="fld"><label for="carSize">Tekstien ja osioiden koko</label>
+            <select id="carSize"><option value="s">Pieni</option><option value="m">Normaali</option><option value="l">Suuri</option></select>
+            <div class="hint">Pienempi koko jättää kartalle enemmän tilaa. Painikkeet pysyvät riittävän suurina ajon aikana napautettaviksi; kartan painikkeiden koko ei muutu.</div></div>
         </div>
         <div class="frow">
           <div class="fld checks"><span class="lbl">Viestit</span>
@@ -6475,6 +6484,11 @@ function carMsgHtml(m, seen) {
 function renderCar() {
   if (!CAR || !S) return;
   if (!carInit) carSetup();
+  const z = String({s: 0.8, m: 0.9, l: 1}[carCfg().size] || 0.9);
+  if ($("car").style.getPropertyValue("--carz") !== z) {
+    $("car").style.setProperty("--carz", z);
+    if (carMap) setTimeout(() => carMap.invalidateSize(), 50);
+  }
   const p = carPos(), pr = carPrefs();
   $("carMe").textContent = (S.log && S.log.my_call) || (S.config.messaging && S.config.messaging.login) || "";
   $("carSrc").className = "src" + (p && p[2] !== "home" ? " ok" : "");
@@ -7401,13 +7415,13 @@ function fillCarCfg() {
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="cfg-car"]')) return;
   $("carRepl").value = (c.replies || []).join("\n"); $("carSpkMsg").checked = c.speak_msgs !== false; $("carSpkTalk").checked = !!c.speak_talkers;
   $("carTrf").checked = c.traffic !== false; $("carPlanes").checked = !!c.planes; $("carShips").checked = !!c.ships;
-  $("carCq").checked = !!c.cq; $("carRepOn").checked = !!c.repeaters;
+  $("carCq").checked = !!c.cq; $("carRepOn").checked = !!c.repeaters; $("carSize").value = ["s", "m", "l"].includes(c.size) ? c.size : "m";
 }
 $("carSave").onclick = async () => {
   $("carErr").textContent = "";
   const j = await saveCfg({car: {replies: $("carRepl").value.split("\n").map(x => x.trim()).filter(Boolean),
     speak_msgs: $("carSpkMsg").checked, speak_talkers: $("carSpkTalk").checked,
-    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked, cq: $("carCq").checked, repeaters: $("carRepOn").checked}});
+    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked, cq: $("carCq").checked, repeaters: $("carRepOn").checked, size: $("carSize").value}});
   if (!j.ok) { $("carErr").textContent = j.error; return; }
   S.config = j.config; fillCarCfg(); $("carErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
@@ -11289,8 +11303,14 @@ function trShow(id) {
   trMap.setView(mk.getLatLng(), Math.max(trMap.getZoom(), 11)); mk.openPopup();
   document.querySelectorAll("#trBody tr").forEach(r => r.classList.toggle("sel", +r.dataset.rid === id));
 }
+function homeInfo() {      // Työkalut: mistä etäisyydet lasketaan ja mistä kotisijaintia muutetaan
+  const l = S && S.config && S.config.services && S.config.services.location, h = covHome();
+  return h ? esc(T("Kotisijainti: {x}", {x: [l && l.label, llToLoc(h[0], h[1], 6)].filter(Boolean).join(" · ")})) + ` · <a href="#" data-goloc>${esc(T("Muuta"))}</a>`
+    : `<span class="warn">${esc(T("Kotisijaintia ei ole asetettu."))}</span> <a href="#" data-goloc>${esc(T("Aseta kotisijainti"))}</a>`;
+}
 function trStateTxt(extra) {
   const n = (REP.items || []).length;
+  $("trHome").innerHTML = homeInfo();
   $("trState").innerHTML = (extra ? `<b>${esc(extra)}</b> · ` : "") + (REP.error ? `<span class="bad">${esc(T("Haku epäonnistui: {e}", {e: REP.error}))}</span> · ` : "")
     + esc(T("{n} asemaa", {n})) + (REP.updated ? " · " + esc(T("luettelo haettu {a}", {a: ago(REP.updated)})) : "")
     + ` · ${esc(T("Lähde"))}: <a href="https://automatic.sral.fi/" target="_blank" rel="noopener">automatic.sral.fi</a> (SRAL)`;
@@ -11322,6 +11342,7 @@ function trRender() {
 async function toolsShow() {
   trInit(); tlInit(); cvInit(); losInit();
   if (!(REP.items || []).length) trRender();
+  $("losHomeInfo").innerHTML = homeInfo();
   await repEnsure(); trFill(); trRender(); losFillList();
   if (!dcData) { $("dcKm").onchange = dcRender; $("dcDays").onchange = dcLoad; $("dcLoad").onclick = dcLoad; dcLoad(); }
 }
@@ -11592,6 +11613,7 @@ async function propBcnDraw(force) {
   });
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-los]"); if (b) { e.preventDefault(); losTo(+b.dataset.los); } });
+document.addEventListener("click", e => { if (e.target.closest("[data-goloc]")) { e.preventDefault(); helpGoTarget("#locText"); } });
 
 // ---------------- ohjattu käyttöönotto ----------------
 const OB_TABS = {seuranta: "DMR-puheryhmien liikenne reaaliajassa", tilastot: "Puheryhmien ja asemien tilastot",

@@ -133,6 +133,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Tieliikennehälytys viestilistassa (myös radioon tullut viesti) on linkki: napautus näyttää tapahtumapaikan kartalla.
   Viestin voi piilottaa ✕-painikkeella (muistetaan laitteessa; Palauta piilotetut tuo takaisin).
   Valinnaisesti myös kaikille osoitetut APRS-viestit (CQ, QST, ALL): Asetukset → Autonäkymä.
+  Tekstien ja osioiden koko (Pieni, Normaali, Suuri) valitaan samassa paikassa; pienempi koko jättää kartalle enemmän tilaa.
 - **Tieliikennetiedotteet APRS-kartalla** (taso *Tieliikenne*): Palvelut-välilehden tieliikennetiedotteiden rajausten
   (säde, maakunnat, tiet, tiedotetyypit) mukaiset aktiiviset tiedotteet merkkeinä ja tieosuuksina; merkistä lyhyt
   kuvaus, paikka, voimassaoloaika ja lisätiedot. Vain Suomi (Fintraffic Digitraffic).

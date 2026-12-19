@@ -263,6 +263,7 @@ and undocumented; the integration follows Pat 1.0.
   A road traffic alert in the message list (also the message sent to your radio) is a link: tap it to see the place on the map.
   Hide a message with ✕ (remembered on the device; Show hidden brings it back).
   Optionally also APRS messages addressed to everyone (CQ, QST, ALL): Settings → Car view.
+  The size of text and sections (Small, Normal, Large) is chosen in the same place; a smaller size leaves more room for the map.
 - **Road traffic messages on the APRS map** (layer *Road traffic*): the active messages matching the Services tab's road
   traffic filters (radius, regions, roads, message types) as markers and road sections; a marker shows a short
   description, place, validity and details. Finland only (Fintraffic Digitraffic).

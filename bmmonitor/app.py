@@ -104,7 +104,8 @@ DEFAULT_CONFIG = {
     "car": {"replies": [], "speak_msgs": True, "speak_talkers": False,     # autonäkymä (/car): pikavastaukset, puhe
             "planes": False, "ships": False, "traffic": True,              # tasot autonäkymän kartalla
             "cq": False,                # näytä myös kaikille osoitetut APRS-viestit (CQ, QST, ALL)
-            "repeaters": False},        # lähimmät toistimet (SRAL) autonäkymässä
+            "repeaters": False,         # lähimmät toistimet (SRAL) autonäkymässä
+            "size": "m"},               # tekstien ja osioiden koko: s pieni, m normaali, l suuri
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
@@ -1096,13 +1097,17 @@ class Monitor:
 def normalize_car(new: dict, old: dict) -> dict:
     """Autonäkymän asetukset: enintään 6 pikavastausta (APRS-viestin pituus 67 merkkiä), puheen valinnat."""
     out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, "cq": False,
-           "repeaters": False, **(old or {})}
+           "repeaters": False, "size": "m", **(old or {})}
     if "replies" in new:
         reps = new["replies"] if isinstance(new["replies"], list) else []
         out["replies"] = [t for t in (" ".join(str(r or "").split())[:67] for r in reps[:6]) if t]
     for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq", "repeaters"):
         if k in new:
             out[k] = bool(new[k])
+    if new.get("size") in ("s", "m", "l"):
+        out["size"] = new["size"]
+    if out.get("size") not in ("s", "m", "l"):
+        out["size"] = "m"
     return out
 
 

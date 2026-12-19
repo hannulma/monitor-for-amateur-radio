@@ -2395,6 +2395,11 @@
     "Kuultu suoraan": "Heard directly",
     "Suodatetun listan FM-asemat CHIRP-ohjelmaan (radion ohjelmointi)": "FM stations of the filtered list for CHIRP (radio programming)",
     "Majakat (SRAL)": "Beacons (SRAL)",
+    "Kotisijainti: {x}": "Home location: {x}",
+    "Muuta": "Change",
+    "Aseta kotisijainti": "Set home location",
+    "Tekstien ja osioiden koko": "Size of text and sections",
+    "Pienempi koko jättää kartalle enemmän tilaa. Painikkeet pysyvät riittävän suurina ajon aikana napautettaviksi; kartan painikkeiden koko ei muutu.": "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

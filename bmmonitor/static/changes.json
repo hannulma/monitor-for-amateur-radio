@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.38.0b3",
+      "date": "2026-12-19",
+      "new": [
+        {
+          "fi": "Autonäkymä: tekstien ja osioiden koko valittavissa (Pieni, Normaali, Suuri; Asetukset → Autonäkymä). Pienempi koko jättää kartalle enemmän tilaa. Oletus on nyt Normaali (aiempi koko = Suuri).",
+          "en": "Car view: size of text and sections can be chosen (Small, Normal, Large; Settings → Car view). A smaller size leaves more room for the map. The default is now Normal (the previous size = Large)."
+        },
+        {
+          "fi": "Työkalut: näkyvissä, mistä kotisijainnista etäisyydet lasketaan, ja linkki sen muuttamiseen.",
+          "en": "Tools: shows the home location used for distances, with a link to change it."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.38.0b2",
       "date": "2026-12-19",
       "new": [

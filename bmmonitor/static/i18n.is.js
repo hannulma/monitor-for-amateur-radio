@@ -2581,5 +2581,10 @@ window.I18N_LANGS.is = {
     "Repeated (via digipeater)": "Endurvarpað (um endurvarpa)",
     "FM stations of the filtered list for CHIRP (radio programming)": "FM-stöðvar síaða listans fyrir CHIRP (forritun talstöðva)",
     "Beacons (SRAL)": "Vitar (SRAL)",
+    "Home location: {x}": "Heimastaðsetning: {x}",
+    "Change": "Breyta",
+    "Set home location": "Stilla heimastaðsetningu",
+    "Size of text and sections": "Stærð texta og hluta",
+    "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "Minni stærð gefur kortinu meira pláss. Hnappar haldast nógu stórir til að ýta á við akstur; hnappar kortsins halda stærð sinni.",
 
 };

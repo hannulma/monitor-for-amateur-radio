@@ -2595,5 +2595,10 @@ window.I18N_LANGS.it = {
     "Repeated (via digipeater)": "Ripetuto (via digipeater)",
     "FM stations of the filtered list for CHIRP (radio programming)": "Stazioni FM dell'elenco filtrato per CHIRP (programmazione radio)",
     "Beacons (SRAL)": "Radiofari (SRAL)",
+    "Home location: {x}": "Posizione di casa: {x}",
+    "Change": "Modifica",
+    "Set home location": "Imposta posizione di casa",
+    "Size of text and sections": "Dimensione di testo e sezioni",
+    "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "Una dimensione minore lascia più spazio alla mappa. I pulsanti restano abbastanza grandi da toccare durante la guida; quelli della mappa non cambiano.",
 
 };

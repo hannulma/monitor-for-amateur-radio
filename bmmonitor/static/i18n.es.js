@@ -2601,5 +2601,10 @@ window.I18N_LANGS.es = {
     "Repeated (via digipeater)": "Repetido (vía digipetidor)",
     "FM stations of the filtered list for CHIRP (radio programming)": "Estaciones FM de la lista filtrada para CHIRP (programación de radios)",
     "Beacons (SRAL)": "Balizas (SRAL)",
+    "Home location: {x}": "Ubicación de casa: {x}",
+    "Change": "Cambiar",
+    "Set home location": "Establecer ubicación de casa",
+    "Size of text and sections": "Tamaño del texto y las secciones",
+    "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "Un tamaño menor deja más espacio al mapa. Los botones siguen siendo lo bastante grandes para pulsarlos conduciendo; los botones del mapa no cambian.",
 
 };

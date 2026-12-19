@@ -2581,5 +2581,10 @@ window.I18N_LANGS.da = {
     "Repeated (via digipeater)": "Gentaget (via digipeater)",
     "FM stations of the filtered list for CHIRP (radio programming)": "FM-stationer i den filtrerede liste til CHIRP (radioprogrammering)",
     "Beacons (SRAL)": "Fyr (SRAL)",
+    "Home location: {x}": "Hjemmeposition: {x}",
+    "Change": "Skift",
+    "Set home location": "Angiv hjemmeposition",
+    "Size of text and sections": "Størrelse på tekst og afsnit",
+    "A smaller size leaves more room for the map. Buttons stay large enough to tap while driving; the map buttons keep their size.": "En mindre størrelse giver kortet mere plads. Knapperne forbliver store nok til at trykke på under kørsel; kortets knapper beholder størrelsen.",
 
 };
