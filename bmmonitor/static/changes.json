@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.38.0",
+      "date": "2026-12-19",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.38.0: kaikki 0.36-, 0.37- ja 0.38-testiversioiden uudistukset – autonäkymä iPadille ja puhelimelle, Työkalut-välilehti (toistimet ja majakat, näköyhteys, CHIRP-vienti, digikattavuus, lokaattorilaskin, muuntimet), tieliikenne APRS-kartalla, QSL-korttitarrat, täydentävä toisto ja uudistetut asetussivut.",
+          "en": "Stable release 0.38.0: everything from the 0.36, 0.37 and 0.38 test versions – car view for iPad and phone, Tools tab (repeaters and beacons, line of sight, CHIRP export, digipeater coverage, locator calculator, converters), road traffic on the APRS map, QSL card labels, fill-in digipeating and redesigned settings pages."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.38.0b3",
       "date": "2026-12-19",
       "new": [

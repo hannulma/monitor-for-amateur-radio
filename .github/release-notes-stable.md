@@ -1,35 +1,33 @@
-**Vakaa versio 0.35.0.** Aktivointiavustaja, diplomiseuranta, kilpailuapu, GPS-vastaanotin ja WSJT-X-liitäntä.
-*Stable release 0.35.0 – activation assistant, award tracking, contest help, GPS receiver and WSJT-X link.*
+**Vakaa versio 0.38.0.** Autonäkymä autoon, uusi Työkalut-välilehti ja uudistetut asetussivut.
+*Stable release 0.38.0 – car view, new Tools tab and redesigned settings pages.*
 
-### Uutta 0.33.0:n jälkeen / New since 0.33.0
+### Uutta 0.35.0:n jälkeen / New since 0.35.0
 
-- Aktivointiavustaja (Aktivoinnit → Oma aktivointi): lähin POTA-puisto ja WWFF-kohde GPS-sijainnista, omat kohteet lokiin (MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF), laskuri tarvittavista yhteyksistä ja yhdellä painalluksella oma ilmoitus POTAan ja WWFF:ään sekä APRS-objekti.
-  *Activation assistant (Activations → My activation): the nearest POTA park and WWFF reference from your GPS position, your own references in the log (MY_POTA_REF, MY_WWFF_REF, MY_SOTA_REF), a counter of the contacts needed, and one press to spot to POTA and WWFF and send an APRS object.*
-- Diplomiseuranta (Lokit → Diplomit): DXCC-maat kaistoittain ja tiloittain, lokaattoriruudut kartalla VUCC-etenemisen kanssa sekä kaista × CW/puhe/data -ruudukko; vahvistukset LoTW:stä, eQSL:stä ja QRZ:sta.
-  *Award tracking (Logs → Awards): DXCC entities per band and mode, grid squares on a map with VUCC progress, and a band × CW/phone/data grid; confirmations from LoTW, eQSL and QRZ.*
-- Kilpailuapu (Lokit → Kilpailu): kilpailutila, tuplavaroitus jo kutsua kirjoitettaessa, sarjanumerot ja Cabrillo 3.0 -vienti esim. SRAL:n kilpailuihin ja Field Dayhin.
-  *Contest help (Logs → Contest): contest mode, a dupe warning while you type the call, serial numbers and Cabrillo 3.0 export for e.g. SRAL contests and Field Day.*
-- GPS-vastaanotin oman sijainnin lähteeksi (mikä tahansa NMEA-GPS, gpsd tai TCP), SmartBeaconing majakalle sekä APRS-kartalla etäisyys ja suunta, mittatyökalu ja oma suuntanuoli.
-  *A GPS receiver as the source of your position (any NMEA GPS, gpsd or TCP), SmartBeaconing for the beacon, and on the APRS map distance and bearing, a measuring tool and your own heading arrow.*
-- WSJT-X / JTDX / MSHV -liitäntä: FT8- ja FT4-yhteydet suoraan lokiin ja dekoodatut asemat Radiosään kartalle, myös ilman verkkoa.
-  *WSJT-X / JTDX / MSHV link: FT8 and FT4 contacts straight into the log and decoded stations on the Propagation map, also offline.*
-- Uudet lokipalvelut: Wavelog / Cloudlog, Club Log ja HRDLog.net.
-  *New log services: Wavelog / Cloudlog, Club Log and HRDLog.net.*
-- APRS-tiedotteet ja ANSRVR-ryhmäviestit (APRS → Tiedotteet ja ryhmät): kuullut tiedotteet yhdellä taululla, omat tiedotteet toistoineen sekä ryhmiin liittyminen ja ryhmäviestit.
-  *APRS bulletins and ANSRVR group messages (APRS → Bulletins and groups): heard bulletins on one board, your own bulletins with repeats, and joining groups and group messages.*
-- Kenttäkäyttö ilman verkkoa: offline-kartta myös Radiosäähän, toistuvat yhteysvirheet lokiin harvemmin ja uudet vianetsintäaiheet (kartta ilman verkkoa, GPS, WSJT-X).
-  *Field use without a network: the offline map for Propagation too, repeating connection errors logged less often, and new troubleshooting topics (map offline, GPS, WSJT-X).*
+- **Autonäkymä** (linkki yläpalkissa, /car) iPadille tai puhelimelle: kartta laitteen sijainnilla, äänessä oleva asema ja viimeisimmät puhujat, omat viestit, Lue ääneen ja Pikavastaus. Kartalle valinnaisesti tieliikennetiedotteet, lentokoneet, laivat ja lähimmät toistimet; tieliikennehälytys on linkki tapahtumapaikkaan; viestejä voi piilottaa; valinnaisesti myös kaikille osoitetut viestit (CQ, QST, ALL); tekstien ja osioiden koko valittavissa.
+  *Car view (link in the top bar, /car) for iPad or phone: map with the device position, the station talking now and recent talkers, your messages, Read aloud and Quick reply. Optionally road traffic, aircraft, ships and the nearest repeaters on the map; a road traffic alert links to its location; messages can be hidden; optionally also messages to everyone (CQ, QST, ALL); selectable size of text and sections.*
+- **Työkalut-välilehti:** Suomen toistimet ja majakat SRALin avoimesta luettelosta (suodattimet, lista etäisyyden mukaan, kartta, CHIRP-tiedosto), näköyhteys toistimelle maastoprofiilina, APRS-digikattavuus, lokaattorilaskin ja muuntimet (teho, signaalitaso ja S-yksiköt, SWR, aallonpituus ja antennimitat).
+  *Tools tab: Finnish repeaters and beacons from SRAL's open list (filters, list by distance, map, CHIRP file), line of sight to a repeater as a terrain profile, APRS digipeater coverage, locator calculator and converters (power, signal level and S units, SWR, wavelength and antenna lengths).*
+- Toistimet ja majakat APRS-kartan tasona ja majakat Radiosään kartalla (kuultu PSK Reporterissa tai RBN:ssä).
+  *Repeaters and beacons as an APRS map layer, and beacons on the Propagation map (heard in PSK Reporter or RBN).*
+- Tieliikennetiedotteet APRS-kartalle (taso Tieliikenne, Suomi).
+  *Road traffic announcements on the APRS map (Road traffic layer, Finland).*
+- QSL-kortit (Lokit → QSL-kortit): tulostettavat tarrat A4-tarra-arkeille, kortti lähetetty/saatu ja QSL via, korttivahvistukset diplomeihin.
+  *QSL cards (Logs → QSL cards): printable labels for A4 label sheets, card sent/received and QSL via, card confirmations for awards.*
+- Täydentävä toisto (fill-in-digipiitteri) omalle asemalle, samalla radioamatöörikutsujen tarkistuksella kuin iGatessa.
+  *Fill-in digipeating for your own station, with the same amateur callsign check as the iGate.*
+- Uudistetut asetussivut kaikilla välilehdillä: ryhmät vasemmalla tilariveineen, kortit kytkimineen, ohjeet sivupalstassa ja automaattinen tallennus.
+  *Redesigned settings pages on all tabs: groups on the left with status lines, cards with switches, help in a side column and automatic saving.*
 
 ### Korjattu / Fixed
 
-- ADIF-tietueissa muut kuin DMR-yhteydet saivat virheellisesti alatilan DMR (esim. MODE SSB, SUBMODE DMR), myös lokipalveluihin lähetetyissä.
-  *ADIF records for non-DMR contacts wrongly got the submode DMR (e.g. MODE SSB, SUBMODE DMR), also those sent to log services.*
-- Satelliittien nopeuden näyttö ei enää kaadu.
-  *The satellite speed display no longer fails.*
+- APRS-tiedotteet, joiden vastaanottaja poikkeaa standardista (esim. BLND-RPT4), menevät tiedotetaululle eivätkä viestilistaan.
+  *APRS bulletins with non-standard addressees (e.g. BLND-RPT4) go to the bulletin board, not the message list.*
+- Ohjeiden asetuspolut päivitetty uusiin asetusryhmiin; autonäkymän tekstikorjauksia ja käännöksiä.
+  *Help paths updated to the new settings groups; car view wording and translation fixes.*
 
 ### Tietolähteet / Data
 
-Map data © OpenStreetMap contributors (ODbL), basemap [Protomaps](https://protomaps.com). DXCC entity list from [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json) (Apache-2.0).
+Map data © OpenStreetMap contributors (ODbL), basemap [Protomaps](https://protomaps.com). DXCC entity list from [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json) (Apache-2.0). Repeaters and beacons: [SRAL automatic.sral.fi](https://automatic.sral.fi/). Road traffic: Fintraffic Digitraffic (CC BY 4.0). Terrain elevations: [Open-Meteo](https://open-meteo.com) (Copernicus DEM).
 
 ### Lataa / Download
 
