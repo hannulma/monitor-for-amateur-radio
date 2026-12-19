@@ -1,10 +1,12 @@
-**Vakaa versio 0.38.1.** Korjaus 0.38.0:aan: APRS-asetusten iGate- ja toistolistat pysyvät auki. Alla 0.38.0:n uudistukset.
-*Stable release 0.38.1 – fix for 0.38.0: the iGate and digipeater lists in APRS settings stay open. Below, what's new in 0.38.0.*
+**Vakaa versio 0.38.1.** Korjauksia 0.38.0:aan: asetussivujen ohjeet ja APRS-asetusten iGate- ja toistolistat. Alla 0.38.0:n uudistukset.
+*Stable release 0.38.1 – fixes for 0.38.0: settings help and the iGate and digipeater lists in APRS settings. Below, what's new in 0.38.0.*
 
 ### Korjattu 0.38.1:ssä / Fixed in 0.38.1
 
 - APRS → Asetukset → iGate ja toisto: listat *Hylätty … pakettia*, *Radioon välitetyt* ja *Toistetut* sulkeutuivat heti avaamisen jälkeen. Nyt avattu lista pysyy auki, ja pitkä lista vierittyy.
   *APRS → Settings → iGate and digipeating: the lists Rejected … packets, Sent to radio and Repeated closed right after opening. An opened list now stays open, and a long list scrolls.*
+- Asetussivujen i-painike: ohje näkyy nyt kortin kohdalla ohjepalstassa. Pitkissä ryhmissä (esim. APRS → Radio ja yhteydet) alempien korttien ohje jäi palstan yläreunaan näkymättömiin.
+  *Settings pages' i button: the help now appears next to the card in the help column. In long groups (e.g. APRS → Radio and connections) the help for lower cards stayed out of sight at the top of the column.*
 
 ### Uutta 0.35.0:n jälkeen / New since 0.35.0
 

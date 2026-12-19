@@ -4959,7 +4959,7 @@ function sgNotes(g, lay) {     // korteittain jakamaton ryhmä: ohjepalstaan ryh
   const aside = lay.querySelector(":scope > .sethelp"); if (!aside) return;
   const h = g.querySelector(":scope > h2");
   aside.querySelector(".shc").textContent = h ? "· " + [...h.childNodes].filter(n => n.nodeType === 3 || n.tagName === "SPAN" && !n.className).map(n => n.textContent).join("").trim() : "";
-  const box = aside.querySelector(".shb"); box.replaceChildren();
+  const box = aside.querySelector(".shb"); box.replaceChildren(); aside.style.paddingTop = "";
   aside.classList.toggle("empty", !g.querySelector(".shnote"));
   g.querySelectorAll(".shnote").forEach(n => { const c = n.cloneNode(true); c.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); c.className = ""; c.removeAttribute("style"); const d = document.createElement("p"); d.append(...c.childNodes); box.append(d); });
 }
@@ -4977,12 +4977,23 @@ function sgHelp(card, lay) {    // ohjepalstaan kortin ohje (kopio ilman id-tunn
   const src = card && card.querySelector(":scope > .shelp");
   if (card && !src && card.closest(".setgroup")) { sgNotes(card.closest(".setgroup"), lay); return; }
   aside.classList.toggle("empty", !src);
-  if (!src) { aside.querySelector(".shc").textContent = ""; aside.querySelector(".shb").textContent = ""; return; }
+  if (!src) { aside.querySelector(".shc").textContent = ""; aside.querySelector(".shb").textContent = ""; aside.style.paddingTop = ""; return; }
   card.classList.add("focus");
   const h = card.querySelector("h3");
   aside.querySelector(".shc").textContent = h ? "· " + h.textContent.trim() : "";
   const cl = src.cloneNode(true); cl.querySelectorAll("[id]").forEach(x => x.removeAttribute("id"));
   aside.querySelector(".shb").innerHTML = cl.innerHTML;
+  sgAlign(card, aside);
+}
+// Ohje kortin kohdalle: asetusosion laatikko leikkaa ylivuodon (overflow: hidden), jolloin sticky ei toimi ja
+// pitkän ryhmän alempien korttien ohje jäi palstan yläreunaan näkymättömiin.
+function sgAlign(card, aside) {
+  aside.style.paddingTop = "";
+  if (!card || getComputedStyle(aside).display === "none") return;
+  const base = parseFloat(getComputedStyle(aside).paddingTop) || 16;
+  const off = card.getBoundingClientRect().top - aside.getBoundingClientRect().top;
+  const ch = aside.querySelector(".shh").offsetHeight + aside.querySelector(".shb").offsetHeight + 16;
+  aside.style.paddingTop = Math.max(base, Math.min(off, aside.clientHeight - ch - base)) + "px";
 }
 document.querySelectorAll(".setlay .setgroup").forEach(g => {
   if (!g.querySelector(".scard .shelp")) g.querySelectorAll(":scope > .inner > .note, :scope > .inner > .hint, :scope > .inner > .scb > .note, :scope > .inner > .scb > .hint").forEach(n => {

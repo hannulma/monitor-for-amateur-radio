@@ -10,6 +10,10 @@
         {
           "fi": "APRS-asetukset: iGaten listat Hylätyt ja Radioon välitetyt sekä täydentävän toiston Toistetut sulkeutuivat heti avaamisen jälkeen, koska tilarivi päivittyy sekunnin välein. Nyt avattu lista pysyy auki, ja pitkä lista vierittyy.",
           "en": "APRS settings: the iGate lists Rejected and Sent to radio and the fill-in digipeater list Repeated closed right after opening, because the status line updates every second. An opened list now stays open, and a long list scrolls."
+        },
+        {
+          "fi": "Asetussivut: kortin ohje (i-painike tai hiiri kortin päällä) näkyy nyt kortin kohdalla ohjepalstassa. Pitkissä ryhmissä alempien korttien ohje jäi palstan yläreunaan näkymättömiin, joten painike ei näyttänyt tekevän mitään.",
+          "en": "Settings pages: a card's help (i button or hovering the card) now appears next to the card in the help column. In long groups, the help for lower cards stayed out of sight at the top of the column, so the button seemed to do nothing."
         }
       ]
     },
