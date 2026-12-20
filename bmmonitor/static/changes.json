@@ -2,6 +2,29 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.42.0b1",
+      "date": "2026-12-20",
+      "new": [
+        {
+          "fi": "openSPOT3: APRS-viestit laitteen oman APRS-yhteyden kautta, POCSAG-hakulaiteviestit laitteen omalla lähettimellä (jono ja DAPNET-yhteyden tila) sekä varmuuskopion palautus muuhun kuin käytössä olevaan profiiliin (Työkalut → openSPOT).",
+          "en": "openSPOT3: APRS messages through the device's own APRS connection, POCSAG pager messages with the device's own transmitter (queue and DAPNET connection state) and restoring a backup to a profile other than the one in use (Tools → openSPOT)."
+        },
+        {
+          "fi": "openSPOTin APRS-viestit ja DMR-tekstiviestit näkyvät APRS-välilehden viesteissä, ja niihin voi vastata saman laitteen kautta (Lähetystapa). Autonäkymässä näkyy hotspotin tila.",
+          "en": "The openSPOT's APRS messages and DMR text messages appear in the APRS tab's messages and you can reply through the same device (Send via). The car view shows the hotspot status."
+        },
+        {
+          "fi": "DAPNET: hakulaiteviesti DAPNET-verkon lähettimiltä omilla DAPNET-tunnuksillasi (Työkalut → openSPOT → DAPNET).",
+          "en": "DAPNET: a pager message from DAPNET network transmitters with your own DAPNET credentials (Tools → openSPOT → DAPNET)."
+        },
+        {
+          "fi": "Valvonta: lentokoneiden viestit (ACARS/VDL2/HFDL) omalta SDR-vastaanottimelta – acarsdec, dumpvdl2, vdlm2dec tai ACARS Hubin acars_router. Koneen viimeisimmät viestit näkyvät myös lentokonekortissa.",
+          "en": "Monitoring: aircraft messages (ACARS/VDL2/HFDL) from your own SDR receiver – acarsdec, dumpvdl2, vdlm2dec or ACARS Hub's acars_router. An aircraft's latest messages also appear in its card."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.41.0b2",
       "date": "2026-12-20",
       "new": [

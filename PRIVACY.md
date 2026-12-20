@@ -51,7 +51,9 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | Laivat (AIS): Fintraffic Digitraffic (meri.digitraffic.fi) tai aisstream.io | vain kun Laivat (AIS) -taso on päällä APRS-kartalla, noin minuutin välein | kotisijaintisi noin 10 km tarkkuuteen pyöristettynä ja hakusäde; aisstream.io:lle myös oma API-avaimesi. Lisäksi satamakäynnit (15 min välein) ja talvimerenkulun tiedot (10 min välein) Digitrafficista koko Suomen luettelona, ei sijaintiasi | kytke Laivat (AIS) -taso pois |
 | Junat, ajokeli ja kelikamerat: Fintraffic Digitraffic (rata.digitraffic.fi, tie.digitraffic.fi) | vain kun Junat- tai Kelikamerat-taso on päällä APRS-kartalla tai valitset ne / ajokelin autonäkymään; junat 10–15 s välein, ajokeli 2 min välein, asemat ja kamerat harvemmin | koko Suomen luettelot (junien sijainnit, tiesääasemat, kamerat), ei sijaintiasi – lähimmät valitaan ohjelmassa; yhden tiesääaseman tiedot haetaan aseman tunnuksella; kelikameroiden kuvat lataa selain suoraan weathercam.digitraffic.fi:stä | kytke tasot ja valinnat pois |
 | Näköyhteys: Open-Meteo (api.open-meteo.com, korkeusmalli) | vain kun painat Näköyhteys-laskennan Laske-painiketta | reitin pisteiden koordinaatit (oma piste A ja piste B) | älä käytä näköyhteyslaskentaa |
-| Oma openSPOT-hotspotti (lähiverkossa, ei internetiin) | kun olet lisännyt laitteen Työkalut-välilehdelle | kirjautuminen laitteen salasanasta laskettulla tiivisteellä, pikakutsut, profiilin vaihto ja lähettämäsi tekstiviestit; yhteys on lähiverkon salaamaton HTTP/WebSocket kuten laitteen omassa web-liittymässä; salasana on salasanavarastossa | poista laite Työkaluista |
+| DAPNET (hampager.de) | vain kun lähetät itse hakulaiteviestin (Työkalut → openSPOT → DAPNET) | DAPNET-käyttäjätunnuksesi ja salasanasi (salattu HTTPS-yhteys), vastaanottajan kutsu, lähetinryhmä ja viesti – DAPNET lähettää viestin radiolla julkisesti; salasana on salasanavarastossa | älä lähetä DAPNET-viestejä |
+| ACARS/VDL2-dekooderit lähiverkossa (ei internetiin) | kun kytket Valvonta → Lentokoneiden viestit päälle | ohjelma vain vastaanottaa (UDP-portit tai acars_routerin TCP-portit); viestit vain muistissa, niitä ei välitetä eteenpäin | kytke pois |
+| Oma openSPOT-hotspotti (lähiverkossa, ei internetiin) | kun olet lisännyt laitteen Työkalut-välilehdelle | kirjautuminen laitteen salasanasta laskettulla tiivisteellä, pikakutsut, profiilin vaihto ja lähettämäsi tekstiviestit, APRS- ja POCSAG-viestit sekä palautettava varmuuskopio (openSPOT3); yhteys on lähiverkon salaamaton HTTP/WebSocket kuten laitteen omassa web-liittymässä; salasana on salasanavarastossa | poista laite Työkaluista |
 | Toistimet ja majakat: SRAL (automatic.sral.fi) | kun avaat Työkalut-välilehden, kytket APRS-kartan toistintason tai autonäkymän lähimmät toistimet; enintään kerran vuorokaudessa | koko luettelon haku, ei sijaintiasi; DMR-toistimien BrandMeister-tila (BrandMeister Suomen laitelista SRALin kautta) enintään 5 min välein, kun toistinlista tai autonäkymän lähimmät toistimet ovat näkyvissä | älä käytä näitä toimintoja |
 | Net-kalenterit: FinDMR-kierros (6kw.fi), W0WC:n BM DMR Nets (Google-kalenteri) ja itse lisäämäsi | kun Netit-osio on päällä (BrandMeister-välilehti), noin 6 tunnin välein | kalenterin haku | Netit-kytkin pois tai poista kalenteri |
 | Uutis- ja kalenterisyötteet, jotka itse lisäät | kun syötteet ovat käytössä | syötteen haku | poista syöte |
@@ -169,8 +171,14 @@ and what is requested, as with any internet connection; their own privacy polici
   APRS map or the nearest repeaters in the car view; at most once a day. The whole list is fetched; your location is not sent.
   The BrandMeister status of DMR repeaters (BrandMeister Finland device list via SRAL) at most every 5 minutes while the
   repeater list or the car view's nearest repeaters are shown.
+- **DAPNET** (hampager.de) – only when you send a pager message yourself (Tools → openSPOT → DAPNET): your DAPNET
+  username and password (encrypted HTTPS), the recipient callsign, transmitter group and the message, which DAPNET
+  transmits publicly on the air; the password is in the password store.
+- **ACARS/VDL2 decoders on the local network** (not the internet) – while Monitoring → Aircraft messages is on: the app
+  only receives (UDP ports or acars_router TCP ports); messages are kept in memory only and not forwarded.
 - **Your own openSPOT hotspot** (on the local network, not the internet) – once you add the device in the Tools tab:
-  login with a hash computed from the device password, quick calls, profile changes and text messages you send; the
+  login with a hash computed from the device password, quick calls, profile changes and text messages, APRS and POCSAG
+  messages you send and a backup you restore (openSPOT3); the
   connection is unencrypted local HTTP/WebSocket like the device's own web interface; the password is in the password store.
 - **Ships (AIS)** – Fintraffic Digitraffic (meri.digitraffic.fi) or aisstream.io, only while the Ships (AIS) layer is on
   in the APRS map, about once a minute: your home location rounded to about 10 km and the search radius; for

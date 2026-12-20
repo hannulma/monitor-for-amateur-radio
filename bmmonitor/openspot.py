@@ -1,5 +1,7 @@
 """SharkRF openSPOT -hotspotit (Työkalut → openSPOT): tila, puheluloki, pikakutsu, profiilin vaihto, DMR-tekstiviestit
-ja asetusprofiilin varmuuskopio.
+ja asetusprofiilin varmuuskopio. openSPOT3: lisäksi APRS-viestit (laitteen oma APRS-IS-yhteys), POCSAG-hakulaiteviestit
+laitteen omalla lähettimellä, DAPNET-yhteyden tila ja varmuuskopion palautus muuhun kuin käytössä olevaan profiiliin
+(käyttäjän erikseen vahvistama; laite ei käynnisty uudelleen).
 
 Kaksi rajapintaa (laitteen malli tunnistetaan automaattisesti):
 - openSPOT (1. sukupolvi), github.com/sharkrf/osp-http-api: HTTP + JSON (*.cgi). Tila kysytään 2 s välein
@@ -10,11 +12,14 @@ Kaksi rajapintaa (laitteen malli tunnistetaan automaattisesti):
   ohjelma ei yhdistä itse uudelleen (ettei web-liittymä katkea), vaan odottaa käyttäjän Yhdistä uudelleen -painallusta.
 
 Kirjautuminen: token (gettok) + salasana → SHA256 (pienet heksat) → login → JWT. Salasana on salasanavarastossa.
-Ohjelma ei muuta laitteen salasanaa, verkko- tai modeemiasetuksia eikä lue BrandMeister-API-avainta (bmmsettings)."""
+Ohjelma ei muuta laitteen salasanaa, verkko- tai modeemiasetuksia eikä lue BrandMeister-API-avainta (bmmsettings).
+Poikkeus: profiilin palautus kirjoittaa käyttäjän valitsemaan, ei-aktiiviseen profiiliin koko varmuuskopion (myös sen
+modeemiasetukset); aktiivisen profiilin asetuksiin se ei koske."""
 from __future__ import annotations
 
 import asyncio
 import hashlib
+import zlib
 import json
 import logging
 import random
@@ -39,6 +44,14 @@ HTTP_TIMEOUT = 10
 TO = aiohttp.ClientTimeout(total=HTTP_TIMEOUT)
 SMS_MAX_OSP = 75                 # UTF-16-merkkejä
 SMS_MAX_OSB = 256
+APRS_MAX = 40                    # openSPOT3:n APRS-viestit muistissa
+APRS_TEXT_MAX = 67
+POCSAG_MAX = 20
+POCSAG_TEXT_MAX = 80
+CFG_MAX_BYTES = 64 * 1024        # varmuuskopion enimmäiskoko palautuksessa
+CALL_RE = re.compile(r"^[A-Z0-9]{1,6}(?:-[A-Z0-9]{1,2})?$")
+IMPORT_STATUS = {3: "Varmuuskopio on eri laiteohjelmistoversiosta (rakenne ei täsmää).", 4: "Tarkistussumma ei täsmää.",
+                 5: "Tiedosto ei ole openSPOTin asetusprofiili.", 6: "Laite ei hyväksynyt palautusta."}
 HOST_RE = re.compile(r"^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*"
                      r"|\[[0-9A-Fa-f:.]{2,45}\])(?::\d{1,5})?$")
 
@@ -141,7 +154,8 @@ class Device:
         return {"kind": "", "model": "", "fw": "", "online": False, "error": None, "paused": None, "connector": None,
                 "connector_name": "", "connected_to": "", "server": "", "status": "", "modem_mode": "",
                 "rssi": None, "ber": None, "batt": None, "wifi": None, "profiles": [], "active_cp": None, "slots": [],
-                "talking": None, "calls": [], "sms": [], "sms_tx": None, "since": None}
+                "talking": None, "calls": [], "sms": [], "sms_tx": None, "since": None,
+                "aprs": [], "aprs_call": "", "pocsag": [], "pocsag_freq": None, "pocsag_state": None, "dapnet": None, "restore": None}
 
     # ---------- yhteiset ----------
     @property
@@ -418,6 +432,16 @@ class Device:
             c = await self.osb("get", "connector")
             self.osb_connector(c.get("connector"))
             try:
+                a = await self.osb("get", "aprssettings")       # vain kutsu (ei salasanaa asetuksissa)
+                self.set(aprs_call=str(a.get("callsign") or "").upper())
+            except ValueError:
+                pass
+            try:
+                pz = await self.osb("get", "pocsagsettings")     # vain taajuus näytettäväksi
+                self.set(pocsag_freq=pz.get("freq"))
+            except ValueError:
+                pass
+            try:
                 q = await self.osb("post", "quickcall", {})
                 self.set(slots=[s for s in q.get("slots") or [] if isinstance(s, list) and s and s[0]])
             except ValueError:
@@ -481,6 +505,65 @@ class Device:
                          m.get("calltype") == 1)
         elif t == "txsms":
             self.set(sms_tx={0: "sending", 1: "ok", 2: "fail"}.get(m.get("status"), self.st["sms_tx"]))
+        elif t == "aprsmsgqueue":
+            for x in m.get("queue") or []:
+                self.add_aprs(x)
+        elif t == "aprsmsg":
+            self.add_aprs(m.get("msg") or {})
+        elif t == "aprstxmsgwaitack":
+            self.add_aprs(m.get("msg") or {}, "wait")
+        elif t in ("aprstxmsggotack", "aprstxmsgtimeout", "aprstxmsgcancel"):
+            self.aprs_state(str(m.get("id")), {"aprstxmsggotack": "ack", "aprstxmsgtimeout": "timeout"}.get(t, "cancel"))
+        elif t == "pocsagmsgqueue":
+            for x in m.get("queue") or []:
+                self.add_pocsag(x)
+        elif t == "pocsagqueuedmsg":
+            self.add_pocsag(m.get("msg") or {})
+        elif t in ("pocsagmsgsent", "pocsagmsgtimeout"):
+            for x in self.st["pocsag"]:
+                if x["id"] == str(m.get("id")):
+                    x["state"] = "sent" if t == "pocsagmsgsent" else "timeout"
+            self.changed()
+        elif t == "pocsagstate":
+            self.set(pocsag_state={"state": m.get("state"), "sec": m.get("sec")})
+        elif t == "dapnetbgstate":
+            self.set(dapnet=m.get("state"))
+
+    def add_aprs(self, x: dict, state: str | None = None):
+        """openSPOT3:n APRS-jonon viesti (saapunut tai lähetetty)."""
+        if not isinstance(x, dict) or not x.get("callsign"):
+            return
+        mid = str(x.get("id"))
+        out = bool(x.get("is_outbound"))
+        cur = next((a for a in self.st["aprs"] if a["id"] == mid and a["out"] == out), None)
+        if cur is None:
+            cur = {"id": mid, "t": float(x.get("ts") or time.time()), "call": str(x["callsign"]).upper()[:9],
+                   "text": str(x.get("msg") or "")[:APRS_TEXT_MAX], "out": out, "unconfirmed": bool(x.get("is_unconfirmed")),
+                   "state": "queued" if out else "rx"}
+            self.st["aprs"].insert(0, cur)
+            self.st["aprs"].sort(key=lambda a: -a["t"])
+            del self.st["aprs"][APRS_MAX:]
+        if state:
+            cur["state"] = state
+        self.changed()
+
+    def aprs_state(self, mid: str, state: str):
+        for a in self.st["aprs"]:
+            if a["out"] and a["id"] == mid:
+                a["state"] = state
+        self.changed()
+
+    def add_pocsag(self, x: dict):
+        if not isinstance(x, dict):
+            return
+        mid = str(x.get("id"))
+        if any(p["id"] == mid for p in self.st["pocsag"]):
+            return
+        self.st["pocsag"].insert(0, {"id": mid, "t": float(x.get("ts") or time.time()), "ric": x.get("ric"),
+                                     "text": str(x.get("msg") or "")[:POCSAG_TEXT_MAX], "alert": bool(x.get("alert")),
+                                     "state": "queued"})
+        del self.st["pocsag"][POCSAG_MAX:]
+        self.changed()
 
     # ---------- toiminnot ----------
     def _need_online(self):
@@ -535,6 +618,75 @@ class Device:
         del self.st["sms"][SMS_MAX:]
         self.changed()
 
+    def _need_osb(self):
+        self._need_online()
+        if self.st["kind"] != "osb":
+            raise ValueError(tr("Tämä toiminto on vain openSPOT3:ssa."))
+
+    async def send_aprs(self, to: str, text: str):
+        """APRS-viesti openSPOT3:n oman APRS-IS-yhteyden kautta (laite kuittaa ja uusii itse)."""
+        self._need_osb()
+        to = str(to or "").strip().upper()
+        text = " ".join(str(text or "").split())
+        if not CALL_RE.match(to):
+            raise ValueError(tr("Virheellinen kutsu: {x}", x=to))
+        if not text:
+            raise ValueError(tr("Viesti on tyhjä."))
+        if len(text) > APRS_TEXT_MAX:
+            raise ValueError(tr("Viesti on liian pitkä (enintään {n} merkkiä).", n=APRS_TEXT_MAX))
+        r = await self.osb("post", "aprsmsgsend", {"addressee": to, "msg": text, "send_unconfirmed": 0, "send_cancel": 0})
+        if int(r.get("id", -1)) < 0:
+            raise ValueError(tr("Laite ei lisännyt viestiä jonoon (onko APRS-yhteys käytössä?)."))
+        self.add_aprs({"id": r.get("id"), "is_outbound": 1, "callsign": to, "msg": text, "ts": time.time()})
+
+    async def send_pocsag(self, ric: int, text: str, alert: bool = False):
+        """POCSAG-hakulaiteviesti openSPOT3:n omalla lähettimellä (laitteen POCSAG-taajuudella)."""
+        self._need_osb()
+        text = " ".join(str(text or "").split())
+        if not 1 <= ric <= 2097151:
+            raise ValueError(tr("Virheellinen RIC: {x}", x=ric))
+        if not text and not alert:
+            raise ValueError(tr("Viesti on tyhjä."))
+        if len(text) > POCSAG_TEXT_MAX:
+            raise ValueError(tr("Viesti on liian pitkä (enintään {n} merkkiä).", n=POCSAG_TEXT_MAX))
+        r = await self.osb("post", "pocsagmsg", {"dst_ric": ric, "msg": text, "alert_type": (2 if text else 1) if alert else 0})
+        if int(r.get("add_result") or 0) != 1:
+            raise ValueError(tr("Laite ei lisännyt viestiä jonoon."))
+
+    async def restore(self, profile: int, data: bytes):
+        """Varmuuskopion palautus openSPOT3:n muuhun kuin aktiiviseen profiiliin (config-import paloina)."""
+        self._need_osb()
+        n_prof = len(self.st["profiles"])
+        if not 0 <= profile < n_prof:
+            raise ValueError(tr("Virheellinen profiili: {x}", x=profile + 1))
+        if profile == self.st["active_cp"]:
+            raise ValueError(tr("Käytössä olevaan profiiliin ei palauteta. Valitse toinen profiili."))
+        if not data or len(data) > CFG_MAX_BYTES:
+            raise ValueError(tr("Tiedosto ei ole openSPOTin asetusprofiili."))
+        crc = f"{zlib.crc32(data) & 0xFFFFFFFF:08x}"
+        info = await self.osb("post", "config-import", {})
+        size = int(info.get("chunk_size") or 0)
+        if size < 2:
+            raise ValueError(tr("Laite ei hyväksynyt palautusta."))
+        hx = data.hex()
+        chunks = [hx[i:i + size] for i in range(0, len(hx), size)]
+        self.set(restore={"profile": profile, "done": 0, "total": len(chunks)})
+        try:
+            st = None
+            for i, ch in enumerate(chunks):
+                r = await self.osb("post", "config-import", {"profile_nr": profile, "config_size": len(data), "config_crc": crc,
+                                                              "chunk_nr": i, "chunk": ch}, timeout=20)
+                st = int(r.get("status") or 0)
+                self.set(restore={"profile": profile, "done": i + 1, "total": len(chunks)})
+                if st >= 3:
+                    raise ValueError(tr(IMPORT_STATUS.get(st, IMPORT_STATUS[6])))
+            if st != 2:
+                raise ValueError(tr(IMPORT_STATUS[6]))
+        finally:
+            self.set(restore=None)
+        cp = await self.osb("get", "cpsettings")
+        self.set(profiles=[str(n) for n in cp.get("cp_names") or []], active_cp=cp.get("active_cp"))
+
     async def backup(self) -> bytes:
         """Aktiivisen asetusprofiilin varmuuskopio (ilman salasanoja) laitteen omassa vientimuodossa."""
         self._need_online()
@@ -565,7 +717,9 @@ class DemoDevice(Device):
                        connected_to="TG 244", server="2442.master.brandmeister.network", status="connected", modem_mode="DMR",
                        rssi=-61, batt={"percent": 82, "state": 0, "mv": 3980, "remaining_min": 410}, wifi=-58,
                        profiles=["BrandMeister", "FCS", "YSF", "", ""], active_cp=0, slots=[[91, 0, 0], [244, 0, 0], [2441, 0, 0]],
-                       since=time.time() - 3600)
+                       since=time.time() - 3600, aprs_call="OH2ABC-5", dapnet=3, pocsag_freq=439987500, pocsag_state={"state": 0, "sec": 0})
+        self.st["aprs"].append({"id": "41", "t": time.time() - 900, "call": "OH3XYZ-7", "text": "Moi, QRV 145.500?", "out": False,
+                                "unconfirmed": False, "state": "rx"})
         self.st["sms"].append({"t": time.time() - 600, "src": "2440123", "dst": "2441234", "text": "Hei, kuuluu hyvin!",
                                "from_modem": False, "group": False})
 
@@ -595,6 +749,33 @@ class DemoDevice(Device):
 
     async def backup(self) -> bytes:
         return b"DEMO"
+
+    async def send_aprs(self, to, text):
+        self._need_osb()
+        self.add_aprs({"id": str(random.randint(100, 999)), "is_outbound": 1, "callsign": str(to).upper(), "msg": text, "ts": time.time()})
+        mid = self.st["aprs"][0]["id"]
+
+        async def ack():
+            await asyncio.sleep(3)
+            self.aprs_state(mid, "ack")
+        asyncio.create_task(ack())
+
+    async def send_pocsag(self, ric, text, alert=False):
+        self._need_osb()
+        self.add_pocsag({"id": secrets.token_hex(8), "ric": ric, "msg": text, "alert": int(alert), "ts": time.time()})
+        mid = self.st["pocsag"][0]["id"]
+
+        async def sent():
+            await asyncio.sleep(4)
+            self.osb_msg({"type": "pocsagmsgsent", "id": mid})
+        asyncio.create_task(sent())
+
+    async def restore(self, profile, data):
+        self._need_osb()
+        if profile == self.st["active_cp"] or not 0 <= profile < len(self.st["profiles"]):
+            raise ValueError(tr("Käytössä olevaan profiiliin ei palauteta. Valitse toinen profiili."))
+        self.st["profiles"][profile] = self.st["profiles"][profile] or "Palautettu"
+        self.changed()
 
 
 class OpenSpot:

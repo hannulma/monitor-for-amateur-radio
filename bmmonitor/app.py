@@ -37,6 +37,7 @@ from . import APP_ID, APP_NAME, __date__, __version__, desktop, feedback, secret
 from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
 from .rptmap import RepeaterMap
 from .qso import CALL_RE, DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
+from .acars import DEFAULT_ACARS, AcarsFeed, normalize_acars
 from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from .gps import DEFAULT_GPS, Gps, normalize_gps
@@ -107,7 +108,8 @@ DEFAULT_CONFIG = {
             "repeaters": False,         # lähimmät toistimet (SRAL) autonäkymässä
             "size": "m",                # tekstien ja osioiden koko: s pieni, m normaali, l suuri
             "aprs_is": False,           # APRS-IS-asemat auton ympäriltä (APRS-IS-suodatin auton sijainnin mukaan)
-            "trains": False, "roadwx": False, "cams": False},   # junat, ajokeli ja kelikamerat (Digitraffic, Suomi)
+            "trains": False, "roadwx": False, "cams": False,    # junat, ajokeli ja kelikamerat (Digitraffic, Suomi)
+            "hotspot": True},           # openSPOT-hotspotin tila autonäkymässä (jos laitteita on lisätty)
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
@@ -266,6 +268,7 @@ class Monitor:
         self.cfg["gps"] = {**DEFAULT_GPS, **(self.cfg.get("gps") or {})}
         self.cfg["wsjtx"] = {**DEFAULT_WSJTX, **(self.cfg.get("wsjtx") or {})}
         self.cfg["adsb"] = {**DEFAULT_ADSB, **(self.cfg.get("adsb") or {})}
+        self.cfg["acars"] = normalize_acars(None, self.cfg.get("acars") or {})
         # 0.29.0b2: Kaverit-välilehti poistui (kaverit Laitteet-välilehdellä, hälytykset Valvonnassa)
         if "kaverit" in (self.cfg.get("hidden_tabs") or []):
             self.cfg["hidden_tabs"] = [t for t in self.cfg["hidden_tabs"] if t != "kaverit"]
@@ -354,6 +357,9 @@ class Monitor:
         self.sral = SralStations(cfg_path.parent, demo=demo)   # toistimet ja majakat (Työkalut), haetaan pyynnöstä
         from .openspot import OpenSpot
         self.openspot = OpenSpot(self, demo=demo)              # openSPOT-hotspotit (Työkalut)
+        from .dapnet import Dapnet
+        self.dapnet = Dapnet(self, demo=demo)                  # DAPNET-hakulaiteviestit omilla tunnuksilla (vain pyynnöstä)
+        self.acars = AcarsFeed(self, demo=demo)                # ACARS/VDL2/HFDL omalta vastaanottimelta (lähiverkko)
         from .roadinfo import RoadInfo
         self.roadinfo = RoadInfo(self, demo=demo)              # junat, ajokeli ja kelikamerat (Digitraffic, pyynnöstä)
         self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
@@ -388,7 +394,7 @@ class Monitor:
                 "lan": {**{k: v for k, v in self.cfg["lan"].items() if k != "gen"}, "pw": "********" if self.lan_hash else ""},
                 "checkin": {**(self.cfg.get("checkin") or {}),
                             "sheet": {**((self.cfg.get("checkin") or {}).get("sheet") or {}), "key": "********"}},
-                "openspot": self.openspot.public()}
+                "openspot": self.openspot.public(), "dapnet": self.dapnet.public()}
 
     async def lan_apply(self):
         """Käynnistää / pysäyttää / vaihtaa lähiverkkokuuntelijan asetusten mukaan."""
@@ -706,6 +712,12 @@ class Monitor:
             self.cfg["adsb"] = normalize_adsb(dict(new["adsb"] or {}), self.cfg["adsb"])
             if old != {k: self.cfg["adsb"].get(k) for k in keys}:
                 self.adsb.reconfigure()
+            self.dirty = True
+        if "acars" in new:
+            old = dict(self.cfg["acars"])
+            self.cfg["acars"] = normalize_acars(dict(new["acars"] or {}), self.cfg["acars"])
+            if any(old.get(k) != self.cfg["acars"].get(k) for k in ("enabled", "udp", "tcp")):
+                self.acars.reconfigure()
             self.dirty = True
         if "activations" in new:
             a = dict(new["activations"] or {})
@@ -1065,6 +1077,7 @@ class Monitor:
             "gps": self.gps.snapshot(),
             "wsjtx": self.wsjtx.snapshot(),
             "adsb": self.adsb.snapshot(),
+            "acars": self.acars.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
             "act": self.act.snapshot(),
@@ -1106,11 +1119,13 @@ class Monitor:
 def normalize_car(new: dict, old: dict) -> dict:
     """Autonäkymän asetukset: enintään 6 pikavastausta (APRS-viestin pituus 67 merkkiä), puheen valinnat."""
     out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, "cq": False,
-           "repeaters": False, "size": "m", "aprs_is": False, "trains": False, "roadwx": False, "cams": False, **(old or {})}
+           "repeaters": False, "size": "m", "aprs_is": False, "trains": False, "roadwx": False, "cams": False, "hotspot": True,
+           **(old or {})}
     if "replies" in new:
         reps = new["replies"] if isinstance(new["replies"], list) else []
         out["replies"] = [t for t in (" ".join(str(r or "").split())[:67] for r in reps[:6]) if t]
-    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq", "repeaters", "aprs_is", "trains", "roadwx", "cams"):
+    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq", "repeaters", "aprs_is", "trains", "roadwx", "cams",
+              "hotspot"):
         if k in new:
             out[k] = bool(new[k])
     if new.get("size") in ("s", "m", "l"):
@@ -2400,9 +2415,20 @@ def make_app(mon: Monitor) -> web.Application:
             elif action == "sms":
                 await OS.get(body.get("id")).send_sms(int(body.get("dst") or 0), str(body.get("text") or ""),
                                                       bool(body.get("group")), bool(body.get("to_radio")))
+            elif action == "aprs":
+                await OS.get(body.get("id")).send_aprs(str(body.get("to") or ""), str(body.get("text") or ""))
+            elif action == "pocsag":
+                await OS.get(body.get("id")).send_pocsag(int(body.get("ric") or 0), str(body.get("text") or ""), bool(body.get("alert")))
+            elif action == "dapnet_save":
+                if request.get(REMOTE_KEY):
+                    return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")},
+                                             status=403)
+                mon.dapnet.save(body)
+            elif action == "dapnet":
+                out["sent"] = await mon.dapnet.send(str(body.get("to") or ""), str(body.get("text") or ""), str(body.get("group") or ""))
             else:
                 raise ValueError(tr("Tuntematon toiminto"))
-            return web.json_response({"ok": True, **out, "openspot": OS.snapshot(), "cfg": OS.public()})
+            return web.json_response({"ok": True, **out, "openspot": OS.snapshot(), "cfg": OS.public(), "dapnet": mon.dapnet.public()})
         except (ValueError, TypeError, ConnectionError, asyncio.TimeoutError, aiohttp.ClientError) as e:
             return web.json_response({"ok": False, "error": str(e) or e.__class__.__name__}, status=400)
 
@@ -2419,6 +2445,27 @@ def make_app(mon: Monitor) -> web.Application:
         name = f"{host}-profiili{prof}-{time.strftime('%Y%m%d')}.cfg"
         return web.Response(body=data, content_type="application/octet-stream",
                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    async def openspot_restore(request):
+        """Varmuuskopion palautus openSPOT3:n muuhun kuin käytössä olevaan profiiliin (vain ohjelman omalta koneelta)."""
+        if request.get(REMOTE_KEY):
+            return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")}, status=403)
+        try:
+            dev = mon.openspot.get(request.query.get("id"))
+            prof = int(request.query.get("profile", "-1"))
+            data = await request.content.read(65 * 1024 + 1)
+            await dev.restore(prof, data)
+        except (ValueError, TypeError, ConnectionError, asyncio.TimeoutError, aiohttp.ClientError) as e:
+            return web.json_response({"ok": False, "error": str(e) or e.__class__.__name__}, status=400)
+        return web.json_response({"ok": True, "openspot": mon.openspot.snapshot()})
+
+    async def api_acars(request):
+        """ACARS/VDL2-viestit (vain paikallisesti). ?hex=461E2A,… rajaa koneisiin; ?all=1 myös tyhjät viestit."""
+        q = request.query
+        hexes = {h for h in re.split(r"[,\s]+", q.get("hex", "").upper()) if re.fullmatch(r"[0-9A-F]{6}", h)} or None
+        to = None if "all" not in q else q.get("all") != "1"
+        return web.json_response({"ok": True, "msgs": mon.acars.messages(to, hexes, 300 if hexes is None else 20),
+                                  **mon.acars.snapshot()})
 
     async def tool_digicover(request):
         """APRS-digikattavuus: SRALin rekisteröidyt digit vs. radiolla kuullut (digin toistamana tai suoraan)."""
@@ -2922,6 +2969,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/tools/beacons", tool_beacons)
     app.router.add_get("/api/tools/digicover", tool_digicover)
     app.router.add_post("/api/openspot", openspot_action)
+    app.router.add_post("/api/openspot/restore", openspot_restore)
+    app.router.add_get("/api/acars", api_acars)
     app.router.add_get("/api/tools/bm", tool_bm)
     app.router.add_get("/api/trains", api_trains)
     app.router.add_get("/api/roadwx", api_roadwx)
@@ -3366,6 +3415,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.tropo.run()))
     tasks.append(asyncio.create_task(mon.rptmap.run()))
     tasks.append(asyncio.create_task(mon.openspot.run()))
+    tasks.append(asyncio.create_task(mon.acars.run()))
     start_loop_watchdog(asyncio.get_running_loop())
     if not args.demo:
         tasks.append(asyncio.create_task(mon.updater.run()))

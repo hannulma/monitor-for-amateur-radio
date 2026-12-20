@@ -341,6 +341,10 @@ and undocumented; the integration follows Pat 1.0.
   with speed *AIS (ships, 9600)*. The radio needs a 9600 bps data output (not speaker audio) and the AIS channel
   161.975 or 162.025 MHz. Ships from your own receiver are also shown on the APRS map and their safety messages are
   listed. Aircraft have the emergency squawk alert (7700, 7500, optionally 7600). The tab also holds the alert log.
+- **Aircraft messages (ACARS/VDL2)** from your own SDR receiver on the local network: acarsdec, dumpvdl2 or vdlm2dec sends
+  JSON messages to the app over UDP (default ports 5550 and 5555), or the app reads the TCP ports of acars_router in an
+  ACARS Hub setup (15550, 15555, 15556). A searchable list, optionally only messages with text; an aircraft's latest
+  messages also appear in its card on the APRS map. Messages stay in this app only (in memory, at most 500) and are not forwarded.
 
 ### Propagation
 
@@ -421,6 +425,12 @@ and undocumented; the integration follows Pat 1.0.
   configuration profile change, DMR text messages and a backup of the active profile. Add the device with its address and
   web interface password (kept in the password store); it must be on the same local network. The openSPOT3 allows one
   connection at a time: when you open its web interface, the app steps aside and reconnects only from *Reconnect*.
+  With the openSPOT3 also APRS messages through the device's own APRS connection, POCSAG pager messages with the device's
+  own transmitter (queue and DAPNET connection state shown) and restoring a backup to a profile other than the one in use
+  (backups contain no passwords). The openSPOT's APRS messages and DMR text messages also appear in the APRS tab's messages,
+  and you can reply through the same device (*Send via*). The car view shows the hotspot status (connection, talkgroup, battery, talker).
+- **DAPNET**: a pager message from DAPNET network (hampager.de) transmitters with your own DAPNET credentials (Tools → openSPOT →
+  DAPNET; password in the password store). Sent only from the Send button after confirmation, at most once every 10 seconds.
 - **Converters**: power (W, dBm, dBW), signal level (dBm, µV, S units for HF and VHF/UHF), SWR ↔ return loss ↔
   reflection coefficient, wavelength and dipole / ¼λ antenna lengths.
 - The Propagation map has a **Beacons (SRAL)** layer: Finnish beacons and whether they have been heard in PSK Reporter

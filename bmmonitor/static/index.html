@@ -780,6 +780,9 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .campop img { width: 100%; max-width: 340px; border-radius: 6px; margin: 4px 0; display: block; min-height: 60px; background: var(--line); }
   .cwx .wxrow { display: flex; gap: 18px; flex-wrap: wrap; align-items: baseline; } .cwx .wxmore { font-size: 14px; }
   .cwx .wxslip { color: #fff; background: #c62828; font-weight: 700; border-radius: 6px; padding: 3px 8px; margin: 2px 0 4px; display: inline-block; }
+  .cosp .ospline { display: flex; gap: 10px; align-items: baseline; padding: 2px 0; } .cosp .ospline b { min-width: 90px; color: var(--strong); }
+  .cosp .ospline .t { margin-left: auto; white-space: nowrap; } .cosp .ospline > span { white-space: nowrap; }
+  .accard .acmsg { font-size: 12px; margin: 4px 0; white-space: pre-wrap; word-break: break-word; max-height: 6em; overflow: hidden; }
   .osprow[hidden] { display: none; }
   .osprow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
   .osprow label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -1205,13 +1208,46 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <label><input type="checkbox" id="ospSmsGrp"> Ryhmälle</label>
         <button type="button" id="ospSmsGo">Lähetä</button></div>
       <div class="osprow hint" id="ospSmsOff" hidden></div>
+      <div class="osprow" id="ospAprsRow"><span class="osplbl">APRS-viesti</span>
+        <input id="ospAprsTo" style="width:8em" placeholder="OH2ABC-7" aria-label="APRS-viestin vastaanottaja" autocomplete="off" spellcheck="false">
+        <input id="ospAprsText" maxlength="67" autocomplete="off" style="flex:1;min-width:12em;max-width:28em" placeholder="Viesti" aria-label="APRS-viesti">
+        <button type="button" id="ospAprsGo">Lähetä</button> <span class="muted" id="ospAprsCall"></span></div>
+      <div class="osprow" id="ospPocRow"><span class="osplbl">POCSAG</span>
+        <input id="ospRic" inputmode="numeric" style="width:7em" placeholder="RIC" aria-label="Hakulaitteen RIC">
+        <input id="ospPocText" maxlength="80" autocomplete="off" style="flex:1;min-width:12em;max-width:28em" placeholder="Viesti" aria-label="Hakulaiteviesti">
+        <label><input type="checkbox" id="ospPocAlert"> Hälytys</label>
+        <button type="button" id="ospPocGo">Lähetä</button> <span class="muted" id="ospPocState"></span></div>
+      <div class="osprow" id="ospRestRow"><span class="osplbl">Palauta varmuuskopio</span>
+        <select id="ospRestProf" aria-label="Kohdeprofiili"></select>
+        <input type="file" id="ospRestFile" accept=".cfg,application/octet-stream" aria-label="Varmuuskopiotiedosto">
+        <button type="button" id="ospRestGo">Palauta</button></div>
+      <div class="osprow hint" id="ospOsbOnly" hidden>APRS-viestit, POCSAG-hakulaiteviestit ja varmuuskopion palautus toimivat openSPOT3:ssa.</div>
       <div class="hint" id="ospMsg"></div>
+    </div>
+    <div id="ospDap" class="form" style="padding:2px 14px 8px">
+      <div class="osprow"><span class="osplbl">DAPNET</span>
+        <input id="ospDapTo" style="width:11em" placeholder="kutsu, esim. oh2abc" aria-label="DAPNET-vastaanottajat" autocomplete="off" spellcheck="false">
+        <input id="ospDapGrp" style="width:9em" placeholder="lähetinryhmä" aria-label="DAPNET-lähetinryhmä" autocomplete="off" spellcheck="false">
+        <input id="ospDapText" maxlength="80" autocomplete="off" style="flex:1;min-width:12em;max-width:26em" placeholder="Viesti" aria-label="DAPNET-viesti">
+        <button type="button" id="ospDapGo">Lähetä</button> <a href="#" id="ospDapCfg">Tunnukset</a></div>
+      <div class="osprow" id="ospDapForm" hidden><span class="osplbl"></span>
+        <input id="ospDapUser" style="width:9em" placeholder="käyttäjätunnus" aria-label="DAPNET-käyttäjätunnus" autocomplete="off" spellcheck="false">
+        <input id="ospDapPw" type="password" style="width:11em" placeholder="salasana" aria-label="DAPNET-salasana" autocomplete="new-password">
+        <input id="ospDapDef" style="width:9em" placeholder="oletusryhmä, esim. oh-all" aria-label="Oletuslähetinryhmä" autocomplete="off" spellcheck="false">
+        <button type="button" class="primary" id="ospDapSave">Tallenna</button></div>
+      <div class="hint" id="ospDapMsg"></div>
     </div>
     <div class="scroll" style="padding:0 14px;max-height:360px"><table><thead><tr><th>Aika</th><th>Lähettäjä</th><th>Kohde (TG/ID)</th><th>Tyyppi</th><th class="num">Kesto</th><th class="num">BER</th><th class="num">RSSI</th></tr></thead>
       <tbody id="ospCalls"></tbody></table><div class="empty" id="ospCallsEmpty">Ei puheluita tämän yhteyden aikana.</div></div>
     <div id="ospSms" style="padding:4px 14px"></div>
+    <div id="ospAprsList" style="padding:4px 14px"></div>
+    <div id="ospPocList" style="padding:4px 14px"></div>
     <div class="hint" style="margin:6px 14px 12px">SharkRF openSPOT, openSPOT2 ja openSPOT3 laitteen omalla rajapinnalla lähiverkossa. Ohjelma näyttää tilan, puhelut ja tekstiviestit
-      ja voi tehdä pikakutsun, vaihtaa asetusprofiilin ja lähettää DMR-tekstiviestin. Muut asetukset muutetaan laitteen omassa web-liittymässä.
+      ja voi tehdä pikakutsun, vaihtaa asetusprofiilin ja lähettää DMR-tekstiviestin. openSPOT3:lla myös APRS-viestit laitteen oman APRS-yhteyden kautta
+      (näkyvät myös APRS-välilehden viesteissä), POCSAG-hakulaiteviestit laitteen omalla lähettimellä sen POCSAG-taajuudella ja varmuuskopion palautus
+      muuhun kuin käytössä olevaan profiiliin. Varmuuskopiossa ei ole salasanoja: syötä palautetun profiilin yhteyden salasana laitteen web-liittymässä.
+      DAPNET-viesti lähtee DAPNET-verkon (hampager.de) lähettimiltä omilla DAPNET-tunnuksillasi; salasana tallennetaan salasanavarastoon.
+      Muut asetukset muutetaan laitteen omassa web-liittymässä.
       openSPOT3 sallii yhden yhteyden kerrallaan: kun avaat laitteen web-liittymän, ohjelman yhteys katkeaa, ja ohjelma yhdistää uudelleen vasta, kun painat Yhdistä uudelleen.</div>
   </section>
   <section data-tab="tyokalut" data-fold="tool-loc">
@@ -1464,6 +1500,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <label><input type="checkbox" id="carTrains"> Junat (Suomi)</label>
             <label><input type="checkbox" id="carRoadWx"> Ajokeli lähimmältä tiesääasemalta (Suomi)</label>
             <label><input type="checkbox" id="carCams"> Kelikamerat (Suomi)</label>
+            <label><input type="checkbox" id="carOspOn"> openSPOT-hotspotin tila (Työkalut → openSPOT)</label>
             <div class="hint">Junat, ajokeli ja kelikamerat: Fintraffic Digitraffic. Ajokeli näyttää lähimmän tiesääaseman ilman ja tienpinnan lämpötilan, kelin, tuulen ja näkyvyyden, ja varoittaa liukkaudesta (myös puheena, jos puhe on päällä).</div>
             <div class="hint">Haetaan auton ympäriltä: autonäkymä kertoo laitteen sijainnin ohjelmalle (vain ohjelmalle, ei muualle).
               Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.</div>
@@ -1660,6 +1697,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div><label for="rTo">Vastaanottaja</label><input type="text" id="rTo" placeholder="OH2ABC-7" style="width:120px"></div>
         <div style="flex:1;min-width:200px"><label for="rText" style="display:flex;gap:8px">Viesti <span class="msgcount" id="rCount" aria-live="polite"></span></label>
           <input type="text" id="rText" maxlength="400" placeholder="Klikkaa viestiä vastataksesi tai kirjoita uusi" style="width:100%"></div>
+        <div id="rViaFld" style="display:none"><label for="rVia">Lähetystapa</label><select id="rVia" style="width:190px"></select></div>
         <div id="rRouteFld" style="display:none"><label for="rRoute">Reitti</label>
           <select id="rRoute"><option value="auto">Automaattinen</option><option value="is">APRS-IS</option><option value="rf">Radio (RF)</option><option value="both">Radio (RF) ja APRS-IS</option></select></div>
         <div><button class="primary" id="rSend">Lähetä</button></div>
@@ -3123,6 +3161,35 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <div class="hint">Hälytys koskee koneita valitulla säteellä; sama kone hälyttää enintään kerran tunnissa. Koodi voi joskus olla väärin asetettu tai näkyä hetken vahingossa, joten varmista tieto ennen kuin reagoit siihen.</div>
         </div>
         </div>
+    </div>
+  </section>
+  <section data-tab="valvonta" class="wide form agroup" data-fold="valv-acars">
+    <h2>Lentokoneiden viestit (ACARS/VDL2) <span class="count" id="acCount"></span>
+      <label class="switch" title="Vastaanota viestit omalta vastaanottimelta"><input type="checkbox" id="acOn"><span class="sl"></span><span class="swtxt" id="acOnTxt">Pois</span></label></h2>
+    <div class="inner">
+      <div class="hint" id="acState"></div>
+      <div class="frow" style="align-items:center;margin:6px 0;gap:12px">
+        <input type="search" id="acFind" placeholder="Hae: tunnus, lento, label tai teksti" style="min-width:220px" aria-label="Hae viesteistä">
+        <label style="margin:0"><input type="checkbox" id="acTextOnly"> Vain viestit, joissa on tekstiä</label>
+        <a href="#" id="acCfgLink" class="muted" style="margin-left:auto">Lähteet (dekooderit, acars_router)</a>
+      </div>
+      <div id="acCfg" hidden style="margin:6px 0 10px">
+        <div class="frow">
+          <div class="fld"><label for="acUdp">UDP-portit</label><input id="acUdp" style="width:12em" placeholder="5550, 5555" autocomplete="off">
+            <div class="hint">dekooderit lähettävät tähän koneeseen</div></div>
+          <div class="fld"><label for="acTcp">acars_router (TCP)</label><input id="acTcp" style="width:22em" placeholder="acarshub.local:15550, acarshub.local:15555" autocomplete="off" spellcheck="false">
+            <div class="hint">kone:portti, pilkulla erotettuna</div></div>
+          <div class="fld"><span class="lbl">&nbsp;</span><button type="button" class="primary" id="acSave">Tallenna</button></div>
+        </div>
+        <div class="hint">Oma SDR-vastaanotin lähiverkossa. ACARS: <code>acarsdec -j tämäkone:5550 …</code>. VDL2: <code>dumpvdl2 --output decoded:json:udp:address=tämäkone,port=5555 …</code>
+          tai <code>vdlm2dec -j tämäkone:5555 …</code>. ACARS Hub -kokonaisuudessa (SDR-Enthusiasts) ohjelma voi lukea acars_routerin TCP-portteja 15550 (ACARS), 15555 (VDL2) ja 15556 (HFDL).
+          Jos ACARS Hub on samalla koneella, käytä TCP:tä tai eri UDP-portteja, ettei portti ole varattu. Viestit näytetään vain tässä ohjelmassa, niitä ei välitetä eteenpäin eikä tallenneta levylle.</div>
+        <div class="err" id="acErr"></div>
+      </div>
+      <div class="scroll" style="max-height:520px">
+        <table><thead><tr><th>Aika</th><th>Kone</th><th>Lento</th><th>Label</th><th>Viesti</th><th>Lähde</th></tr></thead><tbody id="acBody"></tbody></table>
+        <div class="empty" id="acEmpty"></div>
+      </div>
     </div>
   </section>
   <section data-tab="valvonta" class="wide" data-fold="valv-alerts">
@@ -5132,8 +5199,64 @@ $("vaOn").onchange = () => valvToggle("ais", $("vaOn").checked);
 $("vlOn").onchange = () => valvToggle("adsb", $("vlOn").checked);
 $("vaCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-map"); };
 $("vlCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-map"); };
+// ---------- ACARS/VDL2 (oma vastaanotin; vain paikallisesti) ----------
+let ACARS = [], acCount = -1, acBusy = false, acAt = 0;
+const ACARS_LABEL = {"H1": "viesti (FMS/CMU)", "SA": "yhteysilmoitus", "Q0": "yhteyskoe", "_d": "kuittaus", "5Z": "lentoyhtiön viesti", "80": "lentoyhtiön viesti",
+  "10": "OOOI", "11": "OOOI", "12": "OOOI", "14": "OOOI", "15": "OOOI", "16": "OOOI", "QQ": "OOOI", "B9": "ATIS-pyyntö", "A9": "ATIS", "B6": "ADS-C", "BA": "CPDLC", "AA": "CPDLC"};
+try { $("acTextOnly").checked = localStorage.getItem("bmm.acAll") !== "1"; } catch (e) { $("acTextOnly").checked = true; }
+async function acLoad(force) {
+  const A = S && S.acars; if (!A || !A.enabled || acBusy) return;
+  if (!force && A.count === acCount && Date.now() - acAt < 60000) return;
+  acBusy = true;
+  try { const j = await (await fetchT("/api/acars" + ($("acTextOnly").checked ? "" : "?all=1"), 20000)).json(); if (j.ok) { ACARS = j.msgs || []; acCount = j.count; acAt = Date.now(); } }
+  catch (e) { /* */ }
+  acBusy = false;
+  if (TAB === "valvonta") renderAcars();
+}
+function acarsFor(a) {     // ADS-B-kortti: saman koneen viimeisimmät viestit
+  if (!ACARS.length) return [];
+  const hx = (a.hex || "").toUpperCase(), reg = (a.reg || "").toUpperCase();
+  return ACARS.filter(m => m.text && ((hx && m.hex === hx) || (reg && m.reg === reg))).slice(0, 3);
+}
+function renderAcars() {
+  const c = S.config.acars || {}, A = S.acars || {};
+  $("acOn").checked = !!c.enabled; $("acOnTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
+  const srcs = A.sources || [];
+  $("acState").innerHTML = !c.enabled ? esc(T("Pois päältä. Kytke päälle, kun dekooderi (acarsdec, dumpvdl2, vdlm2dec) tai acars_router lähettää viestejä tälle koneelle."))
+    : srcs.length ? srcs.map(x => `<span class="${x.error ? "bad" : x.n ? "ok" : "muted"}">${x.error ? "✕" : "●"} ${esc(x.src)}${x.error ? ": " + esc(x.error)
+      : x.n ? " · " + esc(T("{n} viestiä, viimeisin {a}", {n: x.n, a: ago(x.last)})) : " · " + esc(T("odottaa viestejä"))}</span>`).join(" · ")
+      : `<span class="warn">${esc(T("Ei lähteitä: lisää UDP-portti tai acars_router."))}</span>`;
+  const q = $("acFind").value.trim().toUpperCase();
+  const list = ACARS.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text].some(v => String(v || "").toUpperCase().includes(q)));
+  $("acCount").textContent = c.enabled && ACARS.length ? `· ${list.length}` : "";
+  const html = list.slice(0, 300).map(m => `<tr><td style="white-space:nowrap">${esc(fmtTime(m.t))}</td><td><b>${esc(m.reg || m.hex || "")}</b>${m.reg && m.hex ? ` <span class="muted">${esc(m.hex)}</span>` : ""}</td>`
+    + `<td>${esc(m.flight || "")}</td><td title="${esc(T(ACARS_LABEL[m.label] || ""))}">${esc(m.label || "")}${m.up ? ` <span class="muted">↓</span>` : ""}</td>`
+    + `<td class="wrap"><span style="white-space:pre-wrap;font-family:var(--mono, monospace);font-size:12px">${esc(m.text || "")}</span></td>`
+    + `<td style="white-space:nowrap" class="muted">${esc(m.kind)}${m.freq ? " " + esc(dec(m.freq.toFixed(3))) : ""}</td></tr>`).join("");
+  if ($("acBody").dataset.h !== html) { $("acBody").innerHTML = html; $("acBody").dataset.h = html; }
+  $("acEmpty").style.display = list.length ? "none" : "";
+  $("acEmpty").textContent = c.enabled ? T("Ei viestejä.") : "";
+}
+$("acOn").onchange = async () => {
+  const j = await saveCfg({acars: {enabled: $("acOn").checked}});
+  if (!j.ok) { alert(j.error); return; }
+  S.config = j.config; renderAcars(); setTimeout(() => acLoad(true), 2000);
+};
+$("acTextOnly").onchange = () => { try { localStorage.setItem("bmm.acAll", $("acTextOnly").checked ? "0" : "1"); } catch (e) { /* */ } acLoad(true); };
+$("acFind").oninput = () => renderAcars();
+$("acCfgLink").onclick = e => {
+  e.preventDefault(); const c = S.config.acars || {};
+  $("acUdp").value = c.udp || ""; $("acTcp").value = c.tcp || ""; $("acCfg").hidden = !$("acCfg").hidden;
+};
+$("acSave").onclick = async () => {
+  const j = await saveCfg({acars: {udp: $("acUdp").value, tcp: $("acTcp").value}});
+  if (!j.ok) { $("acErr").textContent = j.error; return; }
+  S.config = j.config; $("acErr").textContent = ""; $("acUdp").value = j.config.acars.udp; $("acTcp").value = j.config.acars.tcp;
+  renderAcars(); setTimeout(() => acLoad(true), 2000);
+};
 function renderValv() {
   if (TAB !== "valvonta" || !S) return;
+  safe(renderAcars); acLoad();
   const home = covHome(), ac = (S.config.ais || {}), dc = (S.config.adsb || {}), A = S.ais || {}, P = S.adsb || {};
   $("vaOn").checked = !!ac.enabled; $("vaOnTxt").textContent = T(ac.enabled ? "Päällä" : "Pois");
   $("vlOn").checked = !!dc.enabled; $("vlOnTxt").textContent = T(dc.enabled ? "Päällä" : "Pois");
@@ -6603,6 +6726,7 @@ function renderCar() {
       if (k !== carLastTalk) { carLastTalk = k; carSay(T("{c}, puheryhmä {g}", {c: carSpell(t.call), g: t.tg})); }
     }
   } else msgs.forEach(m => carSpoken.add(m.key));
+  carOspRender();
   carMapUpdate(p);
   if (Date.now() - carStaAt > 30000) { carStaAt = Date.now(); carLoadStations(); }
   carLayers(p);
@@ -6654,6 +6778,20 @@ async function carDtLayers(p, c, now) {
   if (due("roadwx", 120000)) { const j = await get(`/api/roadwx?${q}`); if (j) { carWxData = j; carWxRender(); } }
 }
 let carWxData = null;
+function carOspRender() {     // autonäkymä: openSPOT-hotspotin tila (yhteys, puheryhmä, akku, nyt äänessä)
+  const devs = ((S.openspot && S.openspot.devices) || []).slice(0, 2);
+  if (carCfg().hotspot === false || !devs.length) { $("carOsp").hidden = true; return; }
+  const h = devs.map(d => {
+    const st = !d.online ? `<span class="bad">${esc(d.paused ? T("Odottaa") : T("Ei yhteyttä"))}</span>`
+      : `<span class="ok">●</span> ${esc(d.connected_to || (d.status ? T(OSP_STATUS[d.status] || d.status) : T("Yhdistetty")))}`;
+    const batt = d.batt && d.batt.percent != null ? ` · 🔋 ${esc(d.batt.percent)} %` : "";
+    const tal = d.online && d.talking ? `<span class="t"><span class="livebadge">${esc(T("PUHE"))}</span> ${esc(d.talking.call || d.talking.src)}</span>` : "";
+    return `<div class="ospline"><b>${esc(d.name || "openSPOT")}</b><span>${st}${batt}</span>${tal}</div>`;
+  }).join("");
+  const html = `<div class="lbl">${esc(T("Hotspot"))}</div>` + h;
+  if ($("carOsp").dataset.h !== html) { $("carOsp").innerHTML = html; $("carOsp").dataset.h = html; }
+  $("carOsp").hidden = false;
+}
 function carWxRender() {
   const w = carWxData;
   if (!w || !carCfg().roadwx) { $("carWx").hidden = true; return; }
@@ -7591,14 +7729,15 @@ function fillCarCfg() {
   $("carRepl").value = (c.replies || []).join("\n"); $("carSpkMsg").checked = c.speak_msgs !== false; $("carSpkTalk").checked = !!c.speak_talkers;
   $("carTrf").checked = c.traffic !== false; $("carPlanes").checked = !!c.planes; $("carShips").checked = !!c.ships;
   $("carCq").checked = !!c.cq; $("carRepOn").checked = !!c.repeaters; $("carIsOn").checked = !!c.aprs_is;
-  $("carTrains").checked = !!c.trains; $("carRoadWx").checked = !!c.roadwx; $("carCams").checked = !!c.cams; $("carSize").value = ["s", "m", "l"].includes(c.size) ? c.size : "m";
+  $("carTrains").checked = !!c.trains; $("carRoadWx").checked = !!c.roadwx; $("carCams").checked = !!c.cams;
+  $("carOspOn").checked = c.hotspot !== false; $("carSize").value = ["s", "m", "l"].includes(c.size) ? c.size : "m";
 }
 $("carSave").onclick = async () => {
   $("carErr").textContent = "";
   const j = await saveCfg({car: {replies: $("carRepl").value.split("\n").map(x => x.trim()).filter(Boolean),
     speak_msgs: $("carSpkMsg").checked, speak_talkers: $("carSpkTalk").checked,
     traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked, cq: $("carCq").checked, repeaters: $("carRepOn").checked, aprs_is: $("carIsOn").checked,
-    trains: $("carTrains").checked, roadwx: $("carRoadWx").checked, cams: $("carCams").checked, size: $("carSize").value}});
+    trains: $("carTrains").checked, roadwx: $("carRoadWx").checked, cams: $("carCams").checked, hotspot: $("carOspOn").checked, size: $("carSize").value}});
   if (!j.ok) { $("carErr").textContent = j.error; return; }
   S.config = j.config; fillCarCfg(); $("carErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
@@ -8070,18 +8209,18 @@ document.getElementById("aprsAll").onchange = e => {
   try { localStorage.setItem("bmm.aprsAll", e.target.checked ? "1" : "0"); } catch (x) { /* */ }
   if (S) renderAprs();
 };
-const APRS_ST = {"kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
+const APRS_ST = {"ei kuittausta": "bad", "peruttu": "muted", "kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
 function renderAprs() {
-  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); renderAdsbState(); adsbMaybeLoad(); trfMaybeLoad(); }
+  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); renderAdsbState(); adsbMaybeLoad(); trfMaybeLoad(); acLoad(); }
   if (TAB === "radiosaa") renderPropState();
   const M = S.messaging, a = M.aprs, bases = M.watch_bases || [];
   $("aprsWho").textContent = bases.length ? bases.map(b => b + "*").join(", ") : "";
   const showAll = $("aprsAll").checked;
-  const msgs = showAll ? [...(M.aprs_msgs || []), ...(M.other_msgs || [])].sort((x, y) => y.time - x.time) : (M.aprs_msgs || []);
+  const msgs = [...(showAll ? [...(M.aprs_msgs || []), ...(M.other_msgs || [])] : (M.aprs_msgs || [])), ...ospAprsMsgs()].sort((x, y) => y.time - x.time);
   APRS_VIEW = msgs;
   let empty = "";
   if (!S.config.messaging.login) empty = "Aseta oma APRS-IS-tunnus ja passcode kohdassa APRS → Asetukset → Radio ja yhteydet → APRS-IS-yhteys, niin viestit näkyvät tässä.";
-  else if (!a.connected) empty = esc(T("APRS-IS-yhteys ei ole auki")) + (a.error ? ": " + esc(a.error) : "") + ".";
+  else if (!a.connected && !msgs.length) empty = esc(T("APRS-IS-yhteys ei ole auki")) + (a.error ? ": " + esc(a.error) : "") + ".";
   else if (!msgs.length) empty = esc(T("Ei viestejä vielä. Näytetään kutsujen {c} kaikki saapuvat ja lähtevät APRS-viestit.", {c: bases.map(b => b + "*").join(", ")}));
   $("aprsEmpty").innerHTML = empty; $("aprsEmpty").style.display = msgs.length ? "none" : "";
   const html = msgs.map((m, i) => {
@@ -8093,7 +8232,7 @@ function renderAprs() {
       <td>${fmtTime(m.time)}</td>
       <td style="white-space:nowrap"><span class="call clk" data-q="${esc((m.from || "").split("-")[0])}">${esc(m.from)}</span> <span class="muted">→</span> <span class="call">${esc(m.to)}</span></td>
       <td class="wrap">${mine ? '<span class="muted">↑</span> ' : ""}${m.group ? `<span class="prog grp" title="${esc(T("Ryhmäviesti (ANSRVR)"))}">${esc(m.group)}</span> ` : ""}${esc(m.text)}</td>
-      <td class="${cls}" style="white-space:nowrap">${esc(T(st))}${m.tries > 1 ? ` (${esc(m.tries)}×)` : ""}${m.copies > 1 ? ` <span class="muted">(${esc(m.copies)}×)</span>` : ""}${routeTag(m.route)}</td></tr>`;
+      <td class="${cls}" style="white-space:nowrap">${esc(T(st))}${m.tries > 1 ? ` (${esc(m.tries)}×)` : ""}${m.copies > 1 ? ` <span class="muted">(${esc(m.copies)}×)</span>` : ""}${m.osp ? ` <span class="muted" title="${esc(m.ospName)}">· ${esc(m.osp.kind === "sms" ? "DMR SMS" : "openSPOT")}</span>` : routeTag(m.route)}</td></tr>`;
   }).join("");
   if ($("aprsBody").dataset.html !== html) { $("aprsBody").innerHTML = html; $("aprsBody").dataset.html = html; }
   // lähettäjävaihtoehdot: oma tunnus + seurattujen kutsujen SSID:t, jotka esiintyvät viesteissä
@@ -8102,7 +8241,12 @@ function renderAprs() {
   msgs.forEach(m => [m.from, m.to].forEach(c => { if (c && bases.includes(c.split("-")[0])) own.add(c); }));
   const opts = [...own].sort((x, y) => x === login ? -1 : y === login ? 1 : x.localeCompare(y)).map(c => `<option value="${esc(c)}">${esc(c)}${c === login ? " " + esc(T("(ohjelma)")) : ""}</option>`).join("");
   if ($("rFrom").dataset.opts !== opts) { const cur = $("rFrom").value; $("rFrom").innerHTML = opts; $("rFrom").dataset.opts = opts; if (cur && own.has(cur)) $("rFrom").value = cur; }
-  $("aprsReply").style.display = login ? "" : "none";
+  const vias = ospVias();
+  $("aprsReply").style.display = login || vias.length ? "" : "none";
+  const vo = (login ? `<option value="">${esc(T("Ohjelma (APRS-IS / radio)"))}</option>` : "") + vias.map(v => `<option value="${esc(v.id + "|" + v.kind)}">${esc(v.label)}</option>`).join("");
+  if ($("rVia").dataset.opts !== vo) { const cur = $("rVia").value; $("rVia").innerHTML = vo; $("rVia").dataset.opts = vo; if ([...$("rVia").options].some(o => o.value === cur)) $("rVia").value = cur; }
+  $("rViaFld").style.display = vias.length ? "" : "none";
+  $("rFrom").parentElement.style.display = $("rVia").value ? "none" : "";
   fillSvc();
   if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderGps(); safe(renderGpsMark); renderKissState(); renderAprsGroups(); safe(renderBln); }
   safe(blnNotify);
@@ -8205,10 +8349,41 @@ function routeTag(r) {
   const t = r.split("+").map(x => x === "rf" ? "RF" : "IS").join("+");
   return ` <span class="muted" title="${esc(T(r.includes("+") ? "Tuli sekä radiolta että APRS-IS:stä" : r === "rf" ? "Radio" : "APRS-IS"))}">· ${esc(t)}</span>`;
 }
+// openSPOTin viestit APRS-viestilistaan: openSPOT3:n APRS-jono ja DMR-tekstiviestit (kaikki mallit)
+function ospAprsMsgs() {
+  const out = [];
+  ((S.openspot && S.openspot.devices) || []).forEach(d => {
+    const name = d.name || d.host, me = d.aprs_call || "openSPOT";
+    (d.aprs || []).forEach(a => out.push({time: a.t, from: a.out ? me : a.call, to: a.out ? a.call : me, text: a.text, dir: a.out ? "out" : "in",
+      msgid: "o" + a.id, status: OSP_APRS_ST[a.state] || "", osp: {id: d.id, kind: "aprs", peer: a.call}, ospName: name}));
+    (d.sms || []).forEach(m => out.push({time: m.t, from: m.sent ? name : (m.src || "?"), to: m.dst + (m.group ? " " + T("(ryhmä)") : ""), text: m.text,
+      dir: m.sent ? "out" : "in", msgid: "s" + m.t, status: m.sent ? "lähetetty" : "vastaanotettu",
+      osp: {id: d.id, kind: "sms", peer: m.sent ? m.dst : m.src}, ospName: name}));
+  });
+  return out;
+}
+function ospVias() {
+  const v = [];
+  ((S.openspot && S.openspot.devices) || []).filter(d => d.online).forEach(d => {
+    const n = d.name || d.host;
+    if (d.kind === "osb") v.push({id: d.id, kind: "aprs", label: T("{n}: APRS", {n})});
+    if (!d.modem_mode || d.modem_mode === "DMR") v.push({id: d.id, kind: "sms", label: T("{n}: DMR SMS", {n})});
+  });
+  return v;
+}
+$("rVia").onchange = () => { $("rFrom").parentElement.style.display = $("rVia").value ? "none" : ""; updateCount(); };
 $("aprsBody").addEventListener("click", e => {
   if (e.target.closest(".clk")) return;
   const tr = e.target.closest("tr[data-key]"); if (!tr) return;
   const m = APRS_VIEW[Number(tr.dataset.i)]; if (!m) return;
+  if (m.osp) {     // openSPOTin viesti: vastaus saman laitteen kautta
+    aprsSel = tr.dataset.key;
+    const val = m.osp.id + "|" + m.osp.kind;
+    if ([...$("rVia").options].some(o => o.value === val)) $("rVia").value = val;
+    $("rTo").value = m.osp.peer || ""; $("rVia").onchange();
+    $("rText").focus(); renderAprs(); return;
+  }
+  $("rVia").value = ""; $("rVia").onchange && $("rVia").onchange();
   const bases = S.messaging.watch_bases || [];
   const mine = bases.includes((m.from || "").split("-")[0]);
   aprsSel = tr.dataset.key;
@@ -8299,6 +8474,17 @@ $("rSend").onclick = async () => {
   }
   if (/^EMAIL-2$/i.test($("rTo").value.trim()) && $("rText").value.length > 67) {
     $("rMsg").innerHTML = `<span class="bad">${esc(T("Sähköpostiviesti saa olla enintään 67 merkkiä osoite mukaan lukien"))}</span>`; return;
+  }
+  const via = $("rVia").value;
+  if (via) {      // openSPOTin kautta: APRS (openSPOT3) tai DMR-tekstiviesti
+    const [id, kind] = via.split("|"), to = $("rTo").value.trim(), text = $("rText").value.trim();
+    if (!to || !text) { $("rMsg").innerHTML = `<span class="bad">${esc(T("Anna vastaanottaja ja viesti."))}</span>`; return; }
+    if (kind === "sms" && !/^\d+$/.test(to)) { $("rMsg").innerHTML = `<span class="bad">${esc(T("DMR-tekstiviestin vastaanottaja on DMR ID (numero)."))}</span>`; return; }
+    $("rMsg").textContent = T("Lähetetään…");
+    const j = await api("/api/openspot", kind === "sms" ? {action: "sms", id, dst: +to, text} : {action: "aprs", id, to: to.toUpperCase(), text});
+    if (j.ok) { if (j.openspot) S.openspot = j.openspot; $("rMsg").innerHTML = `<span class="ok">${esc(T("Lähetetty openSPOTin kautta – tila päivittyy listaan"))}</span>`; $("rText").value = ""; updateCount(); renderAprs(); }
+    else $("rMsg").innerHTML = `<span class="bad">${esc(j.error)}</span>`;
+    return;
   }
   $("rMsg").textContent = T("Lähetetään…");
   const j = await api("/api/aprs/send", {from: $("rFrom").value, to: $("rTo").value, text: $("rText").value,
@@ -11182,6 +11368,7 @@ function adsbPopup(a) {
     + tile("Nopeus", spd, a.kt != null ? a.kt + " kn" : "")
     + tile("Suunta", a.track != null ? a.track + "°" : "", a.track != null ? DIRS8()[Math.round(a.track / 45) % 8] : "") + `</div>`
     + `<table>${rows.map(r => `<tr><td class="muted">${esc(T(r[0]))}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>`
+    + acarsFor(a).map(m => `<div class="acmsg"><span class="muted">${esc(fmtTime(m.t))} · ${esc(m.kind)} ${esc(m.label)}</span> ${esc(m.text.slice(0, 160))}</div>`).join("")
     + `<div class="foot">${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(T("Avaa lähteessä"))} ↗</a>` : "<span></span>"}`
     + `<a href="#" data-follow="${esc(a.hex)}">${esc(T(adsbFollow === a.hex ? "Lopeta seuranta" : "Seuraa konetta"))}</a></div></div>`;
 }
@@ -11871,7 +12058,68 @@ function ospInit() {
     if (j) { $("ospSmsText").value = ""; ospSmsWait = true; }
   };
   $("ospSmsText").onkeydown = e => { if (e.key === "Enter") $("ospSmsGo").click(); };
+  $("ospAprsGo").onclick = async () => {
+    const to = $("ospAprsTo").value.trim().toUpperCase(), text = $("ospAprsText").value.trim();
+    if (!to || !text) { ospMsg(T("Anna vastaanottaja ja viesti."), "bad"); return; }
+    if (await ospDo({action: "aprs", to, text}, T("Viesti jonossa, laite odottaa kuittausta."))) $("ospAprsText").value = "";
+  };
+  $("ospAprsText").onkeydown = e => { if (e.key === "Enter") $("ospAprsGo").click(); };
+  $("ospPocGo").onclick = async () => {
+    const ric = $("ospRic").value.trim(), text = $("ospPocText").value.trim(), alert = $("ospPocAlert").checked;
+    if (!/^\d+$/.test(ric) || (!text && !alert)) { ospMsg(T("Anna RIC ja viesti."), "bad"); return; }
+    if (await ospDo({action: "pocsag", ric: +ric, text, alert}, T("Hakulaiteviesti jonossa."))) $("ospPocText").value = "";
+  };
+  $("ospPocText").onkeydown = e => { if (e.key === "Enter") $("ospPocGo").click(); };
+  $("ospRestGo").onclick = async () => {
+    const d = ospDev(), f = $("ospRestFile").files[0], n = +$("ospRestProf").value;
+    if (!d || !f || isNaN(n)) { ospMsg(T("Valitse kohdeprofiili ja varmuuskopiotiedosto."), "bad"); return; }
+    if (f.size > 65536) { ospMsg(T("Tiedosto ei ole openSPOTin asetusprofiili."), "bad"); return; }
+    const name = (d.profiles[n] || T("(nimetön)")) + " (" + (n + 1) + ")";
+    if (!confirm(T("Palautetaanko {f} profiiliin {p}? Profiilin nykyiset asetukset korvautuvat. Käytössä oleva profiili ei muutu.", {f: f.name, p: name}))) return;
+    ospMsg(T("Palautetaan…"));
+    let j; try { j = await (await fetchT(`/api/openspot/restore?id=${encodeURIComponent(d.id)}&profile=${n}`, 60000,
+      {method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: f})).json(); } catch (e) { j = {ok: false, error: String(e && e.message || e)}; }
+    if (j.ok) { $("ospRestFile").value = ""; if (j.openspot) S.openspot = j.openspot; ospRender();
+      ospMsg(T("Palautettu profiiliin {p}. Syötä yhteyden salasana laitteen web-liittymässä ennen kuin otat profiilin käyttöön.", {p: n + 1}), "ok"); }
+    else ospMsg(j.error || T("Palautus epäonnistui."), "bad");
+  };
+  const dapMsg = (t, c) => { $("ospDapMsg").innerHTML = t ? `<span class="${c || ""}">${esc(t)}</span>` : ""; };
+  $("ospDapCfg").onclick = e => {
+    e.preventDefault(); const c = (S.config && S.config.dapnet) || {};
+    $("ospDapUser").value = c.user || ""; $("ospDapPw").value = ""; $("ospDapPw").placeholder = c.has_password ? "********" : T("salasana");
+    $("ospDapDef").value = c.group || ""; $("ospDapForm").hidden = !$("ospDapForm").hidden;
+  };
+  $("ospDapSave").onclick = async () => {
+    const j = await api("/api/openspot", {action: "dapnet_save", user: $("ospDapUser").value, group: $("ospDapDef").value,
+      ...($("ospDapPw").value ? {password: $("ospDapPw").value} : {})});
+    if (j.ok) { if (S.config) S.config.dapnet = j.dapnet; $("ospDapForm").hidden = true; dapMsg(T("Tallennettu."), "ok"); ospDapRender(); }
+    else dapMsg(j.error, "bad");
+  };
+  $("ospDapGo").onclick = async () => {
+    const c = (S.config && S.config.dapnet) || {};
+    const to = $("ospDapTo").value.trim(), text = $("ospDapText").value.trim(), group = $("ospDapGrp").value.trim() || c.group || "";
+    if (!c.user || !c.has_password) { dapMsg(T("Anna ensin DAPNET-käyttäjätunnus ja salasana."), "bad"); $("ospDapForm").hidden = false; return; }
+    if (!to || !text) { dapMsg(T("Anna vastaanottajan kutsu ja viesti."), "bad"); return; }
+    if (!confirm(T("Lähetetäänkö viesti DAPNET-verkon lähetinryhmässä {g} kutsulle {c}?", {g: group, c: to}))) return;
+    dapMsg(T("Lähetetään…"));
+    const j = await api("/api/openspot", {action: "dapnet", to, text, group});
+    if (j.ok) { if (S.config) S.config.dapnet = j.dapnet; $("ospDapText").value = ""; dapMsg(T("Lähetetty DAPNETiin."), "ok"); ospDapRender(); }
+    else dapMsg(j.error, "bad");
+  };
+  $("ospDapText").onkeydown = e => { if (e.key === "Enter") $("ospDapGo").click(); };
+  ospDapRender();
 }
+function ospDapRender() {
+  const c = (S && S.config && S.config.dapnet) || {};
+  if (!$("ospDapGrp").value && c.group) $("ospDapGrp").value = c.group;
+  const sent = c.sent || [];
+  $("ospDapMsg").dataset.sent = sent.length;
+  const lst = sent.length ? `<h3>${esc(T("DAPNET-viestit"))}</h3>` + sent.map(m => `<div style="margin:3px 0"><span class="muted">${esc(fmtShort(m.t))}</span> → <b>${esc(m.to)}</b> <span class="muted">${esc(m.group)}</span>: ${esc(m.text)}</div>`).join("") : "";
+  if (($("ospDap").dataset.l || "") !== lst) { let el = $("ospDapList"); if (!el) { el = document.createElement("div"); el.id = "ospDapList"; $("ospDap").appendChild(el); } el.innerHTML = lst; $("ospDap").dataset.l = lst; }
+}
+const OSP_APRS_ST = {rx: "vastaanotettu", queued: "jonossa", wait: "lähetetty", ack: "kuitattu", timeout: "ei kuittausta", cancel: "peruttu"};
+const OSP_POC_ST = {queued: "jonossa", sent: "lähetetty", timeout: "aikakatkaisu"};
+const OSP_DAPNET = {0: "ei käytössä", 1: "alustetaan", 2: "yhdistetään", 3: "yhdistetty"};
 function ospCallOf(c) { const v = c.call || (c.src && !/^\d+$/.test(c.src) ? c.src : ""); return /^[A-Z0-9/-]+$/i.test(v) ? v : ""; }
 function ospRender() {
   if (!ospInited || !S) return;
@@ -11886,7 +12134,8 @@ function ospRender() {
   $("ospCtl").style.display = d ? "" : "none";
   if (!d) {
     $("ospStat").innerHTML = `<div class="muted">${esc(T("Ei laitteita. Lisää openSPOT-laite sen osoitteella ja web-liittymän salasanalla."))}</div>`;
-    $("ospCalls").innerHTML = ""; $("ospCallsEmpty").style.display = "none"; $("ospSms").innerHTML = ""; return;
+    $("ospCalls").innerHTML = ""; $("ospCallsEmpty").style.display = "none"; $("ospSms").innerHTML = ""; $("ospAprsList").innerHTML = ""; $("ospPocList").innerHTML = "";
+    $("ospAprsList").dataset.h = $("ospPocList").dataset.h = ""; ospDapRender(); return;
   }
   const st = d.status ? T(OSP_STATUS[d.status] || d.status) : "";
   const tal = d.talking;
@@ -11929,6 +12178,28 @@ function ospRender() {
     + `<td class="num">${c.dur == null ? `<span class="livebadge">${esc(T("PUHE"))}</span>` : c.dur < 1 ? "&lt; 1 s" : esc(dur(c.dur))}</td>`
     + `<td class="num">${c.ber == null ? "" : esc(dec(c.ber)) + " %"}</td><td class="num">${c.rssi ? esc(c.rssi) + " dBm" : ""}</td></tr>`).join("");
   $("ospCallsEmpty").style.display = calls.length ? "none" : "";
+  const osb = d.kind === "osb";
+  ["ospAprsRow", "ospPocRow", "ospRestRow"].forEach(k => { $(k).hidden = !osb; });
+  $("ospOsbOnly").hidden = osb || !d.online;
+  $("ospAprsCall").textContent = d.aprs_call ? T("lähettäjä {c}", {c: d.aprs_call}) : "";
+  const ps = d.pocsag_state || {};
+  $("ospPocState").textContent = [d.pocsag_freq ? dec((d.pocsag_freq / 1e6).toFixed(4)) + " MHz" : "",
+    ps.state === 4 ? T("lähettää") : ps.state === 2 || ps.state === 3 ? T("odottaa {s} s", {s: ps.sec}) : "",
+    d.dapnet != null && d.dapnet > 0 ? "DAPNET: " + T(OSP_DAPNET[d.dapnet] || "") : ""].filter(Boolean).join(" · ");
+  const rk = d.id + "|" + (d.profiles || []).join("|") + "|" + d.active_cp;
+  if ($("ospRestProf").dataset.k !== rk) {
+    $("ospRestProf").dataset.k = rk;
+    $("ospRestProf").innerHTML = (d.profiles || []).map((n, i) => i === d.active_cp ? "" : `<option value="${i}">${i + 1}. ${esc(n || T("(nimetön)"))}</option>`).join("");
+  }
+  if (d.restore) ospMsg(T("Palautetaan… {a}/{b}", {a: d.restore.done, b: d.restore.total}));
+  const ap = d.aprs || [];
+  const aph = ap.length ? `<h3>${esc(T("APRS-viestit (openSPOT3)"))}</h3>` + ap.map(a => `<div style="margin:3px 0"><span class="muted">${esc(fmtShort(a.t))}</span> `
+    + (a.out ? `→ <b>${esc(a.call)}</b>` : `<b>${esc(a.call)}</b> →`) + `: ${esc(a.text)} <span class="${a.state === "ack" ? "ok" : a.state === "timeout" ? "bad" : "muted"}">${esc(T(OSP_APRS_ST[a.state] || ""))}</span></div>`).join("") : "";
+  if ($("ospAprsList").dataset.h !== aph) { $("ospAprsList").innerHTML = aph; $("ospAprsList").dataset.h = aph; }
+  const pc = d.pocsag || [];
+  const pch = pc.length ? `<h3>${esc(T("POCSAG-hakulaiteviestit"))}</h3>` + pc.map(p => `<div style="margin:3px 0"><span class="muted">${esc(fmtShort(p.t))}</span> RIC <b>${esc(p.ric)}</b>${p.alert ? " 🔔" : ""}: ${esc(p.text)} <span class="${p.state === "sent" ? "ok" : p.state === "timeout" ? "bad" : "muted"}">${esc(T(OSP_POC_ST[p.state] || ""))}</span></div>`).join("") : "";
+  if ($("ospPocList").dataset.h !== pch) { $("ospPocList").innerHTML = pch; $("ospPocList").dataset.h = pch; }
+  ospDapRender();
   const sms = d.sms || [];
   $("ospSms").innerHTML = sms.length ? `<h3>${esc(T("Tekstiviestit"))}</h3>` + sms.map(m => `<div style="margin:3px 0"><span class="muted">${esc(fmtShort(m.t))}</span> <b>${esc(m.sent ? T("Lähetetty") : m.src)}</b> → ${esc(m.dst)}${m.group ? " " + esc(T("(ryhmä)")) : ""}: ${esc(m.text)}</div>`).join("") : "";
 }
@@ -12427,6 +12698,7 @@ $("fbSend").onclick = async () => {
       <div class="cprev" id="carPrev"></div>
       <div class="crep" id="carRep" hidden></div>
       <div class="crep cwx" id="carWx" hidden></div>
+      <div class="crep cosp" id="carOsp" hidden></div>
       <div class="cmsgh"><span>Viestit</span><span class="new" id="carNew" style="display:none"></span><button type="button" class="unhide" id="carUnhide" hidden></button></div>
       <div class="cmsgs" id="carMsgs"></div>
       <div class="cbtns"><button id="carSpeak">Lue ääneen</button><button id="carReply">Pikavastaus</button></div>

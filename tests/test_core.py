@@ -5625,7 +5625,7 @@ def test_car_view_config():
     from bmmonitor.app import DEFAULT_CONFIG, STATIC_DIR, normalize_car
     assert DEFAULT_CONFIG["car"] == {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True,
                                      "cq": False, "repeaters": False, "size": "m",
-                                     "aprs_is": False, "trains": False, "roadwx": False, "cams": False}
+                                     "aprs_is": False, "trains": False, "roadwx": False, "cams": False, "hotspot": True}
     assert normalize_car({"size": "s"}, {})["size"] == "s" and normalize_car({"size": "xl"}, {})["size"] == "m"
     assert normalize_car({"cq": 1}, {})["cq"] is True
     c = normalize_car({"replies": ["  QRV  ", "", "x" * 100] + [f"r{i}" for i in range(9)], "speak_talkers": 1}, {})

@@ -324,6 +324,11 @@ Kaksi saraketta: **Laivat (AIS)** ja **Lentokoneet** listoina etäisyyden mukaan
 *Äänikortti (ohjelman oma Direwolf)* ja nopeudeksi *AIS (laivat, 9600)*. Radiosta tarvitaan 9600 bps -datalähtö
 (ei kaiutinääni) ja AIS-kanava 161,975 tai 162,025 MHz. Oman vastaanottimen laivat näkyvät myös APRS-kartalla, ja
 niiden turvallisuusviestit listataan. Lentokoneiden kohdalla on hätäkoodihälytys (7700, 7500, valinnaisesti 7600).
+**Lentokoneiden viestit (ACARS/VDL2)**: omalta SDR-vastaanottimelta lähiverkosta – acarsdec, dumpvdl2 tai vdlm2dec
+lähettää JSON-viestit ohjelmalle UDP:llä (oletusportit 5550 ja 5555), tai ohjelma lukee ACARS Hub -kokonaisuuden
+acars_routerin TCP-portteja (15550, 15555, 15556). Lista hakuineen, valinnaisesti vain tekstiä sisältävät viestit;
+koneen viimeisimmät viestit näkyvät myös APRS-kartan lentokonekortissa. Viestit pysyvät vain tässä ohjelmassa
+(muistissa, enintään 500), niitä ei välitetä eteenpäin.
 Välilehden alaosassa on kaikkien hälytysten loki.
 
 ### Tilastot
@@ -465,6 +470,12 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   asetusprofiilin vaihto, DMR-tekstiviestit ja aktiivisen profiilin varmuuskopio. Laite lisätään osoitteella ja
   web-liittymän salasanalla (salasanavarastoon); laitteen pitää olla samassa lähiverkossa. openSPOT3 sallii yhden
   yhteyden kerrallaan: kun avaat sen web-liittymän, ohjelma irrottautuu ja yhdistää uudelleen vasta *Yhdistä uudelleen* -painikkeesta.
+  openSPOT3:lla lisäksi APRS-viestit laitteen oman APRS-yhteyden kautta, POCSAG-hakulaiteviestit laitteen omalla
+  lähettimellä (jono ja DAPNET-yhteyden tila näkyvät) ja varmuuskopion palautus muuhun kuin käytössä olevaan profiiliin
+  (varmuuskopiossa ei ole salasanoja). openSPOTin APRS-viestit ja DMR-tekstiviestit näkyvät myös APRS-välilehden viesteissä,
+  ja niihin voi vastata saman laitteen kautta (*Lähetystapa*). Autonäkymässä näkyy hotspotin tila (yhteys, puheryhmä, akku, äänessä).
+- **DAPNET**: hakulaiteviesti DAPNET-verkon (hampager.de) lähettimiltä omilla DAPNET-tunnuksillasi (Työkalut → openSPOT → DAPNET;
+  salasana salasanavarastoon). Lähetys vain Lähetä-painikkeesta ja vahvistuksen jälkeen, enintään kerran 10 sekunnissa.
 - **Muuntimet**: teho (W, dBm, dBW), signaalitaso (dBm, µV, S-yksiköt HF ja VHF/UHF), SWR ↔ paluuvaimennus ↔
   heijastuskerroin, aallonpituus sekä dipolin ja ¼λ-antennin mitat.
 - Radiosään kartalla on taso **Majakat (SRAL)**: suomalaiset majakat ja onko niitä kuultu PSK Reporterin tai RBN:n

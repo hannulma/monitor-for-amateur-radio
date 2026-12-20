@@ -489,6 +489,25 @@ WebSocket close code 4000 (another session, e.g. the device web UI) or three 403
 user presses Reconnect, so the app and the web UI do not keep kicking each other out. Not touched: password, network,
 modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo mode shows a simulated openSPOT3.
 
+## openSPOT3 APRS, POCSAG, profile restore; DAPNET; ACARS/VDL2 (0.42)
+
+- **openSPOT3 APRS:** push `aprsmsgqueue`/`aprsmsg`/`aprstxmsgwaitack`/`aprstxmsggotack`/`timeout`/`cancel` → `st.aprs`
+  (40 kept, dedup by id+direction); send `POST aprsmsgsend {addressee, msg, send_unconfirmed:0}` (action `aprs`, 67 chars).
+  The sender callsign is read from `aprssettings` (callsign only). The APRS tab merges `st.aprs` and `st.sms` of every device
+  into its message list; *Send via* (`rVia`) sends a reply through `aprs` or `sms`.
+- **POCSAG:** `pocsagmsgqueue`/`pocsagqueuedmsg`/`pocsagmsgsent`/`pocsagmsgtimeout`/`pocsagstate`, `dapnetbgstate`;
+  send `POST pocsagmsg {dst_ric, msg, alert_type}` (RIC 1…2097151, 80 chars). The frequency is read from `pocsagsettings`.
+- **Restore:** `POST /api/openspot/restore?id=&profile=` with the raw backup (≤ 64 KiB, local machine only). Only an
+  openSPOT3 and only a profile other than `active_cp` (no reboot). `config-import` without data → `chunk_size`, then chunks
+  `{profile_nr, config_size, config_crc: crc32 hex, chunk_nr, chunk}` until status 2; 3–6 are errors.
+- **DAPNET** (`dapnet.py`): config `dapnet` {user, group, password via `secret_store` `dapnet_password`}; action `dapnet`
+  → `POST https://hampager.de/api/calls` Basic auth `{text, callSignNames, transmitterGroupNames:[group], emergency:false}`;
+  80 chars, ≤ 10 recipients, at most one message per 10 s; the last 20 sent are kept in memory.
+- **ACARS/VDL2** (`acars.py`): config `acars` {enabled, udp "5550, 5555", tcp "host:port, …", text_only}. UDP listeners
+  (0.0.0.0) and TCP clients (newline-delimited JSON, reconnect 5 s … 5 min). `parse()` handles acarsdec/vdlm2dec flat JSON,
+  dumpvdl2 `vdl2.avlc.acars` and dumphfdl `hfdl…acars`; dedup by (reg|hex, label, msgno, text[:80]); 500 kept in memory.
+  `GET /api/acars[?all=1][&hex=…]`; the ADS-B card shows the latest three messages with the same ICAO hex or registration.
+
 ## Port calls and winter navigation on the ship layer (0.41)
 
 `AisFeed._extras()` (only while the ship layer is wanted and the source is not "none"): `meri.digitraffic.fi/api/port-call/v2/visits`
