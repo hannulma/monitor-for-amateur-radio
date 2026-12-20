@@ -470,6 +470,8 @@ DA: dict[str, str] = {
     "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
     "The reference lists are already being updated": "Referencelisterne opdateres allerede",
     "The list format has changed": "Listens format er ændret",
+    "Train positions: {e}": "Togpositioner: {e}",
+    "Driving conditions: {e}": "Køreforhold: {e}",
     "No connection to the device {h}": "Ingen forbindelse til enheden {h}",
     "No connection to the device {h}: {e}": "Ingen forbindelse til enheden {h}: {e}",
     "At most {n} devices.": "Højst {n} enheder.",

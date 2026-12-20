@@ -133,6 +133,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Tieliikennehälytys viestilistassa (myös radioon tullut viesti) on linkki: napautus näyttää tapahtumapaikan kartalla.
   Viestin voi piilottaa ✕-painikkeella (muistetaan laitteessa; Palauta piilotetut tuo takaisin).
   Valinnaisesti myös kaikille osoitetut APRS-viestit (CQ, QST, ALL): Asetukset → Autonäkymä.
+  Suomessa valinnaisesti myös junat ja kelikamerat kartalle sekä **ajokeli** lähimmältä tiesääasemalta (ilman ja tienpinnan
+  lämpötila, keli, tuuli, näkyvyys; liukkaudesta punainen varoitus ja puheena, jos *Lue ääneen* on päällä). Fintraffic Digitraffic.
   Tekstien ja osioiden koko (Pieni, Normaali, Suuri) valitaan samassa paikassa; pienempi koko jättää kartalle enemmän tilaa.
   Valinnaisesti APRS-IS-asemat auton ympäriltä (30 km): APRS-IS-suodatin seuraa auton sijaintia.
 - **Tieliikennetiedotteet APRS-kartalla** (taso *Tieliikenne*): Palvelut-välilehden tieliikennetiedotteiden rajausten
@@ -283,6 +285,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   näytettävät alustyypit valitaan kartan yläpuolelta *Laivat*-valikosta, ja laiturissa tai ankkurissa olevat voi piilottaa.
   Laivan tiedoissa näkyy myös satamakäynti (Suomen satamat: satamassa nyt ja lähtöaika tai seuraava satama ja arvioitu saapumisaika)
   ja talvella jäänmurtajien tila (ketä avustaa) sekä avustusreitit katkoviivoina (Fintraffic Digitraffic).
+  **Junat (Suomi)** – valinnainen, liikkeellä olevat junat kartan alueelta (tunnus, esim. IC 9 tai R 9871; kortissa lähtö- ja määräasema,
+  nopeus ja operaattori), päivittyy 15 s välein. **Kelikamerat (Suomi)** – valinnainen, tiekameroiden kuvat (zoomaa lähemmäs). Fintraffic Digitraffic.
   **Lentokoneet (ADS-B)** – valinnainen, koneet kotisijaintisi ympäriltä (25–450 km) adsb.fi:stä tai adsb.lol:sta (koko maailma, ei avainta)
   tai omasta vastaanottimesta lähiverkossa (Radarcape, dump1090, readsb, tar1090). Kuvake konetyypin mukaan (laajarunko, suihkukone, potkuriturbiini,
   helikopteri, pienkone, purjekone; koko säädettävissä), vieressä tunnus, konetyyppi ja lentopinta (esim. FL370);

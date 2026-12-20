@@ -15,6 +15,7 @@ Ohjelma ottaa yhteyttä ulkoisiin palveluihin vain niiden toimintojen ollessa k�
 - PSK Reporter (kirjattujen yhteyksien ilmoitus), jos kytket sen päälle Lokit-välilehdellä
 - POTA ja WWFF (julkiset aktivointilistat), jos kytket Aktivoinnit päälle; POTA, WWFF tai APSPOT, kun lähetät oman aktivointi-ilmoituksen
 - Fintraffic Digitraffic tai aisstream.io laivoille, jos kytket Laivat (AIS) -karttatason päälle
+- Fintraffic Digitraffic junille, ajokelille ja kelikameroille, jos kytket ne päälle (koko Suomen luettelot, ei sijaintiasi)
 - SRAL (automatic.sral.fi) toistin- ja majakkaluettelolle, kun käytät Työkalut-välilehteä tai toistintasoa
 - oma openSPOT-hotspottisi lähiverkossa, jos lisäät sen Työkaluihin (ei internetiin)
 - Open-Meteo maaston korkeuksille, kun lasket näköyhteyden (reitin pisteiden koordinaatit)

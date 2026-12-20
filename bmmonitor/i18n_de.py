@@ -472,6 +472,8 @@ DE: dict[str, str] = {
     "Set your own callsign in the log settings": "Eigenes Rufzeichen in den Log-Einstellungen eintragen",
     "The reference lists are already being updated": "Die Referenzlisten werden bereits aktualisiert",
     "The list format has changed": "Das Format der Liste hat sich geändert",
+    "Train positions: {e}": "Zugpositionen: {e}",
+    "Driving conditions: {e}": "Straßenzustand: {e}",
     "No connection to the device {h}": "Keine Verbindung zum Gerät {h}",
     "No connection to the device {h}: {e}": "Keine Verbindung zum Gerät {h}: {e}",
     "At most {n} devices.": "Höchstens {n} Geräte.",

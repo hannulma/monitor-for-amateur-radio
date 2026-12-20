@@ -472,6 +472,8 @@ ES: dict[str, str] = {
     "Set your own callsign in the log settings": "Indica tu indicativo en los ajustes del log",
     "The reference lists are already being updated": "Las listas de referencias ya se están actualizando",
     "The list format has changed": "El formato de la lista ha cambiado",
+    "Train positions: {e}": "Posiciones de trenes: {e}",
+    "Driving conditions: {e}": "Estado de la carretera: {e}",
     "No connection to the device {h}": "Sin conexión con el dispositivo {h}",
     "No connection to the device {h}: {e}": "Sin conexión con el dispositivo {h}: {e}",
     "At most {n} devices.": "Como máximo {n} dispositivos.",

@@ -774,6 +774,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   #car .crep button { min-height: 36px; border-radius: 6px; font-size: 17px; font-weight: 400; }
   .crep button { display: flex; gap: 10px; width: 100%; padding: 3px 0; line-height: 1.3; min-height: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: baseline; }
   .crep b { min-width: 90px; color: var(--strong); } .crep .muted { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; } .crep .t { margin-left: auto; color: var(--muted); white-space: nowrap; }
+  .trnicon span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; color: #fff; font: 600 11px/1 system-ui, sans-serif;
+    padding: 3px 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,.85); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .camicon { font-size: 16px; line-height: 22px; text-align: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .campop img { width: 100%; max-width: 340px; border-radius: 6px; margin: 4px 0; display: block; min-height: 60px; background: var(--line); }
+  .cwx .wxrow { display: flex; gap: 18px; flex-wrap: wrap; align-items: baseline; } .cwx .wxmore { font-size: 14px; }
+  .cwx .wxslip { color: #fff; background: #c62828; font-weight: 700; border-radius: 6px; padding: 3px 8px; margin: 2px 0 4px; display: inline-block; }
   .osprow[hidden] { display: none; }
   .osprow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
   .osprow label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -1455,6 +1461,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <label><input type="checkbox" id="carShips"> Laivat</label>
             <label><input type="checkbox" id="carRepOn"> Lähimmät toistimet (Suomi, SRAL)</label>
             <label><input type="checkbox" id="carIsOn"> APRS-IS-asemat auton ympäriltä (30 km)</label>
+            <label><input type="checkbox" id="carTrains"> Junat (Suomi)</label>
+            <label><input type="checkbox" id="carRoadWx"> Ajokeli lähimmältä tiesääasemalta (Suomi)</label>
+            <label><input type="checkbox" id="carCams"> Kelikamerat (Suomi)</label>
+            <div class="hint">Junat, ajokeli ja kelikamerat: Fintraffic Digitraffic. Ajokeli näyttää lähimmän tiesääaseman ilman ja tienpinnan lämpötilan, kelin, tuulen ja näkyvyyden, ja varoittaa liukkaudesta (myös puheena, jos puhe on päällä).</div>
             <div class="hint">Haetaan auton ympäriltä: autonäkymä kertoo laitteen sijainnin ohjelmalle (vain ohjelmalle, ei muualle).
               Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.</div>
             <div class="hint">APRS-IS-asemat vaativat APRS-IS-yhteyden (APRS → Asetukset). APRS-IS-palvelimelle kerrotaan suodattimessa auton alue noin 10 km:n tarkkuudella.</div></div>
@@ -6598,12 +6608,14 @@ function renderCar() {
   carLayers(p);
 }
 // Autonäkymän lisätasot: tieliikenne, lentokoneet ja laivat auton ympäriltä (laitteen sijainti kerrotaan ohjelmalle)
-let carTrfL = null, carAcL = null, carShipL = null, carPosAt = 0, carPosSent = null, carLayAt = {};
+let carTrfL = null, carAcL = null, carShipL = null, carTrainL = null, carCamL = null, carPosAt = 0, carPosSent = null, carLayAt = {}, carWxSaid = {};
 async function carLayers(p) {
   if (!carMap || !p) return;
   carRepUpdate(p);
   const c = carCfg(), want = {traffic: c.traffic !== false, planes: !!c.planes, ships: !!c.ships, is: !!c.aprs_is}, now = Date.now();
-  if (!carTrfL) { carTrfL = L.layerGroup().addTo(carMap); carShipL = L.layerGroup().addTo(carMap); carAcL = L.layerGroup().addTo(carMap); }
+  if (!carTrfL) { carTrfL = L.layerGroup().addTo(carMap); carShipL = L.layerGroup().addTo(carMap); carAcL = L.layerGroup().addTo(carMap);
+    carTrainL = L.layerGroup().addTo(carMap); carCamL = L.layerGroup().addTo(carMap); }
+  carDtLayers(p, c, now);
   if (!want.traffic) carTrfL.clearLayers();
   if (!want.planes) carAcL.clearLayers();
   if (!want.ships) carShipL.clearLayers();
@@ -6627,6 +6639,94 @@ async function carLayers(p) {
     const j = await get("/api/ais"); if (j) { carShipL.clearLayers();
       (j.ships || []).forEach(s2 => L.marker([s2.lat, s2.lon], {icon: aisIcon(s2), keyboard: false}).bindPopup(aisPopup(s2)).addTo(carShipL)); }
   }
+}
+// Autonäkymä: junat, ajokeli ja kelikamerat (Digitraffic; sijainti vain ohjelmalle)
+const carDtAt = {};
+async function carDtLayers(p, c, now) {
+  const due = (k, ms) => now - (carDtAt[k] || 0) > ms && (carDtAt[k] = now);
+  const q = `lat=${p[0].toFixed(4)}&lon=${p[1].toFixed(4)}`;
+  const get = async u => { try { return await (await fetchT(u, 30000)).json(); } catch (e) { return null; } };
+  if (!c.trains) carTrainL.clearLayers();
+  else if (due("trains", 15000)) { const j = await get(`/api/trains?${q}&km=40`); if (j && j.ok) trainDraw(carTrainL, j.trains || []); }
+  if (!c.cams) carCamL.clearLayers();
+  else if (due("cams", 300000)) { const j = await get(`/api/cams?${q}&km=25`); if (j && j.ok) camDraw(carCamL, j.cams || []); }
+  if (!c.roadwx) { $("carWx").hidden = true; return; }
+  if (due("roadwx", 120000)) { const j = await get(`/api/roadwx?${q}`); if (j) { carWxData = j; carWxRender(); } }
+}
+let carWxData = null;
+function carWxRender() {
+  const w = carWxData;
+  if (!w || !carCfg().roadwx) { $("carWx").hidden = true; return; }
+  let h = `<div class="lbl">${esc(T("Ajokeli"))}${w.station ? " · " + esc(w.station) + (w.km != null ? " " + esc(D(w.km, w.km < 10 ? 1 : 0)) : "") : ""}</div>`;
+  if (!w.ok) h += `<span class="muted">${esc(w.error || "?")}</span>`;
+  else if (!w.station) h += `<span class="muted">${esc(T("Ei tiesääasemaa lähellä."))}</span>`;
+  else {
+    const t = v => v == null ? "–" : dec(Math.round(v * 10) / 10) + " °C";
+    if (w.slippery) h += `<div class="wxslip">⚠ ${esc(T("Liukasta"))}${w.keli ? " – " + esc(w.keli) : ""}</div>`;
+    h += `<div class="wxrow"><span>${esc(T("Ilma"))} <b>${esc(t(w.air))}</b></span><span>${esc(T("Tie"))} <b>${esc(t(w.road))}</b></span>`
+      + (w.keli && !w.slippery ? `<span>${esc(w.keli)}</span>` : "") + (w.warn ? `<span class="warn">${esc(w.warn)}</span>` : "") + `</div>`;
+    const more = [w.wind != null ? T("Tuuli {v} m/s", {v: dec(Math.round(w.wind))}) + (w.gust != null ? ` (${dec(Math.round(w.gust))})` : "") : "",
+      w.vis != null ? T("Näkyvyys {v} km", {v: dec(Math.round(w.vis * 10) / 10)}) : "", w.precip || "",
+      w.friction != null ? T("Kitka {v}", {v: dec(Math.round(w.friction * 100) / 100)}) : "", w.measured ? ago(w.measured) : ""].filter(Boolean);
+    if (more.length) h += `<div class="muted wxmore">${esc(more.join(" · "))}</div>`;
+    const key = (w.station || "") + "|" + (w.keli || "");
+    if (w.slippery && carPrefs().speak && Date.now() - (carWxSaid[key] || 0) > 1800000) {
+      carWxSaid[key] = Date.now(); carSay(T("Varoitus: liukasta. {k}", {k: w.keli || ""}));
+    }
+  }
+  if ($("carWx").dataset.h !== h) { $("carWx").innerHTML = h; $("carWx").dataset.h = h; }
+  $("carWx").hidden = false;
+}
+// Junat ja kelikamerat (APRS-kartta ja autonäkymä)
+const TRAIN_COL = {long: "#7e57c2", commuter: "#2e7d32", cargo: "#6d4c41", other: "#546e7a"};
+function trainLabel(t) { return t.line ? t.line + " " + t.num : [t.type, t.num].filter(x => x !== "" && x != null).join(" "); }
+function trainIcon(t) {
+  const c = TRAIN_COL[t.cat] || TRAIN_COL.other;
+  return L.divIcon({className: "trnicon", iconSize: null, html: `<span style="background:${c}">${esc(trainLabel(t))}</span>`});
+}
+function trainPopup(t) {
+  const cat = {long: T("Kaukojuna"), commuter: T("Lähijuna"), cargo: T("Tavarajuna")}[t.cat] || T("Juna");
+  const r = [`<b>${esc(trainLabel(t))}</b> <span class="muted">${esc(cat)}${t.op ? " · " + esc(t.op) : ""}</span>`];
+  if (t.from || t.to) r.push(esc([t.from, t.to].filter(Boolean).join(" → ")));
+  if (t.speed != null) r.push(esc(t.speed + " km/h"));
+  r.push(`<span class="muted">${esc(T("Sijainti {a}", {a: ago(t.ts)}))} · Fintraffic</span>`);
+  return r.join("<br>");
+}
+function trainDraw(layer, list) {
+  layer.clearLayers();
+  list.forEach(t => L.marker([t.lat, t.lon], {icon: trainIcon(t), keyboard: false, title: trainLabel(t)}).bindPopup(trainPopup(t)).addTo(layer));
+}
+function camName(c) { return (c.name || c.id).replace(/^[a-z]+\d+_/i, "").replace(/_/g, " "); }
+function camPopup(c) {
+  const imgs = c.imgs || [];
+  return `<div class="campop"><b>${esc(camName(c))}</b><br><img src="${esc(imgs[0] || "")}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+    + (imgs.length > 1 ? `<div>${imgs.map((u, i) => `<button type="button" class="pill" data-camimg="${esc(u)}">${i + 1}</button>`).join(" ")}</div>` : "")
+    + `<span class="muted">${esc(T("Kelikamera"))} · Fintraffic</span></div>`;
+}
+function camDraw(layer, list) {
+  layer.clearLayers();
+  list.forEach(c => L.marker([c.lat, c.lon], {icon: L.divIcon({className: "camicon", iconSize: [22, 22], iconAnchor: [11, 11], html: "📷"}), keyboard: false, title: camName(c)})
+    .bindPopup(camPopup(c), {maxWidth: 360, minWidth: 260}).addTo(layer));
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-camimg]"); if (!b) return;
+  const img = b.closest(".campop") && b.closest(".campop").querySelector("img"); if (img) img.src = b.dataset.camimg;
+});
+let covTrain = null, covCam = null, dtTimer = null, dtMoveT = null;
+async function covDtLoad(force) {
+  if (!covMap) return;
+  const c = covMap.getCenter(), b = covMap.getBounds(), r = covMap.distance(c, b.getNorthEast()) / 1000;
+  const q = `lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`;
+  const get = async u => { try { return await (await fetchT(u, 30000)).json(); } catch (e) { return null; } };
+  if (covMap.hasLayer(covTrain)) { const j = await get(`/api/trains?${q}&km=${Math.min(400, Math.max(20, r)).toFixed(0)}`); if (j && j.ok) trainDraw(covTrain, j.trains || []); }
+  if (covMap.hasLayer(covCam) && (force !== "trains")) {
+    if (covMap.getZoom() < 8) covCam.clearLayers();
+    else { const j = await get(`/api/cams?${q}&km=${Math.min(120, Math.max(10, r)).toFixed(0)}`); if (j && j.ok) camDraw(covCam, j.cams || []); }
+  }
+}
+function covDtTimer() {
+  clearInterval(dtTimer); dtTimer = null;
+  if (covMap && covMap.hasLayer(covTrain)) dtTimer = setInterval(() => { if (TAB === "aprs" && !document.hidden) covDtLoad("trains"); }, 15000);
 }
 function carMapUpdate(p) {
   if (!carMap || !p) return;
@@ -7490,13 +7590,15 @@ function fillCarCfg() {
   if (document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-fold="cfg-car"]')) return;
   $("carRepl").value = (c.replies || []).join("\n"); $("carSpkMsg").checked = c.speak_msgs !== false; $("carSpkTalk").checked = !!c.speak_talkers;
   $("carTrf").checked = c.traffic !== false; $("carPlanes").checked = !!c.planes; $("carShips").checked = !!c.ships;
-  $("carCq").checked = !!c.cq; $("carRepOn").checked = !!c.repeaters; $("carIsOn").checked = !!c.aprs_is; $("carSize").value = ["s", "m", "l"].includes(c.size) ? c.size : "m";
+  $("carCq").checked = !!c.cq; $("carRepOn").checked = !!c.repeaters; $("carIsOn").checked = !!c.aprs_is;
+  $("carTrains").checked = !!c.trains; $("carRoadWx").checked = !!c.roadwx; $("carCams").checked = !!c.cams; $("carSize").value = ["s", "m", "l"].includes(c.size) ? c.size : "m";
 }
 $("carSave").onclick = async () => {
   $("carErr").textContent = "";
   const j = await saveCfg({car: {replies: $("carRepl").value.split("\n").map(x => x.trim()).filter(Boolean),
     speak_msgs: $("carSpkMsg").checked, speak_talkers: $("carSpkTalk").checked,
-    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked, cq: $("carCq").checked, repeaters: $("carRepOn").checked, aprs_is: $("carIsOn").checked, size: $("carSize").value}});
+    traffic: $("carTrf").checked, planes: $("carPlanes").checked, ships: $("carShips").checked, cq: $("carCq").checked, repeaters: $("carRepOn").checked, aprs_is: $("carIsOn").checked,
+    trains: $("carTrains").checked, roadwx: $("carRoadWx").checked, cams: $("carCams").checked, size: $("carSize").value}});
   if (!j.ok) { $("carErr").textContent = j.error; return; }
   S.config = j.config; fillCarCfg(); $("carErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
 };
@@ -9759,7 +9861,7 @@ function staIcon(kind, sel, hollow, sym) {
     html: `<svg width="12" height="12" viewBox="0 0 12 12"><path d="${k[2]}" ${paint}/></svg>`});
 }
 function covLayersSaved() { try { return JSON.parse(localStorage.getItem(COV_LAYERS_KEY) || "null") || {}; } catch (e) { return {}; } }
-function covLayerOn(name) { const v = covLayersSaved()[name]; return name === "is" || name === "trf" || name === "rep" ? v === true : v !== false; }
+function covLayerOn(name) { const v = covLayersSaved()[name]; return ["is", "trf", "rep", "trains", "cams"].includes(name) ? v === true : v !== false; }
 const COV_DARK = ["#16405a", "#1f5f86", "#2c82b6", "#4fb3ff", "#b3e0ff"];    // vähän → paljon (yksi sävy, tumma pohja)
 const COV_LIGHT = ["#c6e0f4", "#8fc2ea", "#4f9cd9", "#1f6fb5", "#0b3f75"];   // vaalea pohja: vähän = vaalea
 const covColors = () => isLight() ? COV_LIGHT : COV_DARK;
@@ -9780,21 +9882,26 @@ async function covInit() {
   baseRegister("aprs", covMap, {minZoom: 2, maxZoom: 18});
   covCells = L.layerGroup(); covStations = L.layerGroup(); covDigis = L.layerGroup(); covMarks = L.layerGroup().addTo(covMap);
   covWx = L.layerGroup(); covObj = L.layerGroup(); covIs = L.layerGroup(); covAis = L.layerGroup(); covAct = L.layerGroup();
-  covAdsb = L.layerGroup(); covTrf = L.layerGroup(); covRep = L.layerGroup();
-  const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs, act: covAct, trf: covTrf, rep: covRep};
+  covAdsb = L.layerGroup(); covTrf = L.layerGroup(); covRep = L.layerGroup(); covTrain = L.layerGroup(); covCam = L.layerGroup();
+  const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs, act: covAct, trf: covTrf, rep: covRep,
+    trains: covTrain, cams: covCam};
   Object.entries(layers).forEach(([k, l]) => { if (covLayerOn(k)) l.addTo(covMap); });
   if (aisCfg().enabled) covAis.addTo(covMap);
   if (adsbCfg().enabled) covAdsb.addTo(covMap);         // laivataso: tila asetuksissa (haku vain kun päällä)
   foldLayers(L.control.layers(null, {"RF-kuuluvuus": covCells, "APRS-asemat": covStations, "Digipiitterit": covDigis,
     "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Aktivoijat (POTA, WWFF)": covAct, "Laivat (AIS)": covAis, "Lentokoneet (ADS-B)": covAdsb,
-    "Tieliikenne": covTrf, "Toistimet ja majakat (SRAL)": covRep}, {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
-  trfLoad(); covRepDraw();
+    "Tieliikenne": covTrf, "Toistimet ja majakat (SRAL)": covRep, "Junat (Suomi)": covTrain, "Kelikamerat (Suomi)": covCam},
+    {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
+  trfLoad(); covRepDraw(); covDtLoad(); covDtTimer();
   aisLayerChanged(); adsbLayerChanged(); covActKey = ""; covActDraw();
   const remember = () => { const o = {}; Object.entries(layers).forEach(([k, l]) => { o[k] = covMap.hasLayer(l); });
     try { localStorage.setItem(COV_LAYERS_KEY, JSON.stringify(o)); } catch (e) { /* ei tallennusta */ } };
   covMap.on("overlayadd", e => { remember(); if (e.layer === covStations || e.layer === covWx) covLoadStations();
-    if (e.layer === covCells) covLoadCells(); if ([covWx, covObj, covIs].includes(e.layer)) covLoadExtra(); if (e.layer === covTrf) trfLoad(); if (e.layer === covRep) covRepDraw(); });
-  covMap.on("overlayremove", e => { remember(); if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged(); });
+    if (e.layer === covCells) covLoadCells(); if ([covWx, covObj, covIs].includes(e.layer)) covLoadExtra(); if (e.layer === covTrf) trfLoad(); if (e.layer === covRep) covRepDraw();
+    if (e.layer === covTrain || e.layer === covCam) { covDtLoad(); covDtTimer(); } });
+  covMap.on("overlayremove", e => { remember(); if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged();
+    if (e.layer === covTrain) { covTrain.clearLayers(); covDtTimer(); } if (e.layer === covCam) covCam.clearLayers(); });
+  covMap.on("moveend", () => { clearTimeout(dtMoveT); dtMoveT = setTimeout(() => covDtLoad(), 800); });
   covMap.on("overlayadd", e => { if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged(); });
   covMap.on("zoomend", () => { if (covMap.hasLayer(covAdsb)) renderAdsb(); });
   covMap.on("dragstart", () => { adsbFollow = ""; });
@@ -12319,6 +12426,7 @@ $("fbSend").onclick = async () => {
       <div id="carTalk"></div>
       <div class="cprev" id="carPrev"></div>
       <div class="crep" id="carRep" hidden></div>
+      <div class="crep cwx" id="carWx" hidden></div>
       <div class="cmsgh"><span>Viestit</span><span class="new" id="carNew" style="display:none"></span><button type="button" class="unhide" id="carUnhide" hidden></button></div>
       <div class="cmsgs" id="carMsgs"></div>
       <div class="cbtns"><button id="carSpeak">Lue ääneen</button><button id="carReply">Pikavastaus</button></div>

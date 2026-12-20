@@ -470,6 +470,8 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "Train positions: {e}": "Staðsetningar lesta: {e}",
+    "Driving conditions: {e}": "Akstursskilyrði: {e}",
     "No connection to the device {h}": "Engin tenging við tækið {h}",
     "No connection to the device {h}: {e}": "Engin tenging við tækið {h}: {e}",
     "At most {n} devices.": "Mest {n} tæki.",

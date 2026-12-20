@@ -106,7 +106,8 @@ DEFAULT_CONFIG = {
             "cq": False,                # näytä myös kaikille osoitetut APRS-viestit (CQ, QST, ALL)
             "repeaters": False,         # lähimmät toistimet (SRAL) autonäkymässä
             "size": "m",                # tekstien ja osioiden koko: s pieni, m normaali, l suuri
-            "aprs_is": False},          # APRS-IS-asemat auton ympäriltä (APRS-IS-suodatin auton sijainnin mukaan)
+            "aprs_is": False,           # APRS-IS-asemat auton ympäriltä (APRS-IS-suodatin auton sijainnin mukaan)
+            "trains": False, "roadwx": False, "cams": False},   # junat, ajokeli ja kelikamerat (Digitraffic, Suomi)
     "update_check": True,       # tarkista uudet versiot GitHubista kerran päivässä
     # "update_beta": asennetaanko myös testiversiot; puuttuessa päätetään käynnistyksessä (beta-asennus → True)
     "theme": "dark",            # "dark" / "light" / "auto" (käyttöjärjestelmän mukaan)
@@ -353,6 +354,8 @@ class Monitor:
         self.sral = SralStations(cfg_path.parent, demo=demo)   # toistimet ja majakat (Työkalut), haetaan pyynnöstä
         from .openspot import OpenSpot
         self.openspot = OpenSpot(self, demo=demo)              # openSPOT-hotspotit (Työkalut)
+        from .roadinfo import RoadInfo
+        self.roadinfo = RoadInfo(self, demo=demo)              # junat, ajokeli ja kelikamerat (Digitraffic, pyynnöstä)
         self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
@@ -1103,11 +1106,11 @@ class Monitor:
 def normalize_car(new: dict, old: dict) -> dict:
     """Autonäkymän asetukset: enintään 6 pikavastausta (APRS-viestin pituus 67 merkkiä), puheen valinnat."""
     out = {"replies": [], "speak_msgs": True, "speak_talkers": False, "planes": False, "ships": False, "traffic": True, "cq": False,
-           "repeaters": False, "size": "m", "aprs_is": False, **(old or {})}
+           "repeaters": False, "size": "m", "aprs_is": False, "trains": False, "roadwx": False, "cams": False, **(old or {})}
     if "replies" in new:
         reps = new["replies"] if isinstance(new["replies"], list) else []
         out["replies"] = [t for t in (" ".join(str(r or "").split())[:67] for r in reps[:6]) if t]
-    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq", "repeaters", "aprs_is"):
+    for k in ("speak_msgs", "speak_talkers", "planes", "ships", "traffic", "cq", "repeaters", "aprs_is", "trains", "roadwx", "cams"):
         if k in new:
             out[k] = bool(new[k])
     if new.get("size") in ("s", "m", "l"):
@@ -2332,6 +2335,37 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "mins": mins, "error": S.error,
                                   "items": [{**r, "heard": heard.get(f"{r['call']}|{r['freq']:g}")} for r in bc]})
 
+    def _latlon(request, max_km: float, default_km: float):
+        q = request.query
+        lat, lon = float(q["lat"]), float(q["lon"])
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError("lat/lon")
+        k = min(max_km, max(1.0, float(q.get("km") or default_km)))
+        return lat, lon, k
+
+    async def api_trains(request):
+        """Junat annetun pisteen ympäriltä (APRS-kartta: kartan keskipiste, autonäkymä: auton sijainti)."""
+        try:
+            lat, lon, k = _latlon(request, 400, 60)
+        except (KeyError, ValueError):
+            return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
+        trains = await mon.roadinfo.trains_near(lat, lon, k)
+        return web.json_response({"ok": True, "trains": trains, "error": mon.roadinfo.error})
+
+    async def api_roadwx(request):
+        try:
+            lat, lon, _ = _latlon(request, 50, 40)
+        except (KeyError, ValueError):
+            return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
+        return web.json_response(await mon.roadinfo.roadwx(lat, lon, get_lang()))
+
+    async def api_cams(request):
+        try:
+            lat, lon, k = _latlon(request, 120, 25)
+        except (KeyError, ValueError):
+            return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
+        return web.json_response({"ok": True, "cams": await mon.roadinfo.cams_near(lat, lon, k)})
+
     async def tool_bm(request):
         """DMR-toistimien BrandMeister-tila (yhdistetty nyt) ja viimeisin liikenne seuratuissa puheryhmissä."""
         from .sral import bm_match
@@ -2889,6 +2923,9 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/tools/digicover", tool_digicover)
     app.router.add_post("/api/openspot", openspot_action)
     app.router.add_get("/api/tools/bm", tool_bm)
+    app.router.add_get("/api/trains", api_trains)
+    app.router.add_get("/api/roadwx", api_roadwx)
+    app.router.add_get("/api/cams", api_cams)
     app.router.add_get("/api/openspot/backup", openspot_backup)
     app.router.add_get("/api/adsb", adsb_planes)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)

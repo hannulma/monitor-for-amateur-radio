@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.41.0b2",
+      "date": "2026-12-20",
+      "new": [
+        {
+          "fi": "APRS-kartalle uudet tasot Junat (Suomi) ja Kelikamerat (Suomi): liikkeellä olevat junat tunnuksineen (lähtö- ja määräasema, nopeus) 15 s välein ja tiekameroiden kuvat (Fintraffic Digitraffic).",
+          "en": "New APRS map layers Trains (Finland) and Road weather cameras (Finland): running trains with their labels (origin and destination, speed) every 15 s and road camera images (Fintraffic Digitraffic)."
+        },
+        {
+          "fi": "Autonäkymään valinnaisesti junat, kelikamerat ja ajokeli lähimmältä tiesääasemalta: ilman ja tienpinnan lämpötila, keli, tuuli ja näkyvyys. Liukkaudesta punainen varoitus ja puhe, jos Lue ääneen on päällä (Asetukset → Autonäkymä).",
+          "en": "The car view can show trains, road weather cameras and driving conditions from the nearest road weather station: air and road surface temperature, road condition, wind and visibility. A red warning about slippery roads, also spoken if Read aloud is on (Settings → Car view)."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.41.0b1",
       "date": "2026-12-20",
       "new": [

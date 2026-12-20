@@ -497,6 +497,22 @@ every 15 min → `parse_visits()` keeps per vessel (IMO = `vesselId`, MMSI) the 
 every 10 min → `parse_ice()`: icebreakers with their current activity (no `endTime`; LED/TOW/ESC/ASSIST/MOVE/STOP/TRANS/WAIT)
 and the vessels they assist. `ship_list()` adds `port` and `ice`; `/api/ais` returns `dirways` (dashed lines on the map).
 
+## Trains, driving conditions and road weather cameras (0.41)
+
+`roadinfo.RoadInfo` (only on request: `/api/trains`, `/api/roadwx`, `/api/cams`; all requests carry `Digitraffic-User`):
+- **Trains:** `rata.digitraffic.fi/api/v1/train-locations.geojson/latest` (cached 10 s) joined with metadata from the
+  GraphQL endpoint `rata.digitraffic.fi/api/v2/graphql/graphql` (`currentlyRunningTrains`: type, category, commuter line,
+  operator, first and last station; cached 5 min) by (train number, departure date). Shunting trains and positions older
+  than 15 min are dropped; the app filters by distance from the given point (APRS map: map centre and visible radius,
+  max 400 km; car view: 40 km).
+- **Driving conditions:** `tie.digitraffic.fi/api/weather/v2/stations` (cached 24 h, state GATHERING) → the nearest of three
+  stations within 40 km whose `/api/weather/v2/stations/{id}/data` (cached 5 min) has values. `summarize_wx()` picks ILMA,
+  TIE_1, KELI_1, VAROITUS_1, KITKA1(_LUKU), KESKITUULI, MAKSIMITUULI, NÄKYVYYS_KM, precipitation; *slippery* = KELI_1 in
+  {frost, snow, ice, slush} or VAROITUS_1 1–3 or friction < 0.4 or road ≤ 0 °C with a wet/moist/damp condition.
+  Descriptions in Finnish for Finnish, otherwise in English.
+- **Road weather cameras:** `tie.digitraffic.fi/api/weathercam/v1/stations` (cached 1 h); images
+  `https://weathercam.digitraffic.fi/<presetId>.jpg` are loaded by the browser. APRS map: shown from zoom 8.
+
 ## Top bar counters, BrandMeister status of repeaters (0.40)
 
 `station.Counts24`: hourly buckets of RF→IS (`gate`), IS→RF (`_send_is_rf`, `_send_pos`) and fill-in digipeats

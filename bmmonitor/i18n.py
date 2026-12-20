@@ -565,6 +565,8 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Junien sijainnit: {e}": "Train positions: {e}",
+    "Ajokeli: {e}": "Driving conditions: {e}",
     "Ei yhteyttä laitteeseen {h}": "No connection to the device {h}",
     "Ei yhteyttä laitteeseen {h}: {e}": "No connection to the device {h}: {e}",
     "Enintään {n} laitetta.": "At most {n} devices.",

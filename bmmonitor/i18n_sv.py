@@ -470,6 +470,8 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "Train positions: {e}": "Tågpositioner: {e}",
+    "Driving conditions: {e}": "Väglag: {e}",
     "No connection to the device {h}": "Ingen anslutning till enheten {h}",
     "No connection to the device {h}: {e}": "Ingen anslutning till enheten {h}: {e}",
     "At most {n} devices.": "Högst {n} enheter.",
