@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.40.0",
+      "date": "2026-12-20",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.40.0: openSPOT-hotspotit Työkaluihin (tila, puheluloki, pikakutsu, profiilin vaihto, DMR-tekstiviestit, varmuuskopio), DMR-toistimien BrandMeister-tila ja viimeisin liikenne toistinlistassa ja autonäkymässä, yläpalkin iGate- ja toistolaskurit (24 h). APRS-digikattavuus on nyt APRS-välilehdellä.",
+          "en": "Stable release 0.40.0: openSPOT hotspots in Tools (status, call log, quick call, profile change, DMR text messages, backup), BrandMeister status and latest traffic of DMR repeaters in the repeater list and the car view, iGate and digipeater counters in the top bar (24 h). APRS digipeater coverage is now on the APRS tab."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.40.0b2",
       "date": "2026-12-19",
       "new": [

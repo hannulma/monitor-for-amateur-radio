@@ -1,5 +1,16 @@
-**Vakaa versio 0.39.0.** Autonäkymään APRS-IS-asemat auton ympäriltä, HF-packet 300 bd, TNC-2-tekstitilan lähetys ja iGate APRS-IS:n iGate-ohjeiden mukaiseksi. Alla myös 0.38-sarjan uudistukset.
-*Stable release 0.39.0 – APRS-IS stations around the car in the car view, HF packet 300 bd, TNC-2 text mode transmit and an iGate that follows the APRS-IS iGate guidelines. The 0.38 series features are listed below.*
+**Vakaa versio 0.40.0.** Uusi openSPOT-työkalu (SharkRF openSPOT, openSPOT2, openSPOT3), DMR-toistimien BrandMeister-tila toistinlistassa ja yläpalkin iGate- ja toistolaskurit. Alla myös 0.39- ja 0.38-sarjan uudistukset.
+*Stable release 0.40.0 – a new openSPOT tool (SharkRF openSPOT, openSPOT2, openSPOT3), BrandMeister status of DMR repeaters in the repeater list and iGate and digipeater counters in the top bar. The 0.39 and 0.38 series features are listed below.*
+
+### Uutta 0.40.0:ssa / New in 0.40.0
+
+- **openSPOT-hotspotit** (Työkalut): laitteen tila (yhteystapa, puheryhmä tai reflektori, RSSI, akku, Wi-Fi), puheluloki kutsuineen ja talker aliaksineen, pikakutsu puheryhmään, asetusprofiilin vaihto, DMR-tekstiviestit ja aktiivisen profiilin varmuuskopio. Laite lisätään osoitteella ja web-liittymän salasanalla; laitteen pitää olla samassa lähiverkossa.
+  *openSPOT hotspots (Tools): device status (connector, talkgroup or reflector, RSSI, battery, Wi-Fi), call log with callsigns and talker alias, quick call to a talkgroup, configuration profile change, DMR text messages and a backup of the active profile. Add the device with its address and web interface password; it must be on the same local network.*
+- **BrandMeister-tila toistinlistassa:** DMR-toistimen kohdalla näkyy, onko se nyt yhteydessä BrandMeisteriin (BrandMeister Suomen laitelista SRALin kautta) ja milloin sen kautta on viimeksi ollut liikennettä seuraamissasi puheryhmissä. Sama merkki autonäkymän lähimmissä toistimissa.
+  *BrandMeister status in the repeater list: each DMR repeater shows whether it is connected to BrandMeister right now (BrandMeister Finland device list via SRAL) and when it last carried traffic in your watched talkgroups. The same mark appears for the nearest repeaters in the car view.*
+- **Yläpalkki:** iGaten ja täydentävän toiston laskurit viimeisen 24 tunnin ajalta (↑ radiosta verkkoon, ↓ verkosta radioon, toistetut); laskurit säilyvät uudelleenkäynnistyksen yli. Autonäkymä-linkki on ⋯-valikossa.
+  *Top bar: iGate and fill-in digipeater counters for the last 24 hours (↑ radio to network, ↓ network to radio, repeated); the counters survive a restart. The car view link is in the ⋯ menu.*
+- **APRS-digikattavuus** siirtyi Työkaluista APRS-välilehdelle, juuri ennen asetuksia.
+  *APRS digipeater coverage moved from Tools to the APRS tab, just above the settings.*
 
 ### Uutta 0.39.0:ssa / New in 0.39.0
 
