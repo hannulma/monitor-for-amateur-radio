@@ -281,6 +281,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   **APRS-IS-asemat** – valinnainen, APRS-IS:n asemat kotisijaintisi ympäriltä (säde asetuksissa). **Laivat (AIS)** – valinnainen,
   laivat kotisijaintisi ympäriltä Fintrafficin Digitrafficista (Suomi ja Itämeri, ei avainta) tai aisstream.io:sta (koko maailma, ilmainen avain);
   näytettävät alustyypit valitaan kartan yläpuolelta *Laivat*-valikosta, ja laiturissa tai ankkurissa olevat voi piilottaa.
+  Laivan tiedoissa näkyy myös satamakäynti (Suomen satamat: satamassa nyt ja lähtöaika tai seuraava satama ja arvioitu saapumisaika)
+  ja talvella jäänmurtajien tila (ketä avustaa) sekä avustusreitit katkoviivoina (Fintraffic Digitraffic).
   **Lentokoneet (ADS-B)** – valinnainen, koneet kotisijaintisi ympäriltä (25–450 km) adsb.fi:stä tai adsb.lol:sta (koko maailma, ei avainta)
   tai omasta vastaanottimesta lähiverkossa (Radarcape, dump1090, readsb, tar1090). Kuvake konetyypin mukaan (laajarunko, suihkukone, potkuriturbiini,
   helikopteri, pienkone, purjekone; koko säädettävissä), vieressä tunnus, konetyyppi ja lentopinta (esim. FL370);

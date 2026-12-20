@@ -166,6 +166,8 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   **APRS-IS stations** – optional, stations from APRS-IS around your home (radius in the settings). **Ships (AIS)** – optional,
   ships around your home from Fintraffic Digitraffic (Finland and the Baltic Sea, no key) or aisstream.io (worldwide, free key);
   the ship types are chosen from the *Ships* menu above the map, and moored/anchored ships can be hidden.
+  A ship's details also show its port call (Finnish ports: in port now with departure time, or next port and ETA) and in
+  winter the icebreakers' status (whom they assist) and the icebreaker routes as dashed lines (Fintraffic Digitraffic).
   **Aircraft (ADS-B)** – optional, aircraft around your home (25–450 km) from adsb.fi or adsb.lol (worldwide, no key) or from your
   own receiver on the local network (Radarcape, dump1090, readsb, tar1090). The icon follows the aircraft type (wide-body, jet, turboprop,
   helicopter, light aircraft, glider; adjustable size), with the callsign, type and flight level (e.g. FL370) next to it;

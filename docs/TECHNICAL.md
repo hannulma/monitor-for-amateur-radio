@@ -489,6 +489,14 @@ WebSocket close code 4000 (another session, e.g. the device web UI) or three 403
 user presses Reconnect, so the app and the web UI do not keep kicking each other out. Not touched: password, network,
 modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo mode shows a simulated openSPOT3.
 
+## Port calls and winter navigation on the ship layer (0.41)
+
+`AisFeed._extras()` (only while the ship layer is wanted and the source is not "none"): `meri.digitraffic.fi/api/port-call/v2/visits`
+every 15 min → `parse_visits()` keeps per vessel (IMO = `vesselId`, MMSI) the current visit (`Arrived`, no `atd`, ATA within
+14 days) or else the earliest `Expected to Arrive` (ETA from −6 h to +14 days). `winter-navigation/v2/vessels` and `/dirways`
+every 10 min → `parse_ice()`: icebreakers with their current activity (no `endTime`; LED/TOW/ESC/ASSIST/MOVE/STOP/TRANS/WAIT)
+and the vessels they assist. `ship_list()` adds `port` and `ice`; `/api/ais` returns `dirways` (dashed lines on the map).
+
 ## Top bar counters, BrandMeister status of repeaters (0.40)
 
 `station.Counts24`: hourly buckets of RF→IS (`gate`), IS→RF (`_send_is_rf`, `_send_pos`) and fill-in digipeats

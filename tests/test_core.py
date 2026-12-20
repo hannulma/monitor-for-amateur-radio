@@ -6104,3 +6104,35 @@ def test_traffic_v2(monkeypatch):
     assert urls[0].startswith("https://tie.digitraffic.fi/api/traffic-message/v2/roadworks?from=")
     assert urls[1].startswith("https://tie.digitraffic.fi/api/traffic-message/v2/weight-restrictions?from=")
     assert "inactiveHours" not in urls[0]
+
+
+def test_ais_port_calls_and_winter_navigation():
+    """0.41.0b1: satamakäynnit (port-call/v2) ja talvimerenkulku (winter-navigation/v2) laivatasolle."""
+    from bmmonitor.ais import AisFeed
+    now = 1_800_000_000.0
+    iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(t))  # noqa: E731
+    visits = [
+        {"vesselId": "9179361", "vesselName": "A", "portOfCall": "FIKOK", "eta": iso(now - 99999), "status": "Cancelled"},
+        {"vesselId": "9179361", "portOfCall": "FIHEL", "portName": "Helsinki", "eta": iso(now + 7200), "status": "Expected to Arrive"},
+        {"vesselId": "9179361", "portOfCall": "FITKU", "portName": "Turku", "eta": iso(now + 99000), "status": "Expected to Arrive"},
+        {"vesselId": "9155884", "mmsi": 230111000, "portOfCall": "FIKOK", "berthName": "Mussalo", "ata": iso(now - 3600),
+         "etd": iso(now + 3600), "nextPortName": "Tallinn", "status": "Arrived"},
+        {"vesselId": "9155884", "portOfCall": "FIHEL", "eta": iso(now + 9000), "status": "Expected to Arrive"},
+        {"vesselId": "5135977", "portOfCall": "FIFAR", "atd": iso(now - 100), "status": "Departed"}]
+    p = AisFeed.parse_visits(visits, now)
+    assert p["imo:9179361"]["port"] == "Helsinki" and p["imo:9179361"]["status"] == "exp" and p["imo:9179361"]["eta"] == now + 7200
+    assert p["imo:9155884"]["status"] == "in" and p["mmsi:230111000"]["berth"] == "Mussalo" and p["imo:9155884"]["next"] == "Tallinn"
+    assert "imo:5135977" not in p
+    ice = AisFeed.parse_ice({"vessels": [
+        {"name": "URHO", "type": "Icebreaker", "mmsi": 230990000, "activities": [
+            {"type": "MOVE", "startTime": "2026-12-16T04:00:00+00:00", "endTime": "2026-12-16T08:20:00+00:00"},
+            {"type": "LED", "startTime": "2026-12-16T08:20:00+00:00", "endTime": None,
+             "assistedVessel": {"mmsi": 244150212, "name": "ONEGO RIO"}}]},
+        {"name": "ONEGO RIO", "type": "General Cargo", "mmsi": 244150212, "activities": []}]})
+    assert ice[230990000] == {"icebreaker": True, "act": "LED", "assist": "ONEGO RIO", "comment": ""}
+    assert ice[244150212] == {"by": "URHO"}
+    f = AisFeed.__new__(AisFeed)
+    f.ports, f.ice = p, ice
+    assert f.extras_for({"mmsi": 230111000})["port"]["status"] == "in"
+    assert f.extras_for({"mmsi": 1, "imo": 9179361})["port"]["port"] == "Helsinki"
+    assert f.extras_for({"mmsi": 244150212})["ice"]["by"] == "URHO" and f.extras_for({"mmsi": 2}) == {}

@@ -25,6 +25,10 @@ from .i18n import tr
 log = logging.getLogger("bmmonitor.ais")
 
 DIGITRAFFIC = "https://meri.digitraffic.fi/api/ais/v1"
+MERI = "https://meri.digitraffic.fi/api"
+PORT_INTERVAL = 15 * 60    # s: satamakäynnit (port-call/v2/visits)
+ICE_INTERVAL = 10 * 60     # s: talvimerenkulku (winter-navigation/v2: jäänmurtajat ja avustusreitit)
+ASSIST = ("LED", "TOW", "ESC", "ASSIST")   # avustustoiminnot (johtaa, hinaa, saattaa)
 AISSTREAM = "wss://stream.aisstream.io/v0/stream"
 SOURCES = ("digitraffic", "aisstream", "none")   # none = vain oma vastaanotin (radio)
 RADII = (50, 100, 200, 450)
@@ -93,6 +97,16 @@ def normalize_ais(new: dict, old: dict) -> dict:
     return out
 
 
+def _iso(v) -> float | None:
+    if not v:
+        return None
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
 def _dist_km(a, b) -> float:
     la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
@@ -126,6 +140,12 @@ class AisFeed:
         self.rf_texts: list[dict] = []           # turvallisuusviestit (tyypit 12 ja 14), uusin ensin
         self.rf = {"msgs": 0, "last": None, "radio": ""}
         self._asm = None
+        # Fintraffic-lisätiedot laivatasolle: satamakäynnit ja talvimerenkulku (ei avainta)
+        self.ports: dict[str, dict] = {}         # "imo:N" / "mmsi:N" → seuraava tai nykyinen satamakäynti
+        self.port_at = 0.0
+        self.ice: dict[int, dict] = {}           # MMSI → jäänmurtajan tila tai avustettavana olo
+        self.dirways: list[dict] = []            # avustusreitit (GeoJSON-viivat)
+        self.ice_at = 0.0
         self.key, moved = secret_store.load_field(self.cfg, "key", "aisstream-api-key")
         if moved:
             mon.save_config()
@@ -210,6 +230,104 @@ class AisFeed:
         self.ships = fresh
         self.state = {"ok": True, "error": None, "updated": now}
         self.mon.dirty = True
+
+    # ---------------- Fintraffic: satamakäynnit ja talvimerenkulku ----------------
+    @staticmethod
+    def parse_visits(visits: list, now: float | None = None) -> dict[str, dict]:
+        """Satamakäynnit (port-call/v2/visits) → laivakohtainen nykyinen (satamassa) tai seuraava (odotetaan) käynti."""
+        now = now or time.time()
+        best: dict[str, tuple] = {}
+        for v in visits or []:
+            if not isinstance(v, dict):
+                continue
+            st = v.get("status") or ""
+            ata, atd, eta, etd = (_iso(v.get(k)) for k in ("ata", "atd", "eta", "etd"))
+            if st == "Arrived" and not atd and ata and now - ata < 14 * 86400 and not (etd and etd < now - 86400):
+                rank = (0, -ata)
+            elif st == "Expected to Arrive" and eta and now - 6 * 3600 < eta < now + 14 * 86400:
+                rank = (1, eta)
+            else:
+                continue
+            item = {"status": "in" if rank[0] == 0 else "exp", "port": (v.get("portName") or v.get("portOfCall") or "").strip(),
+                    "locode": v.get("portOfCall") or "",
+                    "berth": "" if (v.get("berthName") or "").strip().lower() in ("ei tiedossa", "unknown") else (v.get("berthName") or "").strip(),
+                    "eta": eta, "etd": etd, "ata": ata, "next": (v.get("nextPortName") or v.get("nextPortOfCall") or "").strip()}
+            keys = []
+            vid = str(v.get("vesselId") or "")
+            if vid.isdigit() and len(vid) == 7:
+                keys.append("imo:" + vid)
+            if v.get("mmsi"):
+                keys.append(f"mmsi:{int(v['mmsi'])}")
+            for k in keys:
+                if k not in best or rank < best[k][0]:
+                    best[k] = (rank, item)
+        return {k: it for k, (_, it) in best.items()}
+
+    @staticmethod
+    def parse_ice(data: dict) -> dict[int, dict]:
+        """Talvimerenkulun alukset (winter-navigation/v2/vessels) → MMSI → tila.
+        Jäänmurtaja: {"icebreaker": True, "act": nykyinen toiminto, "assist": avustettava}; avustettava: {"by": murtaja}."""
+        out: dict[int, dict] = {}
+        for v in (data or {}).get("vessels") or []:
+            acts = [a for a in v.get("activities") or [] if isinstance(a, dict)]
+            cur = [a for a in acts if not a.get("endTime")]
+            cur.sort(key=lambda a: a.get("startTime") or "", reverse=True)
+            a = cur[0] if cur else None
+            mmsi = v.get("mmsi")
+            ib = "icebreaker" in str(v.get("type") or "").lower()
+            if ib and mmsi:
+                out[int(mmsi)] = {**out.get(int(mmsi), {}), "icebreaker": True, "act": (a or {}).get("type") or "",
+                                  "assist": ((a or {}).get("assistedVessel") or {}).get("name") or "",
+                                  "comment": ((a or {}).get("publicComment") or "")[:120]}
+            if a and str(a.get("type") or "").upper() in ASSIST:
+                av = a.get("assistedVessel") or {}
+                if av.get("mmsi") and ib:
+                    out[int(av["mmsi"])] = {**out.get(int(av["mmsi"]), {}), "by": v.get("name") or ""}
+        return out
+
+    async def _extras(self):
+        """Satamakäynnit 15 min ja talvimerenkulku 10 min välein (vain kun laivataso on käytössä)."""
+        if self.demo:
+            return
+        from .messaging import http_session
+        now = time.time()
+        if now - self.port_at < PORT_INTERVAL and now - self.ice_at < ICE_INTERVAL:
+            return
+        h = {"Digitraffic-User": self._ua(), "Accept-Encoding": "gzip"}
+        async with http_session(60) as sess:
+            if now - self.port_at >= PORT_INTERVAL:
+                self.port_at = now
+                try:
+                    async with sess.get(MERI + "/port-call/v2/visits", headers=h) as r:
+                        r.raise_for_status()
+                        self.ports = self.parse_visits(await r.json(content_type=None))
+                except Exception as e:  # noqa: BLE001
+                    log.info("Satamakäynnit: %s", e)
+            if now - self.ice_at >= ICE_INTERVAL:
+                self.ice_at = now
+                try:
+                    async with sess.get(MERI + "/winter-navigation/v2/vessels", headers=h) as r:
+                        r.raise_for_status()
+                        self.ice = self.parse_ice(await r.json(content_type=None))
+                    async with sess.get(MERI + "/winter-navigation/v2/dirways", headers=h) as r:
+                        r.raise_for_status()
+                        d = await r.json(content_type=None)
+                        self.dirways = [f for f in (d or {}).get("features") or []
+                                        if isinstance(f, dict) and (f.get("geometry") or {}).get("type") in ("LineString", "MultiLineString")][:200]
+                except Exception as e:  # noqa: BLE001
+                    log.info("Talvimerenkulku: %s", e)
+        self.mon.dirty = True
+
+    def extras_for(self, s: dict) -> dict:
+        out = {}
+        ports, ice = getattr(self, "ports", {}), getattr(self, "ice", {})
+        p = (ports.get(f"imo:{s['imo']}") if s.get("imo") else None) or ports.get(f"mmsi:{s.get('mmsi')}")
+        if p:
+            out["port"] = p
+        i = ice.get(s.get("mmsi"))
+        if i:
+            out["ice"] = i
+        return out
 
     # ---------------- aisstream.io ----------------
     def bbox(self, home) -> list:
@@ -310,6 +428,14 @@ class AisFeed:
                                              "draught": round(rnd.uniform(2, 11), 1), "length": rnd.choice([12, 40, 120, 190, 212])}
                 if self.ships[230000000 + i]["sog"] == 0:
                     self.ships[230000000 + i]["nav"] = 5
+        if not self.ports:
+            ids = sorted(self.ships)
+            self.ports = {f"mmsi:{ids[0]}": {"status": "exp", "port": "Helsinki", "locode": "FIHEL", "berth": "Länsisatama",
+                                             "eta": now + 5400, "etd": now + 5400 + 3 * 3600, "ata": None, "next": "Tallinn"},
+                          f"mmsi:{ids[1]}": {"status": "in", "port": "Turku", "locode": "FITKU", "berth": "", "eta": None,
+                                             "etd": now + 7200, "ata": now - 3600, "next": "Stockholm"}}
+            self.ice = {ids[4]: {"icebreaker": True, "act": "LED", "assist": "BALTIC TANKER", "comment": ""},
+                        ids[2]: {"by": "URHO"}}
         for s in self.ships.values():
             if s.get("sog"):
                 d = s["sog"] * 1.852 / 3600 * LOC_INTERVAL
@@ -404,6 +530,8 @@ class AisFeed:
                         wait = 1 if self._wake.is_set() else 30
                     else:
                         await self._digitraffic_once(home)
+                    if self.cfg.get("source") != "none":
+                        await self._extras()
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:  # noqa: BLE001
@@ -444,7 +572,7 @@ class AisFeed:
         for s in self.merged().values():
             if s.get("lat") is None:
                 continue
-            item = {**s, "group": ship_group(s.get("type"))}
+            item = {**s, **self.extras_for(s), "group": ship_group(s.get("type"))}
             if trail_min:
                 item["trail"] = self.trail_for(s["mmsi"], trail_min)
             out.append(item)

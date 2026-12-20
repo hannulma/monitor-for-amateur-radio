@@ -10874,6 +10874,7 @@ function trfMaybeLoad() {     // haetaan, kun palvelu on päivittänyt tiedottee
   const u = S && S.services && S.services.traffic && S.services.traffic.checked;
   if ((u && u !== trfLoadedFor) || Date.now() - trfAt > 180000) trfLoad();
 }
+let aisDirways = [];
 let covAis = null, aisData = [], aisTimer = null, aisAttr = "", aisLoadedFor = null, aisBusy = false;
 // Laivat haetaan, kun palvelimen tieto on päivittynyt (S.ais.updated muuttuu) – ei odoteta seuraavaa kierrosta.
 function aisMaybeLoad() {
@@ -10903,6 +10904,8 @@ function aisIcon(s) {
     : `<svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="2" transform="rotate(45 6 6)" fill="${c}" stroke="${col("--bg")}" stroke-width="1.2"/></svg>`;
   return L.divIcon({className: "stamark", iconSize: moving ? [18, 18] : [12, 12], iconAnchor: moving ? [9, 9] : [6, 6], html: svg});
 }
+const AIS_ICE = {LED: "johtaa alusta", TOW: "hinaa alusta", ESC: "saattaa alusta", ASSIST: "avustaa", MOVE: "siirtymässä",
+  STOP: "pysähtynyt", TRANS: "siirtymässä toiselle alueelle", WAIT: "odottaa"};
 function aisPopup(s) {
   const r = [];
   const g = AIS_GROUPS[s.group] || AIS_GROUPS.other;
@@ -10913,6 +10916,13 @@ function aisPopup(s) {
   const dims = [s.length ? `${esc(T("Pituus"))} ${esc(s.length)} m` : "", s.draught ? `${esc(T("Syväys"))} ${esc(dec(String(s.draught)))} m` : ""].filter(Boolean);
   if (dims.length) r.push(dims.join(" · "));
   if (s.dest) r.push(`${esc(T("Määränpää"))}: ${esc(s.dest)}`);
+  const p = s.port;
+  if (p && p.status === "in") r.push(`⚓ ${esc(T("Satamassa: {p}", {p: p.port + (p.berth ? ", " + p.berth : "")}))}`
+    + (p.etd ? ` · ${esc(T("lähtö {t}", {t: fmtShort(p.etd)}))}` : "") + (p.next ? ` → ${esc(p.next)}` : ""));
+  else if (p) r.push(`⚓ ${esc(T("Saapuu: {p}", {p: p.port + (p.berth ? ", " + p.berth : "")}))}${p.eta ? " " + esc(fmtShort(p.eta)) : ""}`);
+  const ic = s.ice;
+  if (ic && ic.icebreaker) r.push(`❄ <b>${esc(T("Jäänmurtaja"))}</b>${ic.act ? " · " + esc(T(AIS_ICE[ic.act] || ic.act)) : ""}${ic.assist ? " · " + esc(T("avustaa: {n}", {n: ic.assist})) : ""}${ic.comment ? `<br><span class="muted">${esc(ic.comment)}</span>` : ""}`);
+  else if (ic && ic.by) r.push(`❄ ${esc(T("Jäänmurtaja {n} avustaa", {n: ic.by}))}`);
   r.push(`<span class="muted">${esc(T("Sijainti {a}", {a: ago(s.ts)}))}${s.rf ? " · " + esc(T("oma vastaanotin")) : ""}</span>`);
   return r.join("<br>");
 }
@@ -10920,6 +10930,11 @@ function renderAis() {
   if (!covAis) return;
   covAis.clearLayers();
   const c = aisCfg(), types = new Set(c.types || []);
+  (aisDirways || []).forEach(f => {       // talvimerenkulun avustusreitit
+    const g = f.geometry || {}, lines = g.type === "LineString" ? [g.coordinates] : g.coordinates || [];
+    lines.forEach(l => L.polyline(l.map(c => [c[1], c[0]]), {color: "#29b6f6", weight: 2, dashArray: "6 5", opacity: 0.85, interactive: true})
+      .bindTooltip(esc((f.properties && f.properties.name) || T("Avustusreitti")), {sticky: true}).addTo(covAis));
+  });
   aisData.filter(s => types.has(s.group) && !(c.hide_moored && (s.nav === 1 || s.nav === 5))).forEach(s => {
     if (s.trail) trailLine([...s.trail, [s.lat, s.lon]], (AIS_GROUPS[s.group] || AIS_GROUPS.other)[1], covAis);
     L.marker([s.lat, s.lon], {icon: aisIcon(s), keyboard: false})
@@ -10935,7 +10950,7 @@ async function aisLoad() {
   if (!covMap || !covMap.hasLayer(covAis)) return;
   aisBusy = true;
   let j; try { j = await (await fetchT("/api/ais" + (trailMin("ships") ? "?trail=" + trailMin("ships") : ""), 20000)).json(); } catch (e) { aisBusy = false; return; } finally { aisBusy = false; }
-  aisData = j.ships || [];
+  aisData = j.ships || []; aisDirways = j.dirways || [];
   aisLoadedFor = (j.state && j.state.updated) || aisLoadedFor;
   renderAis(); aisStatus();
 }

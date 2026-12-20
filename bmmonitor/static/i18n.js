@@ -2508,6 +2508,20 @@
     "Yhteys BrandMeisteriin ja viimeisin liikenne seuratuissa puheryhmissä": "Connection to BrandMeister and latest traffic in the watched talkgroups",
     "pv": "d",
     "BrandMeister-sarake: ● BM = DMR-toistin on nyt yhteydessä BrandMeisteriin (BrandMeister Suomen laitelista SRALin kautta, haetaan enintään 5 min välein), BM – = ei yhteydessä juuri nyt. Aika kertoo, milloin toistimen kautta on viimeksi ollut liikennettä seuraamissasi puheryhmissä (ohjelman oma seuranta).": "BrandMeister column: ● BM = the DMR repeater is connected to BrandMeister right now (BrandMeister Finland device list via SRAL, fetched at most every 5 min), BM – = not connected right now. The time shows when the repeater last carried traffic in your watched talkgroups (the app's own monitoring).",
+    "Satamassa: {p}": "In port: {p}",
+    "lähtö {t}": "departs {t}",
+    "Saapuu: {p}": "Arriving: {p}",
+    "Jäänmurtaja": "Icebreaker",
+    "avustaa: {n}": "assisting: {n}",
+    "Jäänmurtaja {n} avustaa": "Icebreaker {n} assisting",
+    "Avustusreitti": "Icebreaker route",
+    "johtaa alusta": "leading a vessel",
+    "hinaa alusta": "towing a vessel",
+    "saattaa alusta": "escorting a vessel",
+    "avustaa": "assisting",
+    "siirtymässä": "moving",
+    "pysähtynyt": "stopped",
+    "siirtymässä toiselle alueelle": "transiting to another area",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

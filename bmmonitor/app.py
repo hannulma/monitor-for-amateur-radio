@@ -2414,7 +2414,8 @@ def make_app(mon: Monitor) -> web.Application:
                                   "rx_on": bool(st.get("enabled")), "rx_connected": bool(st.get("connected"))})
 
     async def ais_ships(request):
-        return web.json_response({"ok": True, "ships": mon.ais.ship_list(trail_q(request)), "state": mon.ais.snapshot()})
+        return web.json_response({"ok": True, "ships": mon.ais.ship_list(trail_q(request)), "state": mon.ais.snapshot(),
+                                  "dirways": mon.ais.dirways})
 
     async def prop_data(request):
         q = request.query

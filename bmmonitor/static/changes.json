@@ -4,7 +4,16 @@
     {
       "v": "0.41.0b1",
       "date": "2026-12-20",
-      "new": [],
+      "new": [
+        {
+          "fi": "Laivatasolle Fintrafficin satamakäynnit: laivan tiedoissa näkyy, onko se nyt satamassa (laituri, lähtöaika, seuraava satama) tai mihin Suomen satamaan se on saapumassa ja milloin.",
+          "en": "Fintraffic port calls on the ship layer: a ship's details show whether it is in port now (berth, departure time, next port) or which Finnish port it is arriving at and when."
+        },
+        {
+          "fi": "Talvimerenkulku laivatasolle: jäänmurtajat ja niiden toiminta (esim. johtaa alusta, kenet), avustettavissa aluksissa avustava murtaja, ja avustusreitit kartalla katkoviivoina.",
+          "en": "Winter navigation on the ship layer: icebreakers and their activity (e.g. leading a vessel, which one), the assisting icebreaker on assisted vessels, and the icebreaker routes as dashed lines on the map."
+        }
+      ],
       "fixed": [
         {
           "fi": "Tieliikennetiedotteet haetaan Digitrafficin uudesta v2-rajapinnasta. Vanha v1-rajapinta poistuu käytöstä 13.4.2027; tiedotteet, APRS-kartan ja autonäkymän tieliikenne sekä hälytykset toimivat kuten ennenkin, asetuksiin ei tarvitse koskea.",
