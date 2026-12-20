@@ -9,7 +9,7 @@ Lähteet:
                 tai MeteoAlarm https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-<maa>
 - Revontulet:   FMI magnetometrit tai NOAA SWPC ovation_aurora_latest.json
 - Avaruussää:   NOAA SWPC planetary_k_index_1m.json ja alerts.json
-- Tieliikenne:  Digitraffic tie.digitraffic.fi/api/traffic-message/v1/messages
+- Tieliikenne:  Digitraffic tie.digitraffic.fi/api/traffic-message/v2/<tyyppi> (v1 poistuu 13.4.2027)
 """
 from __future__ import annotations
 
@@ -1014,7 +1014,9 @@ class Traffic(Service):
     name = "traffic"
     title = "Tieliikennetiedotteet"
     interval = 180
-    API = "https://tie.digitraffic.fi/api/traffic-message/v1/messages"
+    API = "https://tie.digitraffic.fi/api/traffic-message/v2/"
+    PATHS = {"TRAFFIC_ANNOUNCEMENT": "traffic-announcements", "ROAD_WORK": "roadworks",
+             "WEIGHT_RESTRICTION": "weight-restrictions", "EXEMPTED_TRANSPORT": "exempted-transports"}
     HEADERS = {"Digitraffic-User": "BMMonitor", "Accept-Encoding": "gzip"}
 
     def __init__(self, hub):
@@ -1038,10 +1040,12 @@ class Traffic(Service):
         if not (center or provinces or roads):
             raise ValueError(tr("Valitse sijainti, maakunta tai tienumero"))
         feats = []
+        now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         for t in types:
-            d = await fetch_json(f"{self.API}?inactiveHours=0&includeAreaGeometry=false&situationType={t}",
-                                 headers=self.HEADERS)
-            feats += d.get("features", [])
+            d = await fetch_json(f"{self.API}{self.PATHS[t]}?from={now_iso}", headers=self.HEADERS)
+            for f in d.get("features", []):
+                traffic_v2_norm(f.get("properties") or {})
+                feats.append(f)
         items, every = [], []
         for f in feats:
             p = f.get("properties", {})
@@ -1170,6 +1174,26 @@ def _qty(v) -> str:
         return str(int(f)) if f.is_integer() else str(f).replace(".", ",")
     except (TypeError, ValueError):
         return ""
+
+
+def _enum(v):
+    """Digitraffic v2: luetteloarvot pienillä ja välilyönnein ("road work") → v1-muoto ("ROAD_WORK")."""
+    return v.strip().upper().replace(" ", "_").replace("-", "_") if isinstance(v, str) else v
+
+
+def traffic_v2_norm(props: dict) -> dict:
+    """Liikennetiedotteen v2-ominaisuudet ohjelman sisäiseen (v1:n kaltaiseen) muotoon paikallaan."""
+    for k in ("situationType", "trafficAnnouncementType"):
+        if k in props:
+            props[k] = _enum(props[k])
+    for ann in props.get("announcements") or []:
+        for ph in ann.get("roadWorkPhases") or []:
+            if "workTypes" not in ph and "worktypes" in ph:
+                ph["workTypes"] = ph.pop("worktypes")
+            for w in ph.get("workTypes") or []:
+                if isinstance(w, dict):
+                    w["type"] = _enum(w.get("type"))
+    return props
 
 
 def short_traffic(props: dict, ann: dict, max_effects: int = 2) -> str:

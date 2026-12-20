@@ -382,7 +382,7 @@ reload button. Arcs pulse in turn unless `prefers-reduced-motion`.
 | Aurora | FMI WFS `fmi::observations::magnetometer::simple` (`MAGNX_PT1M_AVG`) | hourly range of the X component at the nearest station; cloud cover from `fmi::observations::weather::multipointcoverage` (`n_man`) |
 | Radiation | FMI WFS `stuk::observations::external-radiation::latest::multipointcoverage` | `DR_PT10M_avg` µSv/h, station names included |
 | Radiation (Safecast) | `https://api.safecast.org/measurements.json?latitude&longitude&distance(m)&captured_after&order=captured_at desc&per_page=1000` | location rounded to 0.1°; no `captured_before` (with it the API ignores `order` and returns the oldest rows first); max 1000 rows, so a 2 h window; future timestamps and bGeigie drive imports (`measurement_import_id`) dropped; cpm ÷ 334 = µSv/h (LND 7317); per device the median of its 5 latest readings; one-off points dropped if fixed devices exist; alert from the median of the stations within the radius |
-| Road traffic | `https://tie.digitraffic.fi/api/traffic-message/v1/messages` | requires `Accept-Encoding: gzip`; precise place from `alertCLocation.name` of primary/secondary points |
+| Road traffic | `https://tie.digitraffic.fi/api/traffic-message/v2/{traffic-announcements,roadworks,weight-restrictions,exempted-transports}?from=<now>` (v2 since 0.41; enum values like `road work` are normalized to `ROAD_WORK` by `traffic_v2_norm`) | requires `Accept-Encoding: gzip`; precise place from `alertCLocation.name` of primary/secondary points |
 
 Short message rules (traffic): `<Tie N | street> <municipality>, <place>: <event>, <effects>`; to fit 67 characters
 the least important effects are dropped first, then a segment is reduced to its start point, then the place name

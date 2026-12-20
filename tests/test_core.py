@@ -6058,3 +6058,49 @@ def test_counts24_and_bm_match(tmp_path):
           {"number": 244100, "name": "OH2RAA", "frequency1": 145.7}]
     m = sral.bm_match(items, bm)
     assert m[1]["id"] == 244200 and m[2]["id"] == 244244 and 3 not in m and 4 not in m
+
+
+def test_traffic_v2(monkeypatch):
+    """0.41.0b1: Digitraffic-liikennetiedotteet v2-rajapinnasta (v1 poistuu 13.4.2027)."""
+    from bmmonitor import services
+    from bmmonitor.services import traffic_v2_norm
+    p = {"situationType": "road work", "trafficAnnouncementType": None,
+         "announcements": [{"roadWorkPhases": [{"workTypes": [{"type": "tree and vegetation cutting", "description": "Puiden kaato"}]},
+                                               {"worktypes": [{"type": "other"}]}]}]}
+    traffic_v2_norm(p)
+    ph = p["announcements"][0]["roadWorkPhases"]
+    assert p["situationType"] == "ROAD_WORK" and ph[0]["workTypes"][0]["type"] == "TREE_AND_VEGETATION_CUTTING"
+    assert ph[1]["workTypes"][0]["type"] == "OTHER" and p["trafficAnnouncementType"] is None
+    assert traffic_v2_norm({"situationType": "traffic announcement", "trafficAnnouncementType": "ended"}) == \
+        {"situationType": "TRAFFIC_ANNOUNCEMENT", "trafficAnnouncementType": "ENDED"}
+    urls = []
+
+    async def fake_json(url, timeout=30, headers=None):
+        urls.append(url)
+        return {"features": [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [24.9, 60.2]},
+                              "properties": {"situationId": "G1", "situationType": "road work", "version": 1,
+                                             "announcements": [{"title": "Tie 1", "features": [], "roadWorkPhases": [],
+                                                                "locationDetails": {"roadAddressLocation": {"primaryPoint": {
+                                                                    "province": "Uusimaa", "municipality": "Espoo",
+                                                                    "roadAddress": {"road": 1}}}}}]}}]}
+    monkeypatch.setattr(services, "fetch_json", fake_json)
+    class H:
+        cfg = {"location": {"lat": 60.17, "lon": 24.94},
+               "traffic": {"enabled": True, "types": ["ROAD_WORK", "WEIGHT_RESTRICTION"], "provinces": ["Uusimaa"],
+                           "radius_km": 0, "updates": False, "details": False, "sms": False}}
+        alerts = []
+
+        def touch(self):
+            pass
+
+        def alert(self, *a):
+            self.alerts.append(a)
+    tr_ = services.Traffic(H())
+    try:
+        asyncio.run(tr_.check())
+    except Exception:  # noqa: BLE001 – jatkokäsittely voi tarvita koko hubin; URL ja muunnos riittävät tähän
+        pass
+    assert tr_.all and tr_.all[0]["type"] == "ROAD_WORK"
+    assert urls[0].startswith("https://tie.digitraffic.fi/api/traffic-message/v2/roadworks?from=")
+    assert urls[1].startswith("https://tie.digitraffic.fi/api/traffic-message/v2/weight-restrictions?from=")
+    assert "inactiveHours" not in urls[0]

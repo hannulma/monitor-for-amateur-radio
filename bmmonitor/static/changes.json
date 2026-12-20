@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.41.0b1",
+      "date": "2026-12-20",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Tieliikennetiedotteet haetaan Digitrafficin uudesta v2-rajapinnasta. Vanha v1-rajapinta poistuu käytöstä 13.4.2027; tiedotteet, APRS-kartan ja autonäkymän tieliikenne sekä hälytykset toimivat kuten ennenkin, asetuksiin ei tarvitse koskea.",
+          "en": "Road traffic messages are fetched from Digitraffic's new v2 API. The old v1 API will be removed on 13 April 2027; the messages, the road traffic layer on the APRS map and in the car view, and the alerts work as before, no settings need changing."
+        }
+      ]
+    },
+    {
       "v": "0.40.0",
       "date": "2026-12-20",
       "stable": true,
