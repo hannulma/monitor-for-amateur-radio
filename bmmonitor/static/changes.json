@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.42.0",
+      "date": "2026-12-20",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.42.0: openSPOT3:n APRS-viestit, POCSAG ja profiilin palautus, openSPOTin viestit APRS-välilehdellä, DAPNET-hakulaiteviestit, lentokoneiden ACARS/VDL2-viestit omalta vastaanottimelta, junat ja kelikamerat APRS-kartalle, ajokeli ja hotspotin tila autonäkymään, laivojen satamakäynnit ja talvimerenkulku sekä tieliikennetiedotteet Digitrafficin v2-rajapinnasta.",
+          "en": "Stable release 0.42.0: openSPOT3 APRS messages, POCSAG and profile restore, openSPOT messages in the APRS tab, DAPNET pager messages, aircraft ACARS/VDL2 messages from your own receiver, trains and road weather cameras on the APRS map, driving conditions and hotspot status in the car view, port calls and winter navigation for ships, and road traffic announcements from Digitraffic's v2 API."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.42.0b1",
       "date": "2026-12-20",
       "new": [
