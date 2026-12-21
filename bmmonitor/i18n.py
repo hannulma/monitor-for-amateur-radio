@@ -565,6 +565,7 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "RepeaterBook: ohjelman kehittäjän pitää hyväksyä RepeaterBookin voimassa oleva sopimus, ennen kuin haku toimii. Yritä myöhemmin uudelleen.": "RepeaterBook: the app's developer must accept RepeaterBook's current agreement before searches work. Try again later.",
     "Anna ensin oma RepeaterBook-tunnuksesi (rbuapp_…).": "Enter your own RepeaterBook token first (rbuapp_…).",
     "Edellinen haku on vielä käynnissä.": "The previous search is still running.",
     "Odota hetki ennen seuraavaa hakua.": "Wait a moment before the next search.",

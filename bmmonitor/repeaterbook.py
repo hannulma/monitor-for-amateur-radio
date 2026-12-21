@@ -297,6 +297,8 @@ class RepeaterBook:
             self.block_until = time.time() + wait
             self.backoff = min(self.backoff * 2, 6 * 3600)
             raise ValueError(tr("RepeaterBook pyysi odottamaan. Yritä uudelleen {n} s kuluttua.", n=round(wait)))
+        if code == "agreement_acceptance_required":     # ei tunnuksen vika: sovelluksen omistajan pitää hyväksyä sopimus
+            raise ValueError(tr("RepeaterBook: ohjelman kehittäjän pitää hyväksyä RepeaterBookin voimassa oleva sopimus, ennen kuin haku toimii. Yritä myöhemmin uudelleen."))
         if code in AUTH_CODES or status in (401, 403):
             if code == "ua_mismatch":
                 self.stopped = tr("RepeaterBook ei hyväksynyt ohjelman tunnistetta (ua_mismatch). Päivitä ohjelma tai ilmoita kehittäjälle.")

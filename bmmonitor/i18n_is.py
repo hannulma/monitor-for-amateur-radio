@@ -470,6 +470,7 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "RepeaterBook: the app's developer must accept RepeaterBook's current agreement before searches work. Try again later.": "RepeaterBook: forritari forritsins þarf að samþykkja gildandi samning RepeaterBook áður en leitin virkar. Reyndu aftur síðar.",
     "Enter your own RepeaterBook token first (rbuapp_…).": "Sláðu fyrst inn eigin RepeaterBook-lykil (rbuapp_…).",
     "The previous search is still running.": "Fyrri leit er enn í gangi.",
     "Wait a moment before the next search.": "Bíddu aðeins fyrir næstu leit.",

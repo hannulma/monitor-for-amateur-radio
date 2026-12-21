@@ -470,6 +470,7 @@ DA: dict[str, str] = {
     "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
     "The reference lists are already being updated": "Referencelisterne opdateres allerede",
     "The list format has changed": "Listens format er ændret",
+    "RepeaterBook: the app's developer must accept RepeaterBook's current agreement before searches work. Try again later.": "RepeaterBook: programmets udvikler skal acceptere RepeaterBooks gældende aftale, før søgningen virker. Prøv igen senere.",
     "Enter your own RepeaterBook token first (rbuapp_…).": "Angiv først din egen RepeaterBook-token (rbuapp_…).",
     "The previous search is still running.": "Forrige søgning er stadig i gang.",
     "Wait a moment before the next search.": "Vent lidt før næste søgning.",

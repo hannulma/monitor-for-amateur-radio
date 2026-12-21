@@ -48,6 +48,9 @@ def test_search_rules_against_fake_server():
             return web.json_response({"status": "error", "code": "rate_limited"}, status=429, headers={"Retry-After": "120"})
         if m == "redirect":
             return web.Response(status=302, headers={"Location": "https://example.invalid/"})
+        if m == "agree":
+            return web.json_response({"ok": False, "error_code": "agreement_acceptance_required",
+                                      "message": "The application owner must accept the current export agreement."}, status=403)
         if m == "ua":
             return web.json_response({"ok": False, "error_code": "ua_mismatch", "message": "User-Agent not approved."}, status=403)
 
@@ -106,6 +109,14 @@ def test_search_rules_against_fake_server():
         rb.set_token("rbuapp_testtoken456")                  # tunnuksen vaihto nollaa pysäytyksen ja välimuistin
         assert not rb.stopped and rb.resolve(["FI-7"]) == []
         rb.last = 0
+        mode["m"] = "agree"
+        try:
+            await rb.search({"country": "Finland", "city": "Lahti"})
+            assert False
+        except ValueError:
+            pass
+        assert not rb.stopped                                # sopimus: ei pysäytä, uusi yritys sallittu
+        rb.last = 0
         mode["m"] = "ua"
         try:
             await rb.search({"country": "Finland", "city": "Lahti"})
@@ -120,7 +131,7 @@ def test_search_rules_against_fake_server():
             assert False
         except ValueError:
             pass                                             # päivän raja täynnä
-        assert len(seen) == 4
+        assert len(seen) == 5
         await runner.cleanup()
 
     asyncio.run(main())

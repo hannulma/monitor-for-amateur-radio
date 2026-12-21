@@ -472,6 +472,7 @@ ES: dict[str, str] = {
     "Set your own callsign in the log settings": "Indica tu indicativo en los ajustes del log",
     "The reference lists are already being updated": "Las listas de referencias ya se están actualizando",
     "The list format has changed": "El formato de la lista ha cambiado",
+    "RepeaterBook: the app's developer must accept RepeaterBook's current agreement before searches work. Try again later.": "RepeaterBook: el desarrollador del programa debe aceptar el acuerdo vigente de RepeaterBook antes de que funcione la búsqueda. Inténtalo más tarde.",
     "Enter your own RepeaterBook token first (rbuapp_…).": "Introduce primero tu token de RepeaterBook (rbuapp_…).",
     "The previous search is still running.": "La búsqueda anterior aún está en curso.",
     "Wait a moment before the next search.": "Espera un momento antes de la siguiente búsqueda.",

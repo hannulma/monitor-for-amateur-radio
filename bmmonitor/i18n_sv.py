@@ -470,6 +470,7 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "RepeaterBook: the app's developer must accept RepeaterBook's current agreement before searches work. Try again later.": "RepeaterBook: programmets utvecklare måste godkänna RepeaterBooks gällande avtal innan sökningen fungerar. Försök igen senare.",
     "Enter your own RepeaterBook token first (rbuapp_…).": "Ange först din egen RepeaterBook-token (rbuapp_…).",
     "The previous search is still running.": "Föregående sökning pågår fortfarande.",
     "Wait a moment before the next search.": "Vänta en stund före nästa sökning.",
