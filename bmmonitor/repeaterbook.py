@@ -17,6 +17,7 @@ import asyncio
 import csv
 import io
 import json
+import logging
 import re
 import time
 
@@ -25,9 +26,14 @@ import aiohttp
 from . import __version__, secret_store
 from .i18n import tr
 
+log = logging.getLogger("bmmonitor.repeaterbook")
+
 API_NA = "https://www.repeaterbook.com/api/export.php"
 API_ROW = "https://www.repeaterbook.com/api/exportROW.php"
-UA = f"MonitorForAmateurRadio/{__version__} (OH2BEA; https://github.com/hannulma/monitor-for-amateur-radio)"
+# RepeaterBookin hyväksymä User-Agent (match mode "prefix"): pyynnön User-Agentin pitää alkaa täsmälleen tällä.
+# Ohjelman todellinen versio lisätään perään, jotta tunniste pysyy hyväksytyn alkuosan mukaisena.
+UA_APPROVED = "MonitorForAmateurRadio/0.38 (OH2BEA; https://github.com/hannulma/monitor-for-amateur-radio)"
+UA = f"{UA_APPROVED} app/{__version__}"
 SECRET = "repeaterbook_token"
 TOKEN_RE = re.compile(r"^rbuapp_[A-Za-z0-9_\-]{8,200}$")
 CACHE_S = 24 * 3600
@@ -134,7 +140,7 @@ def chirp_csv(rows: list[list]) -> str:
 
 def clean_query(q: dict) -> dict:
     """Hakuehdot; vaatii maan ja vähintään yhden rajaavan ehdon (ei koko maan tai hakemiston selausta)."""
-    country = str(q.get("country") or "").strip()
+    country = " ".join(w[:1].upper() + w[1:] for w in str(q.get("country") or "").strip().split())
     if not country or not FIELD_RE.match(country):
         raise ValueError(tr("Valitse maa."))
     na = country in NA_COUNTRIES
@@ -273,7 +279,13 @@ class RepeaterBook:
             data = json.loads(body.decode("utf-8", "replace") or "{}")
         except ValueError:
             data = {}
-        code = str((data.get("code") or data.get("error") or "") if isinstance(data, dict) else "").lower()
+        code, msg = "", ""
+        if isinstance(data, dict):        # RepeaterBook: {"ok": false, "error_code": "...", "message": "..."}
+            err = data.get("error")
+            code = str(data.get("error_code") or data.get("code") or (err.get("code") if isinstance(err, dict) else err) or "").lower()
+            msg = str(data.get("message") or (err.get("message") if isinstance(err, dict) else "") or "")[:200]
+        if status != 200:                 # tukipakettia varten: tila ja virhekoodi, ei tunnusta eikä hakuehtoja
+            log.warning("RepeaterBook HTTP %s %s %s", status, code or "-", msg[:120])
         if 300 <= status < 400:
             self.stopped = tr("RepeaterBook ohjasi pyynnön muualle (HTTP {s}). Haku pysäytetty.", s=status)
             raise ValueError(self.stopped)
@@ -291,12 +303,14 @@ class RepeaterBook:
             else:
                 self.stopped = tr("RepeaterBook hylkäsi tunnuksen ({c}). Tarkista tai luo uusi tunnus RepeaterBookin API Apps -sivulla.",
                                   c=code or f"HTTP {status}")
+            if msg:
+                self.stopped += f" ({msg})"
             raise ValueError(self.stopped)
         if status != 200 or not isinstance(data, dict):
-            raise ValueError(tr("RepeaterBook vastasi virheellä (HTTP {s}).", s=status))
+            raise ValueError(tr("RepeaterBook vastasi virheellä (HTTP {s}).", s=status) + (f" ({msg})" if msg else ""))
         self.backoff = 60.0
-        if str(data.get("status") or "").lower() == "error":
-            raise ValueError(str(data.get("message") or tr("RepeaterBook vastasi virheellä (HTTP {s}).", s=status))[:200])
+        if str(data.get("status") or "").lower() == "error" or data.get("ok") is False:
+            raise ValueError((msg or tr("RepeaterBook vastasi virheellä (HTTP {s}).", s=status))[:200])
         return parse_results(data)
 
     async def _demo(self, q: dict) -> list[dict]:

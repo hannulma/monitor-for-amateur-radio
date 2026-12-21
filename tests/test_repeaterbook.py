@@ -24,7 +24,7 @@ def test_parse_query_and_chirp():
     assert len(rows) == 1 and rows[0][3] == "-" and rows[0][4] == "0.600000" and rows[0][5] == "Tone" and rows[0][10] == "NFM"
     out = list(csv.reader(io.StringIO(RB.chirp_csv(rows))))
     assert out[0][0] == "Location" and out[1][1] == "OH2RAA"
-    assert RB.clean_query({"country": "Finland", "city": "Espoo"}) == {"country": "Finland", "city": "Espoo"}
+    assert RB.clean_query({"country": "finland", "city": "Espoo"}) == {"country": "Finland", "city": "Espoo"}
     assert RB.clean_query({"country": "United States", "state_id": "06", "region": "x"}) == {"country": "United States", "state_id": "06"}
     for bad in ({}, {"country": "Finland"}, {"country": "Finland", "city": "%"}, {"country": "Finland", "frequency": "abc"},
                 {"country": "United States", "state_id": "99"}, {"country": "Finland", "city": "<script>"}):
@@ -49,7 +49,7 @@ def test_search_rules_against_fake_server():
         if m == "redirect":
             return web.Response(status=302, headers={"Location": "https://example.invalid/"})
         if m == "ua":
-            return web.json_response({"status": "error", "code": "ua_mismatch"}, status=403)
+            return web.json_response({"ok": False, "error_code": "ua_mismatch", "message": "User-Agent not approved."}, status=403)
 
     async def main():
         app = web.Application()
@@ -78,7 +78,7 @@ def test_search_rules_against_fake_server():
         assert not r["cached"] and r["results"][0]["call"] == "OH2RAA"
         q, tok, ua = seen[-1]
         assert q == {"country": "Finland", "city": "Espoo"} and tok == "rbuapp_testtoken123"
-        assert ua.startswith("MonitorForAmateurRadio/") and "(OH2BEA; https://github.com/hannulma/monitor-for-amateur-radio)" in ua
+        assert ua.startswith(RB.UA_APPROVED)                   # hyväksytty alkuosa (prefix-tila)
         r2 = await rb.search({"country": "Finland", "city": "Espoo"})
         assert r2["cached"] and len(seen) == 1                # sama haku muistista
         assert rb.resolve(["FI-7", "nope"])[0]["call"] == "OH2RAA"
@@ -111,7 +111,7 @@ def test_search_rules_against_fake_server():
             await rb.search({"country": "Finland", "city": "Lahti"})
             assert False
         except ValueError as e:
-            assert "ua_mismatch" in str(e)
+            assert "ua_mismatch" in str(e) and "not approved" in str(e)
         rb.day = (rb.day[0], RB.DAY_MAX)
         rb.stopped = None
         rb.last = 0

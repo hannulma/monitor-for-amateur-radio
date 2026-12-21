@@ -534,7 +534,7 @@ and the vessels they assist. `ship_list()` adds `port` and `ice`; `/api/ais` ret
 
 ## CHIRP – radio programming, RepeaterBook (0.43)
 
-`repeaterbook.RepeaterBook` – approved distributed app (RepeaterBook app ID 180, 21.12.2026). Terms enforced in code:
+`repeaterbook.RepeaterBook` – approved distributed app (RepeaterBook app ID 180, 21.12.2026). User-Agent: the approved value `MonitorForAmateurRadio/0.38 (OH2BEA; …)` (match mode prefix) followed by ` app/<version>`; errors come as `{"ok": false, "error_code", "message"}`. Terms enforced in code:
 manual searches only (`POST /api/repeaterbook {action:"search", q}`), country plus at least one narrowing field
 (`clean_query`), no coordinates kept (`parse_results` drops Lat/Long), cache in memory only for 24 h (same query served
 from it), one request at a time, ≥ 10 s apart, ≤ 20 per day; per-user `rbuapp_` token in `secret_store`

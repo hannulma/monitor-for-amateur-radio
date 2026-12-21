@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.43.0b2",
+      "date": "2026-12-21",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "RepeaterBook-haku: ohjelma lähettää RepeaterBookin hyväksymän sovellustunnisteen (User-Agent), joten haku ei enää pääty virheeseen HTTP 403. Virheilmoituksessa näkyy RepeaterBookin oma virhekoodi ja selitys, ja virhe kirjataan lokiin.",
+          "en": "RepeaterBook search: the app sends the application identifier (User-Agent) approved by RepeaterBook, so searches no longer fail with HTTP 403. Error messages show RepeaterBook's own error code and explanation, and the error is logged."
+        }
+      ]
+    },
+    {
       "v": "0.43.0b1",
       "date": "2026-12-21",
       "new": [
