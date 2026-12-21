@@ -308,12 +308,19 @@ class RepeaterBook:
                 async with s.get(url, params=q, headers=hdr, allow_redirects=False) as r:
                     body = await r.content.read(8 * 1024 * 1024)
                     status, retry = r.status, r.headers.get("Retry-After")
+                    ctype = r.headers.get("Content-Type", "")
         except (aiohttp.ClientError, asyncio.TimeoutError) as e:
             raise ValueError(tr("RepeaterBook ei vastannut: {e}", e=str(e) or e.__class__.__name__)) from e
+        text = body.decode("utf-8", "replace")
         try:
-            data = json.loads(body.decode("utf-8", "replace") or "{}")
+            data = json.loads(text or "{}")
         except ValueError:
             data = {}
+            # ei JSONia: tukipakettia varten tyyppi, pituus ja alku (HTML-sivu tai virheteksti, ei toistintietoja)
+            log.warning("RepeaterBook %s: HTTP %s, ei JSON-vastausta (%s, %d tavua): %s", url.rsplit("/", 1)[-1], status,
+                        ctype[:60], len(body), re.sub(r"\s+", " ", text[:160]))
+        if status == 200 and not text.strip():
+            log.warning("RepeaterBook %s: HTTP 200, tyhjä vastaus (%s)", url.rsplit("/", 1)[-1], ctype[:60])
         code, msg = "", ""
         if isinstance(data, dict):        # RepeaterBook: {"ok": false, "error_code": "...", "message": "..."}
             err = data.get("error")
