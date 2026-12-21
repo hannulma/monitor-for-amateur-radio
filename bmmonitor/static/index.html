@@ -12105,7 +12105,7 @@ function chInit() {
     if (j.has_token != null) CH.rbInfo = {...(CH.rbInfo || {}), ...j};
     if (!j.ok) { chMsg(j.error, "bad"); rbInfoRender(); return; }
     CH.rbRes = j.results || [];
-    chMsg(T("{n} toistinta", {n: CH.rbRes.length}) + (j.cached ? " · " + T("muistista (enintään 24 h vanha haku)") : ""), CH.rbRes.length ? "ok" : "");
+    chMsg(T(CH.rbRes.length === 1 ? "{n} toistin" : "{n} toistinta", {n: CH.rbRes.length}) + (j.cached ? " · " + T("muistista (enintään 24 h vanha haku)") : ""), CH.rbRes.length ? "ok" : "");
     rbInfoRender(); chRender();
   };
   $("rbGo").onclick = go;

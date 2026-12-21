@@ -543,7 +543,7 @@ from it), one request at a time, ≥ 10 s apart, ≤ 20 per day; per-user `rbuap
 403 stop until the token changes; removing the token clears the cache. Endpoints `export.php` (United States, Canada,
 Mexico: state_id, county, city, callsign, frequency) and `exportROW.php` (region, city, callsign, frequency).
 `GET /api/tools/chirp.csv?rb=<ids>&ids=<sral ids>` builds one CHIRP CSV (analog FM only; split for cross-band,
-NFM for 12.5 kHz) from cached RepeaterBook results and SRAL items. The UI shows "Data courtesy of RepeaterBook.com"
+NFM for 12.5 kHz) from cached RepeaterBook results and SRAL items. Errors are classified by `classify()`: token (auth_missing/invalid/inactive/revoked, 401) and ua (ua_mismatch) stop until the token is saved again; agreement (agreement_acceptance_required), scope (auth_scope_denied, *outside*/*geography*, e.g. response_geography_outside_agreement), limit (*limit*/*quota*) and other 403 only fail that search; `explain()` gives a plain message plus RepeaterBook's code and message. The UI shows "Data courtesy of RepeaterBook.com"
 with a link next to the results. The `repeaterbook` config key is not included in settings backups.
 
 ## Top bar counters, BrandMeister status of repeaters (0.40)

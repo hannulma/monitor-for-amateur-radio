@@ -2846,5 +2846,6 @@ window.I18N_LANGS.it = {
     "searches today {n}/{m}": "ricerche oggi {n}/{m}",
     "from memory (search at most 24 h old)": "dalla memoria (ricerca di al massimo 24 h)",
     "{n} repeaters": "{n} ponti",
+    "{n} repeater": "{n} ponte",
 
 };

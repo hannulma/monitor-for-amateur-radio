@@ -2832,5 +2832,6 @@ window.I18N_LANGS.nb = {
     "searches today {n}/{m}": "søk i dag {n}/{m}",
     "from memory (search at most 24 h old)": "fra minnet (søk høyst 24 t gammelt)",
     "{n} repeaters": "{n} repeatere",
+    "{n} repeater": "{n} repeater",
 
 };

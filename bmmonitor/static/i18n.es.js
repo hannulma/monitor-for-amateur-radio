@@ -2852,5 +2852,6 @@ window.I18N_LANGS.es = {
     "searches today {n}/{m}": "búsquedas hoy {n}/{m}",
     "from memory (search at most 24 h old)": "de la memoria (búsqueda de 24 h como máximo)",
     "{n} repeaters": "{n} repetidores",
+    "{n} repeater": "{n} repetidor",
 
 };

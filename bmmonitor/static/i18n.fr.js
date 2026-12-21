@@ -2848,5 +2848,6 @@ window.I18N_LANGS.fr = {
     "searches today {n}/{m}": "recherches aujourd’hui {n}/{m}",
     "from memory (search at most 24 h old)": "depuis la mémoire (recherche de 24 h au plus)",
     "{n} repeaters": "{n} relais",
+    "{n} repeater": "{n} relais",
 
 };

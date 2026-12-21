@@ -48,6 +48,9 @@ def test_search_rules_against_fake_server():
             return web.json_response({"status": "error", "code": "rate_limited"}, status=429, headers={"Retry-After": "120"})
         if m == "redirect":
             return web.Response(status=302, headers={"Location": "https://example.invalid/"})
+        if m == "geo":
+            return web.json_response({"ok": False, "error_code": "response_geography_outside_agreement",
+                                      "message": "This export is outside the application's approved agreement."}, status=403)
         if m == "agree":
             return web.json_response({"ok": False, "error_code": "agreement_acceptance_required",
                                       "message": "The application owner must accept the current export agreement."}, status=403)
@@ -117,6 +120,14 @@ def test_search_rules_against_fake_server():
             pass
         assert not rb.stopped                                # sopimus: ei pysäytä, uusi yritys sallittu
         rb.last = 0
+        mode["m"] = "geo"
+        try:
+            await rb.search({"country": "Finland", "callsign": "OH2XYZ"})
+            assert False
+        except ValueError as e:
+            assert "response_geography_outside_agreement" in str(e) and "Rajaa haku" in str(e)
+        assert not rb.stopped                                # hakukohtainen rajoitus ei pysäytä
+        rb.last = 0
         mode["m"] = "ua"
         try:
             await rb.search({"country": "Finland", "city": "Lahti"})
@@ -131,7 +142,17 @@ def test_search_rules_against_fake_server():
             assert False
         except ValueError:
             pass                                             # päivän raja täynnä
-        assert len(seen) == 5
+        assert len(seen) == 6
         await runner.cleanup()
 
     asyncio.run(main())
+
+
+def test_classify():
+    assert RB.classify("auth_invalid", 401) == "token" and RB.classify("", 401) == "token"
+    assert RB.classify("ua_mismatch", 403) == "ua"
+    assert RB.classify("agreement_acceptance_required", 403) == "agreement"
+    assert RB.classify("response_geography_outside_agreement", 403) == "scope"
+    assert RB.classify("auth_scope_denied", 403) == "scope"
+    assert RB.classify("unique_listing_limit_exceeded", 403) == "limit"
+    assert RB.classify("something_new", 403) == "other" and RB.classify("", 200) == ""

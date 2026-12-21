@@ -2832,5 +2832,6 @@ window.I18N_LANGS.is = {
     "searches today {n}/{m}": "leitir í dag {n}/{m}",
     "from memory (search at most 24 h old)": "úr minni (leit mest 24 klst. gömul)",
     "{n} repeaters": "{n} endurvarpar",
+    "{n} repeater": "{n} endurvarpi",
 
 };

@@ -2832,5 +2832,6 @@ window.I18N_LANGS.sv = {
     "searches today {n}/{m}": "sökningar i dag {n}/{m}",
     "from memory (search at most 24 h old)": "ur minnet (sökning högst 24 h gammal)",
     "{n} repeaters": "{n} repeatrar",
+    "{n} repeater": "{n} repeater",
 
 };

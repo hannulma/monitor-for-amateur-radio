@@ -2854,5 +2854,6 @@ window.I18N_LANGS.de = {
     "searches today {n}/{m}": "Suchen heute {n}/{m}",
     "from memory (search at most 24 h old)": "aus dem Speicher (Suche höchstens 24 h alt)",
     "{n} repeaters": "{n} Relais",
+    "{n} repeater": "{n} Relais",
 
 };

@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.43.0b3",
+      "date": "2026-12-21",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "RepeaterBook-haku: selkeämmät virheilmoitukset. Tunnusvirhe, ohjelman tunnistevirhe, sopimuksen hyväksyminen, käyttöehtojen rajaama haku ja käyttöraja kerrotaan kukin omalla ilmoituksellaan, ja perässä näkyy RepeaterBookin koodi ja selitys.",
+          "en": "RepeaterBook search: clearer error messages. A token error, an app identifier error, agreement acceptance, a search outside the terms of use and a usage limit each get their own message, followed by RepeaterBook's code and explanation."
+        },
+        {
+          "fi": "RepeaterBook-haku ei enää pysähdy, jos yksittäinen haku on käyttöehtojen ulkopuolella tai käyttöraja täyttyy; vain tunnus- ja tunnistevirheet pysäyttävät haun, kunnes tunnus tallennetaan uudelleen.",
+          "en": "RepeaterBook search no longer stops when a single search is outside the terms of use or a usage limit is reached; only token and identifier errors stop searching until the token is saved again."
+        },
+        {
+          "fi": "Englanninkielisessä tuloksessa yksi toistin: \"1 repeater\".",
+          "en": "English result for one repeater: \"1 repeater\"."
+        }
+      ]
+    },
+    {
       "v": "0.43.0b2",
       "date": "2026-12-21",
       "new": [],

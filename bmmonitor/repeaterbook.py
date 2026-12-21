@@ -52,7 +52,41 @@ US_STATES = {
     "41": "Oregon", "42": "Pennsylvania", "44": "Rhode Island", "45": "South Carolina", "46": "South Dakota",
     "47": "Tennessee", "48": "Texas", "49": "Utah", "50": "Vermont", "51": "Virginia", "53": "Washington",
     "54": "West Virginia", "55": "Wisconsin", "56": "Wyoming", "72": "Puerto Rico"}
-AUTH_CODES = {"auth_missing", "auth_invalid", "auth_inactive", "auth_revoked", "auth_scope_denied", "ua_mismatch"}
+TOKEN_CODES = {"auth_missing", "auth_invalid", "auth_inactive", "auth_revoked"}
+
+
+def classify(code: str, status: int) -> str:
+    """RepeaterBookin virhekoodi → luokka: token, ua, agreement, scope, limit, other (tai '' = ei virhe)."""
+    c = (code or "").lower()
+    if c in TOKEN_CODES:
+        return "token"
+    if c == "ua_mismatch":
+        return "ua"
+    if c == "agreement_acceptance_required":
+        return "agreement"
+    if c == "auth_scope_denied" or any(w in c for w in ("outside", "geography", "scope", "not_permitted", "denied", "agreement")):
+        return "scope"
+    if any(w in c for w in ("limit", "quota", "exceed", "too_many")):
+        return "limit"
+    if status == 401:
+        return "token"
+    if status == 403:
+        return "other"
+    return ""
+
+
+def explain(kind: str, code: str, msg: str, status: int) -> str:
+    """Selkokielinen virheilmoitus; RepeaterBookin koodi ja oma selitys perään."""
+    base = {
+        "token": tr("RepeaterBook ei hyväksynyt tunnustasi. Tarkista tunnus tai luo uusi RepeaterBookin API Apps -sivulla ja tallenna se tähän."),
+        "ua": tr("RepeaterBook ei tunnistanut tätä ohjelmaa. Päivitä ohjelma uusimpaan versioon tai ilmoita kehittäjälle."),
+        "agreement": tr("RepeaterBook: ohjelman kehittäjän pitää hyväksyä RepeaterBookin voimassa oleva sopimus, ennen kuin haku toimii. Yritä myöhemmin uudelleen."),
+        "scope": tr("RepeaterBook ei salli tätä hakua ohjelman käyttöehtojen puitteissa. Rajaa haku yhteen alueeseen: anna maan lisäksi alue tai paikkakunta, ja tarkista kutsu tai taajuus. Tunnuksesi on kunnossa."),
+        "limit": tr("RepeaterBookin käyttöraja täyttyi (esimerkiksi enintään 5 eri aluetta vuorokaudessa). Aiemmat haut ovat yhä käytettävissä; yritä uutta aluetta myöhemmin."),
+        "other": tr("RepeaterBook ei sallinut hakua."),
+    }[kind]
+    detail = " · ".join(x for x in (code or f"HTTP {status}", msg) if x)
+    return f"{base} ({detail})"
 FIELD_RE = re.compile(r"^[\w .,'()\-%/&]{0,60}$", re.UNICODE)
 
 
@@ -297,17 +331,12 @@ class RepeaterBook:
             self.block_until = time.time() + wait
             self.backoff = min(self.backoff * 2, 6 * 3600)
             raise ValueError(tr("RepeaterBook pyysi odottamaan. Yritä uudelleen {n} s kuluttua.", n=round(wait)))
-        if code == "agreement_acceptance_required":     # ei tunnuksen vika: sovelluksen omistajan pitää hyväksyä sopimus
-            raise ValueError(tr("RepeaterBook: ohjelman kehittäjän pitää hyväksyä RepeaterBookin voimassa oleva sopimus, ennen kuin haku toimii. Yritä myöhemmin uudelleen."))
-        if code in AUTH_CODES or status in (401, 403):
-            if code == "ua_mismatch":
-                self.stopped = tr("RepeaterBook ei hyväksynyt ohjelman tunnistetta (ua_mismatch). Päivitä ohjelma tai ilmoita kehittäjälle.")
-            else:
-                self.stopped = tr("RepeaterBook hylkäsi tunnuksen ({c}). Tarkista tai luo uusi tunnus RepeaterBookin API Apps -sivulla.",
-                                  c=code or f"HTTP {status}")
-            if msg:
-                self.stopped += f" ({msg})"
+        kind = classify(code, status)
+        if kind in ("token", "ua"):        # tunnus- tai tunnistevirhe: pysähdy, kunnes tunnus tallennetaan uudelleen
+            self.stopped = explain(kind, code, msg, status)
             raise ValueError(self.stopped)
+        if kind:                           # hakukohtainen rajoitus: tunnus kunnossa, uusi (erilainen) haku sallittu
+            raise ValueError(explain(kind, code, msg, status))
         if status != 200 or not isinstance(data, dict):
             raise ValueError(tr("RepeaterBook vastasi virheellä (HTTP {s}).", s=status) + (f" ({msg})" if msg else ""))
         self.backoff = 60.0

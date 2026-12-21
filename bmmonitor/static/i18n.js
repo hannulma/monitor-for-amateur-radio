@@ -2649,6 +2649,7 @@
     "hakuja tänään {n}/{m}": "searches today {n}/{m}",
     "muistista (enintään 24 h vanha haku)": "from memory (search at most 24 h old)",
     "{n} toistinta": "{n} repeaters",
+    "{n} toistin": "{n} repeater",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
