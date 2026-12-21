@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.43.0b5",
+      "date": "2026-12-21",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Ylärivin ⋯-valikko aukeaa nyt myös iPadilla (valikko ei enää leikkaudu välilehtirivin sisään eikä sulkeudu heti avautuessaan). Kosketusnäytöllä valikon kohdat ovat isompia.",
+          "en": "The top bar ⋯ menu now opens on the iPad too (the menu is no longer clipped inside the tab row or closed right after opening). On touch screens the menu items are larger."
+        },
+        {
+          "fi": "RepeaterBook: tyhjän tai muun kuin JSON-vastauksen tyyppi ja alku kirjataan lokiin vianselvitystä varten.",
+          "en": "RepeaterBook: the type and start of an empty or non-JSON response are logged for troubleshooting."
+        }
+      ]
+    },
+    {
       "v": "0.43.0b4",
       "date": "2026-12-21",
       "new": [],

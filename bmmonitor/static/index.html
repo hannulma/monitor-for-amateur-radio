@@ -196,8 +196,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
   .tabmenu[hidden] { display: none; }
   .newcount { margin-left: 10px; font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--accent); }
-  nav.tabs .tabmenu button { text-align: left; border: 0; padding: 8px 10px; font-size: 13px; color: var(--fg); border-radius: 6px; }
-  nav.tabs .tabmenu button:hover, nav.tabs .tabmenu button:focus { background: var(--line); color: var(--fg); outline: none; }
+  .tabmenu button { text-align: left; border: 0; padding: 8px 10px; font-size: 13px; color: var(--fg); border-radius: 6px;
+    background: transparent; cursor: pointer; font-family: inherit; }
+  .tabmenu button:hover, .tabmenu button:focus { background: var(--line); color: var(--fg); outline: none; }
+  @media (pointer: coarse) { .tabmenu button { padding: 12px 14px; font-size: 15px; } }
   section h2 .count { color: var(--text); font-weight: 400; text-transform: none; letter-spacing: 0; }
   .scroll { max-height: 420px; overflow: auto; }
   table { width: 100%; border-collapse: collapse; }
@@ -7126,18 +7128,23 @@ $("tabPick").addEventListener("change", async e => {
   if (!j.ok) { $("tabPickErr").textContent = j.error; return; }
   S.config = j.config; applyHiddenTabs(); fillTabPick();
 });
-function tabMenu(open) {
+// Valikko siirretään bodyn alle: iPadin Safarissa vierittyvän välilehtirivin (overflow + -webkit-overflow-scrolling)
+// sisällä oleva position: fixed -elementti leikkautuu rivin korkeuteen eikä näy.
+document.body.appendChild($("tabMenu"));
+let tabMenuAt = 0, tabMenuW = window.innerWidth;
+function tabMenu(open, kbd) {
   const m = $("tabMenu"), b = $("tabMenuBtn");
   m.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false");
   if (open) {        // välilehtirivi vierittyy (overflow) → valikko kiinteänä näkymän koordinaateissa
+    tabMenuAt = Date.now();
     const r = b.getBoundingClientRect();
     m.style.top = Math.round(r.bottom + 4) + "px"; m.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
-    m.querySelector("button").focus();
+    if (kbd) m.querySelector("button").focus();   // kosketuksella ei kohdistusta (iOS vierittäisi riviä ja sulkisi valikon)
   }
 }
-$("tabMenuBtn").onclick = e => { e.stopPropagation(); tabMenu($("tabMenu").hidden); };
-window.addEventListener("resize", () => tabMenu(false));
-$("tabs").addEventListener("scroll", () => tabMenu(false));
+$("tabMenuBtn").onclick = e => { e.stopPropagation(); tabMenu($("tabMenu").hidden, e.detail === 0); };
+window.addEventListener("resize", () => { if (window.innerWidth !== tabMenuW) { tabMenuW = window.innerWidth; tabMenu(false); } });
+$("tabs").addEventListener("scroll", () => { if (Date.now() - tabMenuAt > 500) tabMenu(false); });
 $("tabMenuTabs").onclick = () => { tabMenu(false); showTab("asetukset"); unfold("cfg-look"); };
 document.addEventListener("click", e => { if (!$("tabMenu").hidden && !e.target.closest("#tabMenu")) tabMenu(false); });
 $("tabMenu").addEventListener("keydown", e => {
