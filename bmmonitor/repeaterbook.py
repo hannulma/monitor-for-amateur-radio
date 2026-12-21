@@ -294,7 +294,8 @@ class RepeaterBook:
             self.last = time.time()
             self.day = (today, (n if day == today else 0) + 1)
             items = await (self._demo(q) if self.demo else self._fetch(q))
-        self.cache[key] = (time.time(), items)
+        if items:                          # tyhjää tulosta ei säilytetä: uusi haku heti mahdollinen
+            self.cache[key] = (time.time(), items)
         self.cfg["last"] = q
         self.mon.save_config()
         return {"results": items, "cached": False, "key": key}
@@ -342,7 +343,13 @@ class RepeaterBook:
         self.backoff = 60.0
         if str(data.get("status") or "").lower() == "error" or data.get("ok") is False:
             raise ValueError((msg or tr("RepeaterBook vastasi virheellä (HTTP {s}).", s=status))[:200])
-        return parse_results(data)
+        items = parse_results(data)
+        res = data.get("results")
+        first = res[0] if isinstance(res, list) and res and isinstance(res[0], dict) else {}
+        # tukipakettia varten vain rakenne (avainten nimet ja määrät), ei toistintietoja
+        log.info("RepeaterBook %s: count=%s results=%s parsed=%d keys=%s first=%s", url.rsplit("/", 1)[-1], data.get("count"),
+                 len(res) if isinstance(res, list) else type(res).__name__, len(items), sorted(data)[:12], sorted(first)[:40])
+        return items
 
     async def _demo(self, q: dict) -> list[dict]:
         await asyncio.sleep(0.3)

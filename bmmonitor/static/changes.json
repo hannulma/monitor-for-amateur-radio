@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.43.0b4",
+      "date": "2026-12-21",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "RepeaterBook-haku: epäonnistunut haku tyhjentää edellisen haun tulokset näkyvistä, tyhjää hakutulosta ei säilytetä muistissa, ja vastauksen rakenne (kenttien nimet ja määrät, ei toistintietoja) kirjataan lokiin vianselvitystä varten.",
+          "en": "RepeaterBook search: a failed search clears the previous results from view, an empty result is not kept in memory, and the structure of the response (field names and counts, no repeater data) is logged for troubleshooting."
+        }
+      ]
+    },
+    {
       "v": "0.43.0b3",
       "date": "2026-12-21",
       "new": [],
