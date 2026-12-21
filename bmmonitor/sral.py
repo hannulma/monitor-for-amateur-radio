@@ -323,13 +323,14 @@ async def los_profile(a, b, ha: float, hb: float, f_mhz: float, hb_abs: float | 
 
 def chirp_csv(items: list[dict]) -> str:
     """CHIRP-yhteensopiva CSV analogisille (FM) toistimille ja simplex-asemille."""
-    import csv
-    import io
+    from .repeaterbook import chirp_csv as _csv
+    return _csv(chirp_rows(items))
+
+
+def chirp_rows(items: list[dict]) -> list[list]:
+    """CHIRP-rivit SRALin analogisille (FM) asemille."""
     import re as _re
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\r\n")
-    w.writerow(["Location", "Name", "Frequency", "Duplex", "Offset", "Tone", "rToneFreq", "cToneFreq", "DtcsCode",
-                "DtcsPolarity", "Mode", "TStep", "Skip", "Comment", "URCALL", "RPT1CALL", "RPT2CALL"])
+    rows = []
     loc = 1
     for r in items:
         if not r.get("freq") or "FM" not in (r.get("modes") or []):
@@ -342,8 +343,8 @@ def chirp_csv(items: list[dict]) -> str:
                 break
         sh = r.get("shift") or 0
         comment = " · ".join(x for x in (r.get("name"), ", ".join(r.get("access") or []), r.get("loc")) if x)
-        w.writerow([loc, (r.get("call") or "")[:8], f"{r['freq']:.6f}", "-" if sh < 0 else ("+" if sh > 0 else ""),
-                    f"{abs(sh):.6f}", "Tone" if tone else "", tone or "88.5", "88.5", "023", "NN", "FM", "12.50", "",
-                    comment[:100], "", "", ""])
+        rows.append([loc, (r.get("call") or "")[:8], f"{r['freq']:.6f}", "-" if sh < 0 else ("+" if sh > 0 else ""),
+                     f"{abs(sh):.6f}", "Tone" if tone else "", tone or "88.5", "88.5", "023", "NN", "FM", "12.50", "",
+                     comment[:100], "", "", ""])
         loc += 1
-    return buf.getvalue()
+    return rows

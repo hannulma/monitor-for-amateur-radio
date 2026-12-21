@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.43.0b1",
+      "date": "2026-12-21",
+      "new": [
+        {
+          "fi": "Uusi osio Työkalut → CHIRP – radion ohjelmointi: hae toistimet RepeaterBookista valitsemaltasi alueelta omalla RepeaterBook-tunnuksellasi, merkitse kanavat ja tee CHIRP-tiedosto oman radiosi ohjelmointiin. Lisävalintana Suomen toistimet SRALin luettelosta samaan tiedostoon.",
+          "en": "New section Tools → CHIRP – radio programming: search repeaters from RepeaterBook in the area you choose with your own RepeaterBook token, tick the channels and make a CHIRP file for programming your own radio. Optionally Finnish repeaters from the SRAL list in the same file."
+        },
+        {
+          "fi": "Toistinlistan CHIRP-tiedosto-painike lisää suodatetun listan FM-asemat CHIRP-osion valintoihin.",
+          "en": "The repeater list's CHIRP file button adds the filtered list's FM stations to the CHIRP section's selection."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.42.0",
       "date": "2026-12-20",
       "stable": true,

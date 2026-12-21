@@ -532,6 +532,20 @@ and the vessels they assist. `ship_list()` adds `port` and `ice`; `/api/ais` ret
 - **Road weather cameras:** `tie.digitraffic.fi/api/weathercam/v1/stations` (cached 1 h); images
   `https://weathercam.digitraffic.fi/<presetId>.jpg` are loaded by the browser. APRS map: shown from zoom 8.
 
+## CHIRP – radio programming, RepeaterBook (0.43)
+
+`repeaterbook.RepeaterBook` – approved distributed app (RepeaterBook app ID 180, 21.12.2026). Terms enforced in code:
+manual searches only (`POST /api/repeaterbook {action:"search", q}`), country plus at least one narrowing field
+(`clean_query`), no coordinates kept (`parse_results` drops Lat/Long), cache in memory only for 24 h (same query served
+from it), one request at a time, ≥ 10 s apart, ≤ 20 per day; per-user `rbuapp_` token in `secret_store`
+(`repeaterbook_token`), header `X-RB-App-Token`, User-Agent `MonitorForAmateurRadio/<version> (OH2BEA; …)`;
+`allow_redirects=False` and 3xx = stop; 429 → Retry-After (default 60 s, doubling to 6 h); auth_* / ua_mismatch / 401 /
+403 stop until the token changes; removing the token clears the cache. Endpoints `export.php` (United States, Canada,
+Mexico: state_id, county, city, callsign, frequency) and `exportROW.php` (region, city, callsign, frequency).
+`GET /api/tools/chirp.csv?rb=<ids>&ids=<sral ids>` builds one CHIRP CSV (analog FM only; split for cross-band,
+NFM for 12.5 kHz) from cached RepeaterBook results and SRAL items. The UI shows "Data courtesy of RepeaterBook.com"
+with a link next to the results. The `repeaterbook` config key is not included in settings backups.
+
 ## Top bar counters, BrandMeister status of repeaters (0.40)
 
 `station.Counts24`: hourly buckets of RF→IS (`gate`), IS→RF (`_send_is_rf`, `_send_pos`) and fill-in digipeats

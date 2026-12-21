@@ -357,6 +357,8 @@ class Monitor:
         self.sral = SralStations(cfg_path.parent, demo=demo)   # toistimet ja majakat (Työkalut), haetaan pyynnöstä
         from .openspot import OpenSpot
         self.openspot = OpenSpot(self, demo=demo)              # openSPOT-hotspotit (Työkalut)
+        from .repeaterbook import RepeaterBook
+        self.repeaterbook = RepeaterBook(self, demo=demo)      # RepeaterBook-haku CHIRP-tiedostoa varten (vain käsin)
         from .dapnet import Dapnet
         self.dapnet = Dapnet(self, demo=demo)                  # DAPNET-hakulaiteviestit omilla tunnuksilla (vain pyynnöstä)
         self.acars = AcarsFeed(self, demo=demo)                # ACARS/VDL2/HFDL omalta vastaanottimelta (lähiverkko)
@@ -534,7 +536,7 @@ class Monitor:
                 "platform": sys.platform}
 
     # ---------------- asetusten varmuuskopio ----------------
-    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base", "gps", "openspot")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat, GPS-portti)
+    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base", "gps", "openspot", "repeaterbook")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat, GPS-portti)
 
     def backup(self) -> dict:
         """Asetukset yhteen tiedostoon ilman salasanoja ja avaimia."""
@@ -2324,17 +2326,46 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": friendly_error(e) if not isinstance(e, ValueError) else str(e)})
 
     async def tool_chirp(request):
-        """CHIRP-tiedosto valituista SRALin asemista (ids=1,2,3), vain analogiset FM-asemat."""
-        from .sral import chirp_csv
+        """CHIRP-tiedosto valituista kanavista: RepeaterBook (rb=id,id; vain alle 24 h vanhoista hauista) ja SRAL (ids=1,2,3).
+        Vain analogiset FM-asemat. Tiedosto on käyttäjän oman radion ohjelmointiin."""
+        from .repeaterbook import chirp_csv, chirp_rows
+        from .sral import chirp_rows as sral_rows
         ids = []
         for x in request.query.get("ids", "").split(","):
             if x.strip().isdigit():
                 ids.append(int(x))
         ids = ids[:500]
+        rb_ids = [x for x in request.query.get("rb", "").split(",") if re.fullmatch(r"[\w.\-]{1,40}", x)][:500]
         by = {r["id"]: r for r in mon.sral.items}
-        body = chirp_csv([by[i] for i in ids if i in by])
+        rows = chirp_rows(mon.repeaterbook.resolve(rb_ids)) + sral_rows([by[i] for i in ids if i in by])
+        body = chirp_csv(rows)
+        name = "chirp-repeaterbook" if rb_ids and not ids else "chirp-sral" if ids and not rb_ids else "chirp"
         return web.Response(body=body.encode("utf-8"), content_type="text/csv", charset="utf-8", headers={
-            "Content-Disposition": f'attachment; filename="chirp-sral-{time.strftime("%Y%m%d")}.csv"', "Cache-Control": "no-store"})
+            "Content-Disposition": f'attachment; filename="{name}-{time.strftime("%Y%m%d")}.csv"', "Cache-Control": "no-store"})
+
+    async def tool_rb(request):
+        """RepeaterBook: tila (GET) tai toiminto (POST: search / token)."""
+        RB = mon.repeaterbook
+        if request.method == "GET":
+            return web.json_response({"ok": True, **RB.public()})
+        try:
+            body = await request.json()
+        except (ValueError, TypeError):
+            body = {}
+        action = str(body.get("action") or "")
+        try:
+            if action == "token":
+                if request.get(REMOTE_KEY):
+                    return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")},
+                                             status=403)
+                RB.set_token(str(body.get("token") or ""))
+                return web.json_response({"ok": True, **RB.public()})
+            if action == "search":
+                r = await RB.search(dict(body.get("q") or {}))
+                return web.json_response({"ok": True, **r, **RB.public()})
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e), **RB.public()})
+        return web.json_response({"ok": False, "error": "action"}, status=400)
 
     async def tool_beacons(request):
         """Majakat (SRAL) ja niiden kuuleminen PSK Reporterissa / RBN:ssä."""
@@ -2966,6 +2997,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/tools/stations", tool_stations)
     app.router.add_get("/api/tools/los", tool_los)
     app.router.add_get("/api/tools/chirp.csv", tool_chirp)
+    app.router.add_get("/api/repeaterbook", tool_rb)
+    app.router.add_post("/api/repeaterbook", tool_rb)
     app.router.add_get("/api/tools/beacons", tool_beacons)
     app.router.add_get("/api/tools/digicover", tool_digicover)
     app.router.add_post("/api/openspot", openspot_action)

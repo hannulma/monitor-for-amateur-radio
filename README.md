@@ -410,7 +410,13 @@ and undocumented; the integration follows Pat 1.0.
   search), a list by distance (frequency, shift, access such as CTCSS or DMR color code, mode, bearing) and a map.
   The list is fetched at most once a day and kept on your computer. The same stations are an APRS map layer, and the
   car view can show the three nearest repeaters (App → Car view).
-  The FM stations of the filtered list can be exported as a CHIRP file for radio programming.
+  The FM stations of the filtered list can be added to the CHIRP section's selection.
+- **CHIRP – radio programming**: search repeaters from RepeaterBook in the area you choose (country plus region, state,
+  city, callsign or frequency), tick the channels and make a CHIRP file for programming your own radio. The search needs
+  your own RepeaterBook token (rbuapp_…), created on RepeaterBook's API Apps page and kept in the password store. Per
+  RepeaterBook's terms, searches are manual only, results stay in the app's memory for at most 24 hours, at most 20
+  searches a day, and RepeaterBook data is not shown on maps, in nearby searches or in the car view. Optionally Finnish
+  repeaters from the SRAL list in the same file. Analog FM channels only. Data courtesy of RepeaterBook.com.
 - **Line of sight**: terrain profile from your station to a repeater or any point (Open-Meteo elevation model, Earth
   curvature k = 4/3 and the first Fresnel zone): clear / Fresnel zone partly obstructed / blocked by terrain, the
   obstacle and the free-space loss. The repeater's antenna height comes from SRAL; repeater details link straight here.

@@ -455,7 +455,14 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   lista etäisyyden mukaan (taajuus, siirto, pääsy kuten CTCSS tai DMR:n värikoodi, moodi, suunta) ja kartta.
   Luettelo haetaan enintään kerran vuorokaudessa ja säilytetään koneella. Samat asemat ovat APRS-kartan tasona,
   ja autonäkymä voi näyttää kolme lähintä toistinta (Ohjelma → Autonäkymä).
-  Suodatetun listan FM-asemat saa CHIRP-tiedostoksi radion ohjelmointiin.
+  Suodatetun listan FM-asemat saa CHIRP-osion valintoihin.
+- **CHIRP – radion ohjelmointi**: hae toistimet RepeaterBookista alueelta, jonka valitset (maa ja alue, osavaltio,
+  paikkakunta, kutsu tai taajuus), merkitse kanavat ja tee niistä CHIRP-tiedosto oman radiosi ohjelmointiin. Haku
+  tarvitsee oman RepeaterBook-tunnuksesi (rbuapp_…), jonka luot RepeaterBookin API Apps -sivulla; se tallennetaan
+  salasanavarastoon. RepeaterBookin ehtojen mukaan haut tehdään vain käsin, tulokset pysyvät ohjelman muistissa enintään
+  24 tuntia, enintään 20 hakua vuorokaudessa, eikä RepeaterBookin tietoja näytetä kartalla, läheisyyshaussa eikä
+  autonäkymässä. Lisävalintana Suomen toistimet SRALin luettelosta samaan tiedostoon. Vain analogiset FM-kanavat.
+  Data courtesy of RepeaterBook.com.
 - **Näköyhteys**: maastoprofiili omalta asemalta toistimelle tai mihin tahansa pisteeseen (Open-Meteon korkeusmalli,
   maan kaarevuus k = 4/3 ja 1. Fresnel-vyöhyke): vapaa / Fresnel-vyöhyke osin estynyt / maasto estää, este ja
   vapaan tilan vaimennus. Toistimen antennikorkeus tulee SRALista; toistimen tiedoista pääsee suoraan laskentaan.

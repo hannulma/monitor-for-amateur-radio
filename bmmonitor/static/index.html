@@ -783,6 +783,9 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   .cosp .ospline { display: flex; gap: 10px; align-items: baseline; padding: 2px 0; } .cosp .ospline b { min-width: 90px; color: var(--strong); }
   .cosp .ospline .t { margin-left: auto; white-space: nowrap; } .cosp .ospline > span { white-space: nowrap; }
   .accard .acmsg { font-size: 12px; margin: 4px 0; white-space: pre-wrap; word-break: break-word; max-height: 6em; overflow: hidden; }
+  .chirp h3 { margin: 6px 0; } .chirp [hidden] { display: none !important; }
+  .rbcredit { font-size: 12px; margin: 6px 0 2px; color: var(--muted); } .rbcredit a { font-weight: 600; }
+  .chgo .filter.primary { background: var(--accent); color: #fff; border-color: var(--accent); } .chgo .filter.disabled { opacity: .5; pointer-events: none; }
   .osprow[hidden] { display: none; }
   .osprow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
   .osprow label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -1140,7 +1143,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <input type="search" id="trQ" placeholder="Haku: kutsu, paikka, verkko" aria-label="Haku">
       <button type="button" id="trRefresh">Päivitä luettelo</button>
       <span class="hint" id="trHome"></span>
-      <a class="filter" id="trChirp" href="#" download title="Suodatetun listan FM-asemat CHIRP-ohjelmaan (radion ohjelmointi)">CHIRP-tiedosto</a>
+      <a class="filter" id="trChirp" href="#" title="Lisää suodatetun listan FM-asemat CHIRP-osion valintoihin (radion ohjelmointi)">CHIRP-tiedosto</a>
     </div>
     <div class="trwrap">
       <div class="trmap" id="trMap" aria-label="Kartta: toistimet ja majakat"></div>
@@ -1152,6 +1155,63 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       Napauta riviä nähdäksesi aseman kartalla. Samat asemat saa APRS-kartalle tasona ja lähimmät toistimet autonäkymään (Ohjelma → Autonäkymä).</div>
     <div class="hint" style="margin:0 14px 12px">BrandMeister-sarake: ● BM = DMR-toistin on nyt yhteydessä BrandMeisteriin (BrandMeister Suomen laitelista SRALin kautta, haetaan enintään 5 min välein), BM – = ei yhteydessä juuri nyt.
       Aika kertoo, milloin toistimen kautta on viimeksi ollut liikennettä seuraamissasi puheryhmissä (ohjelman oma seuranta).</div>
+  </section>
+  <section class="wide" data-tab="tyokalut" data-fold="tool-chirp">
+    <h2>CHIRP – radion ohjelmointi <span class="count" id="chCount"></span></h2>
+    <div class="form chirp" style="padding:10px 14px">
+      <div class="hint" style="margin-bottom:8px">Hae toistimet alueelta, jonka valitset, merkitse kanavat ja tee niistä CHIRP-tiedosto oman radiosi ohjelmointiin.</div>
+      <h3>RepeaterBook</h3>
+      <div class="frow" style="align-items:center;gap:10px">
+        <span id="rbTokState"></span>
+        <a href="#" id="rbTokEdit">Tunnuksen asetukset</a>
+        <a href="https://www.repeaterbook.com/user/api_apps.php" target="_blank" rel="noopener">Luo oma tunnus RepeaterBookissa ↗</a>
+      </div>
+      <div class="frow" id="rbTokForm" hidden style="align-items:flex-end">
+        <div class="fld"><label for="rbTok">Oma RepeaterBook-tunnus</label><input id="rbTok" data-noi18n type="password" style="width:22em" placeholder="rbuapp_…" autocomplete="off" spellcheck="false"></div>
+        <div class="fld"><span class="lbl">&nbsp;</span><span><button type="button" class="primary" id="rbTokSave">Tallenna</button> <button type="button" id="rbTokDel">Poista tunnus</button></span></div>
+        <div class="hint" style="flex-basis:100%">Kirjaudu RepeaterBookiin, avaa API Apps -sivu, valitse Monitor for Amateur Radio ja luo tunnus. Kopioi se heti: RepeaterBook näyttää sen vain kerran.
+          Tunnus tallennetaan koneen salasanavarastoon. Kun tunnus poistetaan, myös hakutulokset poistuvat.</div>
+      </div>
+      <div class="frow" style="align-items:flex-end;margin-top:6px">
+        <div class="fld"><label for="rbCountry">Maa</label><input id="rbCountry" data-noi18n list="rbCountries" style="width:11em" autocomplete="off" placeholder="Finland"><datalist id="rbCountries"><option value="Finland"><option value="Sweden"><option value="Norway"><option value="Denmark"><option value="Iceland"><option value="Estonia"><option value="Latvia"><option value="Lithuania"><option value="Germany"><option value="Austria"><option value="Switzerland"><option value="Netherlands"><option value="Belgium"><option value="Luxembourg"><option value="France"><option value="Spain"><option value="Portugal"><option value="Italy"><option value="Greece"><option value="Poland"><option value="Czech Republic"><option value="Slovakia"><option value="Hungary"><option value="Slovenia"><option value="Croatia"><option value="Romania"><option value="Bulgaria"><option value="Ireland"><option value="United Kingdom"><option value="Malta"><option value="Cyprus"><option value="Turkey"><option value="Ukraine"><option value="United States"><option value="Canada"><option value="Mexico"><option value="Australia"><option value="New Zealand"><option value="Japan"><option value="South Africa"><option value="Brazil"><option value="Argentina"><option value="Chile"><option value="India"><option value="Israel"><option value="Philippines"><option value="Thailand"></datalist></div>
+        <div class="fld rbna" hidden><label for="rbState">Osavaltio</label><select id="rbState" style="width:12em"></select></div>
+        <div class="fld rbna" hidden><label for="rbCounty">Piirikunta</label><input id="rbCounty" style="width:10em" autocomplete="off"></div>
+        <div class="fld rbrow"><label for="rbRegion">Alue</label><input id="rbRegion" style="width:10em" autocomplete="off" placeholder="esim. Uusimaa"></div>
+        <div class="fld"><label for="rbCity">Paikkakunta</label><input id="rbCity" style="width:10em" autocomplete="off" placeholder="esim. Espoo"></div>
+        <div class="fld"><label for="rbCall">Kutsu</label><input id="rbCall" data-noi18n style="width:7em" autocomplete="off" spellcheck="false" placeholder="OH2R%"></div>
+        <div class="fld"><label for="rbFreq">Taajuus</label><input id="rbFreq" data-noi18n style="width:7em" inputmode="decimal" autocomplete="off" placeholder="145.%"></div>
+        <div class="fld"><span class="lbl">&nbsp;</span><button type="button" class="primary" id="rbGo">Hae</button></div>
+      </div>
+      <div class="hint" id="rbMsg"></div>
+      <div class="scroll" id="rbWrap" hidden style="max-height:420px;margin-top:6px">
+        <table><thead><tr><th><input type="checkbox" id="rbAll" aria-label="Valitse kaikki FM-asemat"></th><th>Kutsu</th><th>Paikka</th><th class="num">MHz</th><th class="num">Siirto</th><th>Sävy</th><th>Moodi</th><th>Tila</th></tr></thead>
+        <tbody id="rbBody"></tbody></table>
+      </div>
+      <div class="rbcredit" id="rbCredit" hidden data-noi18n>Data courtesy of <a href="https://www.repeaterbook.com/" target="_blank" rel="noopener">RepeaterBook.com</a></div>
+      <h3 style="margin-top:14px"><label style="font-weight:inherit"><input type="checkbox" id="chSralOn"> Suomen toistimet SRALin luettelosta</label></h3>
+      <div id="chSral" hidden>
+        <div class="frow" style="align-items:flex-end">
+          <div class="fld"><label for="chSBand">Bandi</label><select id="chSBand"></select></div>
+          <div class="fld"><label for="chSKm">Etäisyys kotoa</label><select id="chSKm"><option value="25">≤ 25 km</option><option value="50">≤ 50 km</option><option value="100" selected>≤ 100 km</option>
+            <option value="250">≤ 250 km</option><option value="0">Kaikki</option></select></div>
+          <div class="fld"><label for="chSQ">Haku</label><input id="chSQ" type="search" style="width:12em" placeholder="kutsu tai paikka"></div>
+        </div>
+        <div class="scroll" style="max-height:360px;margin-top:6px">
+          <table><thead><tr><th><input type="checkbox" id="chSAll" aria-label="Valitse kaikki"></th><th>Kutsu</th><th>Paikka</th><th class="num">MHz</th><th class="num">Siirto</th><th>Pääsy</th><th class="num">Etäisyys</th></tr></thead>
+          <tbody id="chSBody"></tbody></table><div class="empty" id="chSEmpty"></div>
+        </div>
+        <div class="hint">Suomen radioamatöörien automaattiasemat SRALin avoimesta luettelosta (samat kuin Toistimet ja majakat -osiossa). Vain FM-puhetoistimet.</div>
+      </div>
+      <div class="frow chgo" style="align-items:center;gap:10px;margin-top:12px">
+        <b id="chSelN"></b>
+        <a class="filter primary" id="chFile" href="#" download>Tee CHIRP-tiedosto</a>
+        <button type="button" id="chClear">Tyhjennä valinnat</button>
+      </div>
+      <div class="hint">CHIRP-tiedostoon tulevat vain analogiset FM-kanavat (digitaaliset toistimet näkyvät listassa, mutta niitä ei voi valita). Avaa tiedosto CHIRPissä
+        (File → Import) ja kirjoita kanavat radioosi. RepeaterBookin ehdot: haut tehdään vain käsin valitsemaltasi alueelta, eikä ohjelmassa ole RepeaterBookin karttaa, läheisyyshakua
+        eikä autonäkymää. Hakutulokset pysyvät ohjelman muistissa enintään 24 tuntia, ja niistä voi tehdä vain oman radion CHIRP-tiedoston. Enintään 20 hakua vuorokaudessa,
+        sama haku tulee 24 tunnin ajan muistista.</div>
+    </div>
   </section>
   <section class="wide" data-tab="tyokalut" data-fold="tool-los">
     <h2>Näköyhteys</h2>
@@ -11763,10 +11823,10 @@ function trRender() {
   trStateTxt();
 }
 async function toolsShow() {
-  trInit(); tlInit(); cvInit(); losInit(); ospInit(); ospRender();
+  trInit(); tlInit(); cvInit(); losInit(); ospInit(); ospRender(); chInit(); chRender();
   if (!(REP.items || []).length) trRender();
   $("losHomeInfo").innerHTML = homeInfo();
-  await repEnsure(); trFill(); trRender(); losFillList();
+  await repEnsure(); trFill(); trRender(); losFillList(); chRender();
   await bmsLoad(); trRender();
 }
 function dcShow() {
@@ -11981,13 +12041,130 @@ function losHtml(j, st) {
   return `<div class="losv" style="color:${lc}"><b>${esc(verdict)}</b></div>${svg}
     <div class="muted">${esc(T("Etäisyys {d} · vapaan tilan vaimennus {l} dB · antenni A {a} m ja B {b} m merenpinnasta", {d: D(j.km, 1), l: repNum(j.fspl, 0, 1), a: Math.round(j.ya), b: Math.round(j.yb)}))}${st ? " · " + esc(st.call + " " + st.name) : ""}</div>`;
 }
-// CHIRP-vienti suodatetusta listasta (vain FM)
+// Toistinlistan "CHIRP-tiedosto": suodatetun listan FM-asemat CHIRP-osion SRAL-valintoihin
+let trChirpIds = [];
 function trChirpLink(list) {
-  const ids = list.filter(r => (r.modes || []).includes("FM") && r.freq).slice(0, 500).map(r => +r.id);
+  trChirpIds = list.filter(r => (r.modes || []).includes("FM") && r.freq).slice(0, 500).map(r => +r.id);
   const a = $("trChirp");
-  a.textContent = T("CHIRP-tiedosto ({n})", {n: ids.length});
-  a.classList.toggle("disabled", !ids.length);
-  a.href = ids.length ? "/api/tools/chirp.csv?ids=" + ids.join(",") : "#";
+  a.textContent = T("CHIRP-tiedosto ({n})", {n: trChirpIds.length});
+  a.classList.toggle("disabled", !trChirpIds.length);
+}
+$("trChirp").onclick = e => {
+  e.preventDefault(); if (!trChirpIds.length) return;
+  trChirpIds.forEach(id => CH.sral.add(id)); $("chSralOn").checked = true; chSave(); chRender();
+  helpGoTarget("tool-chirp");
+};
+// ---------- CHIRP – radion ohjelmointi: RepeaterBook (pääasiallinen) ja SRAL (lisävalinta) ----------
+const CH = {rb: new Set(), sral: new Set(), rbRes: [], rbInfo: null, inited: false};
+function chSave() { try { localStorage.setItem("bmm.chirp", JSON.stringify({sralOn: $("chSralOn").checked, sral: [...CH.sral], band: $("chSBand").value, km: $("chSKm").value})); } catch (e) { /* */ } }
+function chMsg(t, c) { $("rbMsg").innerHTML = t ? `<span class="${c || ""}">${esc(t)}</span>` : ""; }
+function rbShift(r) { if (!r.input) return ""; const d = r.input - r.freq; if (Math.abs(d) < 1e-6) return ""; return Math.abs(d) > 50 ? repMhz(r.input) : (d > 0 ? "+" : "−") + repNum(Math.abs(d), 1, 3); }
+function rbInfoRender() {
+  const i = CH.rbInfo || {};
+  $("rbTokState").innerHTML = i.stopped ? `<span class="bad">✕ ${esc(i.stopped)}</span>`
+    : i.has_token ? `<span class="ok">●</span> ${esc(T("Oma tunnus tallennettu"))} <span class="muted">· ${esc(T("hakuja tänään {n}/{m}", {n: i.used_today || 0, m: i.day_max || 20}))}</span>`
+    : `<span class="warn">${esc(T("RepeaterBook-haku tarvitsee oman tunnuksesi."))}</span>`;
+  const na = (i.na || ["United States", "Canada", "Mexico"]).includes($("rbCountry").value.trim());
+  document.querySelectorAll(".chirp .rbna").forEach(el => { el.hidden = !na || (el.querySelector("#rbState") && $("rbCountry").value.trim() !== "United States"); });
+  document.querySelectorAll(".chirp .rbrow").forEach(el => { el.hidden = na; });
+}
+async function rbInfoLoad() { try { const j = await (await fetchT("/api/repeaterbook", 15000)).json(); if (j.ok) { CH.rbInfo = j; rbFillStates(); rbInfoRender(); } } catch (e) { /* */ } }
+function rbFillStates() {
+  const st = (CH.rbInfo && CH.rbInfo.states) || {};
+  if ($("rbState").options.length) return;
+  $("rbState").innerHTML = `<option value="">–</option>` + Object.entries(st).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+  const l = (CH.rbInfo && CH.rbInfo.last) || {};
+  $("rbCountry").value = l.country || (LANG === "fi" ? "Finland" : "");
+  $("rbState").value = l.state_id || ""; $("rbCounty").value = l.county || ""; $("rbRegion").value = l.region || ""; $("rbCity").value = l.city || "";
+  $("rbCall").value = l.callsign || ""; $("rbFreq").value = l.frequency || "";
+}
+function chInit() {
+  if (CH.inited) return; CH.inited = true;
+  let p = {}; try { p = JSON.parse(localStorage.getItem("bmm.chirp") || "{}"); } catch (e) { /* */ }
+  $("chSralOn").checked = p.sralOn != null ? !!p.sralOn : LANG === "fi";
+  (p.sral || []).forEach(id => CH.sral.add(+id));
+  if (p.km) $("chSKm").value = p.km;
+  CH.bandPref = p.band || "";
+  $("rbCountry").oninput = rbInfoRender;
+  $("rbTokEdit").onclick = e => { e.preventDefault(); $("rbTokForm").hidden = !$("rbTokForm").hidden; if (!$("rbTokForm").hidden) $("rbTok").focus(); };
+  const tokSet = async v => {
+    const j = await api("/api/repeaterbook", {action: "token", token: v});
+    if (j.ok) { CH.rbInfo = j; $("rbTok").value = ""; $("rbTokForm").hidden = true; if (!v) { CH.rbRes = []; CH.rb.clear(); } chMsg(v ? T("Tunnus tallennettu.") : T("Tunnus ja hakutulokset poistettu."), "ok"); rbInfoRender(); chRender(); }
+    else chMsg(j.error, "bad");
+  };
+  $("rbTokSave").onclick = () => { const v = $("rbTok").value.trim(); if (v) tokSet(v); };
+  $("rbTokDel").onclick = () => { if (confirm(T("Poistetaanko RepeaterBook-tunnus ja hakutulokset?"))) tokSet(""); };
+  const go = async () => {
+    const q = {country: $("rbCountry").value.trim(), city: $("rbCity").value.trim(), callsign: $("rbCall").value.trim(), frequency: $("rbFreq").value.trim().replace(",", ".")};
+    if (!$("rbRegion").closest(".fld").hidden) q.region = $("rbRegion").value.trim();
+    if (!$("rbState").closest(".fld").hidden) q.state_id = $("rbState").value;
+    if (!$("rbCounty").closest(".fld").hidden) q.county = $("rbCounty").value.trim();
+    chMsg(T("Haetaan…")); $("rbGo").disabled = true;
+    const j = await api("/api/repeaterbook", {action: "search", q});
+    $("rbGo").disabled = false;
+    if (j.has_token != null) CH.rbInfo = {...(CH.rbInfo || {}), ...j};
+    if (!j.ok) { chMsg(j.error, "bad"); rbInfoRender(); return; }
+    CH.rbRes = j.results || [];
+    chMsg(T("{n} toistinta", {n: CH.rbRes.length}) + (j.cached ? " · " + T("muistista (enintään 24 h vanha haku)") : ""), CH.rbRes.length ? "ok" : "");
+    rbInfoRender(); chRender();
+  };
+  $("rbGo").onclick = go;
+  ["rbCity", "rbCall", "rbFreq", "rbRegion", "rbCounty"].forEach(id => { $(id).onkeydown = e => { if (e.key === "Enter") go(); }; });
+  $("rbBody").onchange = e => { const cb = e.target.closest("input[data-rb]"); if (!cb) return; cb.checked ? CH.rb.add(cb.dataset.rb) : CH.rb.delete(cb.dataset.rb); chRender(); };
+  $("rbAll").onchange = () => { CH.rbRes.filter(r => (r.modes || []).includes("FM")).forEach(r => $("rbAll").checked ? CH.rb.add(r.id) : CH.rb.delete(r.id)); chRender(); };
+  $("chSralOn").onchange = () => { chSave(); chRender(); };
+  $("chSBand").onchange = $("chSKm").onchange = () => { chSave(); chRender(); };
+  $("chSQ").oninput = () => chRender();
+  $("chSBody").onchange = e => { const cb = e.target.closest("input[data-sid]"); if (!cb) return; cb.checked ? CH.sral.add(+cb.dataset.sid) : CH.sral.delete(+cb.dataset.sid); chSave(); chRender(); };
+  $("chSAll").onchange = () => { chSralList().forEach(r => $("chSAll").checked ? CH.sral.add(+r.id) : CH.sral.delete(+r.id)); chSave(); chRender(); };
+  $("chClear").onclick = () => { CH.rb.clear(); CH.sral.clear(); chSave(); chRender(); };
+  rbInfoLoad();
+}
+function chSralList() {
+  const band = $("chSBand").value, km = +$("chSKm").value, q = carNorm($("chSQ").value), from = covHome() || gpsPos();
+  return (REP.items || []).filter(r => r.type === "rep" && (r.modes || []).includes("FM") && r.freq && (!band || r.band === band)
+      && (!q || carNorm([r.call, r.name, r.city, r.loc].join(" ")).includes(q)))
+    .map(r => ({...r, km: from ? kmFrom(from, r.lat, r.lon) : null}))
+    .filter(r => !km || r.km == null || r.km <= km)
+    .sort((a, b) => (a.km == null ? 1e9 : a.km) - (b.km == null ? 1e9 : b.km) || a.call.localeCompare(b.call)).slice(0, 400);
+}
+function chRender() {
+  if (!CH.inited) return;
+  // RepeaterBook-tulokset
+  const res = CH.rbRes;
+  $("rbWrap").hidden = !res.length; $("rbCredit").hidden = !res.length;
+  const rbh = res.map(r => { const fm = (r.modes || []).includes("FM");
+    return `<tr class="${/off|unknown|testing/i.test(r.status) ? "dim" : ""}"><td><input type="checkbox" data-rb="${esc(r.id)}" ${CH.rb.has(r.id) ? "checked" : ""} ${fm ? "" : "disabled"} aria-label="${esc(r.call)}"></td>`
+      + `<td><b>${esc(r.call)}</b></td><td>${esc([r.city, r.landmark].filter(Boolean).join(", "))}</td><td class="num">${esc(repMhz(r.freq))}</td><td class="num">${esc(rbShift(r))}</td>`
+      + `<td>${esc([r.pl, r.tsq && r.tsq !== r.pl ? "/" + r.tsq : ""].join(""))}</td><td>${esc((r.modes || []).join(" / "))}${r.cc ? ` <span class="muted">CC${esc(r.cc)}</span>` : ""}</td><td class="muted">${esc(r.status)}</td></tr>`; }).join("");
+  if ($("rbBody").dataset.h !== rbh) { $("rbBody").innerHTML = rbh; $("rbBody").dataset.h = rbh; }
+  const fmRes = res.filter(r => (r.modes || []).includes("FM"));
+  $("rbAll").checked = fmRes.length > 0 && fmRes.every(r => CH.rb.has(r.id));
+  // SRAL
+  const on = $("chSralOn").checked;
+  $("chSral").hidden = !on;
+  if (on) {
+    if (!$("chSBand").dataset.init && (REP.items || []).length) {
+      const bands = [...new Set(REP.items.filter(r => r.type === "rep" && (r.modes || []).includes("FM")).map(r => r.band).filter(Boolean))];
+      $("chSBand").innerHTML = `<option value="">${esc(T("Kaikki bandit"))}</option>` + bands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+      $("chSBand").value = bands.includes(CH.bandPref) ? CH.bandPref : ""; $("chSBand").dataset.init = "1";
+    }
+    const list = chSralList();
+    const sh = list.map(r => `<tr><td><input type="checkbox" data-sid="${+r.id}" ${CH.sral.has(+r.id) ? "checked" : ""} aria-label="${esc(r.call)}"></td><td><b>${esc(r.call)}</b></td><td>${esc(r.name)}</td>`
+      + `<td class="num">${esc(repMhz(r.freq))}</td><td class="num">${esc(repShift(r))}</td><td>${esc(repAccess(r))}</td><td class="num">${r.km == null ? "" : esc(D(r.km, r.km < 10 ? 1 : 0))}</td></tr>`).join("");
+    if ($("chSBody").dataset.h !== sh) { $("chSBody").innerHTML = sh; $("chSBody").dataset.h = sh; }
+    $("chSAll").checked = list.length > 0 && list.every(r => CH.sral.has(+r.id));
+    $("chSEmpty").style.display = list.length ? "none" : "";
+    $("chSEmpty").textContent = !(REP.items || []).length ? T("Haetaan luetteloa…") : T("Ei asemia valituilla suodattimilla.");
+  }
+  // valinnat ja tiedosto (RepeaterBookin valinnat vain nykyisistä alle 24 h hauista)
+  const rbIds = [...CH.rb].filter(id => CH.rbRes.some(r => r.id === id)), sIds = on ? [...CH.sral] : [];
+  const n = rbIds.length + sIds.length;
+  $("chSelN").textContent = T("Valittuja kanavia: {n}", {n});
+  $("chCount").textContent = n ? `· ${n}` : "";
+  const a = $("chFile");
+  a.classList.toggle("disabled", !n);
+  a.href = n ? "/api/tools/chirp.csv?" + [rbIds.length ? "rb=" + rbIds.map(encodeURIComponent).join(",") : "", sIds.length ? "ids=" + sIds.join(",") : ""].filter(Boolean).join("&") : "#";
 }
 // openSPOT-hotspotit
 let ospCur = (() => { try { return localStorage.getItem("bmm.osp") || ""; } catch (e) { return ""; } })(), ospInited = false, ospSmsWait = false, ospProfKey = "", ospEditing = null;

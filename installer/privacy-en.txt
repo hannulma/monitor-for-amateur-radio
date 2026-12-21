@@ -16,6 +16,7 @@ The program contacts external services only while the corresponding feature is i
 - POTA and WWFF (public activation lists), if you switch Activations on; POTA, WWFF or APSPOT when you send a spot of your own activation
 - Fintraffic Digitraffic or aisstream.io for ships, if you switch the Ships (AIS) map layer on
 - Fintraffic Digitraffic for trains, driving conditions and road weather cameras, if you switch them on (nationwide lists, not your location)
+- RepeaterBook, when you search repeaters for a CHIRP file with your own RepeaterBook token (search terms, not your location)
 - SRAL (automatic.sral.fi) for the repeater and beacon list, when you use the Tools tab or the repeater layer
 - your own openSPOT hotspot on the local network, if you add it in Tools (not the internet)
 - DAPNET (hampager.de), when you send a pager message yourself with your own DAPNET credentials

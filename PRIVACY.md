@@ -54,6 +54,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | DAPNET (hampager.de) | vain kun lähetät itse hakulaiteviestin (Työkalut → openSPOT → DAPNET) | DAPNET-käyttäjätunnuksesi ja salasanasi (salattu HTTPS-yhteys), vastaanottajan kutsu, lähetinryhmä ja viesti – DAPNET lähettää viestin radiolla julkisesti; salasana on salasanavarastossa | älä lähetä DAPNET-viestejä |
 | ACARS/VDL2-dekooderit lähiverkossa (ei internetiin) | kun kytket Valvonta → Lentokoneiden viestit päälle | ohjelma vain vastaanottaa (UDP-portit tai acars_routerin TCP-portit); viestit vain muistissa, niitä ei välitetä eteenpäin | kytke pois |
 | Oma openSPOT-hotspotti (lähiverkossa, ei internetiin) | kun olet lisännyt laitteen Työkalut-välilehdelle | kirjautuminen laitteen salasanasta laskettulla tiivisteellä, pikakutsut, profiilin vaihto ja lähettämäsi tekstiviestit, APRS- ja POCSAG-viestit sekä palautettava varmuuskopio (openSPOT3); yhteys on lähiverkon salaamaton HTTP/WebSocket kuten laitteen omassa web-liittymässä; salasana on salasanavarastossa | poista laite Työkaluista |
+| RepeaterBook (repeaterbook.com) | vain kun painat Hae (Työkalut → CHIRP); enintään 20 hakua vuorokaudessa | omat RepeaterBook-tunnuksesi (salattu HTTPS) ja hakuehdot (maa, alue, paikkakunta, kutsu tai taajuus) – ei sijaintiasi; tulokset vain muistissa enintään 24 h; tunnus salasanavarastossa | älä käytä hakua tai poista tunnus |
 | Toistimet ja majakat: SRAL (automatic.sral.fi) | kun avaat Työkalut-välilehden, kytket APRS-kartan toistintason tai autonäkymän lähimmät toistimet; enintään kerran vuorokaudessa | koko luettelon haku, ei sijaintiasi; DMR-toistimien BrandMeister-tila (BrandMeister Suomen laitelista SRALin kautta) enintään 5 min välein, kun toistinlista tai autonäkymän lähimmät toistimet ovat näkyvissä | älä käytä näitä toimintoja |
 | Net-kalenterit: FinDMR-kierros (6kw.fi), W0WC:n BM DMR Nets (Google-kalenteri) ja itse lisäämäsi | kun Netit-osio on päällä (BrandMeister-välilehti), noin 6 tunnin välein | kalenterin haku | Netit-kytkin pois tai poista kalenteri |
 | Uutis- ja kalenterisyötteet, jotka itse lisäät | kun syötteet ovat käytössä | syötteen haku | poista syöte |
@@ -167,6 +168,9 @@ and what is requested, as with any internet connection; their own privacy polici
   A Radarcape or your own receiver is read on the local network only.
 - **Line of sight** – Open-Meteo elevation API (api.open-meteo.com), only when you press Calculate in the line-of-sight
   tool: the coordinates of points along the path (your point A and point B).
+- **RepeaterBook** (repeaterbook.com) – only when you press Search (Tools → CHIRP), at most 20 searches a day: your own
+  RepeaterBook token (encrypted HTTPS) and the search terms (country, region, city, callsign or frequency), not your
+  location; results kept in memory for at most 24 h; the token is in the password store.
 - **Repeaters and beacons** – SRAL (automatic.sral.fi), when you open the Tools tab, turn on the repeater layer in the
   APRS map or the nearest repeaters in the car view; at most once a day. The whole list is fetched; your location is not sent.
   The BrandMeister status of DMR repeaters (BrandMeister Finland device list via SRAL) at most every 5 minutes while the
