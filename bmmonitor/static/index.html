@@ -12103,7 +12103,7 @@ function chInit() {
     const j = await api("/api/repeaterbook", {action: "search", q});
     $("rbGo").disabled = false;
     if (j.has_token != null) CH.rbInfo = {...(CH.rbInfo || {}), ...j};
-    if (!j.ok) { chMsg(j.error, "bad"); rbInfoRender(); return; }
+    if (!j.ok) { CH.rbRes = []; chMsg(j.error, "bad"); rbInfoRender(); chRender(); return; }   // ei jätetä edellisen haun tuloksia näkyviin
     CH.rbRes = j.results || [];
     chMsg(T(CH.rbRes.length === 1 ? "{n} toistin" : "{n} toistinta", {n: CH.rbRes.length}) + (j.cached ? " · " + T("muistista (enintään 24 h vanha haku)") : ""), CH.rbRes.length ? "ok" : "");
     rbInfoRender(); chRender();
