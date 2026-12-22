@@ -1,5 +1,14 @@
-**Vakaa versio 0.42.0.** openSPOT3:n APRS-viestit, POCSAG ja profiilin palautus, DAPNET-hakulaiteviestit, lentokoneiden ACARS/VDL2-viestit omalta vastaanottimelta, junat ja kelikamerat APRS-kartalle, ajokeli ja hotspotin tila autonäkymään sekä laivojen satamakäynnit ja talvimerenkulku. Alla myös 0.40-sarjan uudistukset.
-*Stable release 0.42.0 – openSPOT3 APRS messages, POCSAG and profile restore, DAPNET pager messages, aircraft ACARS/VDL2 messages from your own receiver, trains and road weather cameras on the APRS map, driving conditions and hotspot status in the car view, and port calls and winter navigation for ships. The 0.40 series features are listed below.*
+**Vakaa versio 0.43.0.** Uusi CHIRP-osio radion ohjelmointiin: toistimet RepeaterBookista omalla RepeaterBook-tunnuksellasi ja Suomen toistimet SRALin luettelosta. Alla myös 0.40–0.42-sarjojen uudistukset.
+*Stable release 0.43.0 – a new CHIRP section for radio programming: repeaters from RepeaterBook with your own RepeaterBook token and Finnish repeaters from the SRAL list. The 0.40–0.42 series features are listed below.*
+
+### Uutta 0.43.0:ssa / New in 0.43.0
+
+- **CHIRP – radion ohjelmointi** (Työkalut → CHIRP): hae toistimet RepeaterBookista valitsemaltasi alueelta (Pohjois-Amerikan ulkopuolella koko maa, rajaus paikkakunnalla, kutsulla tai taajuudella; Yhdysvalloissa osavaltio kerrallaan), suodata tulokset (teksti, bandi, vain FM), merkitse kanavat ja tee CHIRP-tiedosto oman radiosi ohjelmointiin. Tarvitset oman RepeaterBook-tunnuksen (ohje ohjelmassa). Tiedot: Data courtesy of [RepeaterBook.com](https://www.repeaterbook.com).
+  *CHIRP – radio programming (Tools → CHIRP): search repeaters from RepeaterBook in the area you choose (outside North America the whole country, narrowed by city, callsign or frequency; in the United States one state at a time), filter the results (text, band, FM only), select channels and make a CHIRP file for programming your own radio. You need your own RepeaterBook token (instructions in the app). Data courtesy of [RepeaterBook.com](https://www.repeaterbook.com).*
+- **Suomen toistimet SRALin luettelosta** samaan CHIRP-tiedostoon lisävalintana; toistinlistan CHIRP-painike lisää suodatetun listan FM-asemat valintoihin.
+  *Finnish repeaters from the SRAL list in the same CHIRP file as an option; the repeater list's CHIRP button adds the filtered FM stations to the selection.*
+- **Korjattu:** ylärivin ⋯-valikko toimii iPadilla.
+  *Fixed: the top bar ⋯ menu works on the iPad.*
 
 ### Uutta 0.42.0:ssa / New in 0.42.0
 

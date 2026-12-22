@@ -2,6 +2,23 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.43.0",
+      "date": "2026-12-22",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.43.0: uusi osio Työkalut → CHIRP – radion ohjelmointi. Hae toistimet RepeaterBookista omalla RepeaterBook-tunnuksellasi, suodata tulokset, merkitse kanavat ja tee CHIRP-tiedosto oman radiosi ohjelmointiin. Lisävalintana Suomen toistimet SRALin luettelosta samaan tiedostoon.",
+          "en": "Stable release 0.43.0: new section Tools → CHIRP – radio programming. Search repeaters from RepeaterBook with your own RepeaterBook token, filter the results, select channels and make a CHIRP file for programming your own radio. Optionally add Finnish repeaters from the SRAL list to the same file."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Ylärivin ⋯-valikko toimii iPadilla, ja RepeaterBookin virheilmoitukset ovat selkeitä.",
+          "en": "The top bar ⋯ menu works on the iPad, and RepeaterBook error messages are clear."
+        }
+      ]
+    },
+    {
       "v": "0.43.0b6",
       "date": "2026-12-22",
       "new": [
