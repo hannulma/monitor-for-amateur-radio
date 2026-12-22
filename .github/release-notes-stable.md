@@ -1,5 +1,18 @@
-**Vakaa versio 0.43.0.** Uusi CHIRP-osio radion ohjelmointiin: toistimet RepeaterBookista omalla RepeaterBook-tunnuksellasi ja Suomen toistimet SRALin luettelosta. Alla myös 0.40–0.42-sarjojen uudistukset.
-*Stable release 0.43.0 – a new CHIRP section for radio programming: repeaters from RepeaterBook with your own RepeaterBook token and Finnish repeaters from the SRAL list. The 0.40–0.42 series features are listed below.*
+**Vakaa versio 0.44.0.** Asennuksen tarkistus, joka kertoo selvällä kielellä mikä puuttuu ja miten sen korjaa, Yaesu FTM -radiot vastaanottoon, Winlinkin radiokomento ja yhteydet lokiin sekä ohje oman packet-gatewayn perustamiseen. Alla myös 0.41–0.43-sarjojen uudistukset.
+*Stable release 0.44.0 – an installation check that tells you in plain language what is missing and how to fix it, Yaesu FTM radios for receiving, the Winlink radio command and connections to the log, and a guide to setting up your own packet gateway. The 0.41–0.43 series features are listed below.*
+
+### Uutta 0.44.0:ssa / New in 0.44.0
+
+- **Asennuksen tarkistus** (Ohjelma → Asennuksen tarkistus): käy läpi käytössä olevat toiminnot – oma kutsu, kotisijainti, yhteydet, koneen kello, salasanavarasto, levytila, radiot ja äänitaso, Direwolf, Pat, rigctld, lokipalvelut, GPS, openSPOT ja muut – ja kertoo, mikä puuttuu ja miten sen korjaa, linkki oikeaan asetukseen. Korjattavien määrä näkyy Ohjelma-välilehden merkissä.
+  *Installation check (App → Installation check): goes through the features in use – your callsign, home location, connections, the computer's clock, password store, disk space, radios and audio level, Direwolf, Pat, rigctld, log services, GPS, openSPOT and more – and tells you what is missing and how to fix it, with a link to the right setting. The number of problems shows as a badge on the App tab.*
+- **Yaesu FTM (vain vastaanotto):** FTM-100/300/310/400/500 PC-kaapelilla (esim. SCU-20) DATA-liittimeen, radiossa COM PORT: SPEED 9600 ja OUTPUT: PACKET. Ohjelma lukee radion kuulemat APRS-paketit kartalle eikä lähetä radiolle mitään. *Etsi radioni* tunnistaa tulosteen.
+  *Yaesu FTM (receive only): FTM-100/300/310/400/500 with a PC cable (e.g. SCU-20) to the DATA jack, radio set to COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears onto the map and sends nothing to the radio. Find my radio recognises the output.*
+- **Winlink:** APRS-radiokomento `WL` (lukemattomat viestit) ja `WL HAE` (postin haku Patin oletusyhteydellä), vain omalla kutsulla; onnistuneet packet-, ARDOP-, VARA- ja PACTOR-yhteydet gatewayhin kirjataan lokiin Patin tapahtumalokista; ohje oman packet-gatewayn perustamiseen (luvat, Winlinkin hyväksyntä, laitteet ja ohjelmat).
+  *Winlink: APRS radio command `WL` (unread messages) and `WL FETCH` (mail fetch with Pat's default connection), own callsign only; successful packet, ARDOP, VARA and PACTOR connections to gateways are logged from Pat's event log; a guide to setting up your own packet gateway (licences, Winlink approval, hardware and software).*
+- **Valvonta:** Laivat- ja Lentokoneet-listoissa valinta *Vain tekstiviestejä lähettäneet* (AIS-turvallisuusviestit ja ACARS/VDL2-tekstit), viimeisin viesti rivillä.
+  *Monitoring: the Ships and Aircraft lists have the option Only those that sent text messages (AIS safety messages and ACARS/VDL2 texts), with the latest message on the row.*
+- Käyttöliittymän koodi on jaettu osiin jatkokehitystä varten; toiminta on ennallaan.
+  *The user interface code is split into parts for further development; behaviour is unchanged.*
 
 ### Uutta 0.43.0:ssa / New in 0.43.0
 
@@ -31,17 +44,6 @@
   *Ships: port calls (in port / arriving) and in winter icebreakers and their routes.*
 - Tieliikennetiedotteet haetaan Digitrafficin uudesta v2-rajapinnasta (v1 poistuu huhtikuussa 2027).
   *Road traffic announcements come from Digitraffic's new v2 API (v1 is removed in April 2027).*
-
-### Uutta 0.40.0:ssa / New in 0.40.0
-
-- **openSPOT-hotspotit** (Työkalut): laitteen tila (yhteystapa, puheryhmä tai reflektori, RSSI, akku, Wi-Fi), puheluloki kutsuineen ja talker aliaksineen, pikakutsu puheryhmään, asetusprofiilin vaihto, DMR-tekstiviestit ja aktiivisen profiilin varmuuskopio. Laite lisätään osoitteella ja web-liittymän salasanalla; laitteen pitää olla samassa lähiverkossa.
-  *openSPOT hotspots (Tools): device status (connector, talkgroup or reflector, RSSI, battery, Wi-Fi), call log with callsigns and talker alias, quick call to a talkgroup, configuration profile change, DMR text messages and a backup of the active profile. Add the device with its address and web interface password; it must be on the same local network.*
-- **BrandMeister-tila toistinlistassa:** DMR-toistimen kohdalla näkyy, onko se nyt yhteydessä BrandMeisteriin (BrandMeister Suomen laitelista SRALin kautta) ja milloin sen kautta on viimeksi ollut liikennettä seuraamissasi puheryhmissä. Sama merkki autonäkymän lähimmissä toistimissa.
-  *BrandMeister status in the repeater list: each DMR repeater shows whether it is connected to BrandMeister right now (BrandMeister Finland device list via SRAL) and when it last carried traffic in your watched talkgroups. The same mark appears for the nearest repeaters in the car view.*
-- **Yläpalkki:** iGaten ja täydentävän toiston laskurit viimeisen 24 tunnin ajalta (↑ radiosta verkkoon, ↓ verkosta radioon, toistetut); laskurit säilyvät uudelleenkäynnistyksen yli. Autonäkymä-linkki on ⋯-valikossa.
-  *Top bar: iGate and fill-in digipeater counters for the last 24 hours (↑ radio to network, ↓ network to radio, repeated); the counters survive a restart. The car view link is in the ⋯ menu.*
-- **APRS-digikattavuus** siirtyi Työkaluista APRS-välilehdelle, juuri ennen asetuksia.
-  *APRS digipeater coverage moved from Tools to the APRS tab, just above the settings.*
 
 ### Tietolähteet / Data
 

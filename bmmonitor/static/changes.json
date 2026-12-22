@@ -2,6 +2,23 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.44.0",
+      "date": "2026-12-22",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.44.0: asennuksen tarkistus (Ohjelma → Asennuksen tarkistus), radiotyyppi Yaesu FTM (vain vastaanotto), Winlinkin WL-radiokomento ja radioyhteydet lokiin, ohje oman packet-gatewayn perustamiseen sekä Valvonnan Vain tekstiviestejä lähettäneet -suodatus.",
+          "en": "Stable release 0.44.0: installation check (App → Installation check), Yaesu FTM (receive only) radio type, Winlink WL radio command and radio connections to the log, a guide to setting up your own packet gateway, and the Only those that sent text messages filter in Monitoring."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Käyttöliittymän koodi on jaettu osiin; TNC-2-tekstitila hyväksyy aikaleiman ennen <UI>-merkintää.",
+          "en": "The user interface code is split into parts; TNC-2 text mode accepts the timestamp before the <UI> tag."
+        }
+      ]
+    },
+    {
       "v": "0.44.0b4",
       "date": "2026-12-22",
       "new": [
