@@ -786,8 +786,12 @@ Keychain; config file fallback). `node sheets/test/test.js` runs the script agai
 tab, section `cfg-doctor`). The backend covers what the browser cannot see: OS password store (`secret_store.available`),
 settings folder writable, free disk (< 500 MB note, < 100 MB problem), Direwolf binary when a `dw_audio` radio is enabled,
 Pat found/responding and `rigctld` when a Winlink rig is of kind `start` (plus per-rig errors), and the clock offset from
-the `Date` header of a `HEAD https://api.github.com/` (1 s resolution, cached 10 min; > 2 s note, > 10 s problem) which
-also serves as the internet check. Items are `{id, area, ok: true|false|null, t, fix, go, p}` with Finnish keys and
+SNTP (`pool.ntp.org`, then `time.cloudflare.com`, UDP 123; RFC 4330 offset) or, when NTP is blocked, the median of
+three HTTP `Date` headers (api.github.com, api.brandmeister.network, api.open-meteo.com) – a single server's Date can
+itself be seconds off (seen with github.com, 0.45.0b2). For HTTP the first `HEAD` opens the connection (DNS/TCP/TLS are
+excluded) and three timed `HEAD`s follow; `estimate_offset` intersects the intervals [t0 − srv − 1, t1 − srv] (Date is
+truncated to the second) and returns 0 if 0 lies inside, else the nearest bound (conservative). Cached 10 min; > 2 s
+note, > 10 s problem; also serves as the internet check. Items are `{id, area, ok: true|false|null, t, fix, go, p}` with Finnish keys and
 `{x}` params so the UI translates them with `T()`. The UI adds snapshot-based checks (callsign, home location, BM link,
 API key with device monitoring, update, APRS-IS/passcode, radios incl. packets heard after 15 min and Direwolf audio
 level, KISS server, beacon/iGate errors, Winlink radio/gateway/eventlog, log services, WSJT-X, GPS, openSPOT, AIS/ADS-B,

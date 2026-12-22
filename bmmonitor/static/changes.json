@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.45.0b2",
+      "date": "2026-12-22",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Asennuksen tarkistus ilmoitti oikeassa ajassa olevan kellon olevan sekunteja väärässä: mittaukseen laskettiin yhteyden avaus, ja yksittäisen palvelimen oma kello voi itsekin olla sekunteja väärässä. Nyt aika kysytään NTP-aikapalvelimelta (millisekuntien tarkkuus); jos NTP on estetty, käytetään kolmen palvelimen mediaania ilman yhteyden avausta.",
+          "en": "The installation check reported a correct clock as seconds off: opening the connection was counted in the measurement, and a single server's own clock can itself be seconds off. The time is now asked from an NTP time server (millisecond accuracy); if NTP is blocked, the median of three servers is used without the connection setup."
+        }
+      ]
+    },
+    {
       "v": "0.45.0b1",
       "date": "2026-12-22",
       "new": [],

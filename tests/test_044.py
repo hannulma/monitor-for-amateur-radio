@@ -255,3 +255,33 @@ def test_is_packet_with_alias_source(tmp_path):
     rx2 = AprsRx(mon, db)
     assert {n for (n,) in rx2.db.execute("SELECT name FROM extra WHERE kind='sta'")} == {"OH2BEA-10"}
     rx2.db.close()
+
+
+def test_clock_offset_estimate():
+    """Kellon ero: yhteyden avaus ei saa näkyä erona; Date-otsakkeen sekunnin katkaisu huomioidaan."""
+    from bmmonitor.doctor import estimate_offset
+    # oikea kello, palvelin vastaa 1000,7 → Date 1000; kiertoaika 0,1 s
+    assert estimate_offset([(1000.65, 1000.75, 1000.0)]) == 0.0
+    assert estimate_offset([(1000.95, 1001.05, 1000.0), (1001.95, 1002.05, 1002.0)]) == 0.0
+    # kone 5 s edellä
+    assert round(estimate_offset([(1005.65, 1005.75, 1000.0)]), 2) == 4.65
+    # kone 5 s jäljessä
+    assert round(estimate_offset([(995.65, 995.75, 1000.0)]), 2) == -4.25
+    # pitkä kiertoaika ei näytä virheeltä
+    assert estimate_offset([(998.0, 1003.0, 1000.0)]) == 0.0
+
+
+def test_ntp_parse():
+    import struct
+    from bmmonitor.doctor import NTP_DELTA, ntp_parse
+
+    def ts(t):
+        return struct.pack("!II", int(t) + NTP_DELTA, int((t % 1) * 2 ** 32))
+    # kone 3 s edellä: lähetys koneen aikaa 1003,0, palvelin vastaanotti 1000,05 ja lähetti 1000,06, vastaus 1003,1
+    pkt = bytes([0x24, 2]) + b"\0" * 30 + ts(1000.05) + ts(1000.06)
+    assert abs(ntp_parse(pkt, 1003.0, 1003.1) - 2.995) < 0.001
+    try:
+        ntp_parse(b"\x1b" + b"\0" * 47, 0, 0)          # oma pyyntö (tila 3) ei kelpaa vastaukseksi
+        raise AssertionError
+    except ValueError:
+        pass
