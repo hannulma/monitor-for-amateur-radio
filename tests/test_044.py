@@ -233,3 +233,25 @@ def test_snapshot_delta_messages():
     merged = {**_j.loads(_j.dumps(s1)), **{k: v for k, v in _j.loads(m).items() if k != "type"}}
     assert merged == {**s3, "type": "snapshot"}
     assert snapshot_message(snapshot_parts(s3), sent3)[0] is None
+
+
+def test_is_packet_with_alias_source(tmp_path):
+    """Rikkinäisen iGaten paketti, jonka lähettäjänä on polun osa (WIDE2-1), ei tule kartalle asemaksi;
+    aiemmin tallentuneet poistetaan käynnistyksessä."""
+    import sqlite3
+    from bmmonitor.aprsrx import AprsRx, valid_source
+    assert not valid_source("WIDE2-1") and not valid_source("TCPIP") and valid_source("OH2BEA-10")
+    db = tmp_path / "aprs_rx.sqlite"
+    mon = SimpleNamespace(cfg={"aprsrx": {"radios": []}, "services": {"location": {}}}, touch=lambda: None)
+    rx = AprsRx(mon, db)
+    rx.handle_is_line("OH2BEA-10>APZBMM,TCPIP*,qAC,T2SYDNEY:!6011.00NL02459.00E&RX-iGate")
+    rx.handle_is_line("OH7JHF-1>APRS,qAR,OH7JHF-1:}WIDE2-1>APZBMM,TCPIP,OH7JHF-1*:!6011.00NR02459.00E&x")
+    rx.db.commit()
+    names = {n for (n,) in rx.db.execute("SELECT name FROM extra WHERE kind='sta'")}
+    assert names == {"OH2BEA-10"}
+    rx.db.execute("INSERT INTO extra (kind, name, source, ts, lat, lon) VALUES ('sta','WIDE2-1','is',1,60.1,24.9)")
+    rx.db.commit()
+    rx.db.close()
+    rx2 = AprsRx(mon, db)
+    assert {n for (n,) in rx2.db.execute("SELECT name FROM extra WHERE kind='sta'")} == {"OH2BEA-10"}
+    rx2.db.close()

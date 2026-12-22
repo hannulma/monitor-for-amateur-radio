@@ -13,6 +13,10 @@
         {
           "fi": "Kun ohjelman ikkuna tai selaimen välilehti on piilossa, näkymää ei piirretä turhaan; se päivittyy heti, kun se tulee näkyviin. Hälytykset ja ilmoitukset toimivat kuten ennenkin.",
           "en": "When the app window or browser tab is hidden, the view is not redrawn needlessly; it updates as soon as it becomes visible. Alerts and notifications work as before."
+        },
+        {
+          "fi": "APRS-kartalle ei enää tule \"asemaa\", jonka kutsuna on polun osa (esim. WIDE2-1). Sellainen syntyi rikkinäisen iGaten APRS-IS:ään välittämästä paketista; aiemmin tallentuneet poistetaan.",
+          "en": "The APRS map no longer shows a \"station\" whose callsign is a path element (e.g. WIDE2-1). It came from a packet a faulty iGate forwarded to APRS-IS; previously stored ones are removed."
         }
       ]
     },

@@ -109,6 +109,16 @@ def is_alias(call: str) -> bool:
     return bool(ALIASES.match(call.split("-")[0]))
 
 
+IS_CALL_RE = re.compile(r"^[A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?$")
+
+
+def valid_source(call: str) -> bool:
+    """Kelpaako paketin lähettäjäksi: ei polun yleisnimi (WIDE2-1, TCPIP …) ja kutsussa on numero.
+    Rikkinäinen iGate voi välittää APRS-IS:ään paketin, jonka lähettäjäksi on jäänyt polun osa."""
+    c = str(call or "").upper()
+    return bool(IS_CALL_RE.match(c)) and not is_alias(c) and any(ch.isdigit() for ch in c.split("-")[0])
+
+
 # --------------------------------------------------------------------------
 # APRS-sijainnit
 # --------------------------------------------------------------------------
@@ -454,6 +464,13 @@ class AprsRx:
                            PRIMARY KEY (kind, name, source))""")
         if "sym" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
             self.db.execute("ALTER TABLE packets ADD COLUMN sym TEXT")     # APRS-symboli (0.14.0b14 alkaen)
+        # 0.45: rikkinäisen iGaten paketeista syntyneet "asemat", joiden kutsu on polun yleisnimi (esim. WIDE2-1)
+        bad = [(k, n) for k, n in self.db.execute("SELECT DISTINCT kind, name FROM extra WHERE kind IN ('sta', 'wx')")
+               if not valid_source(n)]
+        for k, n in bad:
+            self.db.execute("DELETE FROM extra WHERE kind=? AND name=?", (k, n))
+        if bad:
+            log.info("Poistettu %d virheellistä asemaa (polun yleisnimi kutsuna)", len(bad))
         self.db.commit()
         self.status = {"connected": False, "error": None, "since": None, "last": None, "count": 0}
         self.wake = asyncio.Event()
@@ -628,6 +645,8 @@ class AprsRx:
 
     def _extras(self, src: str, dest: str, info: bytes, source: str, now: float, via="", direct=False, reporter=""):
         """Objektit, sääasemat ja (iGaten / APRS-IS:n) asemat yhdestä APRS-sisällöstä."""
+        if not valid_source(src):
+            return                               # esim. "WIDE2-1" rikkinäisen iGaten paketissa
         ob = parse_object(info)
         if ob:
             self._extra("obj", ob["name"], source, now, ob["lat"], ob["lon"], ob["sym"], reporter or src, via, direct,
@@ -673,6 +692,9 @@ class AprsRx:
             if not tp:
                 return
             src, dest, info = tp["src"], tp["dest"], tp["info"]
+        if not valid_source(src):
+            log.debug("APRS-IS: ohitettu paketti, lähettäjä %s ei ole kutsu (%s)", src, line[:120])
+            return
         gate = re.search(r",qA.,([A-Z0-9-]+)", path)
         try:
             self._extras(src, dest, info, "is", time.time(), reporter=gate[1] if gate else "")
