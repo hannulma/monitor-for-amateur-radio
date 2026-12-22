@@ -470,6 +470,8 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "RepeaterBook does not allow this search under the app's terms of use. Search one area: outside North America a country (you can narrow by city), in the United States a state. Your token is fine.": "RepeaterBook leyfir ekki þessa leit samkvæmt notkunarskilmálum. Leitaðu á einu svæði: utan Norður-Ameríku land (má þrengja með stað), í Bandaríkjunum fylki. Lykillinn þinn er í lagi.",
+    "Choose a state: in the United States you search one state at a time.": "Veldu fylki: í Bandaríkjunum er leitað í einu fylki í einu.",
     "RepeaterBook did not accept your token. Check it, or create a new one on RepeaterBook's API Apps page and save it here.": "RepeaterBook samþykkti ekki lykilinn þinn. Athugaðu hann eða búðu til nýjan á API Apps-síðu RepeaterBook og vistaðu hann hér.",
     "RepeaterBook did not recognise this app. Update the app to the latest version or tell the developer.": "RepeaterBook þekkti ekki forritið. Uppfærðu í nýjustu útgáfu eða láttu forritarann vita.",
     "RepeaterBook does not allow this search under the app's terms of use. Narrow the search to one area: give a region or city besides the country, and check the callsign or frequency. Your token is fine.": "RepeaterBook leyfir ekki þessa leit samkvæmt notkunarskilmálum forritsins. Þrengdu leitina að einu svæði: gefðu upp svæði eða stað auk lands og athugaðu kallmerki eða tíðni. Lykillinn þinn er í lagi.",

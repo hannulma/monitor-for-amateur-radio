@@ -39,7 +39,7 @@ TOKEN_RE = re.compile(r"^rbuapp_[A-Za-z0-9_\-]{8,200}$")
 CACHE_S = 24 * 3600
 MIN_GAP = 10.0
 DAY_MAX = 20
-MAX_RESULTS = 500
+MAX_RESULTS = 3500                # sopimus: enintään 3500 listausta / haku
 NA_COUNTRIES = ("United States", "Canada", "Mexico")
 # Yhdysvaltain osavaltioiden FIPS-koodit (RepeaterBookin state_id)
 US_STATES = {
@@ -81,7 +81,7 @@ def explain(kind: str, code: str, msg: str, status: int) -> str:
         "token": tr("RepeaterBook ei hyväksynyt tunnustasi. Tarkista tunnus tai luo uusi RepeaterBookin API Apps -sivulla ja tallenna se tähän."),
         "ua": tr("RepeaterBook ei tunnistanut tätä ohjelmaa. Päivitä ohjelma uusimpaan versioon tai ilmoita kehittäjälle."),
         "agreement": tr("RepeaterBook: ohjelman kehittäjän pitää hyväksyä RepeaterBookin voimassa oleva sopimus, ennen kuin haku toimii. Yritä myöhemmin uudelleen."),
-        "scope": tr("RepeaterBook ei salli tätä hakua ohjelman käyttöehtojen puitteissa. Rajaa haku yhteen alueeseen: anna maan lisäksi alue tai paikkakunta, ja tarkista kutsu tai taajuus. Tunnuksesi on kunnossa."),
+        "scope": tr("RepeaterBook ei salli tätä hakua ohjelman käyttöehtojen puitteissa. Hae yhdeltä alueelta: Pohjois-Amerikan ulkopuolella maa (voit rajata paikkakunnalla), Yhdysvalloissa osavaltio. Tunnuksesi on kunnossa."),
         "limit": tr("RepeaterBookin käyttöraja täyttyi (esimerkiksi enintään 5 eri aluetta vuorokaudessa). Aiemmat haut ovat yhä käytettävissä; yritä uutta aluetta myöhemmin."),
         "other": tr("RepeaterBook ei sallinut hakua."),
     }[kind]
@@ -173,13 +173,15 @@ def chirp_csv(rows: list[list]) -> str:
 
 
 def clean_query(q: dict) -> dict:
-    """Hakuehdot; vaatii maan ja vähintään yhden rajaavan ehdon (ei koko maan tai hakemiston selausta)."""
+    """Hakuehdot yhden alueen hakuun (RepeaterBook 22.12.2026): Pohjois-Amerikan ulkopuolella maa on yksi alue
+    (region-parametria ei käytetä, RB ohittaa sen); Yhdysvalloissa alue on osavaltio (state_id pakollinen,
+    county rajaa); Kanadassa ja Meksikossa maan lisäksi yksi rajaava ehto."""
     country = " ".join(w[:1].upper() + w[1:] for w in str(q.get("country") or "").strip().split())
     if not country or not FIELD_RE.match(country):
         raise ValueError(tr("Valitse maa."))
     na = country in NA_COUNTRIES
     out = {"country": country}
-    keys = ("state_id", "county", "city", "callsign", "frequency") if na else ("region", "city", "callsign", "frequency")
+    keys = ("state_id", "county", "city", "callsign", "frequency") if na else ("city", "callsign", "frequency")
     for k in keys:
         v = str(q.get(k) or "").strip()
         if not v:
@@ -197,8 +199,11 @@ def clean_query(q: dict) -> dict:
         elif not FIELD_RE.match(v):
             raise ValueError(tr("Virheellinen hakuehto."))
         out[k] = v
-    narrowing = [k for k in out if k != "country" and out[k].strip("%")]
-    if not narrowing:
+    if country == "United States":
+        if not out.get("state_id"):
+            raise ValueError(tr("Valitse osavaltio: Yhdysvalloissa haku tehdään osavaltio kerrallaan."))
+        del out["country"]                 # export.php: osavaltio riittää (RB:n esimerkit)
+    elif na and not [k for k in out if k != "country" and out[k].strip("%")]:
         raise ValueError(tr("Rajaa haku omaan alueeseesi: anna maan lisäksi alue, osavaltio, kaupunki, kutsu tai taajuus."))
     return out
 
@@ -301,14 +306,26 @@ class RepeaterBook:
         return {"results": items, "cached": False, "key": key}
 
     async def _fetch(self, q: dict) -> list[dict]:
-        url = API_NA if q["country"] in NA_COUNTRIES else API_ROW
-        hdr = {"User-Agent": UA, "X-RB-App-Token": self.token(), "Accept": "application/json"}
+        url = API_NA if q.get("country", "United States") in NA_COUNTRIES else API_ROW
+        hdr = {"User-Agent": UA, "X-RB-App-Token": self.token(), "Accept": "application/json",
+               "Accept-Encoding": "gzip, deflate"}          # ei brotlia (aiohttp ei aina pura sitä)
+        cap = 16 * 1024 * 1024
         try:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=30)) as s:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as s:
                 async with s.get(url, params=q, headers=hdr, allow_redirects=False) as r:
-                    body = await r.content.read(8 * 1024 * 1024)
+                    # luetaan koko vastaus: content.read(n) palauttaa vain kulloinkin saatavilla olevan palan,
+                    # jolloin suuri vastaus (esim. Georgia, 518 listausta) jäi kesken ja näytti tyhjältä
+                    chunks, size = [], 0
+                    while size <= cap:
+                        ch = await r.content.read(65536)
+                        if not ch:
+                            break
+                        chunks.append(ch)
+                        size += len(ch)
+                    body = b"".join(chunks)
                     status, retry = r.status, r.headers.get("Retry-After")
-                    ctype = r.headers.get("Content-Type", "")
+                    ctype, cenc = r.headers.get("Content-Type", ""), r.headers.get("Content-Encoding", "")
+                    clen = r.headers.get("Content-Length", "")
         except (aiohttp.ClientError, asyncio.TimeoutError) as e:
             raise ValueError(tr("RepeaterBook ei vastannut: {e}", e=str(e) or e.__class__.__name__)) from e
         text = body.decode("utf-8", "replace")
@@ -317,10 +334,12 @@ class RepeaterBook:
         except ValueError:
             data = {}
             # ei JSONia: tukipakettia varten tyyppi, pituus ja alku (HTML-sivu tai virheteksti, ei toistintietoja)
-            log.warning("RepeaterBook %s: HTTP %s, ei JSON-vastausta (%s, %d tavua): %s", url.rsplit("/", 1)[-1], status,
-                        ctype[:60], len(body), re.sub(r"\s+", " ", text[:160]))
+            log.warning("RepeaterBook %s: HTTP %s, ei JSON-vastausta (%s, Content-Encoding %s, Content-Length %s, %d tavua, UTC %s): %s",
+                        url.rsplit("/", 1)[-1], status, ctype[:60], cenc or "-", clen or "-", len(body),
+                        time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), re.sub(r"\s+", " ", text[:160]))
         if status == 200 and not text.strip():
-            log.warning("RepeaterBook %s: HTTP 200, tyhjä vastaus (%s)", url.rsplit("/", 1)[-1], ctype[:60])
+            log.warning("RepeaterBook %s: HTTP 200, tyhjä vastaus (%s, Content-Encoding %s, Content-Length %s, UTC %s)",
+                        url.rsplit("/", 1)[-1], ctype[:60], cenc or "-", clen or "-", time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
         code, msg = "", ""
         if isinstance(data, dict):        # RepeaterBook: {"ok": false, "error_code": "...", "message": "..."}
             err = data.get("error")
@@ -354,7 +373,8 @@ class RepeaterBook:
         res = data.get("results")
         first = res[0] if isinstance(res, list) and res and isinstance(res[0], dict) else {}
         # tukipakettia varten vain rakenne (avainten nimet ja määrät), ei toistintietoja
-        log.info("RepeaterBook %s: count=%s results=%s parsed=%d keys=%s first=%s", url.rsplit("/", 1)[-1], data.get("count"),
+        log.info("RepeaterBook %s: %d tavua (%s) count=%s results=%s parsed=%d keys=%s first=%s", url.rsplit("/", 1)[-1], len(body),
+                 cenc or "-", data.get("count"),
                  len(res) if isinstance(res, list) else type(res).__name__, len(items), sorted(data)[:12], sorted(first)[:40])
         return items
 
@@ -362,12 +382,12 @@ class RepeaterBook:
         await asyncio.sleep(0.3)
         demo = {"results": [
             {"State ID": "FI", "Rptr ID": "101", "Frequency": "145.6250", "Input Freq": "145.0250", "PL": "", "TSQ": "",
-             "Nearest City": "Espoo", "Landmark": "Kolmperä", "Country": q["country"], "Callsign": "OH2RAA", "Use": "OPEN",
+             "Nearest City": "Espoo", "Landmark": "Kolmperä", "Country": q.get("country", "United States"), "Callsign": "OH2RAA", "Use": "OPEN",
              "Operational Status": "On-air", "FM Analog": "Yes", "FM Bandwidth": "12.5 kHz", "DMR": "No"},
             {"State ID": "FI", "Rptr ID": "102", "Frequency": "434.6500", "Input Freq": "432.6500", "PL": "118.8", "TSQ": "",
-             "Nearest City": "Helsinki", "Landmark": "Pasila", "Country": q["country"], "Callsign": "OH2RUA", "Use": "OPEN",
+             "Nearest City": "Helsinki", "Landmark": "Pasila", "Country": q.get("country", "United States"), "Callsign": "OH2RUA", "Use": "OPEN",
              "Operational Status": "On-air", "FM Analog": "Yes", "FM Bandwidth": "25 kHz", "DMR": "No"},
             {"State ID": "FI", "Rptr ID": "103", "Frequency": "434.5750", "Input Freq": "432.5750", "PL": "", "TSQ": "",
-             "Nearest City": "Vantaa", "Country": q["country"], "Callsign": "OH2RDH", "Use": "OPEN",
+             "Nearest City": "Vantaa", "Country": q.get("country", "United States"), "Callsign": "OH2RDH", "Use": "OPEN",
              "Operational Status": "On-air", "FM Analog": "No", "DMR": "Yes", "DMR Color Code": "1"}]}
         return parse_results(demo)

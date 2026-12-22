@@ -2847,5 +2847,10 @@ window.I18N_LANGS.it = {
     "from memory (search at most 24 h old)": "dalla memoria (ricerca di al massimo 24 h)",
     "{n} repeaters": "{n} ponti",
     "{n} repeater": "{n} ponte",
+    "FM only": "Solo FM",
+    "Filter results": "Filtra i risultati",
+    "Filter: callsign, place or frequency": "Filtra: nominativo, luogo o frequenza",
+    "showing {a} / {b}": "mostrati {a} / {b}",
+    "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.": "Fuori dal Nord America l’intero paese è un’area di ricerca (es. Finland); puoi restringere per località, nominativo o frequenza, o filtrare i risultati sotto. Negli Stati Uniti si cerca uno stato alla volta; la contea restringe.",
 
 };

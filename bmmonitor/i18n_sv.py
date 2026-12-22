@@ -470,6 +470,8 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "RepeaterBook does not allow this search under the app's terms of use. Search one area: outside North America a country (you can narrow by city), in the United States a state. Your token is fine.": "RepeaterBook tillåter inte sökningen enligt användarvillkoren. Sök ett område: utanför Nordamerika ett land (kan avgränsas med ort), i USA en delstat. Din token är i ordning.",
+    "Choose a state: in the United States you search one state at a time.": "Välj en delstat: i USA söker man en delstat i taget.",
     "RepeaterBook did not accept your token. Check it, or create a new one on RepeaterBook's API Apps page and save it here.": "RepeaterBook godtog inte din token. Kontrollera den eller skapa en ny på RepeaterBooks API Apps-sida och spara den här.",
     "RepeaterBook did not recognise this app. Update the app to the latest version or tell the developer.": "RepeaterBook kände inte igen programmet. Uppdatera till senaste versionen eller meddela utvecklaren.",
     "RepeaterBook does not allow this search under the app's terms of use. Narrow the search to one area: give a region or city besides the country, and check the callsign or frequency. Your token is fine.": "RepeaterBook tillåter inte sökningen enligt programmets användarvillkor. Avgränsa sökningen till ett område: ange utöver landet en region eller ort, och kontrollera anropssignal eller frekvens. Din token är i ordning.",

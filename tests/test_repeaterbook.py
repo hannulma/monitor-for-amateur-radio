@@ -25,8 +25,9 @@ def test_parse_query_and_chirp():
     out = list(csv.reader(io.StringIO(RB.chirp_csv(rows))))
     assert out[0][0] == "Location" and out[1][1] == "OH2RAA"
     assert RB.clean_query({"country": "finland", "city": "Espoo"}) == {"country": "Finland", "city": "Espoo"}
-    assert RB.clean_query({"country": "United States", "state_id": "06", "region": "x"}) == {"country": "United States", "state_id": "06"}
-    for bad in ({}, {"country": "Finland"}, {"country": "Finland", "city": "%"}, {"country": "Finland", "frequency": "abc"},
+    assert RB.clean_query({"country": "United States", "state_id": "06", "region": "x"}) == {"state_id": "06"}
+    assert RB.clean_query({"country": "Finland", "region": "Uusimaa"}) == {"country": "Finland"}     # maa = yksi alue
+    for bad in ({}, {"country": "United States"}, {"country": "Canada"}, {"country": "Finland", "frequency": "abc"},
                 {"country": "United States", "state_id": "99"}, {"country": "Finland", "city": "<script>"}):
         try:
             RB.clean_query(bad)
@@ -125,7 +126,7 @@ def test_search_rules_against_fake_server():
             await rb.search({"country": "Finland", "callsign": "OH2XYZ"})
             assert False
         except ValueError as e:
-            assert "response_geography_outside_agreement" in str(e) and "Rajaa haku" in str(e)
+            assert "response_geography_outside_agreement" in str(e) and "Tunnuksesi on kunnossa" in str(e)
         assert not rb.stopped                                # hakukohtainen rajoitus ei pysäytä
         rb.last = 0
         mode["m"] = "ua"
@@ -156,3 +157,36 @@ def test_classify():
     assert RB.classify("auth_scope_denied", 403) == "scope"
     assert RB.classify("unique_listing_limit_exceeded", 403) == "limit"
     assert RB.classify("something_new", 403) == "other" and RB.classify("", 200) == ""
+
+
+def test_reads_whole_chunked_response():
+    """Suuri vastaus tulee paloina: koko runko luetaan ennen jäsentämistä (Georgia, 518 listausta)."""
+    rows = [{**ROW, "Rptr ID": str(i), "Callsign": f"W{i:04d}"} for i in range(600)]
+
+    async def handler(r):
+        resp = web.StreamResponse(headers={"Content-Type": "application/json"})
+        await resp.prepare(r)
+        raw = RB.json.dumps({"count": len(rows), "results": rows}).encode()
+        for i in range(0, len(raw), 4096):
+            await resp.write(raw[i:i + 4096])
+            await asyncio.sleep(0)
+        await resp.write_eof()
+        return resp
+
+    async def main():
+        app = web.Application()
+        app.router.add_get("/api/export.php", handler)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        port = site._server.sockets[0].getsockname()[1]
+        RB.API_NA = f"http://127.0.0.1:{port}/api/export.php"
+        RB.secret_store.put = lambda n, v: False
+        rb = RB.RepeaterBook(SimpleNamespace(cfg={}, save_config=lambda: None))
+        rb.set_token("rbuapp_testtoken789")
+        r = await rb.search({"country": "United States", "state_id": "13"})
+        assert len(r["results"]) == 600
+        await runner.cleanup()
+
+    asyncio.run(main())

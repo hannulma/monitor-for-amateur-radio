@@ -2849,5 +2849,10 @@ window.I18N_LANGS.fr = {
     "from memory (search at most 24 h old)": "depuis la mémoire (recherche de 24 h au plus)",
     "{n} repeaters": "{n} relais",
     "{n} repeater": "{n} relais",
+    "FM only": "FM uniquement",
+    "Filter results": "Filtrer les résultats",
+    "Filter: callsign, place or frequency": "Filtrer : indicatif, lieu ou fréquence",
+    "showing {a} / {b}": "affichés {a} / {b}",
+    "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.": "Hors d’Amérique du Nord, tout le pays est une zone de recherche (p. ex. Finland) ; vous pouvez restreindre par ville, indicatif ou fréquence, ou filtrer les résultats ci-dessous. Aux États-Unis, la recherche se fait par État ; le comté restreint.",
 
 };

@@ -2833,5 +2833,10 @@ window.I18N_LANGS.is = {
     "from memory (search at most 24 h old)": "úr minni (leit mest 24 klst. gömul)",
     "{n} repeaters": "{n} endurvarpar",
     "{n} repeater": "{n} endurvarpi",
+    "FM only": "Aðeins FM",
+    "Filter results": "Sía niðurstöður",
+    "Filter: callsign, place or frequency": "Sía: kallmerki, staður eða tíðni",
+    "showing {a} / {b}": "sýnir {a} / {b}",
+    "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.": "Utan Norður-Ameríku er allt landið eitt leitarsvæði (t.d. Finland); þú getur þrengt með stað, kallmerki eða tíðni eða síað niðurstöðurnar hér að neðan. Í Bandaríkjunum er leitað í einu fylki í einu; sýsla þrengir.",
 
 };

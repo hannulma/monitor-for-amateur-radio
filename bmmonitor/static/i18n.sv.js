@@ -2833,5 +2833,10 @@ window.I18N_LANGS.sv = {
     "from memory (search at most 24 h old)": "ur minnet (sökning högst 24 h gammal)",
     "{n} repeaters": "{n} repeatrar",
     "{n} repeater": "{n} repeater",
+    "FM only": "Endast FM",
+    "Filter results": "Filtrera resultat",
+    "Filter: callsign, place or frequency": "Filtrera: anropssignal, ort eller frekvens",
+    "showing {a} / {b}": "visar {a} / {b}",
+    "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.": "Utanför Nordamerika är hela landet ett sökområde (t.ex. Finland); du kan avgränsa med ort, anropssignal eller frekvens eller filtrera resultaten nedan. I USA söker man en delstat i taget; county avgränsar.",
 
 };

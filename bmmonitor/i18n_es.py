@@ -472,6 +472,8 @@ ES: dict[str, str] = {
     "Set your own callsign in the log settings": "Indica tu indicativo en los ajustes del log",
     "The reference lists are already being updated": "Las listas de referencias ya se están actualizando",
     "The list format has changed": "El formato de la lista ha cambiado",
+    "RepeaterBook does not allow this search under the app's terms of use. Search one area: outside North America a country (you can narrow by city), in the United States a state. Your token is fine.": "RepeaterBook no permite esta búsqueda según las condiciones de uso. Busca una zona: fuera de Norteamérica un país (puedes limitar por localidad), en Estados Unidos un estado. Tu token está bien.",
+    "Choose a state: in the United States you search one state at a time.": "Elige un estado: en Estados Unidos se busca por estado.",
     "RepeaterBook did not accept your token. Check it, or create a new one on RepeaterBook's API Apps page and save it here.": "RepeaterBook no aceptó tu token. Revísalo o crea uno nuevo en la página API Apps de RepeaterBook y guárdalo aquí.",
     "RepeaterBook did not recognise this app. Update the app to the latest version or tell the developer.": "RepeaterBook no reconoció este programa. Actualiza el programa a la última versión o avisa al desarrollador.",
     "RepeaterBook does not allow this search under the app's terms of use. Narrow the search to one area: give a region or city besides the country, and check the callsign or frequency. Your token is fine.": "RepeaterBook no permite esta búsqueda según las condiciones de uso del programa. Limita la búsqueda a una zona: indica además del país una región o localidad, y revisa el indicativo o la frecuencia. Tu token está bien.",

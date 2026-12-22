@@ -2650,6 +2650,11 @@
     "muistista (enintään 24 h vanha haku)": "from memory (search at most 24 h old)",
     "{n} toistinta": "{n} repeaters",
     "{n} toistin": "{n} repeater",
+    "Vain FM": "FM only",
+    "Suodata tuloksia": "Filter results",
+    "Suodata: kutsu, paikka tai taajuus": "Filter: callsign, place or frequency",
+    "näytetään {a} / {b}": "showing {a} / {b}",
+    "Pohjois-Amerikan ulkopuolella koko maa on yksi hakualue (esim. Finland); voit rajata paikkakunnalla, kutsulla tai taajuudella tai suodattaa tuloksia alla. Yhdysvalloissa haku tehdään osavaltio kerrallaan, piirikunta rajaa.": "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -411,8 +411,8 @@ and undocumented; the integration follows Pat 1.0.
   The list is fetched at most once a day and kept on your computer. The same stations are an APRS map layer, and the
   car view can show the three nearest repeaters (App → Car view).
   The FM stations of the filtered list can be added to the CHIRP section's selection.
-- **CHIRP – radio programming**: search repeaters from RepeaterBook in the area you choose (country plus region, state,
-  city, callsign or frequency), tick the channels and make a CHIRP file for programming your own radio. The search needs
+- **CHIRP – radio programming**: search repeaters from RepeaterBook in the area you choose (a country outside North America,
+  a state in the United States; narrow by city, callsign or frequency), filter the results, tick the channels and make a CHIRP file for programming your own radio. The search needs
   your own RepeaterBook token (rbuapp_…), created on RepeaterBook's API Apps page and kept in the password store. Per
   RepeaterBook's terms, searches are manual only, results stay in the app's memory for at most 24 hours, at most 20
   searches a day, and RepeaterBook data is not shown on maps, in nearby searches or in the car view. Optionally Finnish

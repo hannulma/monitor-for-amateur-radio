@@ -1178,13 +1178,19 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="fld"><label for="rbCountry">Maa</label><input id="rbCountry" data-noi18n list="rbCountries" style="width:11em" autocomplete="off" placeholder="Finland"><datalist id="rbCountries"><option value="Finland"><option value="Sweden"><option value="Norway"><option value="Denmark"><option value="Iceland"><option value="Estonia"><option value="Latvia"><option value="Lithuania"><option value="Germany"><option value="Austria"><option value="Switzerland"><option value="Netherlands"><option value="Belgium"><option value="Luxembourg"><option value="France"><option value="Spain"><option value="Portugal"><option value="Italy"><option value="Greece"><option value="Poland"><option value="Czech Republic"><option value="Slovakia"><option value="Hungary"><option value="Slovenia"><option value="Croatia"><option value="Romania"><option value="Bulgaria"><option value="Ireland"><option value="United Kingdom"><option value="Malta"><option value="Cyprus"><option value="Turkey"><option value="Ukraine"><option value="United States"><option value="Canada"><option value="Mexico"><option value="Australia"><option value="New Zealand"><option value="Japan"><option value="South Africa"><option value="Brazil"><option value="Argentina"><option value="Chile"><option value="India"><option value="Israel"><option value="Philippines"><option value="Thailand"></datalist></div>
         <div class="fld rbna" hidden><label for="rbState">Osavaltio</label><select id="rbState" style="width:12em"></select></div>
         <div class="fld rbna" hidden><label for="rbCounty">Piirikunta</label><input id="rbCounty" style="width:10em" autocomplete="off"></div>
-        <div class="fld rbrow"><label for="rbRegion">Alue</label><input id="rbRegion" style="width:10em" autocomplete="off" placeholder="esim. Uusimaa"></div>
         <div class="fld"><label for="rbCity">Paikkakunta</label><input id="rbCity" style="width:10em" autocomplete="off" placeholder="esim. Espoo"></div>
         <div class="fld"><label for="rbCall">Kutsu</label><input id="rbCall" data-noi18n style="width:7em" autocomplete="off" spellcheck="false" placeholder="OH2R%"></div>
         <div class="fld"><label for="rbFreq">Taajuus</label><input id="rbFreq" data-noi18n style="width:7em" inputmode="decimal" autocomplete="off" placeholder="145.%"></div>
         <div class="fld"><span class="lbl">&nbsp;</span><button type="button" class="primary" id="rbGo">Hae</button></div>
       </div>
+      <div class="hint">Pohjois-Amerikan ulkopuolella koko maa on yksi hakualue (esim. Finland); voit rajata paikkakunnalla, kutsulla tai taajuudella tai suodattaa tuloksia alla. Yhdysvalloissa haku tehdään osavaltio kerrallaan, piirikunta rajaa.</div>
       <div class="hint" id="rbMsg"></div>
+      <div class="frow" id="rbFiltRow" hidden style="align-items:center;gap:10px;margin-top:6px">
+        <input id="rbFilter" type="search" style="width:16em" placeholder="Suodata: kutsu, paikka tai taajuus" aria-label="Suodata tuloksia">
+        <select id="rbBand" aria-label="Bandi"></select>
+        <label style="margin:0"><input type="checkbox" id="rbFmOnly"> Vain FM</label>
+        <span class="muted" id="rbShown"></span>
+      </div>
       <div class="scroll" id="rbWrap" hidden style="max-height:420px;margin-top:6px">
         <table><thead><tr><th><input type="checkbox" id="rbAll" aria-label="Valitse kaikki FM-asemat"></th><th>Kutsu</th><th>Paikka</th><th class="num">MHz</th><th class="num">Siirto</th><th>Sävy</th><th>Moodi</th><th>Tila</th></tr></thead>
         <tbody id="rbBody"></tbody></table>
@@ -12073,7 +12079,6 @@ function rbInfoRender() {
     : `<span class="warn">${esc(T("RepeaterBook-haku tarvitsee oman tunnuksesi."))}</span>`;
   const na = (i.na || ["United States", "Canada", "Mexico"]).includes($("rbCountry").value.trim());
   document.querySelectorAll(".chirp .rbna").forEach(el => { el.hidden = !na || (el.querySelector("#rbState") && $("rbCountry").value.trim() !== "United States"); });
-  document.querySelectorAll(".chirp .rbrow").forEach(el => { el.hidden = na; });
 }
 async function rbInfoLoad() { try { const j = await (await fetchT("/api/repeaterbook", 15000)).json(); if (j.ok) { CH.rbInfo = j; rbFillStates(); rbInfoRender(); } } catch (e) { /* */ } }
 function rbFillStates() {
@@ -12082,7 +12087,8 @@ function rbFillStates() {
   $("rbState").innerHTML = `<option value="">–</option>` + Object.entries(st).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
   const l = (CH.rbInfo && CH.rbInfo.last) || {};
   $("rbCountry").value = l.country || (LANG === "fi" ? "Finland" : "");
-  $("rbState").value = l.state_id || ""; $("rbCounty").value = l.county || ""; $("rbRegion").value = l.region || ""; $("rbCity").value = l.city || "";
+  if (!l.country && l.state_id) $("rbCountry").value = "United States";
+  $("rbState").value = l.state_id || ""; $("rbCounty").value = l.county || ""; $("rbCity").value = l.city || "";
   $("rbCall").value = l.callsign || ""; $("rbFreq").value = l.frequency || "";
 }
 function chInit() {
@@ -12103,7 +12109,6 @@ function chInit() {
   $("rbTokDel").onclick = () => { if (confirm(T("Poistetaanko RepeaterBook-tunnus ja hakutulokset?"))) tokSet(""); };
   const go = async () => {
     const q = {country: $("rbCountry").value.trim(), city: $("rbCity").value.trim(), callsign: $("rbCall").value.trim(), frequency: $("rbFreq").value.trim().replace(",", ".")};
-    if (!$("rbRegion").closest(".fld").hidden) q.region = $("rbRegion").value.trim();
     if (!$("rbState").closest(".fld").hidden) q.state_id = $("rbState").value;
     if (!$("rbCounty").closest(".fld").hidden) q.county = $("rbCounty").value.trim();
     chMsg(T("Haetaan…")); $("rbGo").disabled = true;
@@ -12116,9 +12121,10 @@ function chInit() {
     rbInfoRender(); chRender();
   };
   $("rbGo").onclick = go;
-  ["rbCity", "rbCall", "rbFreq", "rbRegion", "rbCounty"].forEach(id => { $(id).onkeydown = e => { if (e.key === "Enter") go(); }; });
+  ["rbCity", "rbCall", "rbFreq", "rbCounty"].forEach(id => { $(id).onkeydown = e => { if (e.key === "Enter") go(); }; });
   $("rbBody").onchange = e => { const cb = e.target.closest("input[data-rb]"); if (!cb) return; cb.checked ? CH.rb.add(cb.dataset.rb) : CH.rb.delete(cb.dataset.rb); chRender(); };
-  $("rbAll").onchange = () => { CH.rbRes.filter(r => (r.modes || []).includes("FM")).forEach(r => $("rbAll").checked ? CH.rb.add(r.id) : CH.rb.delete(r.id)); chRender(); };
+  $("rbAll").onchange = () => { rbFiltered().filter(r => (r.modes || []).includes("FM")).forEach(r => $("rbAll").checked ? CH.rb.add(r.id) : CH.rb.delete(r.id)); chRender(); };
+  $("rbFilter").oninput = $("rbBand").onchange = $("rbFmOnly").onchange = () => chRender();
   $("chSralOn").onchange = () => { chSave(); chRender(); };
   $("chSBand").onchange = $("chSKm").onchange = () => { chSave(); chRender(); };
   $("chSQ").oninput = () => chRender();
@@ -12126,6 +12132,14 @@ function chInit() {
   $("chSAll").onchange = () => { chSralList().forEach(r => $("chSAll").checked ? CH.sral.add(+r.id) : CH.sral.delete(+r.id)); chSave(); chRender(); };
   $("chClear").onclick = () => { CH.rb.clear(); CH.sral.clear(); chSave(); chRender(); };
   rbInfoLoad();
+}
+// RepeaterBookin tulosten suodatus ohjelmassa (RB: "filter the Finland results locally for the operator's channel selection")
+const RB_BANDS = [["10 m", 28, 30], ["6 m", 50, 54], ["4 m", 69.9, 70.5], ["2 m", 144, 148], ["1,25 m", 219, 225], ["70 cm", 420, 450], ["23 cm", 1240, 1300]];
+function rbBandOf(f) { const b = RB_BANDS.find(x => f >= x[1] && f <= x[2]); return b ? b[0] : ""; }
+function rbFiltered() {
+  const q = carNorm($("rbFilter").value), band = $("rbBand").value, fm = $("rbFmOnly").checked;
+  return CH.rbRes.filter(r => (!band || rbBandOf(r.freq) === band) && (!fm || (r.modes || []).includes("FM"))
+    && (!q || carNorm([r.call, r.city, r.landmark, r.region, String(r.freq)].join(" ")).includes(q)));
 }
 function chSralList() {
   const band = $("chSBand").value, km = +$("chSKm").value, q = carNorm($("chSQ").value), from = covHome() || gpsPos();
@@ -12138,14 +12152,20 @@ function chSralList() {
 function chRender() {
   if (!CH.inited) return;
   // RepeaterBook-tulokset
-  const res = CH.rbRes;
-  $("rbWrap").hidden = !res.length; $("rbCredit").hidden = !res.length;
+  const all = CH.rbRes;
+  $("rbWrap").hidden = !all.length; $("rbCredit").hidden = !all.length; $("rbFiltRow").hidden = !all.length;
+  const bands = [...new Set(all.map(r => rbBandOf(r.freq)).filter(Boolean))].sort((a, b) => RB_BANDS.findIndex(x => x[0] === a) - RB_BANDS.findIndex(x => x[0] === b));
+  const bo = `<option value="">${esc(T("Kaikki bandit"))}</option>` + bands.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+  if ($("rbBand").dataset.o !== bo) { const cur = $("rbBand").value; $("rbBand").innerHTML = bo; $("rbBand").dataset.o = bo; $("rbBand").value = bands.includes(cur) ? cur : ""; }
+  const filt = rbFiltered(), res = filt.slice(0, 1000);
+  $("rbShown").textContent = filt.length !== all.length || filt.length > res.length
+    ? T("näytetään {a} / {b}", {a: res.length, b: all.length}) : "";
   const rbh = res.map(r => { const fm = (r.modes || []).includes("FM");
     return `<tr class="${/off|unknown|testing/i.test(r.status) ? "dim" : ""}"><td><input type="checkbox" data-rb="${esc(r.id)}" ${CH.rb.has(r.id) ? "checked" : ""} ${fm ? "" : "disabled"} aria-label="${esc(r.call)}"></td>`
       + `<td><b>${esc(r.call)}</b></td><td>${esc([r.city, r.landmark].filter(Boolean).join(", "))}</td><td class="num">${esc(repMhz(r.freq))}</td><td class="num">${esc(rbShift(r))}</td>`
       + `<td>${esc([r.pl, r.tsq && r.tsq !== r.pl ? "/" + r.tsq : ""].join(""))}</td><td>${esc((r.modes || []).join(" / "))}${r.cc ? ` <span class="muted">CC${esc(r.cc)}</span>` : ""}</td><td class="muted">${esc(r.status)}</td></tr>`; }).join("");
   if ($("rbBody").dataset.h !== rbh) { $("rbBody").innerHTML = rbh; $("rbBody").dataset.h = rbh; }
-  const fmRes = res.filter(r => (r.modes || []).includes("FM"));
+  const fmRes = filt.filter(r => (r.modes || []).includes("FM"));
   $("rbAll").checked = fmRes.length > 0 && fmRes.every(r => CH.rb.has(r.id));
   // SRAL
   const on = $("chSralOn").checked;

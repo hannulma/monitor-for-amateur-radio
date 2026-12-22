@@ -565,6 +565,8 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "RepeaterBook ei salli tätä hakua ohjelman käyttöehtojen puitteissa. Hae yhdeltä alueelta: Pohjois-Amerikan ulkopuolella maa (voit rajata paikkakunnalla), Yhdysvalloissa osavaltio. Tunnuksesi on kunnossa.": "RepeaterBook does not allow this search under the app's terms of use. Search one area: outside North America a country (you can narrow by city), in the United States a state. Your token is fine.",
+    "Valitse osavaltio: Yhdysvalloissa haku tehdään osavaltio kerrallaan.": "Choose a state: in the United States you search one state at a time.",
     "RepeaterBook ei hyväksynyt tunnustasi. Tarkista tunnus tai luo uusi RepeaterBookin API Apps -sivulla ja tallenna se tähän.": "RepeaterBook did not accept your token. Check it, or create a new one on RepeaterBook's API Apps page and save it here.",
     "RepeaterBook ei tunnistanut tätä ohjelmaa. Päivitä ohjelma uusimpaan versioon tai ilmoita kehittäjälle.": "RepeaterBook did not recognise this app. Update the app to the latest version or tell the developer.",
     "RepeaterBook ei salli tätä hakua ohjelman käyttöehtojen puitteissa. Rajaa haku yhteen alueeseen: anna maan lisäksi alue tai paikkakunta, ja tarkista kutsu tai taajuus. Tunnuksesi on kunnossa.": "RepeaterBook does not allow this search under the app's terms of use. Narrow the search to one area: give a region or city besides the country, and check the callsign or frequency. Your token is fine.",

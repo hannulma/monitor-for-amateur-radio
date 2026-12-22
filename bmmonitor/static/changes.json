@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.43.0b6",
+      "date": "2026-12-22",
+      "new": [
+        {
+          "fi": "RepeaterBook-haku RepeaterBookin ohjeiden mukaan: Pohjois-Amerikan ulkopuolella koko maa on yksi hakualue (esim. Finland), ja hakua voi rajata paikkakunnalla, kutsulla tai taajuudella. Yhdysvalloissa haku tehdään osavaltio kerrallaan. Alue-kenttä poistui, koska RepeaterBook ei käytä sitä.",
+          "en": "RepeaterBook search per RepeaterBook's guidance: outside North America the whole country is one search area (e.g. Finland), and you can narrow by city, callsign or frequency. In the United States you search one state at a time. The region field was removed because RepeaterBook ignores it."
+        },
+        {
+          "fi": "RepeaterBookin hakutuloksia voi suodattaa ohjelmassa: teksti (kutsu, paikka tai taajuus), bandi ja vain FM.",
+          "en": "RepeaterBook results can be filtered in the app: text (callsign, place or frequency), band and FM only."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Suuri RepeaterBook-vastaus (esim. Georgia, yli 500 toistinta) näkyi tyhjänä, koska ohjelma luki vastauksesta vain ensimmäisen palan. Nyt koko vastaus luetaan, ja tuloksia näytetään enintään 1000 kerralla.",
+          "en": "A large RepeaterBook response (e.g. Georgia, over 500 repeaters) appeared empty because the app read only the first chunk of it. The whole response is now read, and up to 1000 results are shown at a time."
+        }
+      ]
+    },
+    {
       "v": "0.43.0b5",
       "date": "2026-12-21",
       "new": [],
