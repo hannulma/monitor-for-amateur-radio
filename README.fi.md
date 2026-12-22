@@ -324,6 +324,8 @@ Kaksi saraketta: **Laivat (AIS)** ja **Lentokoneet** listoina etäisyyden mukaan
 *Äänikortti (ohjelman oma Direwolf)* ja nopeudeksi *AIS (laivat, 9600)*. Radiosta tarvitaan 9600 bps -datalähtö
 (ei kaiutinääni) ja AIS-kanava 161,975 tai 162,025 MHz. Oman vastaanottimen laivat näkyvät myös APRS-kartalla, ja
 niiden turvallisuusviestit listataan. Lentokoneiden kohdalla on hätäkoodihälytys (7700, 7500, valinnaisesti 7600).
+Valinta *Vain tekstiviestejä lähettäneet* näyttää vain laivat, joilta on tullut AIS-turvallisuusviesti, ja koneet,
+joilta on tullut ACARS/VDL2-tekstiviesti; viimeisin viesti näkyy rivillä.
 **Lentokoneiden viestit (ACARS/VDL2)**: omalta SDR-vastaanottimelta lähiverkosta – acarsdec, dumpvdl2 tai vdlm2dec
 lähettää JSON-viestit ohjelmalle UDP:llä (oletusportit 5550 ja 5555), tai ohjelma lukee ACARS Hub -kokonaisuuden
 acars_routerin TCP-portteja (15550, 15555, 15556). Lista hakuineen, valinnaisesti vain tekstiä sisältävät viestit;
@@ -514,7 +516,14 @@ Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpa
   gateway listalla, milloin se on viimeksi raportoinut ja sen kanavat. Hälytys (työpöytä ja halutessa radioon), kun
   gateway ei ole raportoinut asetettuun aikaan (3–24 h, oletus 4 h) tai putoaa listalta, ja ilmoitus, kun se toimii taas.
   Kutsu SSID:n kanssa (`OH2ABC-10`) tai peruskutsu (kaikki sen gatewayt). Gateway itse ajetaan sille tehdyllä ohjelmalla
-  (RMS Packet, Linux RMS Gateway, BPQ32/LinBPQ).
+  (RMS Packet, BPQ32/LinBPQ). Oman packet-gatewayn perustaminen (luvat, Winlinkin hyväksyntä, laitteet ja ohjelmat):
+  [docs/WINLINK-GATEWAY.fi.md](docs/WINLINK-GATEWAY.fi.md).
+- **Radioyhteydet lokiin** (*Winlink → Asetukset → Loki*, oletuksena päällä): onnistuneet packet-, ARDOP-, VARA- ja
+  PACTOR-yhteydet gatewayhin luetaan Patin tapahtumalokista (`eventlog.json`) Loki-välilehdelle – gatewayn kutsu, aika,
+  taajuus ja tila (ADIF: PKT, ARDOP, DYNAMIC/VARA HF, PAC). Telnet-yhteyksiä ei kirjata. Toimii, kun Pat on samalla
+  koneella.
+- **Radiokomento** `WL` / `WL HAE` APRS-viestinä ohjelmalle: lukemattomien määrä tai postin haku Patin oletusyhteydellä
+  (vain oma kutsu, ks. Radiokomennot).
 - **Radioyhteydet** (*Winlink → Asetukset → Radioyhteydet*): packet (Direwolf tai soundmodem AGWPE-portilla, Kenwoodin
   TNC), ARDOP (ardopcf), VARA HF, VARA FM ja PACTOR. Jokaiselle yhteydelle nimi, tyyppi, kohde (gateway tai toinen asema;
   packetissa myös digipiitterin kautta, `OH2DIG/OH2ABC`) ja halutessa taajuus. *Valitse gateway…* näyttää Winlinkin
@@ -703,6 +712,7 @@ muodossa `<ohjelman APRS-IS-tunnus> <komento>`, esim. `OH2ABC-13 TG244`.
 | `WX` | sää kotisijainnissa (Open-Meteo), esim. `WX KP20: -2,1C SW 4(9)m/s RH87% 1012hPa lunta` |
 | `RST` tai `RST OH2ABC` | signaaliraportti BrandMeisterin tiedoista: viimeisin lähetys, laite, puheryhmä ja aika sekä RSSI (dBm ja S-arvo) ja BER, jos toistin tai hotspot ilmoittaa ne |
 | `ECHO teksti` | palauttaa tekstin, yhteyden testaukseen |
+| `WL` / `WL HAE` | Winlink (Pat): lukemattomien viestien määrä ja edellinen haku / haku Patin oletusyhteydellä. Vain oma kutsu (kaikki SSID:t), koska haku lähettää radiolla; vastauksessa ei lähettäjiä eikä otsikoita |
 | syötteen komento, esim. `SAA` | syötteen uusin otsikko |
 
 `WX`, `RST` ja `ECHO` ovat samat kaikilla kielillä. Jos syötteellä on sama komento, syöte voittaa (asetuksissa näkyy

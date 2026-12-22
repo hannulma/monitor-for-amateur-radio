@@ -2655,6 +2655,19 @@
     "Suodata: kutsu, paikka tai taajuus": "Filter: callsign, place or frequency",
     "näytetään {a} / {b}": "showing {a} / {b}",
     "Pohjois-Amerikan ulkopuolella koko maa on yksi hakualue (esim. Finland); voit rajata paikkakunnalla, kutsulla tai taajuudella tai suodattaa tuloksia alla. Yhdysvalloissa haku tehdään osavaltio kerrallaan, piirikunta rajaa.": "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.",
+    "Vain tekstiviestejä lähettäneet": "Only those that sent text messages",
+    "AIS-turvallisuusviestit omalta vastaanottimelta": "AIS safety messages from your own receiver",
+    "ACARS/VDL2-tekstiviestit omalta vastaanottimelta": "ACARS/VDL2 text messages from your own receiver",
+    "Winlink: WL kertoo lukemattomien viestien määrän ja edellisen haun, WL HAE hakee viestit Patin oletusyhteydellä. Vain oma kutsusi (kaikki SSID:t) voi käyttää näitä, koska haku lähettää radiolla. Vastauksessa ei näy lähettäjiä eikä otsikoita, koska APRS-IS on julkinen.": "Winlink: WL tells the number of unread messages and the last fetch, WL FETCH fetches messages with Pat's default connection. Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.",
+    "Kirjaa radioyhteydet gatewayhin lokiin": "Log radio connections to gateways",
+    "Onnistuneet packet-, ARDOP-, VARA- ja PACTOR-yhteydet luetaan Patin tapahtumalokista (eventlog.json) Loki-välilehdelle: gatewayn kutsu, aika, taajuus ja tila. Telnet-yhteyksiä ei kirjata. Lokipalveluihin (esim. QRZ) yhteydet lähtevät niiden asetusten mukaan.": "Successful packet, ARDOP, VARA and PACTOR connections are read from Pat's event log (eventlog.json) into the Log tab: gateway callsign, time, frequency and mode. Telnet connections are not logged. Connections go to log services (such as QRZ) according to their settings.",
+    "Patin tapahtumalokia (eventlog.json) ei löytynyt tältä koneelta.": "Pat's event log (eventlog.json) was not found on this computer.",
+    "Kirjattu tällä kerralla {n}, viimeisin {c} ({m}) {a}": "Logged this session {n}, latest {c} ({m}) {a}",
+    "Odottaa radioyhteyksiä.": "Waiting for radio connections.",
+    "kertoo lukemattomien viestien määrän ja edellisen haun,": "tells the number of unread messages and the last fetch,",
+    "hakee viestit Patin oletusyhteydellä. Vain oma kutsusi (kaikki SSID:t) voi käyttää näitä, koska haku lähettää radiolla. Vastauksessa ei näy lähettäjiä eikä otsikoita, koska APRS-IS on julkinen.": "fetches messages with Pat's default connection (in English: WL FETCH). Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.",
+    "Oman packet-gatewayn perustaminen (luvat, Winlinkin hyväksyntä, laitteet ja ohjelmat):": "Setting up your own packet gateway (licences, Winlink approval, hardware and software):",
+    "ohje GitHubissa": "guide on GitHub",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

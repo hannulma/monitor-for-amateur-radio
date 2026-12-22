@@ -63,6 +63,7 @@ DEFAULT_WINLINK = {
     "pos_comment": "",
     "pos_auto": False,                # kerran vuorokaudessa lähteviin (lähtee seuraavalla haulla)
     "radio": {},                      # Winlinkin radioyhteydet (kirjoitetaan Pattiin), ks. DEFAULT_RADIO
+    "log_qso": True,                  # radioyhteydet gatewayhin lokiin (Patin tapahtumaloki eventlog.json)
 }
 # Patin radiotyypit: BM Monitorin nimi → (Patin osoitteen alku, Patin asetusosio, gateway-listan moodi)
 RADIO_TYPES = {
@@ -159,7 +160,7 @@ def pat_link(url: str) -> dict:
 
 def normalize_winlink(new: dict, old: dict) -> dict:
     out = {**DEFAULT_WINLINK, **(old or {})}
-    for k in ("enabled", "auto", "autostart", "notify", "sms", "gw_notify", "gw_sms"):
+    for k in ("enabled", "auto", "autostart", "notify", "sms", "gw_notify", "gw_sms", "log_qso"):
         if k in new:
             out[k] = bool(new[k])
     if "url" in new:
@@ -221,6 +222,112 @@ def pat_data_dir() -> Path:
     else:
         base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
     return Path(base) / "pat"
+
+
+def pat_state_dir() -> Path:
+    """Patin tilakansio (adrg/xdg StateHome + /pat): tapahtumaloki eventlog.json (Pat 0.16+)."""
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local")
+    elif sys.platform == "darwin":
+        base = os.path.expanduser("~/Library/Application Support")
+    else:
+        base = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    return Path(base) / "pat"
+
+
+def eventlog_path() -> Path | None:
+    """Patin tapahtumaloki: uudempi tilakansio ensin, sitten vanhempien versioiden datakansio."""
+    for d in (pat_state_dir(), pat_data_dir()):
+        f = d / "eventlog.json"
+        if f.is_file():
+            return f
+    return None
+
+
+# Patin yhteyden verkko (net.Addr.Network) / osoitteen alku → ADIF MODE, SUBMODE
+RF_NETWORKS = {"ardop": ("ARDOP", ""), "ax.25": ("PKT", ""), "ax25": ("PKT", ""), "pactor": ("PAC", ""),
+               "varahf": ("DYNAMIC", "VARA HF"), "varafm": ("DYNAMIC", "VARA FM 1200")}
+
+
+def _scheme(op: str, aliases: dict) -> str:
+    """'connect varahf:///OH2X?freq=…' tai 'connect alias' → osoitteen alku (varahf, ardop, ax25-agwpe …)."""
+    target = str(op or "").split(" ", 1)[1].strip() if " " in str(op or "") else ""
+    if not target:
+        return ""
+    return (aliases.get(target) or transport(target) or "").lower()
+
+
+def _count(v) -> int:
+    if isinstance(v, (list, tuple, dict)):
+        return len(v)
+    try:
+        return int(v or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def session_mode(network: str, scheme: str, freq_hz: float | None) -> tuple[str, str] | None:
+    """Radioyhteyden ADIF-tila; None = internet (telnet) tai tuntematon."""
+    sch = scheme.split("+")[0].split("-")[0]
+    if sch in RF_NETWORKS:
+        return RF_NETWORKS[sch]
+    n = (network or "").lower()
+    if n == "vara":
+        return RF_NETWORKS["varafm" if freq_hz and freq_hz >= 30e6 else "varahf"]
+    return RF_NETWORKS.get(n)
+
+
+def parse_eventlog(lines: list[str], aliases: dict | None = None) -> list[dict]:
+    """Patin tapahtumalokin rivit (JSON per rivi) → onnistuneet radioyhteydet gatewayhin.
+    'connect'-tapahtuma tuo taajuuden ja osoitteen, sitä seuraava 'exchange' kutsun, ajat ja viestimäärät."""
+    out, last_conn = [], {}
+    for ln in lines:
+        try:
+            e = json.loads(ln)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        if e.get("what") == "connect":
+            f = e.get("freq")
+            hz = f.get("hz") if isinstance(f, dict) else f
+            try:
+                hz = float(hz) if hz else None
+            except (TypeError, ValueError):
+                hz = None
+            last_conn = {"hz": hz, "scheme": _scheme(e.get("operation"), aliases or {})} if e.get("success") else {}
+        elif e.get("what") == "exchange":
+            conn, last_conn = last_conn, {}
+            if not e.get("success"):
+                continue
+            mode = session_mode(str(e.get("network") or ""), conn.get("scheme", ""), conn.get("hz"))
+            call = base_call(str(e.get("targetcall") or ""))
+            try:
+                start, end = int(e.get("start") or 0), int(e.get("end") or 0)
+            except (TypeError, ValueError):
+                continue
+            if not mode or not call or not start:
+                continue
+            out.append({"call": call, "ssid_call": str(e.get("targetcall") or "").upper(), "start": start,
+                        "end": max(end, start), "hz": conn.get("hz"), "mode": mode[0], "submode": mode[1],
+                        "mycall": base_call(str(e.get("mycall") or "")), "sent": _count(e.get("sent")),
+                        "received": _count(e.get("received"))})
+    return out
+
+
+def session_adif(x: dict) -> dict:
+    """Radioyhteys ADIF-tietueeksi (QsoLog.add_adif)."""
+    t0, t1 = datetime.fromtimestamp(x["start"], timezone.utc), datetime.fromtimestamp(x["end"], timezone.utc)
+    rec = {"CALL": x["call"], "QSO_DATE": t0.strftime("%Y%m%d"), "TIME_ON": t0.strftime("%H%M%S"),
+           "QSO_DATE_OFF": t1.strftime("%Y%m%d"), "TIME_OFF": t1.strftime("%H%M%S"), "MODE": x["mode"],
+           "COMMENT": f"Winlink {x['ssid_call']}: {x['sent']} sent, {x['received']} received"}
+    if x.get("submode"):
+        rec["SUBMODE"] = x["submode"]
+    if x.get("hz"):
+        rec["FREQ"] = f"{x['hz'] / 1e6:.6f}"
+    if x.get("mycall"):
+        rec["STATION_CALLSIGN"] = x["mycall"]
+    return rec
 
 
 def base_call(call: str) -> str:
@@ -555,6 +662,9 @@ class Winlink:
         self.started_proc: subprocess.Popen | None = None
         self.start_msg = ""
         self._wake = asyncio.Event()
+        self.ev_pos: dict[str, int] = {}       # Patin tapahtumalokin luettu kohta (tavua)
+        self.logged = 0                        # tällä käynnistyskerralla lokiin kirjatut radioyhteydet
+        self.last_logged: dict | None = None
         self._load()
         self._gw_cfg = list(self.cfg.get("gw_calls") or [])
         if demo:
@@ -576,6 +686,7 @@ class Winlink:
             self.pat_managed = [str(x) for x in d.get("pat_managed") or []]
             self.radio_applied = str(d.get("radio_applied") or "")
             self.pos_last = float(d.get("pos_last") or 0)
+            self.ev_pos = {str(k): int(v) for k, v in (d.get("ev_pos") or {}).items()}
         except (OSError, ValueError, TypeError):
             pass
 
@@ -584,7 +695,8 @@ class Winlink:
             self.state_path.write_text(json.dumps({"seen": sorted(self.seen)[-2000:], "last_fetch": self.last_fetch,
                                                    "last_result": self.last_result, "primed": self.primed,
                                                    "gw_prev": self.gw_prev, "pat_managed": self.pat_managed,
-                                                   "radio_applied": self.radio_applied, "pos_last": self.pos_last}),
+                                                   "radio_applied": self.radio_applied, "pos_last": self.pos_last,
+                                                   "ev_pos": self.ev_pos}),
                                        "utf-8")
         except OSError as e:
             log.warning("Winlink-tilan tallennus: %s", e)
@@ -627,6 +739,7 @@ class Winlink:
                 "connect_via": self.via(self.cfg.get("connect") or "telnet"),
                 "auto_radio": bool(self.cfg.get("auto")) and self.via(self.cfg.get("connect") or "telnet") not in ("telnet", ""),
                 "counts": {b: len(self.boxes[b]) for b in BOXES},
+                "logged": {"n": self.logged, "last": self.last_logged, "file": bool(eventlog_path()) if not self.demo else True},
                 "pos": {"last": self.pos_last or None, "msg": self.pos_msg, "home": bool(self._home())},
                 "radio": {"applied": self.radio_applied == self._radio_json(), "msg": self.radio_msg,
                           "rigctld": bool(self._rigctld_path()),
@@ -1169,6 +1282,8 @@ class Winlink:
                         except PatError as e:
                             self.pos_msg = str(e)
                             log.info("Sijaintiraportti: %s", e)
+                    if self.cfg.get("log_qso", True) and not self.demo and is_local_url(self.cfg["url"]):
+                        await asyncio.to_thread(self.log_sessions)
                     due = self.last_fetch + int(self.cfg.get("interval") or 60) * 60
                     if self.cfg.get("auto") and self.running and not self.busy and time.time() >= due:
                         try:
@@ -1186,6 +1301,54 @@ class Winlink:
                 await asyncio.wait_for(self._wake.wait(), POLL)
             except asyncio.TimeoutError:
                 pass
+
+    # ---------------- radioyhteydet lokiin ----------------
+    def log_sessions(self, path: Path | None = None):
+        """Uudet onnistuneet radioyhteydet (packet, ARDOP, VARA, PACTOR) Patin tapahtumalokista QSO-lokiin.
+        Telnet-yhteyksiä ei kirjata. Ensimmäisellä kerralla vanhat tapahtumat ohitetaan (luku alkaa lopusta)."""
+        f = path or eventlog_path()
+        if not f:
+            return
+        key = str(f)
+        try:
+            size = f.stat().st_size
+        except OSError:
+            return
+        if key not in self.ev_pos or size < self.ev_pos[key]:       # uusi tiedosto tai Pat aloitti uuden lokin
+            self.ev_pos[key] = size if key not in self.ev_pos else 0
+            self._save()
+            if self.ev_pos[key] == size:
+                return
+        pos = self.ev_pos[key]
+        if size == pos:
+            return
+        try:
+            with open(f, "rb") as fh:
+                fh.seek(pos)
+                data = fh.read(min(size - pos, 4 * 1024 * 1024))
+        except OSError as e:
+            log.info("Patin tapahtumaloki: %s", e)
+            return
+        cut = data.rfind(b"\n")
+        if cut < 0:
+            return                                  # rivi kesken: luetaan seuraavalla kerralla
+        lines = data[:cut].decode("utf-8", "replace").splitlines()
+        self.ev_pos[key] = pos + cut + 1
+        self._save()
+        qso = getattr(self.mon, "qso", None)
+        for x in parse_eventlog(lines, self.aliases):
+            if qso is None:
+                break
+            try:
+                qid = qso.add_adif(session_adif(x), "winlink")
+            except Exception as e:  # noqa: BLE001
+                log.warning("Winlink-yhteyttä ei voitu kirjata: %s (%s)", e, x["call"])
+                continue
+            if qid:
+                self.logged += 1
+                self.last_logged = {"call": x["call"], "mode": x["submode"] or x["mode"], "time": x["start"]}
+                log.info("Winlink: yhteys %s (%s) lokiin", x["call"], x["submode"] or x["mode"])
+        self.mon.touch()
 
     # ---------------- demo ----------------
     def _demo_init(self):

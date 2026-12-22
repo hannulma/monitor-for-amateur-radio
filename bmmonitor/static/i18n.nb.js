@@ -2838,5 +2838,18 @@ window.I18N_LANGS.nb = {
     "Filter: callsign, place or frequency": "Filtrer: kallesignal, sted eller frekvens",
     "showing {a} / {b}": "viser {a} / {b}",
     "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.": "Utenfor Nord-Amerika er hele landet ett søkeområde (f.eks. Finland); du kan avgrense med sted, kallesignal eller frekvens eller filtrere resultatene nedenfor. I USA søker man én delstat om gangen; county avgrenser.",
+    "Only those that sent text messages": "Bare de som har sendt tekstmeldinger",
+    "AIS safety messages from your own receiver": "AIS-sikkerhetsmeldinger fra egen mottaker",
+    "ACARS/VDL2 text messages from your own receiver": "ACARS/VDL2-tekstmeldinger fra egen mottaker",
+    "Winlink: WL tells the number of unread messages and the last fetch, WL FETCH fetches messages with Pat's default connection. Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.": "Winlink: WL viser antall uleste meldinger og siste henting, WL FETCH henter meldinger med Pats standardforbindelse. Bare ditt eget kallesignal (alle SSID) kan bruke disse, fordi en henting sender på radioen. Svaret viser aldri avsendere eller emner, fordi APRS-IS er offentlig.",
+    "Log radio connections to gateways": "Logg radioforbindelser til gatewayer",
+    "Successful packet, ARDOP, VARA and PACTOR connections are read from Pat's event log (eventlog.json) into the Log tab: gateway callsign, time, frequency and mode. Telnet connections are not logged. Connections go to log services (such as QRZ) according to their settings.": "Vellykkede packet-, ARDOP-, VARA- og PACTOR-forbindelser leses fra Pats hendelseslogg (eventlog.json) til fanen Logg: gatewayens kallesignal, tid, frekvens og modus. Telnet-forbindelser logges ikke. Forbindelsene sendes til loggtjenester (f.eks. QRZ) etter deres innstillinger.",
+    "Pat's event log (eventlog.json) was not found on this computer.": "Pats hendelseslogg (eventlog.json) ble ikke funnet på denne datamaskinen.",
+    "Logged this session {n}, latest {c} ({m}) {a}": "Logget denne gangen {n}, siste {c} ({m}) {a}",
+    "Waiting for radio connections.": "Venter på radioforbindelser.",
+    "tells the number of unread messages and the last fetch,": "viser antall uleste meldinger og siste henting,",
+    "fetches messages with Pat's default connection (in English: WL FETCH). Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.": "henter meldinger med Pats standardforbindelse (også WL FETCH). Bare ditt eget kallesignal (alle SSID) kan bruke disse, fordi en henting sender på radioen. Svaret viser aldri avsendere eller emner, fordi APRS-IS er offentlig.",
+    "Setting up your own packet gateway (licences, Winlink approval, hardware and software):": "Sette opp egen packet-gateway (lisenser, Winlink-godkjenning, utstyr og programmer):",
+    "guide on GitHub": "veiledning på GitHub",
 
 };

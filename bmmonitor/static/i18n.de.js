@@ -2860,5 +2860,18 @@ window.I18N_LANGS.de = {
     "Filter: callsign, place or frequency": "Filter: Rufzeichen, Ort oder Frequenz",
     "showing {a} / {b}": "angezeigt {a} / {b}",
     "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.": "Außerhalb Nordamerikas ist das ganze Land ein Suchgebiet (z. B. Finland); eingrenzen mit Ort, Rufzeichen oder Frequenz oder die Ergebnisse unten filtern. In den USA wird je Bundesstaat gesucht; das County grenzt ein.",
+    "Only those that sent text messages": "Nur mit Textnachrichten",
+    "AIS safety messages from your own receiver": "AIS-Sicherheitsmeldungen vom eigenen Empfänger",
+    "ACARS/VDL2 text messages from your own receiver": "ACARS/VDL2-Textnachrichten vom eigenen Empfänger",
+    "Winlink: WL tells the number of unread messages and the last fetch, WL FETCH fetches messages with Pat's default connection. Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.": "Winlink: WL meldet die Zahl ungelesener Nachrichten und den letzten Abruf, WL FETCH ruft Nachrichten über Pats Standardverbindung ab. Nur dein eigenes Rufzeichen (jede SSID) kann diese nutzen, weil ein Abruf über Funk sendet. Die Antwort zeigt keine Absender oder Betreffzeilen, weil APRS-IS öffentlich ist.",
+    "Log radio connections to gateways": "Funkverbindungen zu Gateways ins Log eintragen",
+    "Successful packet, ARDOP, VARA and PACTOR connections are read from Pat's event log (eventlog.json) into the Log tab: gateway callsign, time, frequency and mode. Telnet connections are not logged. Connections go to log services (such as QRZ) according to their settings.": "Erfolgreiche Packet-, ARDOP-, VARA- und PACTOR-Verbindungen werden aus Pats Ereignisprotokoll (eventlog.json) in den Log-Reiter übernommen: Rufzeichen des Gateways, Zeit, Frequenz und Betriebsart. Telnet-Verbindungen werden nicht eingetragen. An Log-Dienste (z. B. QRZ) gehen die Verbindungen gemäß deren Einstellungen.",
+    "Pat's event log (eventlog.json) was not found on this computer.": "Pats Ereignisprotokoll (eventlog.json) wurde auf diesem Computer nicht gefunden.",
+    "Logged this session {n}, latest {c} ({m}) {a}": "In dieser Sitzung eingetragen: {n}, zuletzt {c} ({m}) {a}",
+    "Waiting for radio connections.": "Warte auf Funkverbindungen.",
+    "tells the number of unread messages and the last fetch,": "meldet die Zahl ungelesener Nachrichten und den letzten Abruf,",
+    "fetches messages with Pat's default connection (in English: WL FETCH). Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.": "ruft Nachrichten über Pats Standardverbindung ab (auch WL FETCH). Nur dein eigenes Rufzeichen (jede SSID) kann diese nutzen, weil ein Abruf über Funk sendet. Die Antwort zeigt keine Absender oder Betreffzeilen, weil APRS-IS öffentlich ist.",
+    "Setting up your own packet gateway (licences, Winlink approval, hardware and software):": "Eigenes Packet-Gateway einrichten (Genehmigungen, Winlink-Freigabe, Hardware und Software):",
+    "guide on GitHub": "Anleitung auf GitHub",
 
 };

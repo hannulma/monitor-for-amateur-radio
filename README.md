@@ -205,8 +205,13 @@ text message to your radio (`Winlink: <sender> - <subject>`). Your Winlink email
 with a copy button. **Gateway monitoring** for your own Winlink gateway (RMS), on the *Devices* tab: BM Monitor fetches Winlink's gateway list
 through Pat (hourly by default) and shows whether the gateway is listed, when it last reported and its channels; it alerts
 (desktop, optionally radio) when the gateway has not reported within the set time (3–24 h, default 4 h) or drops off the
-list, and tells you when it is back. The gateway itself runs on gateway software (RMS Packet, Linux RMS Gateway,
-BPQ32/LinBPQ). **Radio connections** (*Winlink → Settings → Radio connections*): packet (Direwolf or soundmodem on its
+list, and tells you when it is back. The gateway itself runs on gateway software (RMS Packet, BPQ32/LinBPQ); setting up
+your own packet gateway (licences, Winlink approval, hardware and software): [docs/WINLINK-GATEWAY.md](docs/WINLINK-GATEWAY.md).
+**Radio connections to the log** (*Winlink → Settings → Log*, on by default): successful packet, ARDOP, VARA and PACTOR
+connections to gateways are read from Pat's event log (`eventlog.json`) into the Log tab – gateway callsign, time,
+frequency and mode (ADIF: PKT, ARDOP, DYNAMIC/VARA HF, PAC). Telnet connections are not logged; this works when Pat runs
+on the same computer. **Radio command** `WL` / `WL FETCH` as an APRS message to the app: number of unread messages, or a
+mail fetch with Pat's default connection (own callsign only, see Radio commands). **Radio connections** (*Winlink → Settings → Radio connections*): packet (Direwolf or soundmodem on its
 AGWPE port, a Kenwood TNC), ARDOP (ardopcf), VARA HF, VARA FM and PACTOR, each with a name, a target (gateway or station,
 packet also via a digipeater, `OH2DIG/OH2ABC`) and an optional frequency; *Choose gateway…* lists the nearest gateways
 of that type from Winlink's list. BM Monitor writes the settings to Pat (Pat's own config and reload API) and creates a
@@ -340,7 +345,9 @@ and undocumented; the integration follows Pat 1.0.
   aisstream.io) and/or your **own AIS receiver**: a radio on a sound card, radio type *Sound card (app's own Direwolf)*
   with speed *AIS (ships, 9600)*. The radio needs a 9600 bps data output (not speaker audio) and the AIS channel
   161.975 or 162.025 MHz. Ships from your own receiver are also shown on the APRS map and their safety messages are
-  listed. Aircraft have the emergency squawk alert (7700, 7500, optionally 7600). The tab also holds the alert log.
+  listed. Aircraft have the emergency squawk alert (7700, 7500, optionally 7600). *Only those that sent text messages*
+  shows only ships that sent an AIS safety message and aircraft that sent an ACARS/VDL2 text message, with the latest
+  message on the row. The tab also holds the alert log.
 - **Aircraft messages (ACARS/VDL2)** from your own SDR receiver on the local network: acarsdec, dumpvdl2 or vdlm2dec sends
   JSON messages to the app over UDP (default ports 5550 and 5555), or the app reads the TCP ports of acars_router in an
   ACARS Hub setup (15550, 15555, 15556). A searchable list, optionally only messages with text; an aircraft's latest
@@ -629,6 +636,7 @@ Send a private text message to the BrandMeister APRS gateway of your country (*c
 | `WX` | weather at your home location (Open-Meteo), e.g. `WX KP20: -2,1C SW 4(9)m/s RH87% 1012hPa snow` |
 | `RST` or `RST OH2ABC` | signal report from BrandMeister data: last transmission, device, talkgroup and time, plus RSSI (dBm and S-units) and BER when the repeater or hotspot reports them |
 | `ECHO text` | sends the text back, for testing the link |
+| `WL` / `WL FETCH` | Winlink (Pat): number of unread messages and the last fetch / fetch with Pat's default connection. Own callsign only (any SSID), because a fetch transmits on the radio; the reply never shows senders or subjects |
 | feed command, e.g. `SAA` | latest item of that feed |
 
 `WX`, `RST` and `ECHO` work the same in every language. If a feed uses the same command word, the feed wins (the settings

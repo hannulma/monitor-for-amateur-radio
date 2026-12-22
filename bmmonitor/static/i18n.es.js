@@ -2858,5 +2858,18 @@ window.I18N_LANGS.es = {
     "Filter: callsign, place or frequency": "Filtrar: indicativo, lugar o frecuencia",
     "showing {a} / {b}": "mostrando {a} / {b}",
     "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.": "Fuera de Norteamérica todo el país es una zona de búsqueda (p. ej. Finland); puedes limitar por localidad, indicativo o frecuencia, o filtrar los resultados abajo. En Estados Unidos se busca por estado; el condado limita.",
+    "Only those that sent text messages": "Solo los que enviaron mensajes de texto",
+    "AIS safety messages from your own receiver": "Mensajes de seguridad AIS de tu propio receptor",
+    "ACARS/VDL2 text messages from your own receiver": "Mensajes de texto ACARS/VDL2 de tu propio receptor",
+    "Winlink: WL tells the number of unread messages and the last fetch, WL FETCH fetches messages with Pat's default connection. Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.": "Winlink: WL indica el número de mensajes sin leer y la última descarga, WL FETCH descarga los mensajes con la conexión predeterminada de Pat. Solo tu propio indicativo (cualquier SSID) puede usarlos, porque una descarga transmite por radio. La respuesta nunca muestra remitentes ni asuntos, porque APRS-IS es público.",
+    "Log radio connections to gateways": "Registrar las conexiones por radio con gateways",
+    "Successful packet, ARDOP, VARA and PACTOR connections are read from Pat's event log (eventlog.json) into the Log tab: gateway callsign, time, frequency and mode. Telnet connections are not logged. Connections go to log services (such as QRZ) according to their settings.": "Las conexiones correctas por packet, ARDOP, VARA y PACTOR se leen del registro de eventos de Pat (eventlog.json) a la pestaña Registro: indicativo del gateway, hora, frecuencia y modo. Las conexiones telnet no se registran. Las conexiones se envían a los servicios de registro (p. ej. QRZ) según su configuración.",
+    "Pat's event log (eventlog.json) was not found on this computer.": "No se encontró el registro de eventos de Pat (eventlog.json) en este equipo.",
+    "Logged this session {n}, latest {c} ({m}) {a}": "Registradas en esta sesión {n}, la última {c} ({m}) {a}",
+    "Waiting for radio connections.": "Esperando conexiones por radio.",
+    "tells the number of unread messages and the last fetch,": "indica el número de mensajes sin leer y la última descarga,",
+    "fetches messages with Pat's default connection (in English: WL FETCH). Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.": "descarga los mensajes con la conexión predeterminada de Pat (también WL FETCH). Solo tu propio indicativo (cualquier SSID) puede usarlos, porque una descarga transmite por radio. La respuesta nunca muestra remitentes ni asuntos, porque APRS-IS es público.",
+    "Setting up your own packet gateway (licences, Winlink approval, hardware and software):": "Montar tu propio gateway packet (licencias, aprobación de Winlink, equipos y programas):",
+    "guide on GitHub": "guía en GitHub",
 
 };

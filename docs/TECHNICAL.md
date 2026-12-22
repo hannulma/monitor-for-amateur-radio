@@ -348,6 +348,18 @@ model list, `RigProcesses` starts `rigctld -m M -r PORT -s SPEED -T 127.0.0.1 -t
 (restarted if they die, stopped when Winlink is off or the app exits), and `query()` sends `f`/`m` for the Test button.
 Gateway picker: Pat's `/api/rmslist?mode=packet|ardop|varahf|varafm|pactor` (cached list, distance from Pat's locator).
 Radio settings, rig/modem tests and writing to Pat are local-only (ADDRESS_FIELDS / REMOTE_DENY).
+**Logging radio sessions** (`log_qso`, default on, Pat on this computer only): `log_sessions()` tails Pat's event log
+(`eventlog.json` in Pat's xdg StateDir – `~/.local/state/pat`, macOS `~/Library/Application Support/pat`, Windows
+`%LOCALAPPDATA%\pat`; older Pat: DataDir), offset per file in `winlink_state.json` (`ev_pos`; first sight starts at the end,
+shrink → restart at 0, partial last line left for next poll, ≤ 4 MiB per poll). `parse_eventlog()` pairs each `connect`
+event (freq `{hz}`, `operation` "connect <url|alias>", aliases resolved via Pat's connect_aliases) with the following
+`exchange` event (`targetcall`, `network`, `start`/`end`, `sent`/`received`, `success`). Only successful RF sessions:
+network/scheme → ADIF `ARDOP`, `PKT` (AX.25), `PAC`, `DYNAMIC` + `VARA HF` / `VARA FM 1200` (plain `vara`: ≥ 30 MHz = FM);
+`tcp`/telnet skipped. `session_adif()` → `QsoLog.add_adif(rec, "winlink")` (CALL = base call, COMMENT with SSID and
+message counts; dupes by call/band/±2 min). **Radio command** `WL` / `WL HAE|FETCH|…` (`Commands.wl_command`): own base
+callsign only (APRS login or Pat mycall, any SSID) regardless of `commands_all`; status = unread/outbox counts and last
+fetch, never senders or subjects; fetch sends an immediate ack via `hub._send_reply` on the command's route
+(`hub.cmd_route`) and returns a coroutine whose result (status or error) is the final reply.
 **Position report**: Pat's `POST /api/posreport {lat, lon, comment}` → outbox message to QTH (goes with the next fetch);
 precision `exact` / `loc6` / `loc4` = centre of the locator square; `pos_auto` once per 24 h (`pos_last` in state).
 

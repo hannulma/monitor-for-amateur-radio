@@ -2838,5 +2838,18 @@ window.I18N_LANGS.is = {
     "Filter: callsign, place or frequency": "Sía: kallmerki, staður eða tíðni",
     "showing {a} / {b}": "sýnir {a} / {b}",
     "Outside North America the whole country is one search area (e.g. Finland); you can narrow by city, callsign or frequency, or filter the results below. In the United States you search one state at a time; the county narrows it.": "Utan Norður-Ameríku er allt landið eitt leitarsvæði (t.d. Finland); þú getur þrengt með stað, kallmerki eða tíðni eða síað niðurstöðurnar hér að neðan. Í Bandaríkjunum er leitað í einu fylki í einu; sýsla þrengir.",
+    "Only those that sent text messages": "Aðeins þau sem sendu textaskilaboð",
+    "AIS safety messages from your own receiver": "AIS-öryggisskilaboð frá eigin viðtæki",
+    "ACARS/VDL2 text messages from your own receiver": "ACARS/VDL2-textaskilaboð frá eigin viðtæki",
+    "Winlink: WL tells the number of unread messages and the last fetch, WL FETCH fetches messages with Pat's default connection. Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.": "Winlink: WL sýnir fjölda ólesinna skilaboða og síðustu sókn, WL FETCH sækir skilaboð með sjálfgefinni tengingu Pat. Aðeins þitt eigið kallmerki (öll SSID) getur notað þetta, því sókn sendir á talstöðinni. Svarið sýnir aldrei sendendur né efni, því APRS-IS er opinbert.",
+    "Log radio connections to gateways": "Skrá talstöðvartengingar við gáttir",
+    "Successful packet, ARDOP, VARA and PACTOR connections are read from Pat's event log (eventlog.json) into the Log tab: gateway callsign, time, frequency and mode. Telnet connections are not logged. Connections go to log services (such as QRZ) according to their settings.": "Árangursríkar packet-, ARDOP-, VARA- og PACTOR-tengingar eru lesnar úr atburðaskrá Pat (eventlog.json) í flipann Dagbók: kallmerki gáttar, tími, tíðni og hamur. Telnet-tengingar eru ekki skráðar. Tengingar fara í dagbókarþjónustur (t.d. QRZ) samkvæmt stillingum þeirra.",
+    "Pat's event log (eventlog.json) was not found on this computer.": "Atburðaskrá Pat (eventlog.json) fannst ekki á þessari tölvu.",
+    "Logged this session {n}, latest {c} ({m}) {a}": "Skráð í þessari lotu {n}, síðast {c} ({m}) {a}",
+    "Waiting for radio connections.": "Bíður eftir talstöðvartengingum.",
+    "tells the number of unread messages and the last fetch,": "sýnir fjölda ólesinna skilaboða og síðustu sókn,",
+    "fetches messages with Pat's default connection (in English: WL FETCH). Only your own callsign (any SSID) can use these, because a fetch transmits on the radio. The reply never shows senders or subjects, because APRS-IS is public.": "sækir skilaboð með sjálfgefinni tengingu Pat (líka WL FETCH). Aðeins þitt eigið kallmerki (öll SSID) getur notað þetta, því sókn sendir á talstöðinni. Svarið sýnir aldrei sendendur né efni, því APRS-IS er opinbert.",
+    "Setting up your own packet gateway (licences, Winlink approval, hardware and software):": "Setja upp eigin packet-gátt (leyfi, samþykki Winlink, búnaður og hugbúnaður):",
+    "guide on GitHub": "leiðbeiningar á GitHub",
 
 };

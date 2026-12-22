@@ -547,13 +547,16 @@ class Commands:
 
     # Kaikilla kielillä samat: WX (sää), ECHO, RST (signaaliraportti). Syötteen samanniminen komento voittaa.
     BUILTIN = ("OHJE", "CMD", "KOMENNOT", "COMMANDS", "NYT", "AKTIIVISET", "NOW", "KUKA", "WHO", "MISSA", "MISSÄ",
-               "WX", "ECHO", "RST")
+               "WX", "ECHO", "RST", "WL", "WINLINK")
+    WL_FETCH = ("HAE", "FETCH", "GET", "HOLEN", "BUSCAR", "HÄMTA", "HENT", "SÆKJA")
 
     def answer(self, text: str, src: str = ""):
         t = re.sub(r"\s+", " ", text.upper()).strip(" ?!.")
         feeds = self.feed_cmds()
         if t in ("", "OHJE", "CMD", "KOMENNOT", "COMMANDS"):   # ei APUA/HELP: voisi sekoittua hätäliikenteeseen
             extra = " ".join(sorted(c for c in feeds if c not in self.BUILTIN))
+            if self.wl_available() and self.own(src):
+                extra = (extra + " WL").strip()
             return tr("Komennot: TG<nro>, KUKA <kutsu>, NYT, WX, RST, ECHO{extra}", extra=(", " + extra) if extra else "")
         if t in feeds:
             return self.feed_info(t, feeds[t])
@@ -563,6 +566,9 @@ class Commands:
             return "ECHO: " + (body[:60] if body else "-")
         if t == "WX":
             return self.wx_info()
+        m = re.fullmatch(r"(?:WL|WINLINK)(?: (\S+))?", t)
+        if m:
+            return self.wl_command(src, m.group(1) or "")
         m = re.fullmatch(r"RST(?: ([A-Z0-9]{3,8}(?:-\d{1,2})?|\d{5,9}))?", t)
         if m:
             return self.rst_info((m.group(1) or src or "").split("-")[0])
@@ -577,6 +583,64 @@ class Commands:
         if CALL_OR_ID.fullmatch(t) and not t.isdigit() and re.search(r"\d", t):
             return self.who_info(t)
         return tr("Tuntematon komento. Laheta OHJE")
+
+    # ---------------- Winlink (Pat) radiokomennolla ----------------
+    def own(self, src: str) -> bool:
+        """Oma kutsu (mikä tahansa SSID): APRS-kirjautumisen tai Patin kutsu."""
+        base = (src or "").upper().split("-")[0]
+        mine = {(self.cfg.get("login") or "").upper().split("-")[0],
+                (getattr(getattr(self.mon, "winlink", None), "mycall", "") or "").upper().split("-")[0]}
+        return bool(base) and base in mine
+
+    def wl_available(self) -> bool:
+        w = getattr(self.mon, "winlink", None)
+        return bool(w and (w.demo or w.pat_path))
+
+    def wl_status(self) -> str:
+        w = self.mon.winlink
+        unread = sum(1 for m in w.boxes["in"] if m.get("unread"))
+        parts = [tr("WL: {n} lukematonta", n=unread)]
+        if w.boxes["out"]:
+            parts.append(tr("lahtevia {n}", n=len(w.boxes["out"])))
+        if w.busy:
+            parts.append(tr("haku kaynnissa"))
+        elif w.last_fetch:
+            parts.append(tr("haku {t} {r}", t=_hm(w.last_fetch), r=w.last_result or ""))
+        return ", ".join(p.strip() for p in parts)[:67]
+
+    def wl_command(self, src: str, arg: str):
+        """WL = postilaatikon tila, WL HAE = haku Patin oletusyhteydellä. Vain oma kutsu, koska haku lähettää
+        radiolla. Vastauksessa ei lähettäjiä eikä otsikoita: APRS-IS on julkinen."""
+        if not self.own(src):
+            log.info("Winlink-komento hylätty (ei oma kutsu): %s", src)
+            return tr("WL: vain oma kutsu")
+        if not self.wl_available():
+            return tr("WL: Pat ei ole kaytossa")
+        w = self.mon.winlink
+        if not w.running and not w.demo:
+            return tr("WL: Pat ei vastaa")
+        if not arg:
+            return self.wl_status()
+        if arg not in self.WL_FETCH:
+            return tr("WL: komennot WL ja WL HAE")
+        if w.busy:
+            return tr("WL: haku on jo kaynnissa")
+        via = w.via(w.cfg.get("connect") or "telnet") or "telnet"
+        hub = self.mon.hub
+        try:
+            hub._send_reply(src, tr("WL: haku kaynnistetty ({v})", v=via), getattr(hub, "cmd_route", "is"))
+        except Exception as e:  # noqa: BLE001
+            log.warning("WL-kuittaus: %s", e)
+
+        async def go():
+            from .winlink import PatError
+            log.info("Winlink-haku radiokomennolla (%s)", src)
+            try:
+                await w.fetch(None)
+            except PatError as e:
+                return tr("WL: haku epaonnistui: {e}", e=str(e)[:40])
+            return self.wl_status()
+        return go()
 
     def feed_info(self, t: str, f: dict) -> str:
         st = self.mon.hub.feeds.status.get(f["url"], {})

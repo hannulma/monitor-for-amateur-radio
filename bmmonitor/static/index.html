@@ -2240,6 +2240,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           (signaaliraportti: viimeisin lähetys, laite, puheryhmä ja aika sekä RSSI/BER, jos toistin tai hotspot ilmoittaa ne) ·
           <b>ECHO teksti</b> (palauttaa tekstin, yhteyden testaukseen) · syötteiden komennot (esim. <b>SAA</b> = uusin otsikko).
           WX, RST ja ECHO ovat samat kaikilla kielillä. Jos syötteellä on sama komento, syöte voittaa.</div>
+        <div class="hint shelp">Winlink: <b>WL</b> kertoo lukemattomien viestien määrän ja edellisen haun, <b>WL HAE</b> hakee viestit Patin oletusyhteydellä. Vain oma kutsusi (kaikki SSID:t) voi käyttää näitä, koska haku lähettää radiolla. Vastauksessa ei näy lähettäjiä eikä otsikoita, koska APRS-IS on julkinen.</div>
       </div>
       <div class="gsub scard" data-autosave="">
         <div class="sch"><div class="scht"><h3>Testiviesti</h3></div></div>
@@ -2666,6 +2667,13 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <div class="fld checks localonly">
             <label><input type="checkbox" id="wlAutostart"> Käynnistä Pat automaattisesti BM Monitorin mukana</label>
             <div class="hint">Linuxissa käytetään systemd-käyttäjäpalvelua <code>pat-http</code>, jos sellainen on.</div></div>
+        </div>
+        <h3>Loki</h3>
+        <div class="frow">
+          <div class="fld checks localonly">
+            <label><input type="checkbox" id="wlLogQso"> Kirjaa radioyhteydet gatewayhin lokiin</label>
+            <div class="hint">Onnistuneet packet-, ARDOP-, VARA- ja PACTOR-yhteydet luetaan Patin tapahtumalokista (eventlog.json) Loki-välilehdelle: gatewayn kutsu, aika, taajuus ja tila. Telnet-yhteyksiä ei kirjata. Lokipalveluihin (esim. QRZ) yhteydet lähtevät niiden asetusten mukaan.</div>
+            <div class="hint" id="wlLogState"></div></div>
         </div>
         <h3>Hälytys uudesta viestistä</h3>
         <div class="frow">
@@ -3168,6 +3176,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" style="margin-top:8px">Winlinkin ohjeet edellyttävät, että gateway on toiminnassa ympäri vuorokauden ja raportoi tilansa Winlinkiin.
         BM Monitor hakee Winlinkin gateway-listan Patin kautta ja hälyttää, jos gateway ei ole raportoinut asetettuun aikaan
         tai putoaa listalta (yli 48 h ilman raporttia). Gatewayt raportoivat tavallisesti 1–2 tunnin välein.</div>
+      <div class="hint">Oman packet-gatewayn perustaminen (luvat, Winlinkin hyväksyntä, laitteet ja ohjelmat): <a href="#" id="wlGwGuide" target="_blank" rel="noopener">ohje GitHubissa</a>.</div>
       <h3>Asetukset</h3>
       <div class="msgform">
         <div class="frow">
@@ -3197,6 +3206,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="vaState"></div>
       <div class="frow" style="align-items:center;margin:6px 0">
         <label style="margin:0"><input type="checkbox" id="vaRfOnly"> Vain oma vastaanotin</label>
+        <label style="margin:0" title="AIS-turvallisuusviestit omalta vastaanottimelta"><input type="checkbox" id="vaTextOnly"> Vain tekstiviestejä lähettäneet</label>
         <a href="#" id="vaCfg" class="muted" style="margin-left:auto">AIS-asetukset (lähde, säde, oma vastaanotin)</a>
       </div>
       <div class="scroll" style="max-height:460px">
@@ -3214,6 +3224,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="vlState"></div>
       <div class="frow" style="align-items:center;margin:6px 0">
         <label style="margin:0"><input type="checkbox" id="vlEmergOnly"> Vain hätäkoodit</label>
+        <label style="margin:0" title="ACARS/VDL2-tekstiviestit omalta vastaanottimelta"><input type="checkbox" id="vlTextOnly"> Vain tekstiviestejä lähettäneet</label>
         <a href="#" id="vlCfg" class="muted" style="margin-left:auto">ADS-B-asetukset (lähde, säde)</a>
       </div>
       <div class="scroll" style="max-height:460px">
@@ -5241,6 +5252,12 @@ function kmFrom(home, lat, lon) {
 try { $("vaRfOnly").checked = localStorage.getItem("bmm.vaRfOnly") === "1"; $("vlEmergOnly").checked = localStorage.getItem("bmm.vlEmerg") === "1"; } catch (e) { /* */ }
 $("vaRfOnly").onchange = () => { try { localStorage.setItem("bmm.vaRfOnly", $("vaRfOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
 $("vlEmergOnly").onchange = () => { try { localStorage.setItem("bmm.vlEmerg", $("vlEmergOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
+for (const id of ["vaTextOnly", "vlTextOnly"]) {      // vain tekstiviestejä lähettäneet alukset ja koneet
+  try { $(id).checked = localStorage.getItem("bmm." + id) === "1"; } catch (e) { /* */ }
+  $(id).onchange = () => { try { localStorage.setItem("bmm." + id, $(id).checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
+}
+$("wlGwGuide").onclick = e => { e.currentTarget.href = "https://github.com/hannulma/monitor-for-amateur-radio/blob/main/docs/WINLINK-GATEWAY" + ((window.LANG || "fi") === "fi" ? ".fi" : "") + ".md"; };
+const valvMsgLine = (t, text) => `<div class="muted wrap" style="font-size:.9em;max-width:20em;white-space:normal;overflow-wrap:anywhere">${esc(fmtTime(t))} · ${esc(String(text || "").slice(0, 120))}</div>`;
 async function valvLoad() {
   if (valvBusy || TAB !== "valvonta") return;
   valvBusy = true;
@@ -5330,7 +5347,9 @@ function renderValv() {
   $("vlOn").checked = !!dc.enabled; $("vlOnTxt").textContent = T(dc.enabled ? "Päällä" : "Pois");
   // laivat
   const rf = A.rf || {};
-  let ships = valvShips.filter(s => s.lat != null && (!$("vaRfOnly").checked || s.rf));
+  const shipTxt = new Map();
+  for (const t of (A.rf_texts || [])) if (t.text && !shipTxt.has(String(t.mmsi))) shipTxt.set(String(t.mmsi), t);   // uusin ensin
+  let ships = valvShips.filter(s => s.lat != null && (!$("vaRfOnly").checked || s.rf) && (!$("vaTextOnly").checked || shipTxt.has(String(s.mmsi))));
   ships.forEach(s => { s._km = home ? kmFrom(home, s.lat, s.lon) : null; });
   ships.sort((a, b) => (a._km ?? 1e9) - (b._km ?? 1e9));
   const vs = [!home ? `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>` : "",
@@ -5339,7 +5358,7 @@ function renderValv() {
       : esc(T("Oma AIS-vastaanotin: ei vastaanotettuja viestejä"))].filter(Boolean).join(" · ");
   if ($("vaState").dataset.h !== vs) { $("vaState").innerHTML = vs; $("vaState").dataset.h = vs; }
   gchip("vaChip", [["muted", T("{n} laivaa", {n: ships.length})], rf.ships ? ["ok", T("radio {n}", {n: rf.ships})] : null]);
-  const sh = ships.slice(0, 200).map(s => `<tr title="${esc(s.ts ? T("Sijainti {a}", {a: ago(s.ts)}) : "")}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}</td>
+  const sh = ships.slice(0, 200).map(s => `<tr title="${esc(s.ts ? T("Sijainti {a}", {a: ago(s.ts)}) : "")}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}${shipTxt.has(String(s.mmsi)) ? valvMsgLine(shipTxt.get(String(s.mmsi)).time, shipTxt.get(String(s.mmsi)).text) : ""}</td>
     <td class="muted">${esc(T((AIS_GROUPS[s.group] || AIS_GROUPS.other)[0]))}</td>
     <td class="num">${s.sog != null ? esc(dec(s.sog.toFixed(1))) + " kn" : ""}</td><td class="num">${s._km != null ? esc(D(s._km, s._km < 10 ? 1 : 0)) : ""}</td>
     <td>${s.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td></tr>`).join("");
@@ -5350,7 +5369,8 @@ function renderValv() {
   const th = texts.map(t => `<tr><td class="muted">${esc(fmtTime(t.time))}</td><td>${esc(t.name || "MMSI " + t.mmsi)}</td><td class="wrap">${esc(t.text)}</td></tr>`).join("");
   if ($("vaTexts").dataset.h !== th) { $("vaTexts").innerHTML = th; $("vaTexts").dataset.h = th; }
   // lentokoneet
-  let planes = valvPlanes.filter(a => !$("vlEmergOnly").checked || a.emergency);
+  const planeTxt = new Map(valvPlanes.map(a => [a, acarsFor(a)[0]]).filter(x => x[1]));
+  let planes = valvPlanes.filter(a => (!$("vlEmergOnly").checked || a.emergency) && (!$("vlTextOnly").checked || planeTxt.has(a)));
   planes.sort((a, b) => (b.emergency ? 1 : 0) - (a.emergency ? 1 : 0) || (a.km ?? 1e9) - (b.km ?? 1e9));
   const ls = [!home ? `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>` : "",
     !dc.enabled ? esc(T("Haku pois päältä")) : P.ok === false ? `<span class="bad">${esc(P.error || "")}</span>`
@@ -5360,7 +5380,7 @@ function renderValv() {
   gchip("vlChip", [["muted", T("{n} lentokonetta", {n: valvPlanes.length})], em ? ["bad", T("hätäkoodi: {n}", {n: em})] : null,
     dc.alert ? ["ok", T("hätäkoodit päällä")] : ["muted", T("hätäkoodit pois")]]);
   const spd = a => a.kmh == null ? "" : IMPERIAL() ? Math.round(a.kmh / 1.609) + " mph" : a.kmh + " km/h";
-  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}</td>
+  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, planeTxt.get(a).text) : ""}</td>
     <td class="muted">${esc(a.type || "")}</td><td class="num">${esc(a.ground ? "GND" : a.fl != null ? "FL" + String(Math.max(0, a.fl)).padStart(3, "0") : "")}</td>
     <td class="num">${esc(spd(a))}</td><td class="num">${a.km != null ? esc(D(a.km, a.km < 10 ? 1 : 0)) : ""}</td>
     <td>${a.emergency ? `<span class="bad">${esc(a.squawk + " " + T(ADSB_EMG[a.emergency]))}</span>` : esc(a.squawk || "")}</td></tr>`).join("");
@@ -7323,7 +7343,7 @@ function fillWinlink() {
   $("wlEnabled").checked = !!c.enabled; $("wlEnabledTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
   $("wlUrl").value = c.url || ""; $("wlPath").value = c.pat_path || ""; $("wlConnect").value = c.connect || "telnet";
   $("wlAuto").checked = !!c.auto; $("wlInterval").value = String(c.interval || 60); $("wlAutostart").checked = !!c.autostart;
-  $("wlNotify").checked = c.notify !== false; $("wlSms").checked = !!c.sms;
+  $("wlNotify").checked = c.notify !== false; $("wlSms").checked = !!c.sms; $("wlLogQso").checked = c.log_qso !== false;
   $("wlGwCalls").value = (c.gw_calls || []).join(", "); $("wlGwHours").value = String(c.gw_hours || 4);
   $("wlGwInterval").value = String(c.gw_interval || 60); $("wlGwNotify").checked = c.gw_notify !== false; $("wlGwSms").checked = !!c.gw_sms;
   $("wlPosPrec").value = c.pos_precision || "loc6"; $("wlPosComment").value = c.pos_comment || ""; $("wlPosAuto").checked = !!c.pos_auto;
@@ -7333,6 +7353,11 @@ function wlWhen(iso) { const t = Date.parse(iso); return isNaN(t) ? "" : fmtShor
 function renderWinlink() {
   const W = S.winlink, c = S.config.winlink || {};
   if (!W) return;
+  const LG = W.logged || {};
+  const lgs = c.log_qso === false ? "" : !LG.file ? T("Patin tapahtumalokia (eventlog.json) ei löytynyt tältä koneelta.")
+    : LG.n ? T("Kirjattu tällä kerralla {n}, viimeisin {c} ({m}) {a}", {n: LG.n, c: LG.last.call, m: LG.last.mode, a: ago(LG.last.time)})
+      : T("Odottaa radioyhteyksiä.");
+  if ($("wlLogState").textContent !== lgs) $("wlLogState").textContent = lgs;
   const rows = [];
   const patLink = `<a href="https://getpat.io/" target="_blank" rel="noopener">getpat.io</a>`;
   if (W.found) rows.push([T("Pat"), `<span class="ok">● ${esc(T("asennettu"))}</span> ${esc(W.version || "")} <span class="muted">${esc(W.path || "")}</span>`]);
@@ -7735,7 +7760,7 @@ $("wlEnabled").onchange = async () => {
 $("btnWlSave").onclick = async () => {
   $("wlSaveErr").textContent = "";
   const body = {auto: $("wlAuto").checked, interval: +$("wlInterval").value, notify: $("wlNotify").checked, sms: $("wlSms").checked};
-  if (!LAN_REMOTE) Object.assign(body, {url: $("wlUrl").value, pat_path: $("wlPath").value, connect: $("wlConnect").value, autostart: $("wlAutostart").checked});
+  if (!LAN_REMOTE) Object.assign(body, {url: $("wlUrl").value, pat_path: $("wlPath").value, connect: $("wlConnect").value, autostart: $("wlAutostart").checked, log_qso: $("wlLogQso").checked});
   const j = await saveCfg({winlink: body});
   if (!j.ok) { $("wlSaveErr").textContent = j.error; return; }
   S.config = j.config; fillWinlink(); $("wlSaveErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;

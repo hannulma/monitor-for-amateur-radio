@@ -2,6 +2,29 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.44.0b1",
+      "date": "2026-12-22",
+      "new": [
+        {
+          "fi": "Valvonta: Laivat- ja Lentokoneet-listoissa valinta Vain tekstiviestejä lähettäneet. Se näyttää laivat, joilta on tullut AIS-turvallisuusviesti, ja koneet, joilta on tullut ACARS/VDL2-tekstiviesti; viimeisin viesti näkyy rivillä.",
+          "en": "Monitoring: the Ships and Aircraft lists have the option Only those that sent text messages. It shows ships that sent an AIS safety message and aircraft that sent an ACARS/VDL2 text message, with the latest message on the row."
+        },
+        {
+          "fi": "Winlink-radiokomento: lähetä ohjelmalle APRS-viesti WL (lukemattomien viestien määrä ja edellinen haku) tai WL HAE (postin haku Patin oletusyhteydellä). Vain oma kutsusi voi käyttää komentoa, eikä vastauksessa näy lähettäjiä eikä otsikoita.",
+          "en": "Winlink radio command: send the app the APRS message WL (number of unread messages and the last fetch) or WL FETCH (mail fetch with Pat's default connection). Only your own callsign can use it, and the reply never shows senders or subjects."
+        },
+        {
+          "fi": "Winlinkin radioyhteydet lokiin: onnistuneet packet-, ARDOP-, VARA- ja PACTOR-yhteydet gatewayhin kirjataan Loki-välilehdelle Patin tapahtumalokista (Winlink → Asetukset → Loki).",
+          "en": "Winlink radio connections to the log: successful packet, ARDOP, VARA and PACTOR connections to gateways are logged in the Log tab from Pat's event log (Winlink → Settings → Log)."
+        },
+        {
+          "fi": "Ohje oman Winlink-packet-gatewayn perustamiseen (luvat, Winlinkin hyväksyntä, laitteet ja ohjelmat); linkki Laitteet → Gateway-valvonta.",
+          "en": "Guide to setting up your own Winlink packet gateway (licences, Winlink approval, hardware and software); link in Devices → Gateway monitoring."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.43.0",
       "date": "2026-12-22",
       "stable": true,

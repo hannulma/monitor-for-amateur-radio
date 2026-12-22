@@ -1,0 +1,107 @@
+"""0.44: Winlink-radiokomento (WL), Winlink-yhteydet lokiin Patin tapahtumalokista."""
+import asyncio
+import json
+from types import SimpleNamespace
+
+import bmmonitor  # noqa: F401  (AIOHTTP_NOSENDFILE ennen aiohttp:tä)
+from bmmonitor import winlink
+from bmmonitor.features import Commands
+from bmmonitor.messaging import DEFAULT_MESSAGING
+
+EV = [
+    {"what": "connect", "operation": "connect telnet", "success": True, "network": "tcp", "log_time": "x"},
+    {"what": "exchange", "mycall": "OH2BEA", "targetcall": "CMS", "network": "tcp", "start": 1796100000,
+     "end": 1796100030, "sent": [], "received": ["A"], "success": True},
+    {"what": "connect", "operation": "connect varahf:///OH8XYZ?freq=3593.5", "success": True,
+     "freq": {"hz": 3593500, "khz": 3593.5, "desc": "3.593.50 MHz"}, "network": "vara"},
+    {"what": "exchange", "mycall": "OH2BEA", "targetcall": "OH8XYZ-10", "network": "vara", "start": 1796101000,
+     "end": 1796101400, "sent": ["M1", "M2"], "received": [], "success": True},
+    {"what": "connect", "operation": "connect rms-2m", "success": True, "freq": {"hz": 144800000}},
+    {"what": "exchange", "mycall": "OH2BEA", "targetcall": "OH2RMS-10", "network": "AX.25", "start": 1796102000,
+     "end": 1796102100, "sent": 0, "received": 3, "success": True},
+    {"what": "connect", "operation": "connect hf-ardop", "success": False, "error": "busy"},
+    {"what": "exchange", "mycall": "OH2BEA", "targetcall": "OH9ZZZ", "network": "ardop", "start": 1796103000,
+     "end": 1796103100, "success": False, "error": "x"},
+]
+
+
+def test_parse_eventlog():
+    lines = [json.dumps(e) for e in EV] + ["not json", "[]"]
+    xs = winlink.parse_eventlog(lines, {"rms-2m": "ax25-agwpe", "hf-ardop": "ardop"})
+    assert [x["call"] for x in xs] == ["OH8XYZ", "OH2RMS"]           # telnet ja epäonnistunut pois
+    v, p = xs
+    assert (v["mode"], v["submode"], v["hz"], v["sent"], v["received"]) == ("DYNAMIC", "VARA HF", 3593500, 2, 0)
+    assert (p["mode"], p["submode"], p["received"]) == ("PKT", "", 3)
+    rec = winlink.session_adif(v)
+    assert rec["CALL"] == "OH8XYZ" and rec["FREQ"] == "3.593500" and rec["SUBMODE"] == "VARA HF"
+    assert rec["TIME_ON"] and rec["TIME_OFF"] and "OH8XYZ-10" in rec["COMMENT"]
+    # VARA ilman osoitetta: taajuudesta FM/HF
+    assert winlink.session_mode("vara", "", 145e6) == ("DYNAMIC", "VARA FM 1200")
+    assert winlink.session_mode("tcp", "telnet", None) is None
+
+
+def test_log_sessions(tmp_path):
+    f = tmp_path / "eventlog.json"
+    f.write_text(json.dumps(EV[0]) + "\n", "utf-8")
+    added = []
+    mon = SimpleNamespace(cfg={"winlink": dict(winlink.DEFAULT_WINLINK)}, touch=lambda: None,
+                          qso=SimpleNamespace(add_adif=lambda rec, src: added.append((rec, src)) or len(added)))
+    w = winlink.Winlink(mon, tmp_path / "wl.json")
+    w.aliases = {"rms-2m": "ax25-agwpe"}
+    w.log_sessions(f)                               # ensimmäinen kerta: vanhat ohitetaan
+    assert added == []
+    with open(f, "a", encoding="utf-8") as fh:
+        fh.write("".join(json.dumps(e) + "\n" for e in EV[2:6]))
+        fh.write('{"what": "connect"')               # kesken jäänyt rivi
+    w.log_sessions(f)
+    assert [r["CALL"] for r, _ in added] == ["OH8XYZ", "OH2RMS"] and {s for _, s in added} == {"winlink"}
+    assert w.logged == 2 and w.last_logged["call"] == "OH2RMS"
+    w.log_sessions(f)                               # ei uutta: ei uudelleen
+    assert len(added) == 2
+    w2 = winlink.Winlink(mon, tmp_path / "wl.json")  # kohta säilyy uudelleenkäynnistyksen yli
+    w2.log_sessions(f)
+    assert len(added) == 2
+    f.write_text("", "utf-8")                       # uusi loki: alusta
+    w2.log_sessions(f)
+    assert w2.ev_pos[str(f)] == 0
+
+
+def _mon(tmp_path, demo=True):
+    cfg = {**DEFAULT_MESSAGING, "login": "OH2BEA-10", "recipients": ["OH9ABC-7"], "commands_enabled": True}
+    sent = []
+    hub = SimpleNamespace(cmd_route="rf", _send_reply=lambda src, txt, route: sent.append((src, txt, route)))
+    mon = SimpleNamespace(cfg={"messaging": cfg, "winlink": dict(winlink.DEFAULT_WINLINK)}, hub=hub,
+                          touch=lambda: None)
+    mon.winlink = winlink.Winlink(mon, tmp_path / "wl.json", demo=demo)
+    mon.winlink._alert = lambda m: None
+    return mon, sent
+
+
+def test_wl_command(tmp_path):
+    mon, sent = _mon(tmp_path)
+    c = Commands(mon)
+    st = c.handle("OH2BEA-7", "wl")
+    assert st.startswith("WL: ") and "lukematonta" in st and len(st) <= 67
+    assert "WL" in c.handle("OH2BEA-7", "OHJE")
+    assert c.handle("OH9ABC-7", "WL") == "WL: vain oma kutsu"          # vastaanottaja, ei oma kutsu
+    assert "WL" not in c.handle("OH9ABC-7", "OHJE").split(", ")[-1]
+    assert "WL HAE" in c.handle("OH2BEA", "WL KISSA")
+    co = c.handle("OH2BEA-7", "WL HAE")
+    assert sent and sent[0][0] == "OH2BEA-7" and "haku" in sent[0][1] and sent[0][2] == "rf"
+    res = asyncio.run(co)
+    assert res.startswith("WL: ") and mon.winlink.last_fetch
+    mon.winlink.busy = True
+    assert "jo" in c.handle("OH2BEA-7", "WL HAE")
+
+
+def test_wl_without_pat(tmp_path):
+    mon, _ = _mon(tmp_path, demo=False)
+    c = Commands(mon)
+    assert "Pat" in c.handle("OH2BEA-7", "WL")
+    assert "WL" not in c.handle("OH2BEA-7", "OHJE")
+
+
+def test_log_qso_setting():
+    out = winlink.normalize_winlink({"log_qso": False}, {})
+    assert out["log_qso"] is False
+    assert winlink.normalize_winlink({}, {})["log_qso"] is True

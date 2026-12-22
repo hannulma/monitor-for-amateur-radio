@@ -541,6 +541,7 @@ class MessagingHub:
         self.config_version = 0
         self.log: deque[dict] = deque(maxlen=200)
         self.command_handler = None
+        self.cmd_route = "is"
         self.aprs_msgs: deque[dict] = deque(maxlen=300)
         self.other_msgs: deque[dict] = deque(maxlen=200)   # kuultu liikenne muille (ei omille kutsuille)
         self.aprs = AprsClient(self)
@@ -716,6 +717,7 @@ class MessagingHub:
             self.add_log({"time": time.time(), "dir": "in", "to": addressee, "from": src,
                           "text": txt, "status": "vastaanotettu", "route": route})
         if login and addressee == login and self.command_handler:
+            self.cmd_route = route          # komento voi lähettää välikuittauksen samaa reittiä (WL HAE)
             try:
                 reply = self.command_handler(src, txt)
             except Exception as e:  # noqa: BLE001
