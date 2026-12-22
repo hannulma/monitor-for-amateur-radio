@@ -451,6 +451,12 @@ and undocumented; the integration follows Pat 1.0.
 
 ### App
 
+- **Installation check** (App → Installation check) – goes through the features in use and tells you in plain language
+  what is missing and how to fix it, with a link to the right setting: your callsign and home location, the BrandMeister,
+  APRS-IS and internet connections, the computer's clock (compared with GitHub's server time; FT8 needs better than one
+  second), the password store, disk space, radios (connection, packets heard, audio level), Direwolf, Pat and rigctld, log
+  services, WSJT-X, GPS, openSPOT, AIS/ADS-B/ACARS and errors from services and feeds. Features that are off are not
+  checked. The number of problems shows as a badge on the App tab, and the result is included in the support package.
 - **Help and troubleshooting** (the **?** button at the right end of the tab bar, the ⋯ menu or the <kbd>?</kbd> key) –
   *Where do I find…?* searches the program's settings and help texts in the selected language and takes you straight to
   the setting (opens the tab and section and highlights the field). *Troubleshooting* has ready-made topics such as

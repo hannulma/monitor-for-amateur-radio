@@ -336,6 +336,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   @media (prefers-reduced-motion: reduce) { nav.tabs .livetab svg { animation: none; } }
   nav.tabs .tabsep { flex: none; width: 1px; align-self: center; height: 18px; background: var(--line); margin: 0 6px; }
   nav.tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+  .docgrp { margin: 10px 0 4px; font-weight: 600; }
+  .docit { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line, rgba(127,127,127,.15)); }
+  .docit .di { width: 1.2em; text-align: center; flex: none; font-weight: 700; }
+  .docit .dt { flex: 1; } .docit .dfix { display: block; color: var(--muted); font-size: .92em; margin-top: 2px; }
+  .docit a { white-space: nowrap; }
   nav.tabs .badge { background: var(--bad); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; margin-left: 5px; }
   nav.tabs .newdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: 2px; }
   .clk { cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
@@ -1004,7 +1009,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <button data-tab="aktivoinnit">Aktivoinnit<span class="badge" id="actBadge" style="display:none"></span></button>
   <button data-tab="tyokalut">Työkalut</button>
   <span class="tabsep" aria-hidden="true"></span>
-  <button data-tab="asetukset">Ohjelma<span class="newdot" id="chgBadge" style="display:none" title="Uusia ominaisuuksia: Versio ja päivitykset → Mitä uutta?"></span></button>
+  <button data-tab="asetukset">Ohjelma<span class="badge" id="docBadge" style="display:none"></span><span class="newdot" id="chgBadge" style="display:none" title="Uusia ominaisuuksia: Versio ja päivitykset → Mitä uutta?"></span></button>
   <span class="foldall"><button id="helpBtn" aria-label="Ohje ja vianetsintä" title="Ohje ja vianetsintä (?)">?</button><button id="tabMenuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Valikko" title="Valikko">⋯<span class="newdot" id="tabHiddenHint" style="display:none" title="Osa välilehdistä on piilotettu"></span></button>
     <span class="tabmenu" id="tabMenu" role="menu" hidden>
       <button role="menuitem" id="foldOpen">Avaa kaikki osiot</button>
@@ -1521,6 +1526,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="setsubs setlay" data-setlay="ohjelma">
     <nav class="setnav" aria-label="Ohjelman asetukset">
       <div class="setnavh">Ohjelman asetukset</div>
+      <button type="button" data-sgo="cfg-doctor"><b>Asennuksen tarkistus</b><span class="gchip" data-sgchip="cfg-doctor"></span></button>
       <button type="button" data-sgo="cfg-lang"><b>Kieli ja yksiköt</b><span class="gchip" data-sgchip="cfg-lang"></span></button>
       <button type="button" data-sgo="cfg-car"><b>Autonäkymä</b><span class="gchip" data-sgchip="cfg-car"></span></button>
       <button type="button" data-sgo="cfg-look"><b>Ulkoasu</b><span class="gchip" data-sgchip="cfg-look"></span></button>
@@ -1531,6 +1537,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <button type="button" data-sgo="cfg-program"><b>Palaute, vikailmoitukset ja tiedot</b><span class="gchip" data-sgchip="cfg-program"></span></button>
     </nav>
     <div class="setmain">
+    <section data-sg="cfg-doctor" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-doctor">
+      <h2>Asennuksen tarkistus <span class="count" id="docCount"></span></h2>
+      <div class="inner">
+        <div class="hint">Ohjelma käy läpi käytössä olevat toiminnot ja kertoo, mikä puuttuu ja miten sen korjaa. Pois päältä olevia toimintoja ei tarkisteta.</div>
+        <div class="frow" style="align-items:center;margin:8px 0"><button class="primary" id="btnDoc">Tarkista nyt</button><span class="muted" id="docInfo"></span></div>
+        <div id="docList"></div>
+      </div>
+    </section>
     <section data-sg="cfg-lang" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-lang">
         <h2>Kieli ja yksiköt</h2>
         <div class="inner">
@@ -4876,6 +4890,7 @@ function render() {
   safe(renderRigMarks);
   safe(renderGate);
   safe(renderUpdate);
+  safe(renderDoctor);
   if (TAB === "checkin") safe(renderCheckin);
   if (TAB === "tyokalut") safe(ospRender);
   safe(renderQso);
@@ -12683,6 +12698,140 @@ function helpRenderResults() {
     li.onclick = go; li.onkeydown = e => { if (e.key === "Enter") go(); };
   });
 }
+// ---------------- asennuksen tarkistus ----------------
+let DOC_SYS = null, docBusy = false, docAt = 0;
+const DOC_URL = "/api/doctor";
+const DOC_AREAS = [["base", "Perusasetukset"], ["aprs", "APRS"], ["winlink", "Winlink"], ["log", "Lokit"], ["dev", "Laitteet"],
+  ["valv", "Valvonta"], ["svc", "Palvelut ja syötteet"]];
+function doctorItems() {
+  const c = S.config || {}, out = [], add = (area, ok, t, fix, go) => out.push({area, ok, t, fix: fix || "", go: go || ""});
+  const m = c.messaging || {}, ma = (S.messaging || {}).aprs || {}, rx = S.aprsrx || {}, st = S.station || {}, rxc = c.aprsrx || {};
+  const loc = (c.services || {}).location || {}, upMin = S.started ? (S.now - S.started) / 60 : 99;
+  // perusasetukset
+  const myCall = (c.log && c.log.my_call) || m.login || ((rxc.beacon || {}).call) || "";
+  add("base", !!myCall, myCall ? T("Oma kutsu: {c}", {c: myCall}) : T("Oma kutsu puuttuu."),
+    myCall ? "" : T("Kirjoita kutsusi kohtaan Lokit → Asetukset → Oma kutsu; sitä käytetään lokissa ja APRS:ssä."), myCall ? "" : "#logMyCall");
+  add("base", loc.lat != null, loc.lat != null ? T("Kotisijainti asetettu ({l}).", {l: loc.locator || loc.label || ""}) : T("Kotisijaintia ei ole asetettu."),
+    loc.lat != null ? "" : T("Moni toiminto (sää, hälytykset, laivat, lentokoneet, satelliitit, toistinkartta) tarvitsee sijainnin. Anna koordinaatit tai lokaattori."), loc.lat != null ? "" : "#locText");
+  const bs = S.status || {};
+  if (bs.connected) add("base", true, T("BrandMeister-yhteys toimii."));
+  else if (upMin > 1) add("base", false, T("BrandMeister-yhteys ei ole auki{e}.", {e: bs.error ? ": " + bs.error : ""}),
+    T("Tarkista verkkoyhteys. Jos verkko toimii, katkos voi olla BrandMeisterin päässä; ohjelma yhdistää uudelleen itse."));
+  if ((c.devices || []).length && !c.bm_api_key) add("base", null, T("BrandMeisterin API-avainta ei ole tallennettu."),
+    T("Laitteiden valvonta tarvitsee API-avaimen (BrandMeister SelfCare → Profile → API Keys)."), "#apiKey");
+  const up = S.update || {};
+  if (up.available && up.latest) add("base", null, T("Uusi versio {v} on saatavilla.", {v: up.latest}), "", "cfg-update");
+  // APRS
+  if (m.enabled) {
+    if (!m.login) add("aprs", false, T("APRS-IS-tunnus puuttuu."), T("Anna oma kutsusi ja SSID, esim. OH2ABC-13."), "#mLogin");
+    else if (!ma.connected) { if (upMin > 1) add("aprs", false, T("APRS-IS-yhteys ei ole auki: {e}", {e: ma.error || T("ei vielä yhdistetty")}), T("Tarkista verkkoyhteys ja palvelimen nimi."), "#mServer"); }
+    else if (ma.verified === false) add("aprs", false, T("Passcode ei kelpaa – APRS-IS ei välitä lähetyksiä."), T("Jätä passcode tyhjäksi, niin se lasketaan kutsustasi, tai tarkista se."), "#mPass");
+    else add("aprs", true, T("APRS-IS-yhteys auki ja passcode hyväksytty ({s}).", {s: ma.server || ""}));
+  }
+  if (rxc.enabled) {
+    const act = (rx.radios || []).filter(r => r.active);
+    if (!act.length) add("aprs", false, T("Yhtään radiota ei ole lisätty tai otettu käyttöön."), "", "#radioList");
+    for (const r of act) {
+      const n = r.name || r.id;
+      if (!r.connected) { if (upMin > 1) add("aprs", false, T("{n}: ei yhteyttä – {e}", {n, e: r.error || T("odottaa")}),
+        r.type === "dw_audio" ? T("Tarkista äänikortin valinta ja että radio on kytketty.") : T("Tarkista, että ohjelma (esim. Direwolf) on käynnissä ja osoite ja portti ovat oikein."), "#radioList"); continue; }
+      if (!r.count && upMin > 15) add("aprs", null, T("{n}: yhdistetty, mutta paketteja ei ole kuultu.", {n}),
+        T("Tarkista taajuus (esim. 144,800 MHz), äänitaso ja että radion kohinasalpa ei ole liian kiinni."), "#radioList");
+      else if (r.level && r.level.n >= 3 && (r.level.avg > 90 || r.level.avg < 15)) add("aprs", null,
+        T("{n}: äänitaso {a}", {n, a: r.level.avg}) + " " + T(r.level.avg > 90 ? "(liian suuri – pienennä)" : "(pieni – suurenna)"),
+        T("Hyvä taso on noin 50. Säädä radion tai äänikortin äänenvoimakkuutta."), "#radioList");
+      else add("aprs", true, T("{n}: yhdistetty, {k} pakettia.", {n, k: r.count || 0}));
+    }
+    if (m.rf_tx && !rx.can_tx) add("aprs", false, T("Yhdelläkään yhdistetyllä radiolla ei ole valintaa Lähetys sallittu."), T("APRS-viestit radiolla on päällä, mutta mikään radio ei saa lähettää."), "#radioList");
+    if (rx.kiss && rx.kiss.error) add("aprs", false, T("KISS-palvelin: {e}", {e: rx.kiss.error}), T("Portti voi olla toisen ohjelman käytössä; vaihda portti."));
+  }
+  if ((rxc.beacon || {}).enabled && st.beacon_error) add("aprs", false, T("Majakka: {e}", {e: st.beacon_error}), "", "#bcEnabled");
+  if (st.gate_error) add("aprs", false, T("iGate: {e}", {e: st.gate_error}), "", "#igEnabled");
+  // Winlink (Pat ja rigctld tulevat taustatarkistuksesta)
+  const wc = c.winlink || {}, W = S.winlink || {};
+  if (wc.enabled && W.running) {
+    if (W.radio && W.radio.msg && !W.radio.applied) add("winlink", null, T("Radioyhteydet: {e}", {e: W.radio.msg}), "", "wl-radiocfg");
+    if (W.gw && W.gw.error) add("winlink", false, T("Gateway-valvonta: {e}", {e: W.gw.error}), "", "tab:laitteet");
+    if (wc.log_qso !== false && W.local && W.logged && !W.logged.file) add("winlink", null, T("Patin tapahtumalokia (eventlog.json) ei löytynyt tältä koneelta."),
+      T("Radioyhteyksiä ei kirjata lokiin. Kirjaus toimii, kun Pat on samalla koneella."), "wl-cfg");
+  }
+  // lokit
+  const L = S.log || {};
+  for (const k of SVCS) { const x = L[k] || {}; if (x.enabled && x.ok === false) add("log", false, `${SVC_NAME[k]}: ${x.error || T("virhe")}`, T("Tarkista käyttäjätunnus tai avain."), "log-" + k); }
+  if (L.pskr && L.pskr.enabled && L.pskr.ok === false) add("log", false, `PSK Reporter: ${L.pskr.error || ""}`, "", "log-pskr");
+  const wj = c.wsjtx || {}, w = S.wsjtx || {};
+  if (wj.enabled) {
+    if (w.error) add("log", false, `WSJT-X: ${w.error}`, T("Portti voi olla toisen ohjelman käytössä."), "#wsjtxPort");
+    else if (!w.active && upMin > 5) add("log", null, T("WSJT-X:stä ei tule viestejä. Tarkista WSJT-X:ssä File → Settings → Reporting: UDP Server {a}, portti {p}.",
+      {a: wj.multicast || (wj.bind === "0.0.0.0" ? T("tämän koneen osoite") : wj.bind || "127.0.0.1"), p: wj.port || 2237}), "", "#wsjtxPort");
+    else if (w.active) add("log", true, T("Yhteys toimii: {c}.", {c: (w.client || "WSJT-X") + (w.version ? " " + w.version : "")}));
+  }
+  // laitteet
+  const gc = c.gps || {}, g = S.gps || {};
+  if (gc.enabled) {
+    if (gc.source === "serial" && !gc.port) add("dev", false, T("GPS: sarjaporttia ei ole valittu."), "", "#gpsPort");
+    else if (g.error) add("dev", false, `GPS: ${g.error}`, "", gc.source === "serial" ? "#gpsPort" : "#gpsHost");
+    else if (g.connected && !g.data) add("dev", false, T("Vastaanottimelta ei tule dataa: tarkista portti ja nopeus (automaattinen kokeilee tavallisimmat)."), "", "#gpsPort");
+    else if (g.data && !(g.fix >= 2)) add("dev", null, T("Ei sijaintia: vastaanotin näkee {v} satelliittia. Vie GPS ulos tai ikkunan lähelle; kylmäkäynnistys voi kestää useita minuutteja.", {v: g.view ?? 0}), "", "#gpsEnabled");
+    else if (g.fix >= 2) add("dev", true, T("Sijainti on kiinni: {l}.", {l: g.locator}));
+  }
+  for (const d of ((S.openspot || {}).devices || [])) {
+    if (d.online) add("dev", true, T("{n}: yhteys toimii.", {n: d.name || d.host}));
+    else if (upMin > 1) add("dev", false, T("{n}: ei yhteyttä{e}.", {n: d.name || d.host, e: d.error ? " – " + d.error : ""}), T("Tarkista, että laite on päällä ja samassa verkossa, ja sen osoite."), "tool-osp");
+  }
+  // valvonta
+  for (const [k, nm, go] of [["ais", T("Laivat (AIS)"), "#aisSource"], ["adsb", T("Lentokoneet (ADS-B)"), "#adsbSource"]]) {
+    const cc = c[k] || {}, x = S[k] || {};
+    if (!cc.enabled) continue;
+    if (loc.lat == null) add("valv", false, `${nm}: ${T("Aseta kotisijainti Palvelut-välilehdellä.")}`, "", "#locText");
+    else if (x.ok === false) add("valv", false, `${nm}: ${x.error || T("virhe")}`, "", go);
+    else if (x.ok) add("valv", true, `${nm}: ${T("toimii")}`);
+  }
+  const ac = c.acars || {}, A = S.acars || {};
+  if (ac.enabled) for (const x of (A.sources || [])) add("valv", x.error ? false : x.n ? true : null,
+    `ACARS ${x.src}: ${x.error || (x.n ? T("{n} viestiä, viimeisin {a}", {n: x.n, a: ago(x.last)}) : T("odottaa viestejä"))}`,
+    x.error ? T("Portti voi olla toisen ohjelman käytössä tai acars_router ei vastaa.") : x.n ? "" : T("Tarkista, että dekooderi lähettää viestit tämän koneen osoitteeseen ja porttiin."), "#acCfgLink");
+  // palvelut ja syötteet
+  const sv = S.services || {}, sc = c.services || {};
+  for (const k of SVC) if ((sc[k] || {}).enabled && (sv[k] || {}).error) {
+    const h = (svcSec(k) && svcSec(k).querySelector("h2")); const nm = h ? h.childNodes[0].textContent.replace(/^[^\p{L}]+/u, "").trim() : k;
+    add("svc", null, `${nm}: ${sv[k].error}`, T("Usein tilapäinen verkkovirhe; ohjelma yrittää uudelleen."), "tab:palvelut");
+  }
+  for (const f of (m.feeds || [])) { const x = ((S.messaging || {}).feeds || {})[f.url]; if (f.enabled !== false && x && x.error) add("svc", null, `${f.name || f.url}: ${x.error}`, "", "msg-feeds"); }
+  return out;
+}
+function docGo(g) { if (!g) return; if (g.startsWith("tab:")) showTab(g.slice(4)); else helpGoTarget(g); }
+async function doctorLoad(force) {
+  if (docBusy) return; docBusy = true; $("btnDoc").disabled = true; $("docInfo").textContent = T("Tarkistetaan…");
+  try { const j = await (await fetchT(DOC_URL + (force ? "?force=1" : ""), 15000)).json(); if (j.ok) { DOC_SYS = j.items; docAt = Date.now(); } }
+  catch (e) { /* */ }
+  docBusy = false; $("btnDoc").disabled = false; renderDoctor();
+}
+function renderDoctor() {
+  if (!S || !S.config) return;
+  let items = [];
+  try { items = doctorItems(); } catch (e) { console.log(e); }
+  items = [...(DOC_SYS || []).map(x => ({...x, t: T(x.t, x.p || {}), fix: x.fix ? T(x.fix, x.p || {}) : ""})), ...items];
+  const bad = items.filter(x => x.ok === false).length, warn = items.filter(x => x.ok === null).length;
+  const cnt = !DOC_SYS ? "" : bad || warn ? "· " + [bad ? T("{n} korjattavaa", {n: bad}) : "", warn ? T("{n} huomiota", {n: warn}) : ""].filter(Boolean).join(", ") : "· " + T("kaikki kunnossa");
+  if ($("docCount").textContent !== cnt) { $("docCount").textContent = cnt; sgChips(); }
+  const b = $("docBadge"); b.textContent = bad || ""; b.style.display = DOC_SYS && bad ? "" : "none";
+  b.title = bad ? T("Asennuksen tarkistus: {n} korjattavaa", {n: bad}) : "";
+  if (TAB !== "asetukset") return;
+  $("docInfo").textContent = docBusy ? T("Tarkistetaan…") : docAt ? T("tarkistettu {a}", {a: ago(docAt / 1000)}) : "";
+  const order = {false: 0, null: 1, true: 2};
+  const h = DOC_AREAS.map(([a, nm]) => {
+    const its = items.filter(x => x.area === a).sort((x, y) => order[x.ok] - order[y.ok]);
+    if (!its.length) return "";
+    return `<div class="docgrp">${esc(T(nm))}</div>` + its.map((x, i) => `<div class="docit"><span class="di ${x.ok === true ? "ok" : x.ok === false ? "bad" : "warn"}">${x.ok === true ? "✓" : x.ok === false ? "✕" : "!"}</span>
+      <span class="dt">${esc(x.t)}${x.fix ? `<span class="dfix">${esc(x.fix)}</span>` : ""}</span>${x.go && x.ok !== true ? `<a href="#" data-docgo="${esc(x.go)}">${esc(T("Avaa asetus"))} →</a>` : ""}</div>`).join("");
+  }).join("");
+  if ($("docList").dataset.h !== h) { $("docList").innerHTML = h; $("docList").dataset.h = h; }
+}
+$("btnDoc").onclick = () => doctorLoad(true);
+document.addEventListener("click", e => { const a = e.target.closest("[data-docgo]"); if (a) { e.preventDefault(); docGo(a.dataset.docgo); } });
+setInterval(() => { if (S && S.config) doctorLoad(false); }, 600000);
+setTimeout(() => doctorLoad(false), 20000);
 // vianetsintä: tarkistukset ohjelman tilasta. ok: true = kunnossa, false = vika, null = huomio
 function helpTopics() {
   const c = S.config || {}, m = c.messaging || {}, ma = (S.messaging || {}).aprs || {}, rx = S.aprsrx || {}, ig = (c.aprsrx || {}).igate || {};

@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.44.0b2",
+      "date": "2026-12-22",
+      "new": [
+        {
+          "fi": "Asennuksen tarkistus (Ohjelma → Asennuksen tarkistus): ohjelma käy läpi käytössä olevat toiminnot ja kertoo selvällä kielellä, mikä puuttuu ja miten sen korjaa, sekä linkin oikeaan asetukseen. Mukana mm. oma kutsu, kotisijainti, yhteydet, koneen kello, salasanavarasto, levytila, radiot ja äänitaso, Direwolf, Pat ja rigctld. Korjattavien määrä näkyy Ohjelma-välilehden merkissä.",
+          "en": "Installation check (App → Installation check): the app goes through the features in use and tells you in plain language what is missing and how to fix it, with a link to the right setting. It covers e.g. your callsign, home location, connections, the computer's clock, the password store, disk space, radios and audio level, Direwolf, Pat and rigctld. The number of problems shows as a badge on the App tab."
+        },
+        {
+          "fi": "Tukipaketissa on mukana asennuksen tarkistuksen tulos.",
+          "en": "The support package includes the installation check result."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.44.0b1",
       "date": "2026-12-22",
       "new": [

@@ -135,6 +135,11 @@ def build_bundle(mon, message: str = "", include_logs: bool = False) -> tuple[by
                             for n in svc if isinstance(svc.get(n), dict)}
     except Exception as e:  # noqa: BLE001
         info["status_error"] = str(e)
+    try:                       # asennuksen tarkistus (koneen ja ulkoisten ohjelmien tila, ei verkkoa)
+        from .doctor import system_checks
+        info["doctor"] = [{k: v for k, v in it.items() if k in ("id", "ok", "t", "p")} for it in system_checks(mon, cdir)]
+    except Exception as e:  # noqa: BLE001
+        info["doctor_error"] = str(e)
     files["info.json"] = json.dumps(scrub_config(info), ensure_ascii=False, indent=2).encode()
     files["config.json"] = json.dumps(scrub_config(mon.cfg), ensure_ascii=False, indent=2).encode()
     if message:

@@ -105,3 +105,37 @@ def test_log_qso_setting():
     out = winlink.normalize_winlink({"log_qso": False}, {})
     assert out["log_qso"] is False
     assert winlink.normalize_winlink({}, {})["log_qso"] is True
+
+
+def test_doctor_system_checks(tmp_path, monkeypatch):
+    from bmmonitor import doctor, secret_store
+    monkeypatch.setattr(secret_store, "available", lambda: False)
+    monkeypatch.setattr(doctor.direwolf, "find_binary", lambda: "")
+    cfg = {"aprsrx": {"enabled": True, "radios": [{"id": "r1", "type": "dw_audio"}]},
+           "winlink": {**winlink.DEFAULT_WINLINK, "enabled": True,
+                       "radio": {"rigs": [{"id": "x", "kind": "start"}], "modems": {}, "links": []}}}
+    mon = SimpleNamespace(cfg=cfg, touch=lambda: None)
+    mon.winlink = winlink.Winlink(mon, tmp_path / "wl.json")
+    mon.winlink.pat_path, mon.winlink.running = "", False
+    monkeypatch.setattr("bmmonitor.rigctl.find_rigctld", lambda: "")
+    items = {i["id"]: i for i in doctor.system_checks(mon, tmp_path)}
+    assert items["secrets"]["ok"] is None and items["direwolf"]["ok"] is False
+    assert items["pat"]["ok"] is False and items["rigctld"]["ok"] is False
+    assert all(set(i) >= {"id", "area", "ok", "t", "fix", "go", "p"} for i in items.values())
+    mon.winlink.running, mon.winlink.version = True, "v1.0"
+    items = {i["id"]: i for i in doctor.system_checks(mon, tmp_path)}
+    assert items["pat"]["ok"] is True and items["pat"]["p"]["v"] == "v1.0"
+
+
+def test_doctor_clock(monkeypatch):
+    from bmmonitor import doctor
+
+    async def fake(force=False):
+        return {"offset": -12.0, "at": 0}
+    monkeypatch.setattr(doctor, "clock_offset", fake)
+    mon = SimpleNamespace(cfg={}, winlink=None)
+    import tempfile
+    from pathlib import Path
+    res = asyncio.run(doctor.run(mon, Path(tempfile.gettempdir())))
+    it = {i["id"]: i for i in res["items"]}
+    assert it["clock"]["ok"] is False and it["clock"]["p"]["s"] == "-12" and it["net"]["ok"] is True

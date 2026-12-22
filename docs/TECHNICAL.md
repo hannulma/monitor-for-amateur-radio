@@ -773,3 +773,16 @@ The app (`bmmonitor/sheetsync.py`) posts with `allow_redirects=False` and fetche
 and replaces its log with the sheet rows. The key is stored with `keyring` (Windows Credential Manager, macOS
 Keychain; config file fallback). `node sheets/test/test.js` runs the script against simulated Google services
 (`sheets/test/gas-mock.js`), which can also serve it over HTTP for end-to-end tests (`BMM_SHEET_TEST=1`).
+
+**Installation check** (`bmmonitor/doctor.py`, `GET /api/doctor[?force=1]`; UI `doctorItems()`/`renderDoctor()` in the App
+tab, section `cfg-doctor`). The backend covers what the browser cannot see: OS password store (`secret_store.available`),
+settings folder writable, free disk (< 500 MB note, < 100 MB problem), Direwolf binary when a `dw_audio` radio is enabled,
+Pat found/responding and `rigctld` when a Winlink rig is of kind `start` (plus per-rig errors), and the clock offset from
+the `Date` header of a `HEAD https://api.github.com/` (1 s resolution, cached 10 min; > 2 s note, > 10 s problem) which
+also serves as the internet check. Items are `{id, area, ok: true|false|null, t, fix, go, p}` with Finnish keys and
+`{x}` params so the UI translates them with `T()`. The UI adds snapshot-based checks (callsign, home location, BM link,
+API key with device monitoring, update, APRS-IS/passcode, radios incl. packets heard after 15 min and Direwolf audio
+level, KISS server, beacon/iGate errors, Winlink radio/gateway/eventlog, log services, WSJT-X, GPS, openSPOT, AIS/ADS-B,
+ACARS sources, service and feed errors). Connection checks wait ~1 min after start. Disabled features are skipped.
+The App tab shows a red badge with the number of problems (`ok: false`). The support package includes the backend
+items (`info.json` → `doctor`).

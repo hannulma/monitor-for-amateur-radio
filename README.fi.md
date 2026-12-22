@@ -569,6 +569,12 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
 betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset ennen asennusta) sekä palaute, vikailmoitukset ja
 **Sulje ohjelma**. Käyttämättömät välilehdet voi piilottaa; niiden toiminnot jatkavat taustalla, ja Ohjelma-välilehti on aina näkyvissä.
 
+- **Asennuksen tarkistus** (Ohjelma → Asennuksen tarkistus) – käy läpi käytössä olevat toiminnot ja kertoo selvällä
+  kielellä, mikä puuttuu ja miten sen korjaa, sekä linkin oikeaan asetukseen: oma kutsu ja kotisijainti, BrandMeister-,
+  APRS-IS- ja internetyhteys, koneen kello (ero GitHubin palvelimen aikaan; FT8 vaatii alle sekunnin), salasanavarasto,
+  levytila, radiot (yhteys, kuullut paketit, äänitaso), Direwolf, Pat ja rigctld, lokipalvelut, WSJT-X, GPS, openSPOT,
+  AIS/ADS-B/ACARS sekä palvelujen ja syötteiden virheet. Pois päältä olevia toimintoja ei tarkisteta. Korjattavien
+  määrä näkyy Ohjelma-välilehden merkissä, ja tarkistuksen tulos on mukana tukipaketissa.
 - **Ohje ja vianetsintä** (välilehtirivin oikean reunan **?**-painike, ⋯-valikko tai <kbd>?</kbd>-näppäin) – *Mistä löydän…?*
   hakee ohjelman asetuksista ja ohjeteksteistä valitulla kielellä ja vie suoraan asetukseen (avaa välilehden ja osion ja
   korostaa kentän). *Vianetsintä* sisältää valmiita aiheita, kuten *Viestit eivät tule radioon*, *Radio ei lähetä*,
