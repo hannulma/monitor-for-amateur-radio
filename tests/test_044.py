@@ -215,3 +215,21 @@ def test_yaesu_rx_only(monkeypatch):
     except ConnectionError:
         pass
     assert writes == [] and not link.can_tx()
+
+
+def test_snapshot_delta_messages():
+    """0.45: selaimelle ensin koko tila, sitten vain muuttuneet osat; ei muutoksia → ei viestiä."""
+    import json as _j
+    from bmmonitor.app import snapshot_message, snapshot_parts
+    s1 = {"type": "snapshot", "now": 1.0, "config": {"a": 1}, "calls": [1, 2], "status": {"connected": True}}
+    m, sent = snapshot_message(snapshot_parts(s1), None)
+    assert _j.loads(m) == s1
+    s2 = {**s1, "now": 2.0}
+    m, sent2 = snapshot_message(snapshot_parts(s2), sent)
+    assert m is None and sent2 is sent                  # vain kello muuttui
+    s3 = {**s1, "now": 3.0, "calls": [3]}
+    m, sent3 = snapshot_message(snapshot_parts(s3), sent2)
+    assert _j.loads(m) == {"type": "delta", "now": 3.0, "calls": [3]}
+    merged = {**_j.loads(_j.dumps(s1)), **{k: v for k, v in _j.loads(m).items() if k != "type"}}
+    assert merged == {**s3, "type": "snapshot"}
+    assert snapshot_message(snapshot_parts(s3), sent3)[0] is None

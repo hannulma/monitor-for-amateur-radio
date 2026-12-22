@@ -226,7 +226,11 @@ function safe(fn) {
     if (!renderErrs.has(k) && renderErrs.size < 20) { renderErrs.add(k); clientLog("Piirtovirhe " + k + " " + String(e && e.stack || "").slice(0, 200)); }
   }
 }
+let renderPending = false;
+document.addEventListener("visibilitychange", () => { if (!document.hidden && renderPending) render(); });
 function render() {
+  if (S && document.hidden && !CAR) { renderPending = true; return; }    // piilossa (välilehti taustalla, ikkuna pienennetty): piirretään, kun näkyy taas
+  renderPending = false;
   safe(bmLiveTab); safe(aprsMsgBadge); safe(wlBadge); safe(sgChips);
   if (!S) return;
   if (CAR) safe(renderCar);
@@ -255,7 +259,7 @@ function render() {
   });
   $("tgCount").textContent = rows.length ? `(${rows.length})` : "";
   $("tgEmpty").style.display = rows.length ? "none" : "";
-  $("tgBody").innerHTML = rows.map(r => {
+  const tgHtml = rows.map(r => {
     const a = r.active, l = r.last;
     const state = a ? `<span class="livebadge">LÄHETYS</span>` : (l ? `<span class="muted">${ago(l.stop)}</span>` : `<span class="muted">ei liikennettä</span>`);
     const p = a || l;
@@ -271,6 +275,7 @@ function render() {
       <td class="num">${esc(r.count || "")}</td>
       <td class="num">${r.airtime ? dur(r.airtime) : ""}</td></tr>`;
   }).join("");
+  if ($("tgBody").dataset.html !== tgHtml) { $("tgBody").innerHTML = tgHtml; $("tgBody").dataset.html = tgHtml; }   // piirretään vain muuttuessa
 
   safe(renderMsg);
   safe(renderPlayer);

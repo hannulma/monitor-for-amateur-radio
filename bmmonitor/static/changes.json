@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.45.0b1",
+      "date": "2026-12-22",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Kevyempi päivitys: ohjelma lähettää selaimelle ensin koko tilan ja sen jälkeen vain muuttuneet osat. Demossa siirrettävä tietomäärä pieneni noin kymmenesosaan; hyöty on suurin tableteilla ja lähiverkon kautta.",
+          "en": "Lighter updates: the app sends the browser the full state first and after that only the parts that changed. In the demo the amount of data dropped to about a tenth; the benefit is largest on tablets and over the local network."
+        },
+        {
+          "fi": "Kun ohjelman ikkuna tai selaimen välilehti on piilossa, näkymää ei piirretä turhaan; se päivittyy heti, kun se tulee näkyviin. Hälytykset ja ilmoitukset toimivat kuten ennenkin.",
+          "en": "When the app window or browser tab is hidden, the view is not redrawn needlessly; it updates as soon as it becomes visible. Alerts and notifications work as before."
+        }
+      ]
+    },
+    {
       "v": "0.44.0",
       "date": "2026-12-22",
       "stable": true,

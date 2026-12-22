@@ -122,7 +122,11 @@ window.addEventListener("error", e => clientLog("JS: " + e.message + " @" + (e.l
 window.addEventListener("unhandledrejection", e => clientLog("JS (promise): " + (e.reason && e.reason.message || e.reason)));
 let wsOk = false, pollMode = false, wsFails = 0;
 function onSnapshot(text) {
-  S = JSON.parse(text);
+  const msg = JSON.parse(text);
+  if (msg.type === "delta") {               // vain muuttuneet osat: yhdistetään edelliseen tilaan
+    if (!S) return;                         // (ei pitäisi tapahtua: ensimmäinen viesti on aina koko tila)
+    delete msg.type; Object.assign(S, msg);
+  } else S = msg;
     offset = S.now - Date.now() / 1000;
     if (bootVersion && S.version !== bootVersion) { location.reload(); return; }   // päivitetty versio -> uusi sivu
     bootVersion = bootVersion || S.version;

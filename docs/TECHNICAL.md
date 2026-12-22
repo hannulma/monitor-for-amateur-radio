@@ -803,3 +803,13 @@ hoisting and shared top-level `const`/`let` behave exactly as before and no buil
 the numeric prefix order (load order matters for top-level statements). `index()` adds `?v=<version>` to both tags and
 `no_stale_page` sends `Cache-Control: no-cache`. Tests use `webui.inline_html()`, which reassembles the page into one
 string (byte-identical to the pre-split file at the time of the split).
+
+**State updates as deltas** (0.45.0b1): `broadcast_loop` turns each snapshot into per-key JSON once
+(`snapshot_parts`) and `snapshot_message(parts, prev)` builds each client's message: the first one (also on `/ws`
+connect) is the full state; later ones are `{"type":"delta","now":…, <changed keys>}` with only the top-level keys whose
+JSON differs from what that client was last sent (`mon.ws_sent[ws]`); no change → nothing sent. The browser
+(`onSnapshot`) `Object.assign`s a delta into `S`. HTTP polling (`/api/snapshot`) still returns the full state. Local
+writes to `S.config.*` after a successful save stay until the server's config changes. `render()` returns early while
+`document.hidden` (not in the car view) and runs on `visibilitychange`; alert handling (`handleAlerts`) is not part of
+`render()` and keeps running. The talkgroup table is rewritten only when its HTML changes.
+

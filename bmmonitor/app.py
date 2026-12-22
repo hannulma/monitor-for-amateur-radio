@@ -303,6 +303,7 @@ class Monitor:
         self.started = time.time()
         self.shutdown_event = asyncio.Event()
         self.clients: set[web.WebSocketResponse] = set()
+        self.ws_sent: dict = {}          # WebSocket → viimeksi lähetetyt tilan osat (JSON) muutosviestejä varten
         self.dirty = True
 
         d = config_dir()
@@ -1110,12 +1111,16 @@ class Monitor:
             if not self.dirty or not self.clients:
                 continue
             self.dirty = False
-            msg = json.dumps(self.snapshot(), ensure_ascii=False, default=str)
+            parts = snapshot_parts(self.snapshot())
             for ws in list(self.clients):
+                msg, self.ws_sent[ws] = snapshot_message(parts, self.ws_sent.get(ws))
+                if msg is None:
+                    continue
                 try:
                     await send_ws(ws, msg)
                 except Exception:  # noqa: BLE001
                     self.clients.discard(ws)
+                    self.ws_sent.pop(ws, None)
 
 
 def normalize_car(new: dict, old: dict) -> dict:
@@ -1138,6 +1143,24 @@ def normalize_car(new: dict, old: dict) -> dict:
 
 
 WS_CHUNK = int(os.environ.get("BMM_WS_CHUNK", 256 * 1024))     # ympäristömuuttuja vain testaukseen
+ALWAYS_SEND = ("type", "now")     # muutosviestissä aina mukana
+
+
+def snapshot_parts(snap: dict) -> dict[str, str]:
+    """Tila osiin: avain → JSON. Osat lasketaan kerran ja jaetaan kaikille selaimille."""
+    return {k: json.dumps(v, ensure_ascii=False, default=str) for k, v in snap.items()}
+
+
+def snapshot_message(parts: dict[str, str], prev: dict[str, str] | None) -> tuple[str | None, dict[str, str]]:
+    """Selaimelle lähetettävä viesti: ensimmäisellä kerralla koko tila, sen jälkeen vain muuttuneet osat
+    ({"type": "delta", "now": …, muuttuneet}). Selain yhdistää ne edelliseen tilaan. None = ei muutoksia."""
+    if prev is None:
+        return "{" + ",".join(f"{json.dumps(k)}:{v}" for k, v in parts.items()) + "}", dict(parts)
+    changed = [k for k, v in parts.items() if k not in ALWAYS_SEND and prev.get(k) != v]
+    if not changed:
+        return None, prev
+    body = ['"type":"delta"', f'"now":{parts.get("now", "null")}'] + [f"{json.dumps(k)}:{parts[k]}" for k in changed]
+    return "{" + ",".join(body) + "}", dict(parts)
 
 
 async def send_ws(ws, msg: str):
@@ -1479,13 +1502,15 @@ def make_app(mon: Monitor) -> web.Application:
             log.info("Lähiverkko: WebSocket %s (%s)", request.remote, request.headers.get("User-Agent", "")[:80])
         ws = web.WebSocketResponse(heartbeat=30)
         await ws.prepare(request)
+        msg, mon.ws_sent[ws] = snapshot_message(snapshot_parts(mon.snapshot()), None)
         mon.clients.add(ws)
         try:
-            await send_ws(ws, json.dumps(mon.snapshot(), ensure_ascii=False, default=str))
+            await send_ws(ws, msg)
             async for _ in ws:
                 pass
         finally:
             mon.clients.discard(ws)
+            mon.ws_sent.pop(ws, None)
             if remote:
                 log.info("Lähiverkko: WebSocket suljettu %s", request.remote)
         return ws
