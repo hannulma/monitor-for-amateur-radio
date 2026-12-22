@@ -472,6 +472,7 @@ DE: dict[str, str] = {
     "Set your own callsign in the log settings": "Eigenes Rufzeichen in den Log-Einstellungen eintragen",
     "The reference lists are already being updated": "Die Referenzlisten werden bereits aktualisiert",
     "The list format has changed": "Das Format der Liste hat sich geändert",
+    "Radio {n} is receive only": "Funkgerät {n} ist nur für Empfang",
     "WL: {n} unread": "WL: {n} ungelesen",
     "outbox {n}": "Ausgang {n}",
     "fetch running": "Abruf läuft",

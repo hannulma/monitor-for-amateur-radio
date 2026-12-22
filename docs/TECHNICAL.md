@@ -373,10 +373,16 @@ Rig settings are an address list for the LAN rules (`lan._rig`); `rig/test` and 
 **TNC-2 text mode** (`tnc2`, receive only): on connect the program sends `^C`, `ECHO OFF`, `MONITOR ON`, `MRPT ON`,
 `HEADERLN OFF`, `MCOM OFF`, `MSTAMP OFF` (unknown commands are ignored by the TNC) and `Tnc2Decoder` turns monitor lines
 `SRC>DEST,DIGI*,PATH[ <UI R>]:info` (header on its own line also accepted) into AX.25 UI frames; digis up to the last
-starred one get the H bit.
+starred one get the H bit. The header suffix accepts `<…>` and `[…]` in either order.
+**Yaesu FTM, receive only** (`yaesu_rx`, in `RX_ONLY`; 0.44.0b4): FTM-100/300/310/400/500 with COM PORT → OUTPUT: PACKET
+prints `SRC>DEST,PATH [dd/mm/yy hh:mm:ss] <UI R>:` with the info on the next line (sample from an FTM-310DE in
+`tests/data/ftm310_packet.txt`). Same `Tnc2Decoder`; a header-only line while a header is pending replaces it (packet
+without info). The port is opened with `rts=False`, `dtr=False` before `open()`, no init commands are written,
+`self.ser` stays `None` (only `_port` for closing) and `transmit()` raises before touching the port; `tx` is forced
+off in `normalize_radios`. `classify` returns `yaesu` for `] <UI…>:` lines, and *Find my radio* offers the type.
 
 **Find my radio** (`radios.find_radios`): all serial ports in parallel, each opened with RTS/DTR low, listened at
-9600/57600/19200/38400/115200/4800/1200 for 4 s, nothing written; `classify` → kiss / text / noise / silent.
+9600/57600/19200/38400/115200/4800/1200 for 4 s, nothing written; `classify` → kiss / yaesu / text / noise / silent.
 
 **APRS-IS master switch** (`messaging.enabled`) is in the header of *APRS → Settings → APRS-IS connection and recipients*;
 the Feeds tab shows the state with a link (`a[data-mencfg]`).

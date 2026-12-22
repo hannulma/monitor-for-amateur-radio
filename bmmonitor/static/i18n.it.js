@@ -2935,5 +2935,8 @@ window.I18N_LANGS.it = {
     "The internet connection works.": "La connessione internet funziona.",
     "No internet connection ({e}).": "Nessuna connessione internet ({e}).",
     "Check the network connection and firewall; the app needs to reach BrandMeister, APRS-IS and other services.": "Controlla rete e firewall; il programma deve raggiungere BrandMeister, APRS-IS e altri servizi.",
+    "Yaesu FTM (receive only)": "Yaesu FTM (solo ricezione)",
+    "Yaesu FTM packet output, {b} bit/s": "Uscita pacchetti Yaesu FTM, {b} bit/s",
+    "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 o FTM-500 con cavo PC (es. SCU-20 o SCU-56) alla presa DATA sul retro. Nel menu della radio imposta COM PORT: SPEED 9600 e OUTPUT: PACKET. Il programma legge i pacchetti APRS ricevuti dalla radio e non invia nulla alla radio, quindi non si può trasmettere tramite questo collegamento. Quando funziona: stato Connesso e i pacchetti compaiono sulla mappa quando la radio riceve traffico.",
 
 };

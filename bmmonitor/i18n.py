@@ -565,6 +565,7 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Radio {n} on vain vastaanottoon": "Radio {n} is receive only",
     "WL: {n} lukematonta": "WL: {n} unread",
     "lahtevia {n}": "outbox {n}",
     "haku kaynnissa": "fetch running",

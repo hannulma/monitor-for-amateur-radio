@@ -139,11 +139,13 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode
   automatically), **TNC-2 text mode** for older Kenwoods without KISS mode such as the TH-D7, TM-D700 and TS-2000
   (experimental: the program turns monitoring on and reads heard packets as text lines; optional transmitting with the
-  UNPROTO and CONV commands), **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
+  UNPROTO and CONV commands), **Yaesu FTM (receive only)** – FTM-100/300/310/400/500 with a PC cable (e.g. SCU-20 or
+  SCU-56) to the DATA jack, radio menu COM PORT: SPEED 9600 and OUTPUT: PACKET; the app reads the APRS packets the radio
+  hears and never writes to the radio –, **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
   the app's own Direwolf (above) or a separate Graywolf, Dire Wolf or NeoAPRS. Transmitting uses the first connected radio that is allowed to transmit. Types are
   grouped by what you have (radio or TNC on a serial port · your own program on the network · no radio), each with a short
   hint. **Find my radio** goes through the serial ports by listening only (sends nothing, RTS and DTR low) and tells which
-  port and speed gives KISS packets or text; a found port can be added as a radio. **Radio control** (Hamlib) per radio:
+  port and speed gives KISS packets, Yaesu FTM packet output or text; a found port can be added as a radio. **Radio control** (Hamlib) per radio:
   your own rigctld (e.g. alongside NeoAPRS or flrig) or BM Monitor starts rigctld for a model and CAT port; *Test* reads
   the frequency and mode. A controlled radio's frequency is shown in the top bar; click it to pick an APRS frequency
   (144.800, 144.390, 145.825, 432.500, 10.1476) or type your own. The radio is the truth: turning the dial by hand shows

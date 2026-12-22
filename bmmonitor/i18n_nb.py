@@ -470,6 +470,7 @@ NB: dict[str, str] = {
     "Set your own callsign in the log settings": "Angi ditt eget kallesignal i logginnstillingene",
     "The reference lists are already being updated": "Referanselistene oppdateres allerede",
     "The list format has changed": "Formatet på listen er endret",
+    "Radio {n} is receive only": "Radioen {n} er bare for mottak",
     "WL: {n} unread": "WL: {n} uleste",
     "outbox {n}": "utboks {n}",
     "fetch running": "henting pågår",

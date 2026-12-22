@@ -22,9 +22,11 @@ from .i18n import tr
 
 log = logging.getLogger("bmmonitor.radios")
 
-TYPES = ("dw_audio", "kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "agwpe", "sim")
-SERIAL_TYPES = ("kiss_serial", "kenwood", "kpc3", "tnc2")
-RX_ONLY: tuple = ()                                      # 0.39: TNC-2-tekstitila lähettää UNPROTO/CONV-käskyillä (kokeellinen)
+TYPES = ("dw_audio", "kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "yaesu_rx", "agwpe", "sim")
+SERIAL_TYPES = ("kiss_serial", "kenwood", "kpc3", "tnc2", "yaesu_rx")
+# Vain vastaanotto: Yaesu FTM (FTM-100/300/310/400/500) COM PORT → OUTPUT: PACKET tulostaa radion kuulemat
+# APRS-paketit tekstinä. Radiolle ei kirjoiteta mitään (ei käskyjä eikä paketteja); RTS ja DTR pidetään alhaalla.
+RX_ONLY: tuple = ("yaesu_rx",)                           # 0.39: TNC-2-tekstitila lähettää UNPROTO/CONV-käskyillä (kokeellinen)
 TNC2_TX_DELAY = 0.4                                      # käskyjen väli lähetettäessä tekstitilassa (s)
 # TNC-2-tekstitila (Kenwood TH-D7, TM-D700, TS-2000 ym.): monitorointi päälle, otsake ja tieto samalle riville.
 # Tuntemattomat käskyt TNC ohittaa virheilmoituksella (?EH), joten mukana on yleisimmät nimet.
@@ -103,8 +105,10 @@ class KissDecoder:
         return out
 
 
+# Otsakkeen perässä voi olla <UI …> ja [aika] kummassa järjestyksessä tahansa: TNC-2 "<UI>[aika]",
+# Yaesu FTM "[22/12/26 20:46:34] <UI R>" (tieto seuraavalla rivillä).
 _TNC2_HEAD = re.compile(r"^([A-Z0-9]{1,6}(?:-\d{1,2})?)>([A-Z0-9]{1,6}(?:-\d{1,2})?)((?:,[A-Z0-9]{1,6}(?:-\d{1,2})?\*?)*)"
-                        r"(?:\s*<[^>]*>)?(?:\s*\[[^\]]*\])?:(.*)$")
+                        r"((?:\s*(?:<[^>]*>|\[[^\]]*\]))*):(.*)$")
 
 
 def tnc2_to_ax25(header: str, info: bytes) -> bytes | None:
@@ -141,6 +145,11 @@ class Tnc2Decoder:
             if not raw.strip():
                 continue
             if self.header is not None:
+                m = _TNC2_HEAD.match(raw.decode("latin-1"))
+                if m and m[4].strip() and not m[5].strip():
+                    t = raw.decode("latin-1")
+                    self.header = t[:len(t) - len(m[5]) - 1]   # edellisellä ei ollut tietoa: uusi otsake
+                    continue
                 fr = tnc2_to_ax25(self.header, raw)
                 self.header = None
                 if fr:
@@ -150,8 +159,8 @@ class Tnc2Decoder:
             m = _TNC2_HEAD.match(text)
             if not m:
                 continue                         # komentokehote, käskyjen vastaukset, yhteystilan tekstit
-            head = text[:len(text) - len(m[4]) - 1]
-            if not m[4]:
+            head = text[:len(text) - len(m[5]) - 1]
+            if not m[5].strip():
                 self.header = head               # tieto seuraavalla rivillä
                 continue
             fr = tnc2_to_ax25(head, raw[len(head) + 1:])
@@ -311,6 +320,8 @@ def classify(data: bytes) -> str:
         return "kiss"
     printable = sum(1 for b in data if 32 <= b < 127 or b in (9, 10, 13))
     if printable / len(data) > 0.9 and (b"\r" in data or b"\n" in data or b">" in data):
+        if re.search(rb"\] <UI[^>]*>:", data):
+            return "yaesu"                       # Yaesu FTM: COM PORT → OUTPUT: PACKET
         return "text"
     return "noise"
 
@@ -336,7 +347,7 @@ def probe_port(device: str, listen: float = PROBE_LISTEN, speeds=PROBE_SPEEDS) -
             while time.time() - t0 < listen and len(data) < 4096:
                 data += ser.read(512)
                 kind = classify(bytes(data))
-                if kind in ("kiss", "text") and len(data) > 16:
+                if kind in ("kiss", "text", "yaesu") and len(data) > 16:
                     break
         except (serial.SerialException, OSError) as e:
             return {"device": device, "result": "error", "error": explain_serial(e, device)}
@@ -346,7 +357,7 @@ def probe_port(device: str, listen: float = PROBE_LISTEN, speeds=PROBE_SPEEDS) -
             except Exception:  # noqa: BLE001
                 pass
         kind = classify(bytes(data))
-        if kind in ("kiss", "text"):
+        if kind in ("kiss", "text", "yaesu"):
             return {"device": device, "result": kind, "baud": baud}
         if kind == "":
             return {"device": device, "result": "silent"}        # hiljaisuus ei riipu nopeudesta
@@ -541,6 +552,7 @@ class KissSerialLink(RadioLink):
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.ser = None
+        self._port = None                        # avoin portti (myös vain vastaanottava), sulkemista varten
         self._tx_q: list[list[bytes]] = []
         self._tx_task = None
 
@@ -560,11 +572,24 @@ class KissSerialLink(RadioLink):
             import serial
         except ImportError:
             raise LinkError(tr("Sarjaporttituki puuttuu (pyserial)")) from None
-        ser = await asyncio.to_thread(serial.Serial, port, int(self.cfg.get("baud") or 9600), timeout=0.5)
-        self.ser = ser
+        rx_only = self.cfg.get("type") in RX_ONLY
+        if rx_only:
+            # Yaesu FTM: ei mitään radiolle; RTS ja DTR alhaalla ennen avaamista (kuten porttien haussa)
+            def _open():
+                s_ = serial.Serial()
+                s_.port, s_.baudrate, s_.timeout = port, int(self.cfg.get("baud") or 9600), 0.5
+                s_.rts = False
+                s_.dtr = False
+                s_.open()
+                return s_
+            ser = await asyncio.to_thread(_open)
+        else:
+            ser = await asyncio.to_thread(serial.Serial, port, int(self.cfg.get("baud") or 9600), timeout=0.5)
+        self.ser = None if rx_only else ser      # transmit() ei pääse kirjoittamaan vain vastaanottavaan porttiin
+        self._port = ser
         try:
-            text = self.cfg.get("type") == "tnc2"
-            for cmd in TNC2_INIT if text else KISS_INIT.get(self.cfg.get("type"), []):   # TNC KISS-tilaan / monitorointi
+            text = self.cfg.get("type") in ("tnc2", "yaesu_rx")
+            for cmd in [] if rx_only else TNC2_INIT if text else KISS_INIT.get(self.cfg.get("type"), []):   # TNC KISS-tilaan / monitorointi
                 await asyncio.to_thread(ser.write, cmd)
                 await asyncio.sleep(INIT_DELAY)
             if self.cfg.get("type") in KISS_INIT or text:
@@ -578,6 +603,7 @@ class KissSerialLink(RadioLink):
                     self._got(fr)
         finally:
             self.ser = None
+            self._port = None
             if self.cfg.get("type") in KISS_INIT:
                 try:
                     await asyncio.to_thread(ser.write, KISS_EXIT)
@@ -586,10 +612,12 @@ class KissSerialLink(RadioLink):
             await asyncio.to_thread(ser.close)
 
     def transmit(self, ax25: bytes):
+        if self.cfg.get("type") in RX_ONLY:
+            raise ConnectionError(tr("Radio {n} on vain vastaanottoon", n=self.name))
         if self.ser is None or not self.status["connected"]:
             super().transmit(ax25)
         if self.cfg.get("type") in RX_ONLY:
-            raise ConnectionError(tr("Radio {n} on vain vastaanottoon (TNC-2-tekstitila)", n=self.name))
+            raise ConnectionError(tr("Radio {n} on vain vastaanottoon", n=self.name))
         if self.cfg.get("type") == "tnc2":
             cmds = tnc2_tx_commands(ax25)          # virhe heti kutsujalle, jos paketti ei kelpaa
             self._tx_q.append(cmds)
@@ -618,6 +646,11 @@ class KissSerialLink(RadioLink):
                 if self.cfg.get("type") in KISS_INIT:
                     self.ser.write(KISS_EXIT)
                 self.ser.close()
+            except Exception:  # noqa: BLE001
+                pass
+        elif self._port:                         # vain vastaanottava portti: suljetaan kirjoittamatta mitään
+            try:
+                self._port.close()
             except Exception:  # noqa: BLE001
                 pass
 
@@ -730,4 +763,4 @@ class DirewolfLink(KissTcpLink):
 
 
 LINKS = {"dw_audio": DirewolfLink, "kiss_tcp": KissTcpLink, "agwpe": AgwpeLink, "kiss_serial": KissSerialLink, "kenwood": KissSerialLink,
-         "kpc3": KissSerialLink, "tnc2": KissSerialLink, "sim": SimLink}
+         "kpc3": KissSerialLink, "tnc2": KissSerialLink, "yaesu_rx": KissSerialLink, "sim": SimLink}

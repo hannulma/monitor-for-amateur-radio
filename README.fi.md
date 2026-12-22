@@ -255,11 +255,13 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan
   automaattisesti), **TNC-2-tekstitila** vanhemmille Kenwoodeille ilman KISS-tilaa, esim. TH-D7, TM-D700 ja TS-2000
   (kokeellinen: ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä; lähetys valinnaisesti
-  UNPROTO- ja CONV-käskyillä), **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
+  UNPROTO- ja CONV-käskyillä), **Yaesu FTM (vain vastaanotto)** – FTM-100/300/310/400/500 PC-kaapelilla (esim. SCU-20 tai
+  SCU-56) DATA-liittimeen, radion valikossa COM PORT: SPEED 9600 ja OUTPUT: PACKET; ohjelma lukee radion kuulemat
+  APRS-paketit eikä kirjoita radiolle mitään –, **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
   käy ohjelman oma Direwolf (yllä) tai erillinen Graywolf, Dire Wolf tai NeoAPRS. Lähetykseen käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
   Tyypit on ryhmitelty sen mukaan, mitä sinulla on (radio tai TNC sarjaportissa · oma ohjelma verkossa · ilman radiota),
   ja jokaisen alla on lyhyt ohje. **Etsi radioni** käy sarjaportit läpi pelkästään kuuntelemalla (ei lähetä mitään, RTS ja
-  DTR alhaalla) ja kertoo, mistä portista ja millä nopeudella tulee KISS-paketteja tai tekstiä; löydetyn voi lisätä radioksi.
+  DTR alhaalla) ja kertoo, mistä portista ja millä nopeudella tulee KISS-paketteja, Yaesu FTM:n pakettitulostetta tai tekstiä; löydetyn voi lisätä radioksi.
   **Radion ohjaus** (Hamlib) radiokohtaisesti: oma rigctld (esim. NeoAPRS:n tai flrigin rinnalla) tai BM Monitor käynnistää
   rigctld:n mallille ja CAT-portille; *Testaa* kysyy taajuuden ja moodin. Ohjatun radion taajuus näkyy yläpalkissa, ja
   klikkaamalla voi valita APRS-taajuuden (144,800, 144,390, 145,825, 432,500, 10,1476) tai kirjoittaa oman. Radio on

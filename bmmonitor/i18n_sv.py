@@ -470,6 +470,7 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "Radio {n} is receive only": "Radion {n} är endast för mottagning",
     "WL: {n} unread": "WL: {n} olästa",
     "outbox {n}": "utkorg {n}",
     "fetch running": "hämtning pågår",

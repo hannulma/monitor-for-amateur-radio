@@ -139,3 +139,79 @@ def test_doctor_clock(monkeypatch):
     res = asyncio.run(doctor.run(mon, Path(tempfile.gettempdir())))
     it = {i["id"]: i for i in res["items"]}
     assert it["clock"]["ok"] is False and it["clock"]["p"]["s"] == "-12" and it["net"]["ok"] is True
+
+
+FTM310 = __import__("pathlib").Path(__file__).parent / "data" / "ftm310_packet.txt"
+
+
+def test_yaesu_ftm_decoder():
+    """Yaesu FTM-310DE (COM PORT: OUTPUT PACKET, 9600): otsake + [aika] <UI R>: ja tieto seuraavalla rivillä."""
+    from bmmonitor.aprsrx import parse_ax25
+    from bmmonitor.radios import Tnc2Decoder, classify
+    data = FTM310.read_bytes().replace(b"\n", b"\r\n")
+    d, out = Tnc2Decoder(), []
+    for i in range(0, len(data), 23):                 # paloina kuten sarjaportista
+        out += d.feed(data[i:i + 23])
+    out += d.feed(b"\r\n")
+    ps = [parse_ax25(f) for f in out]
+    assert len(ps) == 38 and all(ps)
+    assert (ps[0]["src"], ps[0]["dest"], ps[0]["info"]) == ("OH2PU-9", "APOTC1", b"!/0&o'Tbwa>y!GQRV D-STAR 144.650MHz")
+    assert ps[1]["path"] == [("OH2RDU", True), ("WIDE2-1", False)]
+    assert ps[2]["path"] == [("OH2RDK-7", True), ("WIDE2", True)]
+    mic = [p for p in ps if p["src"] == "OH2HCB"]
+    assert len(mic) == 3 and mic[0]["dest"] == "V0RW28" and mic[0]["info"].startswith(b"'5\\El ")
+    assert classify(data[:800]) == "yaesu"
+    # otsake ilman tietoa ennen seuraavaa otsaketta: ensimmäinen ohitetaan, toinen puretaan
+    d2 = Tnc2Decoder()
+    out2 = d2.feed(b"OH1AA>APRS,WIDE1-1 [22/12/26 20:00:00] <UI>:\r\n\r\nOH1BB>APRS [22/12/26 20:00:01] <UI R>:\r\n>status\r\n")
+    assert [parse_ax25(f)["src"] for f in out2] == ["OH1BB"]
+
+
+def test_yaesu_rx_only(monkeypatch):
+    """Yaesu FTM -tyyppi ei lähetä radiolle mitään: ei alustuskäskyjä, ei paketteja; RTS/DTR alhaalla."""
+    import sys
+    import types
+    from bmmonitor import radios
+    r = radios.normalize_radios([{"type": "yaesu_rx", "serial": "/dev/ttyUSB0", "baud": 9600, "tx": True}])[0]
+    assert r["tx"] is False and "yaesu_rx" in radios.RX_ONLY
+    writes, opened = [], []
+    chunks = [FTM310.read_bytes()[:400], b""]
+
+    class FakeSerial:
+        def __init__(self, *a, **kw):
+            if a:
+                raise AssertionError("vain vastaanotto avataan ilman suoraa avausta")
+            self.port = self.baudrate = self.timeout = None
+            self.rts = self.dtr = True
+
+        def open(self):
+            opened.append((self.port, self.baudrate, self.rts, self.dtr))
+
+        def write(self, b):
+            writes.append(b)
+
+        def read(self, n):
+            if chunks:
+                return chunks.pop(0)
+            raise OSError("loppu")
+
+        def reset_input_buffer(self):
+            pass
+
+        def close(self):
+            pass
+    monkeypatch.setitem(sys.modules, "serial", types.SimpleNamespace(Serial=FakeSerial))
+    got = []
+    link = radios.KissSerialLink(r, lambda fr, ln: got.append(fr), lambda: None)
+    try:
+        asyncio.run(link.session())
+    except OSError:
+        pass
+    assert opened == [("/dev/ttyUSB0", 9600, False, False)] and writes == [] and len(got) >= 3
+    link.status["connected"] = True
+    try:
+        link.transmit(b"x")
+        raise AssertionError("lähetys ei saa onnistua")
+    except ConnectionError:
+        pass
+    assert writes == [] and not link.can_tx()

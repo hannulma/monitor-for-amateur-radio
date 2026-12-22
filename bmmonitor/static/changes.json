@@ -2,6 +2,22 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.44.0b4",
+      "date": "2026-12-22",
+      "new": [
+        {
+          "fi": "Uusi radiotyyppi Yaesu FTM (vain vastaanotto): FTM-100/300/310/400/500 PC-kaapelilla (esim. SCU-20) DATA-liittimeen, radiossa COM PORT: SPEED 9600 ja OUTPUT: PACKET. Ohjelma lukee radion kuulemat APRS-paketit kartalle eikä lähetä radiolle mitään. Etsi radioni tunnistaa Yaesun pakettitulosteen.",
+          "en": "New radio type Yaesu FTM (receive only): FTM-100/300/310/400/500 with a PC cable (e.g. SCU-20) to the DATA jack, radio set to COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears onto the map and sends nothing to the radio. Find my radio recognises the Yaesu packet output."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "TNC-2-tekstitila hyväksyy myös otsakkeet, joissa aikaleima on ennen <UI>-merkintää.",
+          "en": "TNC-2 text mode also accepts headers with the timestamp before the <UI> tag."
+        }
+      ]
+    },
+    {
       "v": "0.44.0b3",
       "date": "2026-12-22",
       "new": [],

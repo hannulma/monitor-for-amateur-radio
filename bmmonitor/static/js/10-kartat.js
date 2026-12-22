@@ -880,9 +880,11 @@ $("digiBody").addEventListener("click", e => { const r = e.target.closest("tr[da
 const RADIO_TYPES = [["dw_audio", "Äänikortti, packet 1200 (ohjelman oma Direwolf)"], ["kiss_tcp", "KISS TCP (Graywolf, Direwolf)"], ["kiss_serial", "KISS TNC sarjaportissa (USB, Bluetooth)"],
   ["kenwood", "Kenwood TM-D710 / TH-D72 (kokeellinen)"], ["kpc3", "Kantronics KPC-3+ (kokeellinen)"],
   ["tnc2", "TNC-2-tekstitila: Kenwood TH-D7, TM-D700, TS-2000 (kokeellinen)"],
+  ["yaesu_rx", "Yaesu FTM (vain vastaanotto)"],
   ["agwpe", "AGWPE (Direwolf, soundmodem)"], ["sim", "Simuloitu radio (testaukseen)"]];
 // ryhmät sen mukaan, mitä käyttäjällä on (malli NeoAPRS:stä); jokaiselle lyhyt "mihin sopii" ja "kun toimii"
-const SERIAL_RTYPES = ["kiss_serial", "kenwood", "kpc3", "tnc2"];
+const SERIAL_RTYPES = ["kiss_serial", "kenwood", "kpc3", "tnc2", "yaesu_rx"];
+const RX_ONLY_RTYPES = ["yaesu_rx"];
 const RADIO_GROUPS = [["Radio äänikortin kautta (esim. Yaesu HRI-200, SignaLink, Digirig)", ["dw_audio"]],
   ["Radio tai TNC sarjaportissa (USB, Bluetooth)", SERIAL_RTYPES],
   ["Oma ohjelma verkossa (äänikorttiradio)", ["kiss_tcp", "agwpe"]], ["Ilman radiota", ["sim"]]];
@@ -892,6 +894,7 @@ const RADIO_HELP = {
   kenwood: "Kenwoodin TNC komentotilassa: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
   kpc3: "Kantronics KPC-3+: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
   tnc2: "Vanhempi Kenwood tai muu TNC, jossa ei ole KISS-tilaa: kytke radion TNC packet-tilaan (1200 bd); ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä. Lähetys (valinnainen) tehdään TNC:n UNPROTO- ja CONV-käskyillä, ja TNC:n kutsuksi (MYCALL) asetetaan lähettäjä. Kokeellinen: kerro palautteella, toimiiko radiollasi.",
+  yaesu_rx: "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 tai FTM-500 PC-kaapelilla (esim. SCU-20 tai SCU-56) radion takana olevaan DATA-liittimeen. Aseta radion valikossa COM PORT: SPEED 9600 ja OUTPUT: PACKET. Ohjelma lukee radion kuulemat APRS-paketit eikä lähetä radiolle mitään, joten radiolla ei voi lähettää tämän yhteyden kautta. Kun toimii: tila Yhdistetty ja paketit näkyvät kartalla, kun radio kuulee liikennettä.",
   kiss_tcp: "Ohjelma, joka tekee äänikortista TNC:n ja tarjoaa KISS-portin: Direwolf (8001), Graywolf, NeoAPRS tai soundmodem (8100). Kun toimii: tila Yhdistetty heti, kun ohjelma vastaa.",
   agwpe: "Direwolfin tai soundmodemin AGWPE-portti (8000).",
   sim: "Keksittyjä asemia kodin ympärillä ohjelman kokeiluun; mitään ei lähetetä."};
@@ -948,7 +951,7 @@ function renderRadios() {
         ${conn}
         <div class="fld checks" style="align-self:end">
           <label><input type="checkbox" data-k="enabled"${r.enabled !== false ? " checked" : ""}> ${esc(T("Käytössä"))}</label>
-          <label${r.type === "tnc2" ? ` title="${esc(T("Kokeellinen: lähetys TNC-2-tekstitilassa UNPROTO- ja CONV-käskyillä"))}"` : ""}><input type="checkbox" data-k="tx"${r.tx && !(r.dw && r.dw.modem === "ais") ? " checked" : ""}${r.dw && r.dw.modem === "ais" ? " disabled" : ""}> ${esc(T("Lähetys sallittu"))}${r.type === "tnc2" ? ` <span class="muted">(${esc(T("kokeellinen"))})</span>` : ""}</label></div>
+          <label${r.type === "tnc2" ? ` title="${esc(T("Kokeellinen: lähetys TNC-2-tekstitilassa UNPROTO- ja CONV-käskyillä"))}"` : ""}><input type="checkbox" data-k="tx"${r.tx && !(r.dw && r.dw.modem === "ais") && !RX_ONLY_RTYPES.includes(r.type) ? " checked" : ""}${(r.dw && r.dw.modem === "ais") || RX_ONLY_RTYPES.includes(r.type) ? " disabled" : ""}> ${esc(T("Lähetys sallittu"))}${r.type === "tnc2" ? ` <span class="muted">(${esc(T("kokeellinen"))})</span>` : ""}</label></div>
         <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista radio"))}">✕</button></div>
       </div>
       ${r.type === "dw_audio" ? dwPttFields(r) : ""}
@@ -1067,7 +1070,7 @@ $("radioList").addEventListener("change", e => {
   if (e.target.dataset.k === "type") {
     radioDraft = collectRadios();
     const r = radioDraft.find(x => x.id === e.target.closest(".radio").dataset.id);
-    if (r) { r.port = RADIO_PORTS[r.type] || r.port; r.tx = r.type !== "sim" && r.type !== "tnc2"; if (r.type === "dw_audio" && !r.dw) r.dw = {ptt: "rig", modem: 1200, txdelay: 300}; }
+    if (r) { r.port = RADIO_PORTS[r.type] || r.port; r.tx = r.type !== "sim" && r.type !== "tnc2" && !RX_ONLY_RTYPES.includes(r.type); if (r.type === "dw_audio" && !r.dw) r.dw = {ptt: "rig", modem: 1200, txdelay: 300}; }
     renderRadios();
   }
 });
@@ -1186,17 +1189,18 @@ $("btnRadioFind").onclick = async () => {
   if (!j.ok) { box.innerHTML = `<div class="err">${esc(j.error || "")}</div>`; return; }
   if (!j.ports.length) { box.innerHTML = `<div class="hint">${esc(T("Sarjaportteja ei löytynyt. Kytke radio tai TNC ja yritä uudelleen."))}</div>`; return; }
   const what = p => p.result === "kiss" ? `<span class="ok">${esc(T("KISS-paketteja, {b} bit/s", {b: p.baud}))}</span>`
+    : p.result === "yaesu" ? `<span class="ok">${esc(T("Yaesu FTM:n pakettituloste, {b} bit/s", {b: p.baud}))}</span>`
     : p.result === "text" ? `<span class="warn">${esc(T("tekstiä, {b} bit/s – TNC komentotilassa (valitse Kenwood tai Kantronics) tai radion tekstitulostus", {b: p.baud}))}</span>`
     : p.result === "silent" ? `<span class="muted">${esc(T("hiljaa – KISS-TNC on hiljaa, kunnes se kuulee paketin; kokeile uudelleen, kun kanavalla on liikennettä"))}</span>`
     : p.result === "noise" ? `<span class="muted">${esc(T("tavuja, mutta ei paketteja millään nopeudella"))}</span>`
     : p.result === "inuse" ? `<span class="muted">${esc(T("jo käytössä"))}</span>` : `<span class="bad">${esc(p.error || "")}</span>`;
   box.innerHTML = `<div class="wlpick" style="margin-bottom:8px"><table><tbody>${j.ports.map(p => `<tr><td><b>${esc(p.device)}</b> <span class="muted">${esc(p.desc || "")}</span></td><td>${what(p)}</td>
-    <td>${p.result === "kiss" || p.result === "silent" ? `<button data-find="${esc(p.device)}" data-baud="${p.baud || 9600}">${esc(T("Lisää radioksi"))}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    <td>${p.result === "kiss" || p.result === "silent" || p.result === "yaesu" ? `<button data-find="${esc(p.device)}" data-baud="${p.baud || 9600}" data-type="${p.result === "yaesu" ? "yaesu_rx" : "kiss_serial"}">${esc(T("Lisää radioksi"))}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
 };
 $("radioFind").addEventListener("click", e => {
   const b = e.target.closest("button[data-find]"); if (!b) return;
   radioDraft = collectRadios();
-  radioDraft.push({id: Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, "x"), type: "kiss_serial", name: "", enabled: true, tx: false,
+  radioDraft.push({id: Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, "x"), type: b.dataset.type || "kiss_serial", name: "", enabled: true, tx: false,
     serial: b.dataset.find, baud: +b.dataset.baud});
   radioDirty = true; renderRadios(); $("radioFind").innerHTML = ""; radioAutosave();
 });

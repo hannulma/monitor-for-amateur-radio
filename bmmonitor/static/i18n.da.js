@@ -2921,5 +2921,8 @@ window.I18N_LANGS.da = {
     "The internet connection works.": "Internetforbindelsen virker.",
     "No internet connection ({e}).": "Ingen internetforbindelse ({e}).",
     "Check the network connection and firewall; the app needs to reach BrandMeister, APRS-IS and other services.": "Kontrollér netværket og firewallen; programmet skal kunne nå BrandMeister, APRS-IS og andre tjenester.",
+    "Yaesu FTM (receive only)": "Yaesu FTM (kun modtagelse)",
+    "Yaesu FTM packet output, {b} bit/s": "Yaesu FTM-pakkeudskrift, {b} bit/s",
+    "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 eller FTM-500 med PC-kabel (f.eks. SCU-20 eller SCU-56) til DATA-stikket bag på radioen. Indstil COM PORT: SPEED 9600 og OUTPUT: PACKET i radioens menu. Programmet læser de APRS-pakker, radioen hører, og sender intet til radioen, så du kan ikke sende via denne forbindelse. Når det virker: status Forbundet, og pakker vises på kortet, når radioen hører trafik.",
 
 };

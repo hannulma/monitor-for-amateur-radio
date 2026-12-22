@@ -470,6 +470,7 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "Radio {n} is receive only": "Talstöðin {n} er aðeins til móttöku",
     "WL: {n} unread": "WL: {n} ólesin",
     "outbox {n}": "úthólf {n}",
     "fetch running": "sókn í gangi",

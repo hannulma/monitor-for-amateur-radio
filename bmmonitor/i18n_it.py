@@ -472,6 +472,7 @@ IT: dict[str, str] = {
     "Set your own callsign in the log settings": "Imposta il tuo nominativo nelle impostazioni del log",
     "The reference lists are already being updated": "Gli elenchi delle referenze sono già in aggiornamento",
     "The list format has changed": "Il formato dell'elenco è cambiato",
+    "Radio {n} is receive only": "La radio {n} è solo in ricezione",
     "WL: {n} unread": "WL: {n} non letti",
     "outbox {n}": "in uscita {n}",
     "fetch running": "scaricamento in corso",

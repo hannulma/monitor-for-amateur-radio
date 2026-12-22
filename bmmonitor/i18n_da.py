@@ -470,6 +470,7 @@ DA: dict[str, str] = {
     "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
     "The reference lists are already being updated": "Referencelisterne opdateres allerede",
     "The list format has changed": "Listens format er ændret",
+    "Radio {n} is receive only": "Radioen {n} er kun til modtagelse",
     "WL: {n} unread": "WL: {n} ulæste",
     "outbox {n}": "udbakke {n}",
     "fetch running": "hentning i gang",
