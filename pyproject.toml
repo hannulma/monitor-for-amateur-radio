@@ -58,7 +58,7 @@ packages = ["bmmonitor"]
 version = { attr = "bmmonitor.__version__" }
 
 [tool.setuptools.package-data]
-bmmonitor = ["static/*", "static/icons/*", "static/sheets/*", "static/aprs-symbols/*", "static/vendor/leaflet/*", "static/vendor/leaflet/images/*",
+bmmonitor = ["static/*", "static/js/*", "static/icons/*", "static/sheets/*", "static/aprs-symbols/*", "static/vendor/leaflet/*", "static/vendor/leaflet/images/*",
              "static/vendor/maplibre/*", "static/vendor/maplibre/fonts/*", "static/vendor/maplibre/fonts/*/*", "static/vendor/maplibre/sprites/*"]
 
 [tool.pytest.ini_options]

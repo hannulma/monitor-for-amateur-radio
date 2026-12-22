@@ -10,7 +10,9 @@ Implementation notes for developers. The app is a Python asyncio application (`a
 | `bmmonitor/features.py` | heard-station index, friend alerts, device monitor, statistics, radio commands |
 | `bmmonitor/services.py` | open-data services (lightning, warnings, space weather, aurora, radiation, traffic) |
 | `bmmonitor/bmapi.py` | BrandMeister Halligan API v2 client |
-| `bmmonitor/static/index.html` | user interface |
+| `bmmonitor/static/index.html` | user interface: markup, splash and boot scripts |
+| `bmmonitor/static/app.css` | user interface styles |
+| `bmmonitor/static/js/NN-*.js` | main script in parts (served as one `/static/app.js`, see `bmmonitor/webui.py`) |
 | `bmmonitor/static/player.js` | Hoseline audio player (MessagePack + G.711 μ-law) |
 | `bmmonitor/webpush.py` | Web Push: VAPID (RFC 8292), aes128gcm payload encryption (RFC 8291), subscriptions (`push_subs.json`), sending the same alerts as desktop notifications |
 | `bmmonitor/static/sw.js` | Service worker (push → notification, click opens the tab); no caching |
@@ -786,3 +788,12 @@ level, KISS server, beacon/iGate errors, Winlink radio/gateway/eventlog, log ser
 ACARS sources, service and feed errors). Connection checks wait ~1 min after start. Disabled features are skipped.
 The App tab shows a red badge with the number of problems (`ok: false`). The support package includes the backend
 items (`info.json` → `doctor`).
+
+**UI source layout** (0.44.0b3): the former inline main script is split along its section comments into
+`static/js/00-alku.js` … `12-ohjeet-ja-tarkistus.js` and the styles into `static/app.css`. `GET /static/app.js` (route
+before the static handler) concatenates the parts in file-name order (`webui.app_js`, cached until a part's mtime/size
+changes, each part prefixed with `/* ---- js/<name> ---- */`), so the browser still runs one classic script: function
+hoisting and shared top-level `const`/`let` behave exactly as before and no build step is needed. New parts must keep
+the numeric prefix order (load order matters for top-level statements). `index()` adds `?v=<version>` to both tags and
+`no_stale_page` sends `Cache-Control: no-cache`. Tests use `webui.inline_html()`, which reassembles the page into one
+string (byte-identical to the pre-split file at the time of the split).

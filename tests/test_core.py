@@ -29,6 +29,12 @@ def isolated_config(tmp_path, monkeypatch):
     yield
 
 
+def _ui_html() -> str:
+    """Sivu yhtenä tekstinä (index.html + app.css + js/*.js), ks. bmmonitor/webui.py."""
+    from bmmonitor.webui import inline_html
+    return inline_html()
+
+
 def test_patterns_and_matcher():
     pats = parse_patterns("244*, 91 2441?")
     assert pats == ["244*", "91", "2441?"]
@@ -821,7 +827,7 @@ def test_radio_help_commands():
 def test_hidden_tabs_config():
     from bmmonitor import app
     assert "asetukset" not in app.HIDEABLE_TABS
-    html = (Path(app.__file__).parent / "static" / "index.html").read_text(encoding="utf-8")
+    html = _ui_html()
     tabs = set(re.findall(r'<button data-tab="([a-z]+)"', html))
     assert tabs - {"asetukset"} == set(app.HIDEABLE_TABS)
 
@@ -830,7 +836,7 @@ def test_html_texts_have_english_translation():
     """Jokaisella suomenkielisellä index.html:n tekstisolmulla ja ohjetekstillä on englanninkielinen käännös."""
     from html.parser import HTMLParser
     root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
-    html = (root / "index.html").read_text(encoding="utf-8")
+    html = _ui_html()
     js = (root / "i18n.js").read_text(encoding="utf-8")
     keys = {json.loads('"' + k + '"') for k in re.findall(r'"((?:[^"\\]|\\.)*)"\s*:', js)}
     void = {"input", "br", "img", "meta", "link", "hr", "source"}
@@ -1104,7 +1110,7 @@ def test_german_translation_complete():
 
 def test_sheet_guide_languages():
     """Check-in-taulukon ohjeikkunassa on oma lohko jokaiselle kielelle (fi, en, de)."""
-    html = (Path(__file__).resolve().parent.parent / "bmmonitor" / "static" / "index.html").read_text(encoding="utf-8")
+    html = _ui_html()
     guide = html[html.index('id="shBg"'):html.index('id="modalBg"')]
     for lang in ("fi", "en", "de", "es", "fr", "it", "sv", "nb", "da", "is"):
         assert guide.count(f'<div lang="{lang}" data-noi18n>') == 1, lang
@@ -1251,7 +1257,7 @@ def test_spanish_translation_complete():
     assert not missing, missing
     for en, es in ES.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(es)), en
-    html = (root / "index.html").read_text("utf-8")
+    html = _ui_html()
     assert '<script src="/static/i18n.es.js' in html and '<option value="es">Español</option>' in html
     try:
         i18n.set_lang("es")
@@ -1347,7 +1353,7 @@ def test_french_translation_complete():
     assert not missing, missing
     for en, fr in FR.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(fr)), en
-    html = (root / "index.html").read_text("utf-8")
+    html = _ui_html()
     assert '<script src="/static/i18n.fr.js' in html and '<option value="fr">Français</option>' in html
     try:
         i18n.set_lang("fr")
@@ -1377,7 +1383,7 @@ def test_italian_translation_complete():
     assert not missing, missing
     for en, it in IT.items():
         assert sorted(ph.findall(en)) == sorted(ph.findall(it)), en
-    html = (root / "index.html").read_text("utf-8")
+    html = _ui_html()
     assert '<script src="/static/i18n.it.js' in html and '<option value="it">Italiano</option>' in html
     assert 'it: "it-IT"' in (root / "i18n.js").read_text("utf-8")
     try:
@@ -1677,7 +1683,8 @@ def test_lan_access(tmp_path, monkeypatch):
             snap = await (await s.get(rem + "/api/snapshot")).json()
             assert "talkgroups" in snap and "version" in snap
             car = await (await s.get(rem + "/car")).text()
-            assert "manifest-car.webmanifest" in car and "renderCar" in car
+            assert "manifest-car.webmanifest" in car and "/static/app.js?v=" in car
+            assert "renderCar" in await (await s.get(rem + "/static/app.js")).text()
             assert (await (await s.post(rem + "/api/clientlog", json={"msg": "testi"})).json())["ok"]
             me = await (await s.get(rem + "/api/lan/me")).json()
             assert me == {"remote": True, "mode": "full"}
@@ -2139,13 +2146,19 @@ def test_splash_in_page(tmp_path):
         loop = asyncio.get_running_loop()
         body = await loop.run_in_executor(None, lambda: urllib.request.urlopen(
             f"http://127.0.0.1:{port}/", timeout=5).read().decode("utf-8"))
+        r = await loop.run_in_executor(None, lambda: urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/static/app.js?v=x", timeout=5))
+        js = (r.read().decode("utf-8"), r.headers.get("Content-Type"), r.headers.get("Cache-Control"))
         await runner.cleanup()
-        return body
-    html = asyncio.run(run())
+        return body, js
+    html, (js, ctype, cc) = asyncio.run(run())
     assert "__BMM_" not in html
     assert f'ver = "{__version__}"' in html and 'var lang = "it"' in html
-    assert html.index('id="splash"') < html.index("<header>") < html.index("window.bmmStarted = true")
-    assert "prefers-reduced-motion" in html and "bmmSplash.hide()" in html
+    assert html.index('id="splash"') < html.index("<header>") < html.index(f'src="/static/app.js?v={__version__}"')
+    assert f'href="/static/app.css?v={__version__}"' in html
+    assert "window.bmmStarted = true" in js and "bmmSplash.hide()" in js and ctype.startswith("text/javascript")
+    assert cc == "no-cache" and js.index("/* ---- js/00-alku.js") < js.index("/* ---- js/12-")
+    assert "prefers-reduced-motion" in html
 
 
 def test_winlink_pat_integration(tmp_path, monkeypatch):
@@ -2324,7 +2337,7 @@ def test_winlink_demo_and_master_switch(tmp_path):
         await wl.fetch()
         assert wl.snapshot()["counts"]["out"] == 0 and mon.watcher.alerts[0]["service"] == "winlink"
     asyncio.run(go())
-    html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    html = _ui_html()
     sec = html[html.index('data-sg="aprs-g-conn"'):]
     sec = sec[sec.index("<h3>APRS-IS-yhteys"):]
     assert sec.index('id="mEnabled"') < sec.index('class="scb"')        # kytkin APRS-IS-kortin otsikossa (Radio ja yhteydet)
@@ -2603,7 +2616,7 @@ def test_pat_link_only_local():
     assert pat_link("https://[::1]:9443")["pat_https"] and pat_link("https://[::1]:9443")["pat_host"] == "::1"
     for bad in ("javascript:alert(1)", "http://evil.example:8080", "http://localhost:99999", "ftp://localhost:21", ""):
         assert pat_link(bad)["pat_host"] == ""
-    html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    html = _ui_html()
     assert '$("wlOpenPat").href = c.url' not in html
 
 
@@ -2616,7 +2629,7 @@ def test_home_screen_app_files():
     for ic in m["icons"]:
         assert (st / ic["src"].removeprefix("/static/")).is_file()
     assert any(i.get("purpose") == "maskable" for i in m["icons"])
-    html = (st / "index.html").read_text("utf-8")
+    html = _ui_html()
     login = L.login_page("fi", "Monitor for Amateur Radio")
     for page in (html, login):
         assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page and "apple-mobile-web-app-capable" in page
@@ -3119,11 +3132,16 @@ def test_index_scripts_parse():
     node = shutil.which("node")
     if not node:
         return
-    root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static" / "index.html"
+    import tempfile
+    tmp = tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8")
+    tmp.write(_ui_html())
+    tmp.close()
+    root = tmp.name
     js = ("const s=require('fs').readFileSync(process.argv[1],'utf8');const re=/<script>([\\s\\S]*?)<\\/script>/g;"
           "let m,bad=[];while((m=re.exec(s))){try{new Function(m[1]);}catch(e){bad.push(e.message)}}"
           "if(bad.length){console.log(bad.join('\\n'));process.exit(1)}")
     r = subprocess.run([node, "-e", js, str(root)], capture_output=True, text=True, timeout=60)
+    Path(root).unlink()
     assert r.returncode == 0, r.stdout + r.stderr
 
 
@@ -4098,7 +4116,7 @@ def test_t_shorthand_params_are_defined():
     0.26.0–0.28.0b3: renderAct käytti {n}, vaikka muuttuja oli nn → ReferenceError katkaisi koko piirron
     (Laitteet-lista, APRS-viestit ja Palvelut-valikko jäivät tyhjiksi, kun uusia aktivointeja oli)."""
     import re
-    lines = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text(encoding="utf-8").splitlines()
+    lines = _ui_html().splitlines()
     bad = []
     for i, line in enumerate(lines):
         for m in re.finditer(r'\bT\("[^"]*", \{([A-Za-z_]\w*)\}\)', line):
@@ -4127,7 +4145,7 @@ def test_aprs_symbol_assets():
     for code, row in names.items():
         assert len(code) == 2 and code[0] in "/\\" and 33 <= ord(code[1]) <= 126, code
         assert len(row) == 10 and all(x.strip() for x in row), code
-    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    html = _ui_html()
     common = re.search(r"const SYM_COMMON = \[([^\]]*)\]", html).group(1)
     for c in re.findall(r'"((?:[^"\\]|\\\\.)*)"', common):
         assert c.replace("\\\\", "\\") in names, c
@@ -4137,7 +4155,7 @@ def test_aprs_symbol_assets():
 
 def test_aprs_settings_autosave_targets():
     """APRS-asetusten ryhmät: jokainen automaattisen tallennuksen kohde on olemassa oleva Tallenna-painike."""
-    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    html = _ui_html()
     box = html[html.index('id="aprsSetBox"'):html.index('data-fold="msg-feeds"')]
     groups = re.findall(r'data-sg="(aprs-g-[a-z]+)"', box)
     assert groups == ["aprs-g-conn", "aprs-g-pos", "aprs-g-igate", "aprs-g-msg", "aprs-g-map", "aprs-g-alerts"]
@@ -4158,7 +4176,7 @@ def test_aprs_settings_autosave_targets():
 def test_settings_layouts():
     """Asetussivut (malli A): sivuvalikon jokaista painiketta vastaa ryhmä samassa asettelussa ja samassa järjestyksessä,
     ryhmät eivät ole pienennettäviä osioita, ja jokaisessa asettelussa on ohjepalsta."""
-    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    html = _ui_html()
     lays = re.findall(r'data-setlay="([a-z]+)"', html)
     assert set(lays) >= {"aprs", "ohjelma", "lokit", "winlink", "bm", "syotteet"} and len(lays) == len(set(lays))
     for i, key in enumerate(lays):
@@ -4259,7 +4277,7 @@ def test_station_status_message():
 
 def test_ui_moves_and_unread_logic():
     """0.30.0b1: gateway-valvonta Laitteet-välilehdellä, välilehtirivin ⋯-valikko, 'uutta' vasta kun osio näkyy."""
-    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    html = _ui_html()
     sec = html[html.index('data-fold="dev-wlgw"') - 60:]
     sec = sec[:sec.index("</section>")]
     assert 'data-tab="laitteet"' in sec and 'id="wlGwList"' in sec and 'id="wlGwCalls"' in sec and 'id="btnWlGwSave"' in sec
@@ -4316,7 +4334,7 @@ def test_onboarding_flag(tmp_path):
     assert mon.cfg["onboarded"] is True
     mon.update_config({"onboarded": False})
     assert mon.cfg["onboarded"] is False
-    html = (Path(__file__).parent.parent / "bmmonitor" / "static" / "index.html").read_text(encoding="utf-8")
+    html = _ui_html()
     for el in ('id="obBg"', 'id="tabMenuOb"', "function maybeOnboard", 'id="btnBkExport"', "/api/config/restore"):
         assert el in html
 
@@ -4447,7 +4465,7 @@ def test_nordic_translations_complete():
     ph = re.compile(r"\{(\w*)\}")
     pairs = re.findall(r'"((?:[^"\\]|\\.)*)":\s*\n?\s*"((?:[^"\\]|\\.)*)"', (root / "i18n.js").read_text("utf-8"))
     en_ui = {json.loads('"' + en + '"') for en in dict(pairs).values()}
-    html = (root / "index.html").read_text("utf-8")
+    html = _ui_html()
     for lang, py in (("sv", SV), ("nb", NB), ("da", DA), ("is", IS)):
         lp = re.findall(r'"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"', (root / f"i18n.{lang}.js").read_text("utf-8"))
         ui = {json.loads('"' + k + '"'): json.loads('"' + v + '"') for k, v in lp}
@@ -4487,7 +4505,7 @@ def test_help_assistant():
     """0.32.0b2: Avustaja (ohjehaku ja vianetsintä ilman tekoälyä): ikkuna, ?-painike ja valikkokohta,
     hakuindeksi ja sääntöpohjaiset vianetsintäaiheet; kaikki Avustajan tekstit on käännetty jokaiselle kielelle."""
     root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
-    html = (root / "index.html").read_text("utf-8")
+    html = _ui_html()
     for el in ('id="helpBg"', 'id="helpBtn"', 'id="tabMenuHelp"', 'id="helpQ"', 'id="helpRes"', 'id="helpTopics"',
                'id="helpDiag"', "function helpBuild", "function helpSearch", "function helpTopics", "function helpGo"):
         assert el in html, el
@@ -4625,7 +4643,7 @@ def test_offline_map_ui_and_config(tmp_path, monkeypatch):
               "fonts/OFL.txt", "fonts/Noto Sans Regular/0-255.pbf", "fonts/Noto Sans Medium/0-255.pbf",
               "fonts/Noto Sans Italic/0-255.pbf", "sprites/light.json", "sprites/dark@2x.png", "sprites/LICENSE.md"):
         assert (v / f).exists(), f
-    html = (root / "index.html").read_text("utf-8")
+    html = _ui_html()
     for el in ('id="mapBase"', 'id="omRefresh"', 'id="omList"', 'id="omSearch"', "function omStyle", "/vtiles/world/", "/vtiles/detail/"):
         assert el in html, el
     py = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text("utf-8")
@@ -4638,7 +4656,7 @@ def test_offline_base_all_maps_and_field_use(caplog, monkeypatch):
 
     from bmmonitor import app as appmod, logquiet
     root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
-    html = (root / "index.html").read_text("utf-8")
+    html = _ui_html()
     assert 'baseRegister("aprs", covMap' in html and 'baseRegister("prop", propMap' in html
     assert "covSetTiles" not in html and "propTiles" not in html
     assert 'T("Kartta ei näy ilman verkkoa")' in html and 'go: "#mapBase"' in html
@@ -4868,7 +4886,7 @@ def test_gps_receiver_sources_and_beacon(tmp_path):
 def test_gps_ui_and_config(tmp_path, monkeypatch):
     from bmmonitor import app as appmod, lan
     root = Path(__file__).resolve().parent.parent / "bmmonitor" / "static"
-    html = (root / "index.html").read_text("utf-8")
+    html = _ui_html()
     for x in ('id="gpsEnabled"', 'id="gpsSource"', 'id="bcPosSrc"', 'id="bcSmart"', "function covTools", "function measureAdd",
               "function distBear", 'T("GPS ei anna sijaintia")', "renderGpsMark", "function dec(v)"):
         assert x in html, x
@@ -5595,7 +5613,7 @@ def test_traffic_map_and_car_position():
     tr_.hub = type("H", (), {"cfg": {"traffic": {"radius_km": 20}}})()
     type(tr_).cfg = property(lambda self: self.hub.cfg["traffic"])
     assert [i["id"] for i in tr_.near((61.5, 23.8))] == ["a"] and [i["id"] for i in tr_.near((60.25, 24.9))] == ["b"]
-    html = (Path(__file__).resolve().parents[1] / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    html = _ui_html()
     # tieliikennehälytykseen sijainti, jotta autonäkymän viesti linkittyy kartalle
     from bmmonitor.services import ServiceHub
     class W:
@@ -5635,7 +5653,7 @@ def test_car_view_config():
     assert m["start_url"] == "/car" and m["id"] == "/car" and m["scope"] == "/"
     page = L.login_page("fi", "X")
     assert '/[?&]next=car(&|$)/.test(location.search) ? "/car" : "/"' in page
-    html = (STATIC_DIR / "index.html").read_text("utf-8")
+    html = _ui_html()
     assert 'id="car" hidden' in html and 'href="/car"' in html and "navigator.geolocation.watchPosition" in html
     assert "isSecureContext" in html and 'wakeLock.request("screen")' in html
 
@@ -5662,7 +5680,7 @@ def test_sral_stations_and_tools():
     assert normalize(raw, {}, {})[0]["modes"] == ["DMR", "FM"]           # varataulu, jos viitetietoja ei saatu
     d = SralStations(None, demo=True)
     assert d.snapshot()["items"] and not d.stale() and demo_items()[0]["call"] == "OH2RUF"
-    html = (STATIC_DIR / "index.html").read_text("utf-8")
+    html = _ui_html()
     for s in ('data-tab="tyokalut"', 'id="trMap"', "function locToLL", "function llToLoc", "function cvCalc", 'id="carRep"',
               "covRepDraw", '"/api/tools/stations"'):
         assert s in html, s

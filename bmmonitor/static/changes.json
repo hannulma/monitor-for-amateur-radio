@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.44.0b3",
+      "date": "2026-12-22",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Sisäinen muutos ilman uusia toimintoja: käyttöliittymän koodi on jaettu osiin (tyylit ja skripti omiin tiedostoihinsa), mikä helpottaa jatkokehitystä. Ohjelman pitäisi toimia täsmälleen kuten ennenkin – ilmoitathan, jos jokin näkymä ei toimi.",
+          "en": "Internal change without new features: the user interface code is split into parts (styles and script in their own files), which makes further development easier. The app should work exactly as before – please report it if any view does not work."
+        }
+      ]
+    },
+    {
       "v": "0.44.0b2",
       "date": "2026-12-22",
       "new": [

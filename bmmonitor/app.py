@@ -1462,6 +1462,11 @@ def make_app(mon: Monitor) -> web.Application:
         lang = (mon.cfg.get("language") or "").encode("ascii", "ignore")[:5]
         return web.Response(body=index_cache["body"].replace(b"__BMM_LANG__", lang), content_type="text/html", charset="utf-8")
 
+    async def app_js(_):
+        """Pääskripti yhtenä tiedostona (osat static/js/*.js), ks. webui.py."""
+        from .webui import app_js as build
+        return web.Response(body=await asyncio.to_thread(build), content_type="text/javascript", charset="utf-8")
+
     async def car_page(request):
         """Autonäkymä: sama sivu omalla osoitteellaan ja omalla sovellusluettelolla (Koti-valikon kuvake avaa /car)."""
         r = await index(request)
@@ -3309,6 +3314,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/config/export", config_backup)
     app.router.add_post("/api/config/restore", config_restore)
     app.router.add_post("/api/clear", clear)
+    app.router.add_get("/static/app.js", app_js)
     app.router.add_static("/static", STATIC_DIR)
     return app
 
