@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.45.0b3",
+      "date": "2026-12-23",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Digipiitterit-listassa näkyi yleisnimiä (WIDE2, WIDE1, TRACE1) välittäjinä, vaikka polussa oli digin oma kutsu. Jäljittävä digi lisää kutsunsa kuluttamansa yleisnimen eteen (esim. OH2RDK-7*,WIDE2*), joten välittäjäksi kirjataan nyt digi. Vanhat paketit korjataan kerran käynnistyksessä. Yleisnimi jää listaan vain, kun digi ei lisännyt kutsuaan eikä välittäjää voi tietää.",
+          "en": "The Digipeaters list showed path aliases (WIDE2, WIDE1, TRACE1) as relays even though the path had the digi's own callsign. A tracing digi inserts its callsign before the alias it used up (e.g. OH2RDK-7*,WIDE2*), so the digi is now recorded as the relay. Old packets are corrected once at startup. An alias stays in the list only when the digi did not insert its callsign and the relay cannot be known."
+        }
+      ]
+    },
+    {
       "v": "0.45.0b2",
       "date": "2026-12-22",
       "new": [],

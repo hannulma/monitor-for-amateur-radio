@@ -817,3 +817,9 @@ writes to `S.config.*` after a successful save stay until the server's config ch
 `document.hidden` (not in the car view) and runs on `visibilitychange`; alert handling (`handleAlerts`) is not part of
 `render()` and keeps running. The talkgroup table is rewritten only when its HTML changes.
 
+**Relay attribution** (`heard_via`, 0.45.0b3): the relay is the last used path element, except when that element is an
+exhausted alias (alias without SSID, e.g. `WIDE2`, `TRACE1`) directly preceded by a used non-alias callsign – a tracing
+digi inserts its call before the alias it used up (`WIDE1*,OH2RDK-7*,WIDE2*` → OH2RDK-7). A bare `WIDE2*`/`WIDE1*` stays
+as the alias (non-tracing digi, relay unknown). Stored packets are re-attributed once from their saved path
+(`AprsRx._fix_alias_via`, guarded by `PRAGMA user_version` 1).
+

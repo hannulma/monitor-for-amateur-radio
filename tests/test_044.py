@@ -285,3 +285,31 @@ def test_ntp_parse():
         raise AssertionError
     except ValueError:
         pass
+
+
+def test_heard_via_tracing_digi(tmp_path):
+    """Jäljittävä digi "OH2RDK-7*,WIDE2*": välittäjä OH2RDK-7 (ei WIDE2); ilman kutsua välittäjä ei tiedossa."""
+    from bmmonitor.aprsrx import AprsRx, heard_via
+    P = lambda *a: [(c.rstrip("*"), c.endswith("*")) for c in a]     # noqa: E731
+    assert heard_via("X", P("WIDE1*", "OH2RDK-7*", "WIDE2*")) == ("OH2RDK-7", False)
+    assert heard_via("X", P("OH2RDK-7*", "WIDE2*")) == ("OH2RDK-7", False)
+    assert heard_via("X", P("OH2RDG*", "TRACE1*")) == ("OH2RDG", False)
+    assert heard_via("X", P("OH2RDU*", "WIDE2-1")) == ("OH2RDU", False)
+    assert heard_via("X", P("WIDE2*")) == ("WIDE2", False)
+    assert heard_via("X", P("WIDE1*", "WIDE2*")) == ("WIDE2", False)
+    assert heard_via("X", P("WIDE1*", "WIDE2-1")) == ("WIDE1", False)
+    assert heard_via("X", P("WIDE2-1")) == ("X", True)
+    # vanhat tallennetut paketit korjataan kerran käynnistyksessä
+    import sqlite3
+    db = tmp_path / "aprs_rx.sqlite"
+    c = sqlite3.connect(db)
+    c.execute("CREATE TABLE packets (ts REAL, src TEXT, via TEXT, direct INTEGER, path TEXT, lat REAL, lon REAL)")
+    c.executemany("INSERT INTO packets VALUES (1, ?, ?, 0, ?, NULL, NULL)", [
+        ("A", "WIDE2", "WIDE1*,OH2RDK-7*,WIDE2*"), ("B", "WIDE2", "WIDE2*"), ("C", "OH2RDU", "OH2RDU*,WIDE2-1")])
+    c.commit()
+    c.close()
+    mon = SimpleNamespace(cfg={"aprsrx": {"radios": []}, "services": {"location": {}}}, touch=lambda: None)
+    rx = AprsRx(mon, db)
+    assert dict(rx.db.execute("SELECT src, via FROM packets")) == {"A": "OH2RDK-7", "B": "WIDE2", "C": "OH2RDU"}
+    assert rx.db.execute("PRAGMA user_version").fetchone()[0] == 1
+    rx.db.close()

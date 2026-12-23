@@ -97,11 +97,17 @@ def parse_ax25(frame: bytes) -> dict | None:
 
 
 def heard_via(src: str, path: list[tuple[str, bool]]) -> tuple[str, bool]:
-    """Keneltä paketti kuultiin radiotiellä: (kutsu, suoraan). Viimeinen käytetyksi merkitty digi välitti sen."""
+    """Keneltä paketti kuultiin radiotiellä: (kutsu, suoraan). Viimeinen käytetyksi merkitty digi välitti sen.
+    Jäljittävä digi lisää kutsunsa loppuun kuluttamansa yleisnimen eteen: "OH2RDK-7*,WIDE2*" (WIDE2-1 → WIDE2) –
+    silloin välittäjä on OH2RDK-7, ei WIDE2. Pelkkä "WIDE2*" tai "WIDE1*" ilman kutsua edessä = digi ei lisännyt
+    kutsuaan, välittäjä ei ole tiedossa."""
     used = [c for c, h in path if h]
     if not used:
         return src, True
-    return used[-1], False
+    last = used[-1]
+    if len(used) >= 2 and is_alias(last) and "-" not in last and not is_alias(used[-2]):
+        return used[-2], False
+    return last, False
 
 
 def is_alias(call: str) -> bool:
@@ -458,6 +464,9 @@ class AprsRx:
         self.db.execute("""CREATE TABLE IF NOT EXISTS packets (ts REAL, src TEXT, via TEXT, direct INTEGER,
                            path TEXT, lat REAL, lon REAL)""")
         self.db.execute("CREATE INDEX IF NOT EXISTS packets_ts ON packets(ts)")
+        if self.db.execute("PRAGMA user_version").fetchone()[0] < 1:
+            self._fix_alias_via()                 # 0.45: jäljittävän digin kutsu yleisnimen sijaan (kerran)
+            self.db.execute("PRAGMA user_version = 1")
         # muut kartan kohteet (0.16.0b2): sääasemat, objektit/itemit, iGaten välittämät ja APRS-IS:n asemat
         self.db.execute("""CREATE TABLE IF NOT EXISTS extra (kind TEXT, name TEXT, source TEXT, ts REAL, lat REAL,
                            lon REAL, sym TEXT, reporter TEXT, via TEXT, direct INTEGER, data TEXT, alive INTEGER,
@@ -629,6 +638,26 @@ class AprsRx:
         if any(self.status.get(k) != v for k, v in kw.items()):
             self.status.update(kw)
             self.mon.touch()
+
+    def _fix_alias_via(self):
+        """Vanhat paketit, joiden välittäjäksi tallentui kulutettu yleisnimi (WIDE2 …), vaikka polussa on sitä ennen
+        jäljittävän digin kutsu: välittäjä lasketaan uudelleen tallennetusta polusta."""
+        n = 0
+        aliases = [v for (v,) in self.db.execute("SELECT DISTINCT via FROM packets WHERE direct = 0")
+                   if v and is_alias(v) and "-" not in v]
+        rows = [r for v in aliases for r in self.db.execute(
+            "SELECT rowid, src, path FROM packets WHERE direct = 0 AND via = ?", (v,)).fetchall()]
+        for rowid, src, path in rows:
+            pl = [(c.rstrip("*"), c.endswith("*")) for c in (path or "").split(",") if c]
+            # tallennettu teksti merkitsee vain todella käytetyt; aiemmat ovat käytettyjä, jos myöhempi on
+            last = max((i for i, (_, h) in enumerate(pl) if h), default=-1)
+            pl = [(c, i <= last) for i, (c, _) in enumerate(pl)]
+            via, _ = heard_via(src, pl)
+            if not is_alias(via):
+                self.db.execute("UPDATE packets SET via = ? WHERE rowid = ?", (via, rowid))
+                n += 1
+        if n:
+            log.info("APRS: %d paketin välittäjä korjattu (jäljittävän digin kutsu yleisnimen sijaan)", n)
 
     def _extra(self, kind, name, source, ts, lat=None, lon=None, sym=None, reporter="", via="", direct=False,
                data=None, alive=True):
