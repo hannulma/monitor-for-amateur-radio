@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.45.0",
+      "date": "2026-12-23",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.45.0: kevyemmät päivitykset (selaimelle vain muuttuneet osat, piilossa ei piirretä), kellon tarkistus NTP:llä, digipiitterilistassa oikeat välittäjät jäljittävien digien osalta ja virheelliset WIDE2-1-\"asemat\" pois APRS-kartalta.",
+          "en": "Stable release 0.45.0: lighter updates (only changed parts to the browser, no drawing while hidden), clock check via NTP, correct relays for tracing digis in the digipeater list, and bogus WIDE2-1 \"stations\" removed from the APRS map."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.45.0b3",
       "date": "2026-12-23",
       "new": [],

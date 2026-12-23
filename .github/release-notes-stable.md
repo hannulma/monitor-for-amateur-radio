@@ -1,5 +1,16 @@
-**Vakaa versio 0.44.0.** Asennuksen tarkistus, joka kertoo selvällä kielellä mikä puuttuu ja miten sen korjaa, Yaesu FTM -radiot vastaanottoon, Winlinkin radiokomento ja yhteydet lokiin sekä ohje oman packet-gatewayn perustamiseen. Alla myös 0.41–0.43-sarjojen uudistukset.
-*Stable release 0.44.0 – an installation check that tells you in plain language what is missing and how to fix it, Yaesu FTM radios for receiving, the Winlink radio command and connections to the log, and a guide to setting up your own packet gateway. The 0.41–0.43 series features are listed below.*
+**Vakaa versio 0.45.0.** Korjaus- ja suorituskykyversio: kevyemmät päivitykset, luotettava kellon tarkistus ja oikeat välittäjät digipiitterilistassa. Alla myös 0.42–0.44-sarjojen uudistukset.
+*Stable release 0.45.0 – a fix and performance release: lighter updates, a reliable clock check and correct relays in the digipeater list. The 0.42–0.44 series features are listed below.*
+
+### Uutta 0.45.0:ssa / New in 0.45.0
+
+- **Kevyemmät päivitykset:** ohjelma lähettää selaimelle ensin koko tilan ja sen jälkeen vain muuttuneet osat (demossa noin kymmenesosa aiemmasta), ja piilossa olevaa ikkunaa tai välilehteä ei piirretä turhaan. Hyöty on suurin tableteilla ja lähiverkon kautta.
+  *Lighter updates: the app sends the browser the full state first and then only the parts that changed (about a tenth of the data in the demo), and a hidden window or tab is not redrawn needlessly. The benefit is largest on tablets and over the local network.*
+- **Kellon tarkistus** (Asennuksen tarkistus) kysyy ajan NTP-aikapalvelimelta; jos NTP on estetty, käytetään kolmen palvelimen mediaania. Aiemmin oikeassa ajassa oleva kello saattoi näkyä sekunteja väärässä olevana.
+  *The clock check (Installation check) asks an NTP time server; if NTP is blocked, the median of three servers is used. Previously a correct clock could show as seconds off.*
+- **Digipiitterit ja seuratut asemat:** jäljittävän digin välittämät paketit (esim. OH2RDK-7*,WIDE2*) kirjataan digille eikä yleisnimelle WIDE2; vanhat paketit korjataan kerran.
+  *Digipeaters and watched stations: packets relayed by a tracing digi (e.g. OH2RDK-7*,WIDE2*) are credited to the digi, not to the alias WIDE2; old packets are corrected once.*
+- **APRS-kartta:** rikkinäisen iGaten APRS-IS:ään välittämistä paketeista syntyneet "asemat", joiden kutsuna on polun osa (esim. WIDE2-1), eivät enää tule kartalle.
+  *APRS map: "stations" whose callsign is a path element (e.g. WIDE2-1), created from packets a faulty iGate forwarded to APRS-IS, no longer appear.*
 
 ### Uutta 0.44.0:ssa / New in 0.44.0
 
@@ -33,17 +44,6 @@
   *DAPNET: a pager message from DAPNET network transmitters with your own DAPNET credentials.*
 - **Lentokoneiden viestit (ACARS/VDL2/HFDL)** Valvonta-välilehdellä omalta SDR-vastaanottimelta (acarsdec, dumpvdl2, vdlm2dec tai ACARS Hubin acars_router). Koneen viimeisimmät viestit näkyvät myös lentokonekortissa. Viestit pysyvät vain ohjelmassa.
   *Aircraft messages (ACARS/VDL2/HFDL) in the Monitoring tab from your own SDR receiver (acarsdec, dumpvdl2, vdlm2dec or ACARS Hub's acars_router). An aircraft's latest messages also appear in its card. Messages stay in the app only.*
-
-### Uutta 0.41-sarjassa / New in the 0.41 series
-
-- **Junat (Suomi)** APRS-kartan tasona ja autonäkymässä: liikkeellä olevat junat tunnuksineen, lähtö- ja määräasema, nopeus.
-  *Trains (Finland) as an APRS map layer and in the car view: running trains with labels, origin and destination, speed.*
-- **Ajokeli autonäkymään** lähimmältä tiesääasemalta: ilman ja tienpinnan lämpötila, keli, tuuli ja näkyvyys; liukkaudesta varoitus myös puheena. **Kelikamerat** kartalle.
-  *Driving conditions in the car view from the nearest road weather station: air and road surface temperature, road condition, wind and visibility; a slippery road warning, also spoken. Road weather cameras on the map.*
-- **Laivat:** satamakäynnit (satamassa / saapuu) ja talvella jäänmurtajat ja avustusreitit.
-  *Ships: port calls (in port / arriving) and in winter icebreakers and their routes.*
-- Tieliikennetiedotteet haetaan Digitrafficin uudesta v2-rajapinnasta (v1 poistuu huhtikuussa 2027).
-  *Road traffic announcements come from Digitraffic's new v2 API (v1 is removed in April 2027).*
 
 ### Tietolähteet / Data
 
