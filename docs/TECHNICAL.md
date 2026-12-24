@@ -80,6 +80,8 @@ Talkgroups 1–90 are not supported by Hoseline. Devices on the local network co
 - BrandMeister APRS gateway: APRS messages to the callsign-SSID configured for a DMR ID in SelfCare are
   delivered as DMR SMS; from the radio, send a private message to the national gateway ID (*country code + 999*,
   e.g. 244999) as `<RECIPIENT> <text>`.
+- FM radios with APRS messaging: messages reach the radio through a two-way iGate that has heard it recently; commands are
+  sent as an APRS message straight to the app's own login with just the command as text (no gateway ID).
 
 ### Ships (AIS)
 

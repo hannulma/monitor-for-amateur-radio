@@ -1393,7 +1393,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         </div>
         <div class="hint shelp">Ohjelman viestit (syötteet, hälytykset, komentojen vastaukset) lähetetään näille kutsuille APRS-viesteinä. DMR-radioon viestit
           tulevat Brandmeisterin kautta: liitä kutsu ja SSID radiosi DMR-ID:hen <b>BM SelfCaren APRS-asetuksissa</b> ja kirjoita sama kutsu tähän
-          (esim. <code>OH2ABC-7</code>). Viesti tulee perille, jos radio on kuultu verkossa äskettäin tai SelfCaressa on <i>Text Capture</i> päällä.</div>
+          (esim. <code>OH2ABC-7</code>). Viesti tulee perille, jos radio on kuultu verkossa äskettäin tai SelfCaressa on <i>Text Capture</i> päällä.
+          <p>APRS-viestejä tukevaan FM-radioon viesti tulee iGaten kautta: kirjoita tähän radion oma APRS-kutsu ja SSID. Kuuluvuusalueella pitää olla iGate, joka välittää viestejä myös verkosta radioon, ja sen pitää olla kuullut radiosi äskettäin.</p></div>
       </div>
       <div class="gsub scard" data-autosave="btnRfSave" data-sw="rfTx">
         <div class="sch"><div class="scht"><h3>APRS-viestit radiolla</h3><div class="cstate"><span id="rfState" class="rfstate"></span></div></div>
@@ -1434,8 +1435,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <p>Ilmoituksessa näkyvät lähettäjä ja viestin alku; klikkaus avaa APRS-välilehden. Uusien viestien määrä näkyy aina APRS-välilehden nimen perässä.</p></div>
       </div>
       <div class="gsub scard" data-autosave="btnCmdSave" data-sw="mCmd">
-        <div class="sch"><div class="scht"><h3>Komennot radiosta</h3><div class="cstate">Lähetä radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon <b>244999</b> (yksityisviesti) muodossa
-          <code>&lt;oma APRS-IS-tunnus&gt; &lt;komento&gt;</code>, esim. <code id="cmdExample">OH2ABC-13 TG244</code>. Ohjelma vastaa radioosi.</div></div>
+        <div class="sch"><div class="scht"><h3>Komennot radiosta</h3><div class="cstate">Lähetä DMR-radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon <b>244999</b> (yksityisviesti) muodossa
+          <code>&lt;oma APRS-IS-tunnus&gt; &lt;komento&gt;</code>, esim. <code id="cmdExample">OH2ABC-13 TG244</code>. Ohjelma vastaa radioosi.<br><span>FM-radiosta, jossa on APRS-viestit: lähetä pelkkä komento suoraan ohjelman APRS-IS-tunnukselle.</span></div></div>
           <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
           <label class="switch" title="Vastaa komentoihin"><input type="checkbox" id="mCmd"><span class="sl"></span></label></div>
         <div class="scb">
@@ -1601,12 +1602,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="setsubs setlay single" data-setlay="syotteet">
     <nav class="setnav" aria-label="Syötteiden asetukset">
       <div class="setnavh">Syötteiden asetukset</div>
-      <button type="button" data-sgo="msg-main"><b>Syötteet → DMR-tekstiviestit</b><span class="gchip" data-sgchip="msg-main"></span></button>
+      <button type="button" data-sgo="msg-main"><b>Syötteet → viestit radioon</b><span class="gchip" data-sgchip="msg-main"></span></button>
     </nav>
     <div class="setmain">
 
     <section data-sg="msg-main" id="msgPanel" class="msgp setgroup" data-tab="viestit" data-fold="msg-main">
-      <h2>Syötteet → DMR-tekstiviestit</h2>
+      <h2>Syötteet → viestit radioon</h2>
       <div class="inner form msgform">
         <div class="hint" id="feedsIsState"></div>
         <div class="note">Uusien uutisten otsikot lähetetään radioosi APRS-viesteinä. APRS-IS-tunnus, vastaanottajat ja viestien muotoilu (ääkköset, viestien määrä) ovat <a href="#" id="toAprs">APRS-välilehden asetuksissa</a>.</div>
@@ -1623,9 +1624,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <li><b>Etuliite</b> – lyhyt tunniste, joka näkyy viestin alussa, esim. <code>BM: otsikko</code>. Siitä tunnistat radion näytöltä, mistä syötteestä viesti on.</li>
           <li><b>Osoite</b> – syötteen www-osoite (RSS, Atom tai JSON Feed). Uutta syötettä seurattaessa nykyiset uutiset ohitetaan, ja viesti lähtee vasta seuraavasta uudesta uutisesta.</li>
           <li><b>Komento</b> – vapaaehtoinen sana (esim. SAA), jolla voit pyytää syötteen uusimman otsikon radioosi milloin tahansa.
-            Lähetä radiosta Brandmeisterin APRS-palvelunumeroon 244999 yksityisviesti, jossa on oma APRS-IS-tunnuksesi ja komento, esim. <code>OH2ABC-13 SAA</code>.
+            Lähetä DMR-radiosta Brandmeisterin APRS-palvelunumeroon 244999 yksityisviesti, jossa on oma APRS-IS-tunnuksesi ja komento, esim. <code>OH2ABC-13 SAA</code>.
             Ohjelma vastaa vain, kun <a href="#" id="toCmdCfg">APRS → Asetukset → Viestit → Komennot radiosta</a> -kohdassa on valittu Vastaa komentoihin.
-            Komento OHJE listaa kaikki käytettävissä olevat komennot.</li>
+            Komento OHJE listaa kaikki käytettävissä olevat komennot.
+            <span>FM-radiosta, jossa on APRS-viestit: lähetä pelkkä komento suoraan ohjelman APRS-IS-tunnukselle.</span></li>
         </ul>
         <div class="frow" style="margin-top:14px; align-items:center">
           <button class="primary" id="btnMsgSave">Tallenna</button>

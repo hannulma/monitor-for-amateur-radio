@@ -491,6 +491,7 @@ function helpTopics() {
       out.push((m.recipients || []).length ? {ok: true, t: T("Vastaanottajat: {r}", {r: m.recipients.join(", ")})}
         : {ok: false, t: T("Vastaanottajia ei ole asetettu (radiosi kutsu-SSID, esim. OH2ABC-7)."), go: "#mRecip"});
       out.push({ok: null, t: T("DMR-radioon viesti kulkee BrandMeisterin kautta: kytke sama kutsu-SSID radiosi DMR-ID:hen BM SelfCaren APRS-asetuksissa.")});
+      out.push({ok: null, t: T("FM-radioon viesti kulkee iGaten kautta: lähistöllä pitää olla iGate, joka välittää viestejä radioon ja on kuullut radiosi äskettäin.")});
       return out; }},
     {t: T("APRS-kartalla ei näy asemia"), run: () => {
       const out = radioItems();

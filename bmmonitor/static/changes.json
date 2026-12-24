@@ -14,7 +14,12 @@
           "en": "Swedish road cameras (APRS map and car view) and driving conditions from the nearest road weather station (car view). Source: Trafikverket."
         }
       ],
-      "fixed": []
+      "fixed": [
+        {
+          "fi": "Ohjeissa kerrotaan nyt, että viestit radioon ja komennot toimivat myös FM-radioilla, joissa on APRS-viestit. Aiemmin puhuttiin vain DMR-radiosta.",
+          "en": "The help now says that messages to the radio and commands also work with FM radios that have APRS messaging. It used to mention only DMR radios."
+        }
+      ]
     },
     {
       "v": "0.48.0b1",

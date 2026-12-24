@@ -3,7 +3,8 @@
 **Työpöytäsovellus radioamatöörin asemalle** – samassa ohjelmassa [BrandMeister](https://brandmeister.network)-DMR-verkon
 seuranta, **APRS** omien radioiden ja TNC:iden kautta (viestit, kartta asemasi kuulemista asemista, RF-kuuluvuus ja digit),
 **yhteysloki** QRZ Logbook-, eQSL- ja HamQTH-lähetyksellä, **check-in-netit** yhteiseen Google-taulukkoon, **satelliittien ylilennot** sekä
-avoimen datan **hälytykset** (säävaroitukset, avaruussää, revontulet, salamat, säteily, tieliikenne) tekstiviesteinä radioosi.
+avoimen datan **hälytykset** (säävaroitukset, avaruussää, revontulet, salamat, säteily, tieliikenne) tekstiviesteinä radioosi
+(DMR-radio tai FM-radio, jossa on APRS-viestit).
 Windows, macOS ja Linux; kaikki toimii omalla koneellasi.
 
 Ohjelma sai alkunsa BrandMeister-puheryhmien seurannasta (*Monitor for BrandMeister*); julkaisutiedostot ja ohjelman
@@ -711,13 +712,19 @@ pidä kone omassa käytössäsi. Päivitys: `~/bmm/bin/pip install -U <uusi .whl
 | `244*` | kaikki 244-alkuiset: 244, 2441, 24420 … |
 | `244?` | 244 ja yksi numero perään: 2440–2449 |
 
-## Viestit radioon (APRS ↔ DMR)
+## Viestit radioon (DMR ja FM)
 
-Viestit kulkevat APRS-IS-verkon kautta. BrandMeisterin APRS-yhdyskäytävä välittää APRS-viestin
-DMR-tekstiviestinä radiolle, jonka DMR-ID:hen kutsu ja SSID on liitetty SelfCaressa.
+Viestit kulkevat APRS-IS-verkon kautta, ja ne toimivat kahdenlaisilla radioilla:
 
-1. **BrandMeister SelfCare:** liitä radiosi DMR-ID:hen APRS-SSID (esim. 7) → radion tunnus on `OH2ABC-7`.
-   *Text Capture* pitää viestin tallessa, vaikka radio olisi pois päältä.
+- **DMR-radio:** BrandMeisterin APRS-yhdyskäytävä välittää APRS-viestin DMR-tekstiviestinä radiolle, jonka DMR-ID:hen
+  kutsu ja SSID on liitetty SelfCaressa.
+- **Analoginen FM-radio, jossa on APRS-viestit:** viestin välittää kuuluvuusalueella oleva iGate. iGaten pitää välittää
+  viestejä myös verkosta radioon, ja sen pitää olla kuullut radiosi äskettäin, joten pidä radion oma APRS-majakka päällä.
+  Kun ohjelmaan on liitetty oma APRS-radio, viestit voi lähettää myös suoraan sillä (*APRS → Asetukset → Viestit → APRS-viestit radiolla*).
+
+1. **Radion tunnus.** *DMR:* liitä BrandMeister SelfCaressa radiosi DMR-ID:hen APRS-SSID (esim. 7) → radion tunnus on `OH2ABC-7`.
+   *FM:* radion APRS-asetuksissa oleva kutsu ja SSID.
+   SelfCaren *Text Capture* pitää DMR-viestin tallessa, vaikka radio olisi pois päältä.
 2. **Ohjelman APRS-IS-tunnus:** oma kutsu ja SSID, jota mikään muu ohjelma ei käytä (esim. `OH2ABC-13`).
    Jos esim. Graywolf käyttää samaa tunnusta, APRS-IS katkaisee toisen yhteyden.
 3. **Passcode:** jätä tyhjäksi, niin se lasketaan kutsusta.
@@ -730,8 +737,10 @@ perillemenoa ei voi seurata).
 
 ### Komennot radiosta
 
-Lähetä radiosta yksityisviesti BrandMeisterin APRS-palvelunumeroon (maakoodi + 999, Suomessa **244999**)
-muodossa `<ohjelman APRS-IS-tunnus> <komento>`, esim. `OH2ABC-13 TG244`.
+- **DMR-radio:** lähetä yksityisviesti BrandMeisterin APRS-palvelunumeroon (maakoodi + 999, Suomessa **244999**)
+  muodossa `<ohjelman APRS-IS-tunnus> <komento>`, esim. `OH2ABC-13 TG244`.
+- **FM-radio, jossa on APRS-viestit:** lähetä APRS-viesti suoraan ohjelman APRS-IS-tunnukselle (esim. `OH2ABC-13`) ja
+  kirjoita viestiksi pelkkä komento, esim. `TG244`.
 
 | Komento | Vastaus |
 |---|---|

@@ -8,7 +8,7 @@
 **APRS** through your own radios and TNCs (messaging, a map of what your station hears, RF coverage and digipeaters),
 a **contact log** with QRZ Logbook, eQSL and HamQTH upload, **check-in nets** with a shared Google Sheet, **satellite passes**, and
 open-data **alerts** (weather, space weather, aurora, lightning, radiation, road traffic) delivered to your radio
-as text messages. Windows, macOS and Linux; everything runs on your own computer.
+(a DMR radio or an FM radio with APRS messaging) as text messages. Windows, macOS and Linux; everything runs on your own computer.
 
 The program started as a BrandMeister talkgroup monitor (*Monitor for BrandMeister*); the release files and
 internal names still use that name so that updates and saved settings keep working.
@@ -45,7 +45,7 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
 - **Nets today and tomorrow** – the FinDMR round ([6kw.fi](https://6kw.fi/findmr/)), W0WC's BrandMeister net
   calendar, your own ICS calendars and a list of your own; shown in your local time, marked when the net's talkgroup
   has traffic, with listen / check-in buttons and a reminder for nets in monitored talkgroups.
-- **Friend alerts** (*Devices* tab) – desktop notification, sound and/or a DMR text message when a station on your
+- **Friend alerts** (*Devices* tab) – desktop notification, sound and/or a text message to your radio when a station on your
   list keys up anywhere on the network.
 - **Station card** – click any callsign for registry data, APRS SSID, repeaters/hotspots and where and when
   the station was last heard.
@@ -196,9 +196,9 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   themes and with place names in the selected language where available. A coarse map of the whole world (45 MB) is
   always included. Maps are built from Protomaps' OpenStreetMap basemap and downloaded from this project's GitHub
   release *maps*; downloads resume after an interruption and are verified with SHA-256.
-- **Radio commands** – send `CMD`, `TG244`, `WHO OH2ABC`, `NOW`, `WX`, `RST`, `ECHO` or a feed command from your DMR
-  radio and get the answer back as a text message (in Finnish also `OHJE`, `KUKA`, `NYT`).
-- **News feeds → DMR SMS** – new RSS/Atom/JSON Feed items sent to your radio as short text messages.
+- **Radio commands** – send `CMD`, `TG244`, `WHO OH2ABC`, `NOW`, `WX`, `RST`, `ECHO` or a feed command from your
+  radio (DMR, or FM with APRS messaging) and get the answer back as a text message (in Finnish also `OHJE`, `KUKA`, `NYT`).
+- **News feeds → messages to the radio** – new RSS/Atom/JSON Feed items sent to your radio as short text messages.
 - **APRS-IS sending on/off** – one switch for all APRS-IS sending (feeds, alerts to the radio, command replies and your own
   messages) in *APRS → Settings → Radio and connections → APRS-IS connection*.
 
@@ -644,9 +644,11 @@ The steps below cover the rest.
 3. **Friends:** *Devices* → Friends list → add callsigns or DMR IDs, allow desktop notifications.
 4. **Devices:** *Devices* → add your hotspot/repeater by ID or search by callsign.
 5. **Alerts on your radio (optional):** *APRS* tab → *Settings* → set an APRS-IS login (your callsign with an
-   unused SSID, e.g. `OH2ABC-13`) and the recipient = your radio's APRS SSID configured in
-   BrandMeister SelfCare (e.g. `OH2ABC-7`), turn on *APRS-IS sending* with the switch in the section header, then
-   *Send test message*.
+   unused SSID, e.g. `OH2ABC-13`) and the recipient, e.g. `OH2ABC-7`: for a DMR radio the APRS SSID configured in
+   BrandMeister SelfCare, for an FM radio with APRS messaging the callsign and SSID set in the radio. Turn on
+   *APRS-IS sending* with the switch in the section header, then *Send test message*. BrandMeister delivers the messages to
+   DMR radios. FM radios get them through an iGate in range that also passes messages from the network to radio and has heard
+   your radio recently, so keep the radio's own APRS beacon on.
 6. **Services:** *Services* → set your location (coordinates or Maidenhead locator) and switch on the services you want. Weather warnings can come from the Finnish Meteorological Institute, MeteoAlarm (38 European countries), the US National Weather Service (NWS / NOAA) or Environment Canada, and the aurora alert from FMI magnetometers or the NOAA OVATION forecast (worldwide). Satellite passes lists upcoming passes of the ISS and active amateur radio satellites (CelesTrak orbits, SatNOGS DB frequencies, SGP4) with visible ISS passes and alerts before rise. The *Satellites* tab shows the satellites chosen for alerts on a world map (position, ground track, coverage circle, day/night, next in-range window in the name tag) and a sky plot of the next pass. Base map: Natural Earth (public domain).
 7. **APRS radios (optional):** *APRS* tab → *Settings* → *Radios and TNCs* → add Graywolf/Dire Wolf (KISS TCP or AGWPE),
    a KISS TNC on a serial port or a Kenwood/Kantronics TNC.
@@ -654,8 +656,10 @@ The steps below cover the rest.
 
 ### Commands from your radio
 
-Send a private text message to the BrandMeister APRS gateway of your country (*country code + 999*, e.g.
-**244999** in Finland) in the form `<app APRS login> <command>`, e.g. `OH2ABC-13 TG244`.
+- **DMR radio:** send a private text message to the BrandMeister APRS gateway of your country (*country code + 999*, e.g.
+  **244999** in Finland) in the form `<app APRS login> <command>`, e.g. `OH2ABC-13 TG244`.
+- **FM radio with APRS messaging:** send an APRS message directly to the app's APRS login (e.g. `OH2ABC-13`) with just the
+  command, e.g. `TG244`.
 
 | Command | Answer |
 |---|---|

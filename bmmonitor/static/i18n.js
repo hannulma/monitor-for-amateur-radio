@@ -171,7 +171,7 @@
     "Päivitetään – ohjelma käynnistyy uudelleen…": "Updating – the program is restarting…",
     "Päivitetäänkö ohjelma versioon {v}? Ohjelma käynnistyy uudelleen.": "Update the program to version {v}? The program will restart.",
     // ---- syötteet ja viestit ----
-    "Syötteet → DMR-tekstiviestit": "Feeds → DMR text messages",
+    "Syötteet → viestit radioon": "Feeds → messages to the radio",
     "Uusien uutisten otsikot lähetetään radioosi APRS-viesteinä. Brandmeister välittää ne DMR-tekstiviesteinä sille radiolle, jonka DMR-ID:hen kutsu ja SSID on liitetty":
       "Headlines of new items are sent to your radio as APRS messages. BrandMeister delivers them as DMR text messages to the radio whose DMR ID the callsign and SSID are linked to",
     "BM SelfCaren APRS-asetuksissa": "in the APRS settings of BM SelfCare",
@@ -209,7 +209,7 @@
     "Uusien uutisten otsikot lähetetään radioosi APRS-viesteinä. APRS-IS-tunnus, vastaanottajat ja viestien muotoilu (ääkköset, viestien määrä) ovat":
       "New headlines are sent to your radio as APRS messages. The APRS-IS login, recipients and message formatting (accented letters, number of messages) are on the",
     "APRS-välilehdellä": "APRS tab", "APRS-välilehden asetuksissa": "APRS tab settings",
-    "Lähetä radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon": "Send a text message from your radio to BrandMeister's APRS service number",
+    "Lähetä DMR-radiosta tekstiviesti Brandmeisterin APRS-palvelunumeroon": "Send a text message from your DMR radio to BrandMeister's APRS service number",
     "(yksityisviesti) muodossa": "(private message) in the form",
     ", esim.": ", e.g.",
     ". Ohjelma vastaa radioosi.": ". The program replies to your radio.",
@@ -440,8 +440,8 @@
     ". Siitä tunnistat radion näytöltä, mistä syötteestä viesti on.": ". It tells you on the radio display which feed the message is from.",
     "– syötteen www-osoite (RSS, Atom tai JSON Feed). Uutta syötettä seurattaessa nykyiset uutiset ohitetaan, ja viesti lähtee vasta seuraavasta uudesta uutisesta.":
       "– the feed's web address (RSS, Atom or JSON Feed). When a new feed is added, current items are skipped and a message is sent from the next new item.",
-    "– vapaaehtoinen sana (esim. SAA), jolla voit pyytää syötteen uusimman otsikon radioosi milloin tahansa. Lähetä radiosta Brandmeisterin APRS-palvelunumeroon 244999 yksityisviesti, jossa on oma APRS-IS-tunnuksesi ja komento, esim.":
-      "– an optional word (e.g. SAA) with which you can request the feed's latest headline to your radio at any time. From your radio, send a private message to BrandMeister's APRS service number 244999 containing your own APRS-IS callsign and the command, e.g.",
+    "– vapaaehtoinen sana (esim. SAA), jolla voit pyytää syötteen uusimman otsikon radioosi milloin tahansa. Lähetä DMR-radiosta Brandmeisterin APRS-palvelunumeroon 244999 yksityisviesti, jossa on oma APRS-IS-tunnuksesi ja komento, esim.":
+      "– an optional word (e.g. SAA) with which you can request the feed's latest headline to your radio at any time. From your DMR radio, send a private message to BrandMeister's APRS service number 244999 containing your own APRS-IS callsign and the command, e.g.",
     ". Ohjelma vastaa vain, kun": ". The program replies only when",
     "APRS → Asetukset → Viestit → Komennot radiosta": "APRS → Settings → Messages → Commands from radio",
     "-kohdassa on valittu Vastaa komentoihin. Komento OHJE listaa kaikki käytettävissä olevat komennot.":
@@ -2826,6 +2826,9 @@
     "Tiedot voivat viivästyä: ajantasaisin tieto on osoitteessa meteoalarm.org.": "Data may be delayed: the most up-to-date information is at meteoalarm.org.",
     "Liikennekamera": "Traffic camera",
     "kuva {a}": "image {a}",
+    "FM-radiosta, jossa on APRS-viestit: lähetä pelkkä komento suoraan ohjelman APRS-IS-tunnukselle.": "From an FM radio with APRS messaging: send just the command directly to the app’s APRS-IS callsign.",
+    "APRS-viestejä tukevaan FM-radioon viesti tulee iGaten kautta: kirjoita tähän radion oma APRS-kutsu ja SSID. Kuuluvuusalueella pitää olla iGate, joka välittää viestejä myös verkosta radioon, ja sen pitää olla kuullut radiosi äskettäin.": "FM radios with APRS messaging get the message through an iGate: enter the radio’s own APRS callsign and SSID here. There must be an iGate in range that also passes messages from the network to radio, and it must have heard your radio recently.",
+    "FM-radioon viesti kulkee iGaten kautta: lähistöllä pitää olla iGate, joka välittää viestejä radioon ja on kuullut radiosi äskettäin.": "To an FM radio the message travels through an iGate: there must be an iGate nearby that passes messages to radio and has heard your radio recently.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
