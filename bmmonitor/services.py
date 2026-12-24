@@ -1097,23 +1097,23 @@ class Radiation(Service):
 # Ruotsi: Trafikverketin avoin rajapinta (Situation 1.5, data CC0)
 # --------------------------------------------------------------------------
 TRV_URL = "https://api.trafikinfo.trafikverket.se/v2/data.json"
-TRV_FIELDS = ("Id", "Deviation.Id", "Deviation.Header", "Deviation.Message", "Deviation.MessageType",
+TRV_FIELDS = ("Deviation.Id", "Deviation.Header", "Deviation.Message", "Deviation.MessageType",
               "Deviation.MessageCode", "Deviation.LocationDescriptor", "Deviation.RoadNumber",
               "Deviation.RoadNumberNumeric", "Deviation.SeverityCode", "Deviation.SeverityText",
               "Deviation.StartTime", "Deviation.EndTime", "Deviation.VersionTime", "Deviation.CreationTime",
               "Deviation.Geometry.Point.WGS84", "Deviation.Geometry.Line.WGS84", "Deviation.TrafficRestrictionType",
-              "Deviation.ValidUntilFurtherNotice", "Deleted")
+              "Deviation.ValidUntilFurtherNotice", "Deleted")    # Situation.Id ei kelpaa INCLUDE-kenttänä
 TRAFFIC_SOURCES = ("digitraffic", "trafikverket")
 
 
-def trv_query(key: str, center=None, radius_km: float = 0) -> str:
+def trv_query(key: str, center=None, radius_km: float = 0, include: bool = True) -> str:
     """Kysely XML-muodossa. Säteellä haettaessa palvelin rajaa pisteen ympäriltä (WGS84, metreinä)."""
     from xml.sax.saxutils import quoteattr
     flt = ""
     if center and radius_km:
         flt = (f'<FILTER><WITHIN name="Deviation.Geometry.Point.WGS84" shape="center" '
                f'value="{center[1]:.4f} {center[0]:.4f}" radius="{int(radius_km * 1000)}m"/></FILTER>')
-    inc = "".join(f"<INCLUDE>{f}</INCLUDE>" for f in TRV_FIELDS)
+    inc = "".join(f"<INCLUDE>{f}</INCLUDE>" for f in TRV_FIELDS) if include else ""
     return (f'<REQUEST><LOGIN authenticationkey={quoteattr(key)}/>'
             f'<QUERY objecttype="Situation" schemaversion="1.5" limit="2000">{flt}{inc}</QUERY></REQUEST>')
 
@@ -1206,13 +1206,25 @@ class Traffic(Service):
                     if r.status in (401, 403):
                         raise ValueError(tr("Trafikverket hylkäsi avaimen"))
                     if r.status >= 400:
-                        raise RuntimeError(f"HTTP {r.status}: {txt[:200]}")
+                        try:
+                            msg = next((x["ERROR"].get("MESSAGE") for x in json.loads(txt)["RESPONSE"]["RESULT"] if x.get("ERROR")), "")
+                        except (ValueError, KeyError, TypeError, AttributeError):
+                            msg = ""
+                        raise RuntimeError(f"Trafikverket: {msg or 'HTTP ' + str(r.status)}")
                     return json.loads(txt)
-        # haku pisteen ympäriltä (vähän säteen yli), ja jos palvelin ei hyväksy rajausta, koko maa
-        try:
-            data = await post(trv_query(key, center, radius + 20))
-        except RuntimeError:
-            data = await post(trv_query(key))
+        # pisteen ympäriltä rajattu haku vain tarvittavin kentin; jos palvelin ei hyväksy kenttiä tai rajausta,
+        # yritetään ilman niitä (viimeisenä koko maa)
+        err = None
+        for q in (trv_query(key, center, radius + 20), trv_query(key, center, radius + 20, include=False),
+                  trv_query(key, include=False)):
+            try:
+                data = await post(q)
+                break
+            except RuntimeError as e:
+                err = e
+                log.info("Trafikverket: %s", e)
+        else:
+            raise err
         every, items = [], []
         for it in parse_trafikverket(data):
             if it["type"] not in types or (it["end"] and it["end"] < time.time()):
@@ -1237,7 +1249,12 @@ class Traffic(Service):
         center = self.center() if radius > 0 else None
         provinces = set(self.cfg.get("provinces") or [])
         roads = {int(r) for r in self.cfg.get("roads") or []}
-        if self.cfg.get("source") == "trafikverket":
+        src = self.cfg.get("source") or "digitraffic"
+        if src != getattr(self, "_src", src):             # lähde vaihtui: vanhan maan tiedotteet pois
+            self.active, self.all = [], []
+            self.status.update(active=0)
+        self._src = src
+        if src == "trafikverket":
             every, items = await self.check_trafikverket(types, radius, center, roads)
             return self._publish(every, items)
         if not (center or provinces or roads):

@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.47.0b4",
+      "date": "2026-12-24",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Ruotsin tieliikennetiedotteet: Trafikverket hylkäsi kyselyn (\"Invalid query attribute Situation.Id\"). Kysely korjattu, ja jos palvelin ei hyväksy kenttärajausta, ohjelma yrittää ilman sitä. Maan vaihtuessa edellisen maan tiedotteet poistuvat listalta heti.",
+          "en": "Swedish road traffic notices: Trafikverket rejected the query (\"Invalid query attribute Situation.Id\"). The query is fixed, and if the server does not accept the field selection the app retries without it. When the country changes, the previous country's notices leave the list at once."
+        }
+      ]
+    },
+    {
       "v": "0.47.0b3",
       "date": "2026-12-24",
       "new": [

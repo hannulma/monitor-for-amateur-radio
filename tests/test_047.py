@@ -128,7 +128,8 @@ def test_trafikverket(monkeypatch):
         async def __aexit__(self, *a): pass
         def post(self, url, data=None, headers=None):
             sent.append(data.decode())
-            return Resp(400, "bad filter") if "WITHIN" in data.decode() else Resp(200, json.dumps(TRV))
+            bad = '{"RESPONSE":{"RESULT":[{"ERROR":{"SOURCE":"Request","MESSAGE":"Invalid query attribute"}}]}}'
+            return Resp(400, bad) if "WITHIN" in data.decode() else Resp(200, json.dumps(TRV))
     monkeypatch.setattr(S, "http_session", lambda t=40: Sess())
     monkeypatch.setattr(keys, "trafikverket_key", lambda: "KEY")
 
@@ -139,7 +140,7 @@ def test_trafikverket(monkeypatch):
         def alert(self, *a, **k): pass
     t = S.Traffic(Hub())
     asyncio.run(t.check())
-    assert len(sent) == 2 and "WITHIN" not in sent[1]                  # rajaus hylätty → koko maa
+    assert len(sent) == 3 and "INCLUDE" in sent[0] and "INCLUDE" not in sent[1] and "WITHIN" not in sent[2]   # → koko maa
     assert [i["id"] for i in t.active] == ["D1"] and t.active[0]["km"] == 0.0   # D2 Göteborgissa, yli 30 km
     monkeypatch.setattr(keys, "trafikverket_key", lambda: "")
     with pytest.raises(ValueError):
