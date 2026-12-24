@@ -786,7 +786,7 @@ ja radioamatööriluvan mukaisesti.
 
 ## Lisenssi
 
-[MIT](LICENSE) © 2026 hannulma
+[MIT](LICENSE) © 2026 OH2BEA
 
 Asennuspaketeissa on mukana erillisenä ohjelmana [Dire Wolf](https://github.com/wb2osz/direwolf) (© John Langner WB2OSZ,
 GPL-2.0) sekä sen käyttämät [Hamlib](https://github.com/Hamlib/Hamlib) (LGPL-2.1) ja macOS:ssä PortAudio (MIT) ja hidapi

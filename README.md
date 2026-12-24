@@ -714,7 +714,7 @@ your amateur radio licence.
 
 ## License
 
-[MIT](LICENSE) © 2026 hannulma
+[MIT](LICENSE) © 2026 OH2BEA
 
 The installation packages include, as a separate program, [Dire Wolf](https://github.com/wb2osz/direwolf) (© John
 Langner WB2OSZ, GPL-2.0) and the libraries it uses: [Hamlib](https://github.com/Hamlib/Hamlib) (LGPL-2.1) and on macOS
