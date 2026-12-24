@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Monitor for Amateur Radio</title>
-<meta name="claude:search" content="Website for Monitor for Amateur Radio, a free open-source desktop app for radio amateurs on Windows, macOS and Linux. Visitors read about BrandMeister DMR monitoring, APRS, logging, propagation and satellites, try the radio text commands and download the app. Blue design with an illustrated antenna mast, in Finnish and English. Also known as Monitor for BrandMeister; product landing page, ham radio software.">
+<meta name="claude:search" content="Website for Monitor for Amateur Radio, a free open-source desktop app for radio amateurs on Windows, macOS and Linux. Visitors read about BrandMeister DMR monitoring, APRS, logging, propagation and satellites, try the radio text commands and download the app. Blue design with an illustrated antenna mast, in Finnish, English and Swedish. Also known as Monitor for BrandMeister; product landing page, ham radio software.">
 <meta name="description" content="Ilmainen avoimen lähdekoodin ohjelma radioamatöörin asemalle: BrandMeister, APRS, loki, radiokeli ja satelliitit. Free open-source station software for Windows, macOS and Linux.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Monitor for Amateur Radio">
@@ -21,7 +21,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
-html[lang=fi] body [lang=en],html[lang=en] body [lang=fi]{display:none}
+html[lang=fi] body [lang]:not([lang=fi]),html[lang=en] body [lang]:not([lang=en]),html[lang=sv] body [lang]:not([lang=sv]){display:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.015em}
 h2{font-size:clamp(32px,4.6vw,50px);font-weight:800}h3{font-size:21px;font-weight:750;line-height:1.2;letter-spacing:0}
@@ -51,14 +51,14 @@ img{max-width:100%;height:auto;display:block}
 </style>
 <header class="top">
   <a class="name" href="#top"><svg width="34" height="34" viewBox="96 90 320 350" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="26"><path d="M164 123A120 120 0 0 0 164 277M348 123A120 120 0 0 1 348 277" opacity=".6"/><path d="M202 155A70 70 0 0 0 202 245M310 155A70 70 0 0 1 310 245M256 226V300L192 424M256 300L320 424M222 366H290"/></g><circle cx="256" cy="200" r="28" fill="#fff"/></svg><span>Monitor for Amateur Radio</span></a>
-  <nav aria-label="Osiot" data-aria-fi="Osiot" data-aria-en="Sections">
-    <a href="#features"><span lang="fi">Ominaisuudet</span><span lang="en">Features</span></a>
-    <a href="#commands"><span lang="fi">Radiokomennot</span><span lang="en">Radio commands</span></a>
-    <a href="#radios"><span lang="fi">Radiot</span><span lang="en">Radios</span></a>
-    <a href="#faq"><span lang="fi">Kysymykset</span><span lang="en">Questions</span></a>
-    <a href="#download"><span lang="fi">Lataa</span><span lang="en">Download</span></a>
+  <nav aria-label="Osiot" data-aria-fi="Osiot" data-aria-en="Sections" data-aria-sv="Avsnitt">
+    <a href="#features"><span lang="fi">Ominaisuudet</span><span lang="en">Features</span><span lang="sv">Funktioner</span></a>
+    <a href="#commands"><span lang="fi">Radiokomennot</span><span lang="en">Radio commands</span><span lang="sv">Radiokommandon</span></a>
+    <a href="#radios"><span lang="fi">Radiot</span><span lang="en">Radios</span><span lang="sv">Radioapparater</span></a>
+    <a href="#faq"><span lang="fi">Kysymykset</span><span lang="en">Questions</span><span lang="sv">Frågor</span></a>
+    <a href="#download"><span lang="fi">Lataa</span><span lang="en">Download</span><span lang="sv">Ladda ner</span></a>
   </nav>
-  <div class="lang" role="group" aria-label="Kieli / Language"><button id="lang-fi" type="button" aria-pressed="true" aria-label="Suomi">FI</button><button id="lang-en" type="button" aria-pressed="false" aria-label="English">EN</button></div>
+  <div class="lang" role="group" aria-label="Kieli / Language / Språk"><button id="lang-fi" type="button" aria-pressed="true" aria-label="Suomi">FI</button><button id="lang-en" type="button" aria-pressed="false" aria-label="English">EN</button><button id="lang-sv" type="button" aria-pressed="false" aria-label="Svenska">SV</button></div>
 </header>
 
 <style>
@@ -96,11 +96,11 @@ img{max-width:100%;height:auto;display:block}
   </svg>
   <div class="copy">
     <h1>Monitor for Amateur Radio</h1>
-    <p class="lead"><span lang="fi">BrandMeister, APRS, yhteysloki, radiokeli ja satelliitit samassa ohjelmassa. Ilmainen ja avointa lähdekoodia.</span><span lang="en">BrandMeister, APRS, contact log, propagation and satellites in one program. Free and open source.</span></p>
-    <div class="cta"><a class="btn white" id="main-dl" href="#download"><span lang="fi">Lataa ohjelma</span><span lang="en">Download</span></a><a class="btn line" href="https://github.com/hannulma/monitor-for-amateur-radio"><span lang="fi">Lähdekoodi GitHubissa</span><span lang="en">Source on GitHub</span></a></div>
-    <p class="ver"><span lang="fi">Vakaa versio</span><span lang="en">Stable release</span> <span class="v">0.46.0</span>. Windows, macOS, Linux.</p>
+    <p class="lead"><span lang="fi">BrandMeister, APRS, yhteysloki, radiokeli ja satelliitit samassa ohjelmassa. Ilmainen ja avointa lähdekoodia.</span><span lang="en">BrandMeister, APRS, contact log, propagation and satellites in one program. Free and open source.</span><span lang="sv">BrandMeister, APRS, loggbok, vågutbredning och satelliter i ett och samma program. Gratis och med öppen källkod.</span></p>
+    <div class="cta"><a class="btn white" id="main-dl" href="#download"><span lang="fi">Lataa ohjelma</span><span lang="en">Download</span><span lang="sv">Ladda ner</span></a><a class="btn line" href="https://github.com/hannulma/monitor-for-amateur-radio"><span lang="fi">Lähdekoodi GitHubissa</span><span lang="en">Source on GitHub</span><span lang="sv">Källkod på GitHub</span></a></div>
+    <p class="ver"><span lang="fi">Vakaa versio</span><span lang="en">Stable release</span><span lang="sv">Stabil version</span> <span class="v">0.46.0</span>. Windows, macOS, Linux.</p>
   </div>
-  <div class="shot"><img lang="fi" src="img/brandmeister-fi.webp" width="1600" height="958" alt="BrandMeister-välilehti: seuratut puheryhmät, käynnissä oleva lähetys ja viimeisimmät puhelut"><img lang="en" src="img/brandmeister-en.webp" width="1600" height="958" alt="BrandMeister tab: monitored talkgroups, a transmission in progress and recent calls"></div>
+  <div class="shot"><img lang="fi" src="img/brandmeister-fi.webp" width="1600" height="958" alt="BrandMeister-välilehti: seuratut puheryhmät, käynnissä oleva lähetys ja viimeisimmät puhelut"><img lang="en" src="img/brandmeister-en.webp" width="1600" height="958" alt="BrandMeister tab: monitored talkgroups, a transmission in progress and recent calls"><img lang="sv" src="img/brandmeister-sv.webp" width="1600" height="958" alt="Fliken BrandMeister: övervakade talgrupper, en pågående sändning och de senaste anropen"></div>
 </section>
 
 <style>
@@ -112,15 +112,15 @@ img{max-width:100%;height:auto;display:block}
 </style>
 <section class="band bm" id="features">
   <div>
-    <h2><span lang="fi">Näet heti, kuka puhuu ja missä</span><span lang="en">See who is talking, and where</span></h2>
-    <p class="lead"><span lang="fi">Valitse BrandMeisterin puheryhmät numerolla tai jokerimerkillä: 244* seuraa kaikkia 244-alkuisia ryhmiä.</span><span lang="en">Pick BrandMeister talkgroups by number or wildcard: 244* follows every group that starts with 244.</span></p>
-    <p class="note" style="margin-top:22px"><span lang="fi">Sivuston kuvat ovat ohjelman demotilasta. Kutsut ja liikenne ovat keksittyjä.</span><span lang="en">Screenshots show the program's demo mode. Callsigns and traffic are made up.</span></p>
+    <h2><span lang="fi">Näet heti, kuka puhuu ja missä</span><span lang="en">See who is talking, and where</span><span lang="sv">Se direkt vem som pratar och var</span></h2>
+    <p class="lead"><span lang="fi">Valitse BrandMeisterin puheryhmät numerolla tai jokerimerkillä: 244* seuraa kaikkia 244-alkuisia ryhmiä.</span><span lang="en">Pick BrandMeister talkgroups by number or wildcard: 244* follows every group that starts with 244.</span><span lang="sv">Välj BrandMeisters talgrupper med nummer eller jokertecken: 240* följer alla grupper som börjar på 240.</span></p>
+    <p class="note" style="margin-top:22px"><span lang="fi">Sivuston kuvat ovat ohjelman demotilasta. Kutsut ja liikenne ovat keksittyjä.</span><span lang="en">Screenshots show the program's demo mode. Callsigns and traffic are made up.</span><span lang="sv">Bilderna visar programmets demoläge. Anropssignaler och trafik är påhittade.</span></p>
   </div>
   <div class="facts">
-    <div><h3><span lang="fi">Kuuntelu</span><span lang="en">Live audio</span></h3><p><span lang="fi">Kuuntele yhtä tai useaa puheryhmää suoraan ohjelmassa.</span><span lang="en">Listen to one or several talkgroups inside the program.</span></p></div>
-    <div><h3><span lang="fi">Kaverit ja omat laitteet</span><span lang="en">Friends and your devices</span></h3><p><span lang="fi">Ilmoitus, kun kaveri avaa tai oma toistin putoaa verkosta.</span><span lang="en">Get notified when a friend keys up or your repeater drops offline.</span></p></div>
-    <div><h3><span lang="fi">Netit ja check-in</span><span lang="en">Nets and check-ins</span></h3><p><span lang="fi">Päivän netit omassa ajassa. Kirjaa kierroksen asemat, halutessa yhteiseen Google-taulukkoon.</span><span lang="en">Today's nets in your local time. Log the round, in a shared Google Sheet if you like.</span></p></div>
-    <div><h3><span lang="fi">Tilastot ja toistinkartta</span><span lang="en">Statistics and repeater map</span></h3><p><span lang="fi">Vilkkaimmat ryhmät, eniten puhuneet ja liikenne kartalla toistimen kohdalla.</span><span lang="en">Busiest groups, top talkers and traffic on a map at each repeater.</span></p></div>
+    <div><h3><span lang="fi">Kuuntelu</span><span lang="en">Live audio</span><span lang="sv">Lyssna direkt</span></h3><p><span lang="fi">Kuuntele yhtä tai useaa puheryhmää suoraan ohjelmassa.</span><span lang="en">Listen to one or several talkgroups inside the program.</span><span lang="sv">Lyssna på en eller flera talgrupper direkt i programmet.</span></p></div>
+    <div><h3><span lang="fi">Kaverit ja omat laitteet</span><span lang="en">Friends and your devices</span><span lang="sv">Vänner och egna enheter</span></h3><p><span lang="fi">Ilmoitus, kun kaveri avaa tai oma toistin putoaa verkosta.</span><span lang="en">Get notified when a friend keys up or your repeater drops offline.</span><span lang="sv">Få besked när en vän sänder eller din repeater tappar kontakten med nätet.</span></p></div>
+    <div><h3><span lang="fi">Netit ja check-in</span><span lang="en">Nets and check-ins</span><span lang="sv">Nät och incheckning</span></h3><p><span lang="fi">Päivän netit omassa ajassa. Kirjaa kierroksen asemat, halutessa yhteiseen Google-taulukkoon.</span><span lang="en">Today's nets in your local time. Log the round, in a shared Google Sheet if you like.</span><span lang="sv">Dagens nät i din lokala tid. Logga stationerna, om du vill i ett delat Google-kalkylark.</span></p></div>
+    <div><h3><span lang="fi">Tilastot ja toistinkartta</span><span lang="en">Statistics and repeater map</span><span lang="sv">Statistik och repeaterkarta</span></h3><p><span lang="fi">Vilkkaimmat ryhmät, eniten puhuneet ja liikenne kartalla toistimen kohdalla.</span><span lang="en">Busiest groups, top talkers and traffic on a map at each repeater.</span><span lang="sv">De livligaste grupperna, de som pratat mest och trafiken på kartan vid varje repeater.</span></p></div>
   </div>
 </section>
 
@@ -133,28 +133,28 @@ img{max-width:100%;height:auto;display:block}
 @media(max-width:900px){.wide,.flip{grid-template-columns:minmax(0,1fr)}.flip>.shot{order:0}}
 </style>
 <section class="band aprs wide">
-  <div class="shot"><img lang="fi" src="img/aprs-fi.webp" width="1226" height="724" alt="APRS-kartta: kuuluvuusruudut, asemat, laivat ja lentokoneet Etelä-Suomessa" loading=lazy><img lang="en" src="img/aprs-en.webp" width="1226" height="724" alt="APRS map: coverage squares, stations, ships and aircraft in southern Finland" loading=lazy></div>
+  <div class="shot"><img lang="fi" src="img/aprs-fi.webp" width="1226" height="724" alt="APRS-kartta: kuuluvuusruudut, asemat, laivat ja lentokoneet Etelä-Suomessa" loading=lazy><img lang="en" src="img/aprs-en.webp" width="1226" height="724" alt="APRS map: coverage squares, stations, ships and aircraft in southern Finland" loading=lazy><img lang="sv" src="img/aprs-sv.webp" width="1226" height="724" alt="APRS-karta: täckningsrutor, stationer, fartyg och flygplan i södra Finland" loading=lazy></div>
   <div>
-    <h2><span lang="fi">APRS-asema ilman lisäohjelmia</span><span lang="en">An APRS station with nothing else to install</span></h2>
-    <p class="lead"><span lang="fi">Liitä radio äänikortilla, TNC:llä tai verkon yli. Kartta näyttää, mitä asemasi todella kuulee.</span><span lang="en">Connect a radio by sound card, TNC or network. The map shows what your station really hears.</span></p>
+    <h2><span lang="fi">APRS-asema ilman lisäohjelmia</span><span lang="en">An APRS station with nothing else to install</span><span lang="sv">En APRS-station utan extra program</span></h2>
+    <p class="lead"><span lang="fi">Liitä radio äänikortilla, TNC:llä tai verkon yli. Kartta näyttää, mitä asemasi todella kuulee.</span><span lang="en">Connect a radio by sound card, TNC or network. The map shows what your station really hears.</span><span lang="sv">Anslut en radio via ljudkort, TNC eller nätverk. Kartan visar vad din station faktiskt hör.</span></p>
     <ul class="pts">
-      <li><span lang="fi"><b>iGate, majakka ja täydentävä toisto</b> samassa ohjelmassa</span><span lang="en"><b>iGate, beacon and fill-in digipeater</b> built in</span></li>
-      <li><span lang="fi"><b>Viestit</b> radiolla, APRS-IS:n kautta tai molemmilla</span><span lang="en"><b>Messages</b> by radio, APRS-IS or both</span></li>
-      <li><span lang="fi"><b>Laivat, lentokoneet ja sääasemat</b> samalla kartalla</span><span lang="en"><b>Ships, aircraft and weather stations</b> on the same map</span></li>
-      <li><span lang="fi"><b>Offline-kartat</b> kaikista maailman maista</span><span lang="en"><b>Offline maps</b> for every country</span></li>
+      <li><span lang="fi"><b>iGate, majakka ja täydentävä toisto</b> samassa ohjelmassa</span><span lang="en"><b>iGate, beacon and fill-in digipeater</b> built in</span><span lang="sv"><b>iGate, fyr och fill-in-digipeater</b> ingår</span></li>
+      <li><span lang="fi"><b>Viestit</b> radiolla, APRS-IS:n kautta tai molemmilla</span><span lang="en"><b>Messages</b> by radio, APRS-IS or both</span><span lang="sv"><b>Meddelanden</b> via radio, APRS-IS eller båda</span></li>
+      <li><span lang="fi"><b>Laivat, lentokoneet ja sääasemat</b> samalla kartalla</span><span lang="en"><b>Ships, aircraft and weather stations</b> on the same map</span><span lang="sv"><b>Fartyg, flygplan och väderstationer</b> på samma karta</span></li>
+      <li><span lang="fi"><b>Offline-kartat</b> kaikista maailman maista</span><span lang="en"><b>Offline maps</b> for every country</span><span lang="sv"><b>Offlinekartor</b> för alla länder</span></li>
     </ul>
   </div>
 </section>
 
 <section class="band wide flip">
-  <div class="shot"><img lang="fi" src="img/radiosaa-fi.webp" width="1600" height="792" alt="Radiosää: maailmankartta raporteista bandeittain ja taulukko avoimista bandeista" loading=lazy><img lang="en" src="img/radiosaa-en.webp" width="1600" height="792" alt="Propagation: world map of reports by band and a table of open bands" loading=lazy></div>
+  <div class="shot"><img lang="fi" src="img/radiosaa-fi.webp" width="1600" height="792" alt="Radiosää: maailmankartta raporteista bandeittain ja taulukko avoimista bandeista" loading=lazy><img lang="en" src="img/radiosaa-en.webp" width="1600" height="792" alt="Propagation: world map of reports by band and a table of open bands" loading=lazy><img lang="sv" src="img/radiosaa-sv.webp" width="1600" height="792" alt="Utbredning: världskarta med rapporter per band och en tabell över öppna band" loading=lazy></div>
   <div>
-    <h2><span lang="fi">Tiedät, mikä bandi on auki</span><span lang="en">Know which band is open</span></h2>
-    <p class="lead"><span lang="fi">Radiosää kokoaa PSK Reporterin ja Reverse Beacon Networkin havainnot omalta alueeltasi.</span><span lang="en">The Propagation tab gathers PSK Reporter and Reverse Beacon Network reports from your own area.</span></p>
+    <h2><span lang="fi">Tiedät, mikä bandi on auki</span><span lang="en">Know which band is open</span><span lang="sv">Vet vilket band som är öppet</span></h2>
+    <p class="lead"><span lang="fi">Radiosää kokoaa PSK Reporterin ja Reverse Beacon Networkin havainnot omalta alueeltasi.</span><span lang="en">The Propagation tab gathers PSK Reporter and Reverse Beacon Network reports from your own area.</span><span lang="sv">Fliken Utbredning samlar rapporter från PSK Reporter och Reverse Beacon Network i ditt eget område.</span></p>
     <ul class="pts">
-      <li><span lang="fi"><b>Missä minut kuultiin</b> juuri nyt</span><span lang="en"><b>Where you were heard</b> just now</span></li>
-      <li><span lang="fi"><b>Tropoarvio</b> 72 tunniksi (suuntaa antava)</span><span lang="en"><b>Tropo estimate</b> for 72 hours (indicative)</span></li>
-      <li><span lang="fi"><b>Hälytys</b>, kun 6 m, 4 m, 2 m tai 70 cm aukeaa</span><span lang="en"><b>Alert</b> when 6 m, 4 m, 2 m or 70 cm opens</span></li>
+      <li><span lang="fi"><b>Missä minut kuultiin</b> juuri nyt</span><span lang="en"><b>Where you were heard</b> just now</span><span lang="sv"><b>Var du hördes</b> alldeles nyss</span></li>
+      <li><span lang="fi"><b>Tropoarvio</b> 72 tunniksi (suuntaa antava)</span><span lang="en"><b>Tropo estimate</b> for 72 hours (indicative)</span><span lang="sv"><b>Tropouppskattning</b> för 72 timmar (ungefärlig)</span></li>
+      <li><span lang="fi"><b>Hälytys</b>, kun 6 m, 4 m, 2 m tai 70 cm aukeaa</span><span lang="en"><b>Alert</b> when 6 m, 4 m, 2 m or 70 cm opens</span><span lang="sv"><b>Larm</b> när 6 m, 4 m, 2 m eller 70 cm öppnar</span></li>
     </ul>
   </div>
 </section>
@@ -168,27 +168,27 @@ img{max-width:100%;height:auto;display:block}
 </style>
 <section class="band log">
   <div class="head">
-    <h2><span lang="fi">Loki täyttyy melkein itsestään</span><span lang="en">The log nearly fills itself</span></h2>
-    <p class="lead"><span lang="fi">Ohjelma ehdottaa BrandMeister-yhteyksiäsi lokiin hyväksyttäväksi ja poimii WSJT-X:ssä kirjaamasi yhteydet.</span><span lang="en">The program spots your BrandMeister contacts for you to approve, and picks up what you log in WSJT-X.</span></p>
+    <h2><span lang="fi">Loki täyttyy melkein itsestään</span><span lang="en">The log nearly fills itself</span><span lang="sv">Loggboken fyller nästan i sig själv</span></h2>
+    <p class="lead"><span lang="fi">Ohjelma ehdottaa BrandMeister-yhteyksiäsi lokiin hyväksyttäväksi ja poimii WSJT-X:ssä kirjaamasi yhteydet.</span><span lang="en">The program spots your BrandMeister contacts for you to approve, and picks up what you log in WSJT-X.</span><span lang="sv">Programmet föreslår dina BrandMeister-kontakter för godkännande och hämtar det du loggar i WSJT-X.</span></p>
   </div>
-  <div class="shot"><img lang="fi" src="img/loki-fi.webp" width="1600" height="684" alt="Yhteysloki: kahdeksan esimerkkiyhteyttä ja niiden eQSL- ja LoTW-vahvistukset" loading=lazy><img lang="en" src="img/loki-en.webp" width="1600" height="684" alt="Contact log: eight example contacts with their eQSL and LoTW confirmations" loading=lazy></div>
+  <div class="shot"><img lang="fi" src="img/loki-fi.webp" width="1600" height="684" alt="Yhteysloki: kahdeksan esimerkkiyhteyttä ja niiden eQSL- ja LoTW-vahvistukset" loading=lazy><img lang="en" src="img/loki-en.webp" width="1600" height="684" alt="Contact log: eight example contacts with their eQSL and LoTW confirmations" loading=lazy><img lang="sv" src="img/loki-sv.webp" width="1600" height="684" alt="Loggbok: åtta exempelkontakter med bekräftelser från eQSL och LoTW" loading=lazy></div>
   <div class="trio">
-    <div><h3><span lang="fi">Lähetys lokipalveluihin</span><span lang="en">Upload to log services</span></h3><p>QRZ Logbook, eQSL, HamQTH, Wavelog, Cloudlog, Club Log, HRDLog.net</p></div>
-    <div><h3><span lang="fi">Vahvistukset ja diplomit</span><span lang="en">Confirmations and awards</span></h3><p><span lang="fi">QSL-tiedot LoTW:stä, eQSL:stä ja QRZ:sta. DXCC ja lokaattoriruudut kaistoittain.</span><span lang="en">QSL data from LoTW, eQSL and QRZ. DXCC and grid squares by band.</span></p></div>
-    <div><h3><span lang="fi">Kilpailut ja kortit</span><span lang="en">Contests and cards</span></h3><p><span lang="fi">Sarjanumerot, tuplavaroitus, Cabrillo ja tulostettavat QSL-tarrat.</span><span lang="en">Serial numbers, dupe warning, Cabrillo and printable QSL labels.</span></p></div>
+    <div><h3><span lang="fi">Lähetys lokipalveluihin</span><span lang="en">Upload to log services</span><span lang="sv">Skicka till loggtjänster</span></h3><p>QRZ Logbook, eQSL, HamQTH, Wavelog, Cloudlog, Club Log, HRDLog.net</p></div>
+    <div><h3><span lang="fi">Vahvistukset ja diplomit</span><span lang="en">Confirmations and awards</span><span lang="sv">Bekräftelser och diplom</span></h3><p><span lang="fi">QSL-tiedot LoTW:stä, eQSL:stä ja QRZ:sta. DXCC ja lokaattoriruudut kaistoittain.</span><span lang="en">QSL data from LoTW, eQSL and QRZ. DXCC and grid squares by band.</span><span lang="sv">QSL-uppgifter från LoTW, eQSL och QRZ. DXCC och lokatorrutor per band.</span></p></div>
+    <div><h3><span lang="fi">Kilpailut ja kortit</span><span lang="en">Contests and cards</span><span lang="sv">Tester och kort</span></h3><p><span lang="fi">Sarjanumerot, tuplavaroitus, Cabrillo ja tulostettavat QSL-tarrat.</span><span lang="en">Serial numbers, dupe warning, Cabrillo and printable QSL labels.</span><span lang="sv">Löpnummer, dubblettvarning, Cabrillo och QSL-etiketter att skriva ut.</span></p></div>
   </div>
 </section>
 
 <section class="band wide">
-  <div class="shot"><img lang="fi" src="img/satelliitit-fi.webp" width="1600" height="827" alt="Satelliitit maailmankartalla ja seuraavan ylilennon reitti taivaskartalla" loading=lazy><img lang="en" src="img/satelliitit-en.webp" width="1600" height="827" alt="Satellites on a world map and the next pass on a sky plot" loading=lazy></div>
+  <div class="shot"><img lang="fi" src="img/satelliitit-fi.webp" width="1600" height="827" alt="Satelliitit maailmankartalla ja seuraavan ylilennon reitti taivaskartalla" loading=lazy><img lang="en" src="img/satelliitit-en.webp" width="1600" height="827" alt="Satellites on a world map and the next pass on a sky plot" loading=lazy><img lang="sv" src="img/satelliitit-sv.webp" width="1600" height="827" alt="Satelliter på en världskarta och nästa passage på en himmelskarta" loading=lazy></div>
   <div>
-    <h2><span lang="fi">Satelliitit ja aktivoinnit ajallaan</span><span lang="en">Catch every pass and activation</span></h2>
-    <p class="lead"><span lang="fi">ISS ja aktiiviset radioamatöörisatelliitit taajuuksineen, hälytys ennen nousua.</span><span lang="en">The ISS and active amateur satellites with frequencies, and an alert before each rise.</span></p>
+    <h2><span lang="fi">Satelliitit ja aktivoinnit ajallaan</span><span lang="en">Catch every pass and activation</span><span lang="sv">Missa inga passager eller aktiveringar</span></h2>
+    <p class="lead"><span lang="fi">ISS ja aktiiviset radioamatöörisatelliitit taajuuksineen, hälytys ennen nousua.</span><span lang="en">The ISS and active amateur satellites with frequencies, and an alert before each rise.</span><span lang="sv">ISS och aktiva amatörradiosatelliter med frekvenser, och larm innan de går upp.</span></p>
     <ul class="pts">
-      <li><span lang="fi"><b>POTA ja WWFF</b>: kuka on äänessä, millä taajuudella ja kuinka kaukana</span><span lang="en"><b>POTA and WWFF</b>: who is on the air, on which frequency and how far away</span></li>
-      <li><span lang="fi"><b>Oma aktivointi</b>: kohde GPS:stä, laskuri ja ilmoitus yhdellä painalluksella</span><span lang="en"><b>Your own activation</b>: reference from GPS, a counter and one-tap spotting</span></li>
-      <li><span lang="fi"><b>Winlink-posti</b> Pat-ohjelman kautta</span><span lang="en"><b>Winlink mail</b> through the Pat program</span></li>
-      <li><span lang="fi"><b>Työkalut</b>: CHIRP-tiedosto, näköyhteyslaskenta, openSPOT ja muuntimet</span><span lang="en"><b>Tools</b>: CHIRP file, line of sight, openSPOT and converters</span></li>
+      <li><span lang="fi"><b>POTA ja WWFF</b>: kuka on äänessä, millä taajuudella ja kuinka kaukana</span><span lang="en"><b>POTA and WWFF</b>: who is on the air, on which frequency and how far away</span><span lang="sv"><b>POTA och WWFF</b>: vem som är igång, på vilken frekvens och hur långt bort</span></li>
+      <li><span lang="fi"><b>Oma aktivointi</b>: kohde GPS:stä, laskuri ja ilmoitus yhdellä painalluksella</span><span lang="en"><b>Your own activation</b>: reference from GPS, a counter and one-tap spotting</span><span lang="sv"><b>Din egen aktivering</b>: referens från GPS, räknare och spot med ett tryck</span></li>
+      <li><span lang="fi"><b>Winlink-posti</b> Pat-ohjelman kautta</span><span lang="en"><b>Winlink mail</b> through the Pat program</span><span lang="sv"><b>Winlink-post</b> via programmet Pat</span></li>
+      <li><span lang="fi"><b>Työkalut</b>: CHIRP-tiedosto, näköyhteyslaskenta, openSPOT ja muuntimet</span><span lang="en"><b>Tools</b>: CHIRP file, line of sight, openSPOT and converters</span><span lang="sv"><b>Verktyg</b>: CHIRP-fil, siktlinjeberäkning, openSPOT och omvandlare</span></li>
     </ul>
   </div>
 </section>
@@ -211,14 +211,14 @@ img{max-width:100%;height:auto;display:block}
 </style>
 <section class="band cmd" id="commands">
   <div>
-    <h2><span lang="fi">Kysy ohjelmalta radiollasi</span><span lang="en">Ask the program from your radio</span></h2>
-    <p class="lead"><span lang="fi">Lähetä DMR-radiosta tekstiviesti, niin kotona oleva ohjelma vastaa. Myös säävaroitukset, revontulet ja uutiset tulevat radion näyttöön.</span><span lang="en">Send a text message from your DMR radio and the program at home replies. Weather warnings, aurora alerts and news reach the radio's screen too.</span></p>
-    <div class="keys" id="keys" role="group" aria-label="Kokeile komentoa" data-aria-fi="Kokeile komentoa" data-aria-en="Try a command"></div>
+    <h2><span lang="fi">Kysy ohjelmalta radiollasi</span><span lang="en">Ask the program from your radio</span><span lang="sv">Fråga programmet från din radio</span></h2>
+    <p class="lead"><span lang="fi">Lähetä DMR-radiosta tekstiviesti, niin kotona oleva ohjelma vastaa. Myös säävaroitukset, revontulet ja uutiset tulevat radion näyttöön.</span><span lang="en">Send a text message from your DMR radio and the program at home replies. Weather warnings, aurora alerts and news reach the radio's screen too.</span><span lang="sv">Skicka ett textmeddelande från din DMR-radio så svarar programmet där hemma. Även vädervarningar, norrskenslarm och nyheter kommer till radions display.</span></p>
+    <div class="keys" id="keys" role="group" aria-label="Kokeile komentoa" data-aria-fi="Kokeile komentoa" data-aria-en="Try a command" data-aria-sv="Prova ett kommando"></div>
     <p class="what" id="what" aria-live="polite"></p>
-    <p class="fine"><span lang="fi">Vastaukset ovat esimerkkejä. Viestit kulkevat APRS-IS-verkon ja BrandMeisterin kautta, joten ne ovat julkisia.</span><span lang="en">Replies are examples. Messages travel through APRS-IS and BrandMeister, so they are public.</span></p>
+    <p class="fine"><span lang="fi">Vastaukset ovat esimerkkejä. Viestit kulkevat APRS-IS-verkon ja BrandMeisterin kautta, joten ne ovat julkisia.</span><span lang="en">Replies are examples. Messages travel through APRS-IS and BrandMeister, so they are public.</span><span lang="sv">Svaren är exempel. Meddelandena går via APRS-IS och BrandMeister och är därför offentliga.</span></p>
   </div>
   <div class="ht" aria-hidden="true"><span class="ant"></span><span class="led"></span><span class="knob"></span>
-    <div class="lcd"><small><span>OH2ABC-13</span><span id="lcdt">18:42</span></small><p id="reply"></p></div>
+    <div class="lcd"><small><span id="lcdc">OH2ABC-13</span><span id="lcdt">18:42</span></small><p id="reply"></p></div>
     <div class="pad" id="pad"></div>
   </div>
 </section>
@@ -231,28 +231,28 @@ img{max-width:100%;height:auto;display:block}
 @media(max-width:700px){.rows div{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band al">
-  <h2><span lang="fi">Hälytykset avoimesta datasta</span><span lang="en">Alerts from open data</span></h2>
-  <p class="lead"><span lang="fi">Kytke päälle vain ne, joita tarvitset. Ilmoitus tulee työpöydälle, puhelimeen tai radioon.</span><span lang="en">Turn on only what you need. Alerts reach your desktop, phone or radio.</span></p>
+  <h2><span lang="fi">Hälytykset avoimesta datasta</span><span lang="en">Alerts from open data</span><span lang="sv">Larm från öppna data</span></h2>
+  <p class="lead"><span lang="fi">Kytke päälle vain ne, joita tarvitset. Ilmoitus tulee työpöydälle, puhelimeen tai radioon.</span><span lang="en">Turn on only what you need. Alerts reach your desktop, phone or radio.</span><span lang="sv">Slå bara på det du behöver. Larmen kommer till datorn, telefonen eller radion.</span></p>
   <div class="rows">
-    <div><h3><span lang="fi">Säävaroitukset</span><span lang="en">Weather warnings</span></h3><p><span lang="fi">Ilmatieteen laitos tai MeteoAlarm</span><span lang="en">Finnish Meteorological Institute or MeteoAlarm</span></p><p><span lang="fi">38 Euroopan maata</span><span lang="en">38 European countries</span></p></div>
-    <div><h3><span lang="fi">Avaruussää</span><span lang="en">Space weather</span></h3><p><span lang="fi">NOAA SWPC: Kp-luku ja auringonpurkaukset</span><span lang="en">NOAA SWPC: Kp index and solar flares</span></p><p><span lang="fi">Koko maailma</span><span lang="en">Worldwide</span></p></div>
-    <div><h3><span lang="fi">Revontulet</span><span lang="en">Aurora</span></h3><p><span lang="fi">Ilmatieteen laitos tai NOAA OVATION</span><span lang="en">Finnish Meteorological Institute or NOAA OVATION</span></p><p><span lang="fi">Koko maailma</span><span lang="en">Worldwide</span></p></div>
-    <div><h3><span lang="fi">Säteily</span><span lang="en">Radiation</span></h3><p><span lang="fi">STUK tai Safecast</span><span lang="en">STUK or Safecast</span></p><p><span lang="fi">Koko maailma</span><span lang="en">Worldwide</span></p></div>
-    <div><h3><span lang="fi">Salamat</span><span lang="en">Lightning</span></h3><p><span lang="fi">Ilmatieteen laitos</span><span lang="en">Finnish Meteorological Institute</span></p><p><span lang="fi">Vain Suomi</span><span lang="en">Finland only</span></p></div>
-    <div><h3><span lang="fi">Tieliikenne</span><span lang="en">Road traffic</span></h3><p>Fintraffic Digitraffic</p><p><span lang="fi">Vain Suomi</span><span lang="en">Finland only</span></p></div>
+    <div><h3><span lang="fi">Säävaroitukset</span><span lang="en">Weather warnings</span><span lang="sv">Vädervarningar</span></h3><p><span lang="fi">Ilmatieteen laitos tai MeteoAlarm</span><span lang="en">Finnish Meteorological Institute or MeteoAlarm</span><span lang="sv">MeteoAlarm eller Meteorologiska institutet (Finland)</span></p><p><span lang="fi">38 Euroopan maata</span><span lang="en">38 European countries</span><span lang="sv">38 europeiska länder, även Sverige</span></p></div>
+    <div><h3><span lang="fi">Avaruussää</span><span lang="en">Space weather</span><span lang="sv">Rymdväder</span></h3><p><span lang="fi">NOAA SWPC: Kp-luku ja auringonpurkaukset</span><span lang="en">NOAA SWPC: Kp index and solar flares</span><span lang="sv">NOAA SWPC: Kp-index och solutbrott</span></p><p><span lang="fi">Koko maailma</span><span lang="en">Worldwide</span><span lang="sv">Hela världen</span></p></div>
+    <div><h3><span lang="fi">Revontulet</span><span lang="en">Aurora</span><span lang="sv">Norrsken</span></h3><p><span lang="fi">Ilmatieteen laitos tai NOAA OVATION</span><span lang="en">Finnish Meteorological Institute or NOAA OVATION</span><span lang="sv">NOAA OVATION eller Meteorologiska institutet (Finland)</span></p><p><span lang="fi">Koko maailma</span><span lang="en">Worldwide</span><span lang="sv">Hela världen</span></p></div>
+    <div><h3><span lang="fi">Säteily</span><span lang="en">Radiation</span><span lang="sv">Strålning</span></h3><p><span lang="fi">STUK tai Safecast</span><span lang="en">STUK or Safecast</span><span lang="sv">Safecast eller STUK (Finland)</span></p><p><span lang="fi">Koko maailma</span><span lang="en">Worldwide</span><span lang="sv">Hela världen</span></p></div>
+    <div><h3><span lang="fi">Salamat</span><span lang="en">Lightning</span><span lang="sv">Blixtar</span></h3><p><span lang="fi">Ilmatieteen laitos</span><span lang="en">Finnish Meteorological Institute</span><span lang="sv">Meteorologiska institutet (Finland)</span></p><p><span lang="fi">Suomi, Ruotsi, Norja, Tanska ja Baltia</span><span lang="en">Finland, Sweden, Norway, Denmark and the Baltics</span><span lang="sv">Sverige, Finland, Norge, Danmark och Baltikum</span></p></div>
+    <div><h3><span lang="fi">Tieliikenne</span><span lang="en">Road traffic</span><span lang="sv">Vägtrafik</span></h3><p><span lang="fi">Fintraffic Digitraffic tai Trafikverket</span><span lang="en">Fintraffic Digitraffic or Trafikverket</span><span lang="sv">Trafikverket eller Fintraffic Digitraffic</span></p><p><span lang="fi">Suomi, versiosta 0.47 alkaen myös Ruotsi</span><span lang="en">Finland, and Sweden from version 0.47</span><span lang="sv">Finland, och Sverige från version 0.47</span></p></div>
   </div>
 </section>
 
 <section class="band wide flip">
-  <div class="shot" style="border:12px solid #071d4a;border-radius:28px"><img lang="fi" src="img/auto-fi.webp" width="1300" height="903" alt="Autonäkymä tabletilla: kartta, äänessä oleva asema ja edelliset puhujat" loading=lazy><img lang="en" src="img/auto-en.webp" width="1300" height="903" alt="In-car view on a tablet: map, current talker and previous talkers" loading=lazy></div>
+  <div class="shot" style="border:12px solid #071d4a;border-radius:28px"><img lang="fi" src="img/auto-fi.webp" width="1300" height="903" alt="Autonäkymä tabletilla: kartta, äänessä oleva asema ja edelliset puhujat" loading=lazy><img lang="en" src="img/auto-en.webp" width="1300" height="903" alt="In-car view on a tablet: map, current talker and previous talkers" loading=lazy><img lang="sv" src="img/auto-sv.webp" width="1300" height="903" alt="Bilvy på en surfplatta: karta, den som pratar nu och tidigare talare" loading=lazy></div>
   <div>
-    <h2><span lang="fi">Mukana autossa ja sohvalla</span><span lang="en">In the car and on the sofa</span></h2>
-    <p class="lead"><span lang="fi">Käytä kotikoneen ohjelmaa puhelimen tai tabletin selaimella, salasanan takaa.</span><span lang="en">Use the program on your home computer from a phone or tablet browser, behind a password.</span></p>
+    <h2><span lang="fi">Mukana autossa ja sohvalla</span><span lang="en">In the car and on the sofa</span><span lang="sv">Med i bilen och i soffan</span></h2>
+    <p class="lead"><span lang="fi">Käytä kotikoneen ohjelmaa puhelimen tai tabletin selaimella, salasanan takaa.</span><span lang="en">Use the program on your home computer from a phone or tablet browser, behind a password.</span><span lang="sv">Använd programmet på din dator hemma från telefonens eller surfplattans webbläsare, skyddat med lösenord.</span></p>
     <ul class="pts">
-      <li><span lang="fi"><b>Autonäkymä</b> isolla tekstillä, viestit ääneen luettuina</span><span lang="en"><b>In-car view</b> with large text and messages read aloud</span></li>
-      <li><span lang="fi"><b>Kotiruudun kuvake</b> iPadiin, iPhoneen ja Androidiin</span><span lang="en"><b>Home screen icon</b> on iPad, iPhone and Android</span></li>
-      <li><span lang="fi"><b>Ilmoitukset</b>, vaikka sivu on suljettu</span><span lang="en"><b>Notifications</b> even with the page closed</span></li>
-      <li><span lang="fi"><b>Kodin ulkopuolelta</b> Tailscalen avulla</span><span lang="en"><b>Away from home</b> with Tailscale</span></li>
+      <li><span lang="fi"><b>Autonäkymä</b> isolla tekstillä, viestit ääneen luettuina</span><span lang="en"><b>In-car view</b> with large text and messages read aloud</span><span lang="sv"><b>Bilvy</b> med stor text och meddelanden som läses upp</span></li>
+      <li><span lang="fi"><b>Kotiruudun kuvake</b> iPadiin, iPhoneen ja Androidiin</span><span lang="en"><b>Home screen icon</b> on iPad, iPhone and Android</span><span lang="sv"><b>Ikon på hemskärmen</b> på iPad, iPhone och Android</span></li>
+      <li><span lang="fi"><b>Ilmoitukset</b>, vaikka sivu on suljettu</span><span lang="en"><b>Notifications</b> even with the page closed</span><span lang="sv"><b>Aviseringar</b> även när sidan är stängd</span></li>
+      <li><span lang="fi"><b>Kodin ulkopuolelta</b> Tailscalen avulla</span><span lang="en"><b>Away from home</b> with Tailscale</span><span lang="sv"><b>Utanför hemmet</b> med hjälp av Tailscale</span></li>
     </ul>
   </div>
 </section>
@@ -264,15 +264,15 @@ img{max-width:100%;height:auto;display:block}
 @media(max-width:860px){.rad .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.rad .grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band rad" id="radios">
-  <h2><span lang="fi">Toimii radiolla, joka sinulla jo on</span><span lang="en">Works with the radio you already own</span></h2>
-  <p class="lead"><span lang="fi">BrandMeister-seuranta ei tarvitse radiota lainkaan. APRS:ää varten voit liittää useamman radion yhtä aikaa.</span><span lang="en">BrandMeister monitoring needs no radio at all. For APRS you can connect several radios at once.</span></p>
+  <h2><span lang="fi">Toimii radiolla, joka sinulla jo on</span><span lang="en">Works with the radio you already own</span><span lang="sv">Fungerar med radion du redan har</span></h2>
+  <p class="lead"><span lang="fi">BrandMeister-seuranta ei tarvitse radiota lainkaan. APRS:ää varten voit liittää useamman radion yhtä aikaa.</span><span lang="en">BrandMeister monitoring needs no radio at all. For APRS you can connect several radios at once.</span><span lang="sv">För att följa BrandMeister behövs ingen radio alls. För APRS kan du ansluta flera radioapparater samtidigt.</span></p>
   <div class="grid">
-    <div><h3><span lang="fi">Äänikortti</span><span lang="en">Sound card</span></h3><p><span lang="fi">Yaesu HRI-200, SignaLink, Digirig tai radion oma USB-ääni. Dire Wolf tulee mukana.</span><span lang="en">Yaesu HRI-200, SignaLink, Digirig or the radio's own USB audio. Dire Wolf is included.</span></p></div>
-    <div><h3><span lang="fi">KISS-TNC</span><span lang="en">KISS TNC</span></h3><p><span lang="fi">Mobilinkd, Kenwood TH-D74 ja TH-D75, USB:llä tai Bluetoothilla.</span><span lang="en">Mobilinkd, Kenwood TH-D74 and TH-D75, over USB or Bluetooth.</span></p></div>
-    <div><h3><span lang="fi">Yaesu FTM, vain vastaanotto</span><span lang="en">Yaesu FTM, receive only</span></h3><p><span lang="fi">FTM-100, 300, 310, 400 ja 500 PC-kaapelilla.</span><span lang="en">FTM-100, 300, 310, 400 and 500 with a PC cable.</span></p></div>
-    <div><h3><span lang="fi">Kenwood ja Kantronics (kokeellinen)</span><span lang="en">Kenwood and Kantronics (experimental)</span></h3><p>TM-D710, TH-D72, TH-D7, TM-D700, TS-2000, KPC-3+.</p></div>
-    <div><h3><span lang="fi">Toisen ohjelman radio</span><span lang="en">Another program's radio</span></h3><p><span lang="fi">Graywolf, Dire Wolf tai soundmodem, KISS TCP:llä tai AGWPE:llä.</span><span lang="en">Graywolf, Dire Wolf or soundmodem, via KISS TCP or AGWPE.</span></p></div>
-    <div><h3>openSPOT</h3><p><span lang="fi">SharkRF openSPOT, openSPOT2 ja openSPOT3: tila, viestit ja profiilin vaihto.</span><span lang="en">SharkRF openSPOT, openSPOT2 and openSPOT3: status, messages and profile switching.</span></p></div>
+    <div><h3><span lang="fi">Äänikortti</span><span lang="en">Sound card</span><span lang="sv">Ljudkort</span></h3><p><span lang="fi">Yaesu HRI-200, SignaLink, Digirig tai radion oma USB-ääni. Dire Wolf tulee mukana.</span><span lang="en">Yaesu HRI-200, SignaLink, Digirig or the radio's own USB audio. Dire Wolf is included.</span><span lang="sv">Yaesu HRI-200, SignaLink, Digirig eller radions eget USB-ljud. Dire Wolf ingår.</span></p></div>
+    <div><h3><span lang="fi">KISS-TNC</span><span lang="en">KISS TNC</span><span lang="sv">KISS-TNC</span></h3><p><span lang="fi">Mobilinkd, Kenwood TH-D74 ja TH-D75, USB:llä tai Bluetoothilla.</span><span lang="en">Mobilinkd, Kenwood TH-D74 and TH-D75, over USB or Bluetooth.</span><span lang="sv">Mobilinkd, Kenwood TH-D74 och TH-D75, via USB eller Bluetooth.</span></p></div>
+    <div><h3><span lang="fi">Yaesu FTM, vain vastaanotto</span><span lang="en">Yaesu FTM, receive only</span><span lang="sv">Yaesu FTM, endast mottagning</span></h3><p><span lang="fi">FTM-100, 300, 310, 400 ja 500 PC-kaapelilla.</span><span lang="en">FTM-100, 300, 310, 400 and 500 with a PC cable.</span><span lang="sv">FTM-100, 300, 310, 400 och 500 med PC-kabel.</span></p></div>
+    <div><h3><span lang="fi">Kenwood ja Kantronics (kokeellinen)</span><span lang="en">Kenwood and Kantronics (experimental)</span><span lang="sv">Kenwood och Kantronics (experimentellt)</span></h3><p>TM-D710, TH-D72, TH-D7, TM-D700, TS-2000, KPC-3+.</p></div>
+    <div><h3><span lang="fi">Toisen ohjelman radio</span><span lang="en">Another program's radio</span><span lang="sv">Ett annat programs radio</span></h3><p><span lang="fi">Graywolf, Dire Wolf tai soundmodem, KISS TCP:llä tai AGWPE:llä.</span><span lang="en">Graywolf, Dire Wolf or soundmodem, via KISS TCP or AGWPE.</span><span lang="sv">Graywolf, Dire Wolf eller soundmodem, via KISS TCP eller AGWPE.</span></p></div>
+    <div><h3>openSPOT</h3><p><span lang="fi">SharkRF openSPOT, openSPOT2 ja openSPOT3: tila, viestit ja profiilin vaihto.</span><span lang="en">SharkRF openSPOT, openSPOT2 and openSPOT3: status, messages and profile switching.</span><span lang="sv">SharkRF openSPOT, openSPOT2 och openSPOT3: status, meddelanden och profilbyte.</span></p></div>
   </div>
 </section>
 
@@ -286,25 +286,25 @@ img{max-width:100%;height:auto;display:block}
 @media(max-width:900px){.os{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band dl" id="download">
-  <h2><span lang="fi">Lataa Monitor for Amateur Radio</span><span lang="en">Download Monitor for Amateur Radio</span></h2>
-  <p class="lead"><span lang="fi">Vakaa versio <span class="v">0.46.0</span>. Jatkossa ohjelma kertoo itse uusista versioista.</span><span lang="en">Stable release <span class="v">0.46.0</span>. After that, the program tells you about new versions itself.</span></p>
+  <h2><span lang="fi">Lataa Monitor for Amateur Radio</span><span lang="en">Download Monitor for Amateur Radio</span><span lang="sv">Ladda ner Monitor for Amateur Radio</span></h2>
+  <p class="lead"><span lang="fi">Vakaa versio <span class="v">0.46.0</span>. Jatkossa ohjelma kertoo itse uusista versioista.</span><span lang="en">Stable release <span class="v">0.46.0</span>. After that, the program tells you about new versions itself.</span><span lang="sv">Stabil version <span class="v">0.46.0</span>. Därefter säger programmet själv till när det finns en ny version.</span></p>
   <div class="os">
-    <article id="os-win"><h3>Windows</h3><p><span lang="fi">Windows 10 ja 11</span><span lang="en">Windows 10 and 11</span></p>
-      <a class="btn white" data-f="windows-setup.exe" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-windows-setup.exe"><span lang="fi">Asennusohjelma</span><span lang="en">Installer</span> (.exe)</a>
-      <p><a data-f="windows-portable.zip" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-windows-portable.zip"><span lang="fi">Ilman asennusta (.zip)</span><span lang="en">Portable version (.zip)</span></a></p>
-      <h4><span lang="fi">Ensimmäinen käynnistys</span><span lang="en">First start</span></h4><p><span lang="fi">Windows varoittaa allekirjoittamattomasta ohjelmasta. Valitse Lisätietoja ja sitten Suorita silti.</span><span lang="en">Windows warns about an unsigned program. Choose More info, then Run anyway.</span></p></article>
-    <article id="os-mac"><h3>macOS</h3><p><span lang="fi">macOS 11 tai uudempi, Intel ja Apple Silicon</span><span lang="en">macOS 11 or later, Intel and Apple silicon</span></p>
-      <a class="btn white" data-f="macos-universal.dmg" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-macos-universal.dmg"><span lang="fi">Levykuva</span><span lang="en">Disk image</span> (.dmg)</a>
-      <h4><span lang="fi">Ensimmäinen käynnistys</span><span lang="en">First start</span></h4><p><span lang="fi">Vedä ohjelma Ohjelmat-kansioon ja avaa se. Kun macOS estää avaamisen, mene kohtaan Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti.</span><span lang="en">Drag the program to Applications and open it. When macOS blocks it, go to System Settings → Privacy & Security → Open Anyway.</span></p></article>
-    <article id="os-lin"><h3>Linux</h3><p><span lang="fi">x86_64 sekä arm64 (Raspberry Pi 4/5, 64-bittinen)</span><span lang="en">x86_64 and arm64 (Raspberry Pi 4/5, 64-bit)</span></p>
-      <a class="btn white" data-f="linux-x86_64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-linux-x86_64.tar.gz"><span lang="fi">Paketti</span><span lang="en">Archive</span> x86_64 (.tar.gz)</a>
-      <p><a data-f="linux-arm64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-linux-arm64.tar.gz"><span lang="fi">Raspberry Pi / arm64 (.tar.gz, kokeellinen)</span><span lang="en">Raspberry Pi / arm64 (.tar.gz, experimental)</span></a></p>
-      <h4><span lang="fi">Ensimmäinen käynnistys</span><span lang="en">First start</span></h4><p><span lang="fi">Pura paketti ja käynnistä ohjelma. Se avautuu selaimeen ja lisää käynnistimen sovellusvalikkoon.</span><span lang="en">Unpack the archive and start the program. It opens in your browser and adds a launcher to the app menu.</span></p>
+    <article id="os-win"><h3>Windows</h3><p><span lang="fi">Windows 10 ja 11</span><span lang="en">Windows 10 and 11</span><span lang="sv">Windows 10 och 11</span></p>
+      <a class="btn white" data-f="windows-setup.exe" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-windows-setup.exe"><span lang="fi">Asennusohjelma</span><span lang="en">Installer</span><span lang="sv">Installationsfil</span> (.exe)</a>
+      <p><a data-f="windows-portable.zip" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-windows-portable.zip"><span lang="fi">Ilman asennusta (.zip)</span><span lang="en">Portable version (.zip)</span><span lang="sv">Utan installation (.zip)</span></a></p>
+      <h4><span lang="fi">Ensimmäinen käynnistys</span><span lang="en">First start</span><span lang="sv">Första starten</span></h4><p><span lang="fi">Windows varoittaa allekirjoittamattomasta ohjelmasta. Valitse Lisätietoja ja sitten Suorita silti.</span><span lang="en">Windows warns about an unsigned program. Choose More info, then Run anyway.</span><span lang="sv">Windows varnar för att programmet är osignerat. Välj Mer information och sedan Kör ändå.</span></p></article>
+    <article id="os-mac"><h3>macOS</h3><p><span lang="fi">macOS 11 tai uudempi, Intel ja Apple Silicon</span><span lang="en">macOS 11 or later, Intel and Apple silicon</span><span lang="sv">macOS 11 eller senare, Intel och Apple Silicon</span></p>
+      <a class="btn white" data-f="macos-universal.dmg" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-macos-universal.dmg"><span lang="fi">Levykuva</span><span lang="en">Disk image</span><span lang="sv">Skivavbild</span> (.dmg)</a>
+      <h4><span lang="fi">Ensimmäinen käynnistys</span><span lang="en">First start</span><span lang="sv">Första starten</span></h4><p><span lang="fi">Vedä ohjelma Ohjelmat-kansioon ja avaa se. Kun macOS estää avaamisen, mene kohtaan Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti.</span><span lang="en">Drag the program to Applications and open it. When macOS blocks it, go to System Settings → Privacy & Security → Open Anyway.</span><span lang="sv">Dra programmet till mappen Program och öppna det. När macOS stoppar det går du till Systeminställningar → Integritet och säkerhet → Öppna ändå.</span></p></article>
+    <article id="os-lin"><h3>Linux</h3><p><span lang="fi">x86_64 sekä arm64 (Raspberry Pi 4/5, 64-bittinen)</span><span lang="en">x86_64 and arm64 (Raspberry Pi 4/5, 64-bit)</span><span lang="sv">x86_64 och arm64 (Raspberry Pi 4/5, 64-bitars)</span></p>
+      <a class="btn white" data-f="linux-x86_64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-linux-x86_64.tar.gz"><span lang="fi">Paketti</span><span lang="en">Archive</span><span lang="sv">Paket</span> x86_64 (.tar.gz)</a>
+      <p><a data-f="linux-arm64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.46.0/MonitorForBrandMeister-0.46.0-linux-arm64.tar.gz"><span lang="fi">Raspberry Pi / arm64 (.tar.gz, kokeellinen)</span><span lang="en">Raspberry Pi / arm64 (.tar.gz, experimental)</span><span lang="sv">Raspberry Pi / arm64 (.tar.gz, experimentellt)</span></a></p>
+      <h4><span lang="fi">Ensimmäinen käynnistys</span><span lang="en">First start</span><span lang="sv">Första starten</span></h4><p><span lang="fi">Pura paketti ja käynnistä ohjelma. Se avautuu selaimeen ja lisää käynnistimen sovellusvalikkoon.</span><span lang="en">Unpack the archive and start the program. It opens in your browser and adds a launcher to the app menu.</span><span lang="sv">Packa upp paketet och starta programmet. Det öppnas i webbläsaren och lägger till en genväg i programmenyn.</span></p>
       <code>./monitor-for-brandmeister/monitor-for-brandmeister</code></article>
   </div>
   <div class="pip">
-    <p><span lang="fi">Muut koneet: Python-paketti (3.9 tai uudempi) löytyy</span><span lang="en">Other computers: get the Python package (3.9 or later) from the</span> <a href="https://github.com/hannulma/monitor-for-amateur-radio/releases"><span lang="fi">julkaisusivulta</span><span lang="en">releases page</span></a>. <span lang="fi">Samalla sivulla ovat SHA-256-tarkistussummat ja testiversiot.</span><span lang="en">SHA-256 checksums and test versions are there too.</span></p>
-    <p><span lang="fi">Tiedostojen nimessä on ohjelman alkuperäinen nimi, Monitor for BrandMeister.</span><span lang="en">File names still carry the program's original name, Monitor for BrandMeister.</span></p>
+    <p><span lang="fi">Muut koneet: Python-paketti (3.9 tai uudempi) löytyy</span><span lang="en">Other computers: get the Python package (3.9 or later) from the</span><span lang="sv">Andra datorer: Python-paketet (3.9 eller senare) finns på</span> <a href="https://github.com/hannulma/monitor-for-amateur-radio/releases"><span lang="fi">julkaisusivulta</span><span lang="en">releases page</span><span lang="sv">versionssidan</span></a>. <span lang="fi">Samalla sivulla ovat SHA-256-tarkistussummat ja testiversiot.</span><span lang="en">SHA-256 checksums and test versions are there too.</span><span lang="sv">Där finns också SHA-256-kontrollsummor och testversioner.</span></p>
+    <p><span lang="fi">Tiedostojen nimessä on ohjelman alkuperäinen nimi, Monitor for BrandMeister.</span><span lang="en">File names still carry the program's original name, Monitor for BrandMeister.</span><span lang="sv">Filnamnen innehåller fortfarande programmets ursprungliga namn, Monitor for BrandMeister.</span></p>
   </div>
 </section>
 
@@ -317,14 +317,14 @@ details p{padding:0 0 20px;color:var(--soft)}
 @media(max-width:820px){.faq{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band faq" id="faq">
-  <div><h2><span lang="fi">Hyvä tietää</span><span lang="en">Good to know</span></h2><p class="lead"><span lang="fi">Etkö löytänyt vastausta?</span><span lang="en">Didn't find your answer?</span> <a href="https://github.com/hannulma/monitor-for-amateur-radio/issues"><span lang="fi">Kysy GitHubissa</span><span lang="en">Ask on GitHub</span></a>.</p></div>
+  <div><h2><span lang="fi">Hyvä tietää</span><span lang="en">Good to know</span><span lang="sv">Bra att veta</span></h2><p class="lead"><span lang="fi">Etkö löytänyt vastausta?</span><span lang="en">Didn't find your answer?</span><span lang="sv">Hittade du inte svaret?</span> <a href="https://github.com/hannulma/monitor-for-amateur-radio/issues"><span lang="fi">Kysy GitHubissa</span><span lang="en">Ask on GitHub</span><span lang="sv">Fråga på GitHub</span></a>.</p></div>
   <div>
-    <details open><summary><span lang="fi">Maksaako ohjelma jotain?</span><span lang="en">Does it cost anything?</span></summary><p><span lang="fi">Ei. Ohjelma on ilmainen, ja sen lähdekoodi on julkaistu MIT-lisenssillä. Jotkin ulkoiset palvelut, kuten QRZ Logbook, vaativat oman tilauksen.</span><span lang="en">No. The program is free and its source is published under the MIT license. Some outside services, such as QRZ Logbook, need their own subscription.</span></p></details>
-    <details><summary><span lang="fi">Tarvitsenko radioamatööriluvan?</span><span lang="en">Do I need an amateur radio licence?</span></summary><p><span lang="fi">Lähettämiseen kyllä: radiolla lähettäminen vaatii luvan ja oman kutsun, ja esimerkiksi APRS-IS- ja lokiyhteydet tehdään omalla kutsulla. Radiolähetys on oletuksena pois päältä.</span><span lang="en">To transmit, yes: sending by radio needs a licence and your own callsign, and services such as APRS-IS and the logbooks use your callsign too. Sending messages by radio is off by default.</span></p></details>
-    <details><summary><span lang="fi">Mihin tietoni tallentuvat?</span><span lang="en">Where is my data stored?</span></summary><p><span lang="fi">Asetukset, loki ja tilastot tallentuvat omalle koneellesi. Ohjelma ei kerää käyttötilastoja. Se ottaa yhteyttä ulkoisiin palveluihin vain, kun niitä käyttävä toiminto on päällä;</span><span lang="en">Settings, log and statistics stay on your own computer. The program collects no usage statistics. It contacts outside services only when a feature that uses them is on; the</span> <a href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md"><span lang="fi">tietosuojaseloste</span><span lang="en">privacy policy</span></a> <span lang="fi">luettelee ne.</span><span lang="en">lists them all.</span></p></details>
-    <details><summary><span lang="fi">Millä kielillä ohjelma toimii?</span><span lang="en">Which languages does it speak?</span></summary><p><span lang="fi">Suomi, englanti, saksa, espanja, ranska, italia, ruotsi, norja, tanska ja islanti. Muut kuin suomi ja englanti ovat konekäännöksiä, ja korjausehdotukset ovat tervetulleita.</span><span lang="en">English, Finnish, German, Spanish, French, Italian, Swedish, Norwegian, Danish and Icelandic. All but English and Finnish are machine translations, and corrections are welcome.</span></p></details>
-    <details><summary><span lang="fi">Miksi Windows tai macOS varoittaa ohjelmasta?</span><span lang="en">Why do Windows and macOS warn about it?</span></summary><p><span lang="fi">Asennustiedostoja ei ole vielä allekirjoitettu varmenteella. Voit verrata latausta julkaisusivun SHA-256-tarkistussummaan.</span><span lang="en">The installers are not signed with a certificate yet. You can check your download against the SHA-256 sum on the releases page.</span></p></details>
-    <details><summary><span lang="fi">Onko tämä BrandMeisterin virallinen ohjelma?</span><span lang="en">Is this an official BrandMeister program?</span></summary><p><span lang="fi">Ei. Tämä on itsenäinen harrastusprojekti, jota BrandMeister-tiimi ei ole hyväksynyt eikä tue.</span><span lang="en">No. It is an independent hobby project, neither endorsed nor supported by the BrandMeister team.</span></p></details>
+    <details open><summary><span lang="fi">Maksaako ohjelma jotain?</span><span lang="en">Does it cost anything?</span><span lang="sv">Kostar programmet något?</span></summary><p><span lang="fi">Ei. Ohjelma on ilmainen, ja sen lähdekoodi on julkaistu MIT-lisenssillä. Jotkin ulkoiset palvelut, kuten QRZ Logbook, vaativat oman tilauksen.</span><span lang="en">No. The program is free and its source is published under the MIT license. Some outside services, such as QRZ Logbook, need their own subscription.</span><span lang="sv">Nej. Programmet är gratis och källkoden är publicerad under MIT-licensen. Vissa externa tjänster, till exempel QRZ Logbook, kräver egen prenumeration.</span></p></details>
+    <details><summary><span lang="fi">Tarvitsenko radioamatööriluvan?</span><span lang="en">Do I need an amateur radio licence?</span><span lang="sv">Behöver jag amatörradiotillstånd?</span></summary><p><span lang="fi">Lähettämiseen kyllä: radiolla lähettäminen vaatii luvan ja oman kutsun, ja esimerkiksi APRS-IS- ja lokiyhteydet tehdään omalla kutsulla. Radiolähetys on oletuksena pois päältä.</span><span lang="en">To transmit, yes: sending by radio needs a licence and your own callsign, and services such as APRS-IS and the logbooks use your callsign too. Sending messages by radio is off by default.</span><span lang="sv">För att sända, ja: sändning med radio kräver behörighet och egen anropssignal, och även tjänster som APRS-IS och loggböckerna använder din signal. Att skicka meddelanden via radio är avstängt från början.</span></p></details>
+    <details><summary><span lang="fi">Mihin tietoni tallentuvat?</span><span lang="en">Where is my data stored?</span><span lang="sv">Var sparas mina uppgifter?</span></summary><p><span lang="fi">Asetukset, loki ja tilastot tallentuvat omalle koneellesi. Ohjelma ei kerää käyttötilastoja. Se ottaa yhteyttä ulkoisiin palveluihin vain, kun niitä käyttävä toiminto on päällä;</span><span lang="en">Settings, log and statistics stay on your own computer. The program collects no usage statistics. It contacts outside services only when a feature that uses them is on; the</span><span lang="sv">Inställningar, loggbok och statistik sparas på din egen dator. Programmet samlar inte in någon användningsstatistik. Det kontaktar externa tjänster bara när en funktion som använder dem är påslagen;</span> <a href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md"><span lang="fi">tietosuojaseloste</span><span lang="en">privacy policy</span><span lang="sv">integritetspolicyn</span></a> <span lang="fi">luettelee ne.</span><span lang="en">lists them all.</span><span lang="sv">listar alla.</span></p></details>
+    <details><summary><span lang="fi">Millä kielillä ohjelma toimii?</span><span lang="en">Which languages does it speak?</span><span lang="sv">Vilka språk finns programmet på?</span></summary><p><span lang="fi">Suomi, englanti, saksa, espanja, ranska, italia, ruotsi, norja, tanska ja islanti. Muut kuin suomi ja englanti ovat konekäännöksiä, ja korjausehdotukset ovat tervetulleita.</span><span lang="en">English, Finnish, German, Spanish, French, Italian, Swedish, Norwegian, Danish and Icelandic. All but English and Finnish are machine translations, and corrections are welcome.</span><span lang="sv">Svenska, finska, engelska, tyska, spanska, franska, italienska, norska, danska och isländska. Alla utom finska och engelska är maskinöversättningar, och rättelser tas gärna emot.</span></p></details>
+    <details><summary><span lang="fi">Miksi Windows tai macOS varoittaa ohjelmasta?</span><span lang="en">Why do Windows and macOS warn about it?</span><span lang="sv">Varför varnar Windows och macOS för programmet?</span></summary><p><span lang="fi">Asennustiedostoja ei ole vielä allekirjoitettu varmenteella. Voit verrata latausta julkaisusivun SHA-256-tarkistussummaan.</span><span lang="en">The installers are not signed with a certificate yet. You can check your download against the SHA-256 sum on the releases page.</span><span lang="sv">Installationsfilerna är ännu inte signerade med certifikat. Du kan jämföra din nedladdning med SHA-256-kontrollsumman på versionssidan.</span></p></details>
+    <details><summary><span lang="fi">Onko tämä BrandMeisterin virallinen ohjelma?</span><span lang="en">Is this an official BrandMeister program?</span><span lang="sv">Är detta ett officiellt BrandMeister-program?</span></summary><p><span lang="fi">Ei. Tämä on itsenäinen harrastusprojekti, jota BrandMeister-tiimi ei ole hyväksynyt eikä tue.</span><span lang="en">No. It is an independent hobby project, neither endorsed nor supported by the BrandMeister team.</span><span lang="sv">Nej. Det är ett fristående hobbyprojekt som varken är godkänt eller stöds av BrandMeister-teamet.</span></p></details>
   </div>
 </section>
 </main>
@@ -336,12 +336,12 @@ footer a{color:#fff;display:inline-block;padding:6px 0}footer b{font:800 20px "R
 </style>
 <footer>
   <div><b>Monitor for Amateur Radio</b>
-    <p><span lang="fi">MIT-lisenssi</span><span lang="en">MIT license</span> © 2026 OH2BEA.</p>
-    <p><span lang="fi">Kuvien kartat: © OpenStreetMap contributors, Natural Earth. Laivat: Fintraffic / digitraffic.fi, CC 4.0 BY. Mukana tuleva Dire Wolf: © John Langner WB2OSZ, GPL-2.0.</span><span lang="en">Maps in screenshots: © OpenStreetMap contributors, Natural Earth. Ships: Fintraffic / digitraffic.fi, CC 4.0 BY. Bundled Dire Wolf: © John Langner WB2OSZ, GPL-2.0.</span></p></div>
-  <nav aria-label="Linkit" data-aria-fi="Linkit" data-aria-en="Links">
-    <a href="https://github.com/hannulma/monitor-for-amateur-radio">GitHub</a><a href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md"><span lang="fi">Tietosuoja</span><span lang="en">Privacy</span></a>
-    <a class="fi-doc" href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/README.fi.md"><span lang="fi">Käyttöohje</span><span lang="en">User guide</span></a><a href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/LICENSE"><span lang="fi">Lisenssi</span><span lang="en">License</span></a>
-    <a href="https://github.com/hannulma/monitor-for-amateur-radio/issues"><span lang="fi">Palaute</span><span lang="en">Feedback</span></a><a href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md">Code signing policy</a>
+    <p><span lang="fi">MIT-lisenssi</span><span lang="en">MIT license</span><span lang="sv">MIT-licens</span> © 2026 OH2BEA.</p>
+    <p><span lang="fi">Kuvien kartat: © OpenStreetMap contributors, Natural Earth. Laivat: Fintraffic / digitraffic.fi, CC 4.0 BY. Mukana tuleva Dire Wolf: © John Langner WB2OSZ, GPL-2.0.</span><span lang="en">Maps in screenshots: © OpenStreetMap contributors, Natural Earth. Ships: Fintraffic / digitraffic.fi, CC 4.0 BY. Bundled Dire Wolf: © John Langner WB2OSZ, GPL-2.0.</span><span lang="sv">Kartor i bilderna: © OpenStreetMap contributors, Natural Earth. Fartyg: Fintraffic / digitraffic.fi, CC 4.0 BY. Medföljande Dire Wolf: © John Langner WB2OSZ, GPL-2.0.</span></p></div>
+  <nav aria-label="Linkit" data-aria-fi="Linkit" data-aria-en="Links" data-aria-sv="Länkar">
+    <a href="https://github.com/hannulma/monitor-for-amateur-radio">GitHub</a><a href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md"><span lang="fi">Tietosuoja</span><span lang="en">Privacy</span><span lang="sv">Integritet</span></a>
+    <a class="fi-doc" href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/README.fi.md"><span lang="fi">Käyttöohje</span><span lang="en">User guide</span><span lang="sv">Bruksanvisning (engelska)</span></a><a href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/LICENSE"><span lang="fi">Lisenssi</span><span lang="en">License</span><span lang="sv">Licens</span></a>
+    <a href="https://github.com/hannulma/monitor-for-amateur-radio/issues"><span lang="fi">Palaute</span><span lang="en">Feedback</span><span lang="sv">Återkoppling</span></a><a href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md">Code signing policy</a>
   </nav>
 </footer>
 
@@ -361,21 +361,27 @@ en:[["TG244","Who is talking in the talkgroup now, or was last.","TG244 Finland:
 ["NOW","Transmissions in progress in your monitored groups.","NOW: TG244 OH3XYZ, TG91 DL1AAA"],
 ["WX","Weather at your home location.","WX KP20: -2.1C SW 4(9)m/s RH87% 1012hPa snow"],
 ["RST","Signal report for your latest transmission, if the repeater provides one.","RST OH2ABC: TG244 OH6RAE 18:41 -93dBm S9 BER 0.4%"],
-["ECHO hello","Returns your text, for testing the link.","ECHO: hello"]]};
+["ECHO hello","Returns your text, for testing the link.","ECHO: hello"]],
+sv:[["TG240","Vem som pratar i talgruppen nu, eller pratade senast.","TG240 Sweden: NU SM5ABC Lars (SK0ABC)"],
+["WHO OH8RR","När och var en station senast hördes.","OH8RR Anna 18:37 (för 5min sedan) TG2449 via OH8RAB"],
+["NOW","Pågående sändningar i dina övervakade grupper.","NOW: TG240 SM5ABC, TG91 DL1AAA"],
+["WX","Vädret på din hemposition.","WX JO89: -2,1C SW 4(9)m/s RH87% 1012hPa snö"],
+["RST","Signalrapport för din senaste sändning, om repeatern skickar en.","RST SM5ABC: TG240 SK0ABC 18:41 -93dBm S9 BER 0,4%"],
+["ECHO hej","Skickar tillbaka texten, för att testa förbindelsen.","ECHO: hej"]]};
 let lang="fi", pick=0;
 const show=()=>{const c=cmds[lang][pick];$("what").textContent=c[1];$("reply").textContent=c[2];
  [...$("keys").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===pick))};
-const setLang=(l,save)=>{lang=l;root.lang=l;
- for(const x of["fi","en"])$("lang-"+x).setAttribute("aria-pressed",x===l);
+const setLang=(l,save)=>{lang=l;root.lang=l;$("lcdc").textContent=l==="sv"?"SM5ABC-13":"OH2ABC-13";
+ for(const x of["fi","en","sv"])$("lang-"+x).setAttribute("aria-pressed",x===l);
  for(const e of document.querySelectorAll("[data-aria-fi]"))e.setAttribute("aria-label",e.getAttribute("data-aria-"+l));
  document.querySelector(".fi-doc").href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/README"+(l==="fi"?".fi":"")+".md";
  $("keys").innerHTML=cmds[l].map(c=>`<button type="button">${c[0]}</button>`).join("");show();
  if(save)try{localStorage.setItem("mfar.lang",l)}catch(e){}};
 $("keys").addEventListener("click",e=>{const b=e.target.closest("button");if(b){pick=[...$("keys").children].indexOf(b);show()}});
-$("lang-fi").onclick=()=>setLang("fi",1);$("lang-en").onclick=()=>setLang("en",1);
+$("lang-fi").onclick=()=>setLang("fi",1);$("lang-en").onclick=()=>setLang("en",1);$("lang-sv").onclick=()=>setLang("sv",1);
 $("pad").innerHTML="123456789*0#".split("").map(k=>`<i>${k}</i>`).join("");
-let first=/^fi/i.test(navigator.language||"")?"fi":"en";
-try{const s=localStorage.getItem("mfar.lang");if(s==="fi"||s==="en")first=s}catch(e){}
+let first=/^(fi|sv)\b/i.exec(navigator.language||"")?.[1].toLowerCase()||"en";
+try{const s=localStorage.getItem("mfar.lang");if(cmds[s])first=s}catch(e){}
 setLang(first);
 // Kävijän käyttöjärjestelmä: korostetaan oikea lataus ja viedään pääpainike siihen
 const ua=navigator.userAgent, mob=/Android|iPhone|iPad/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
