@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.47.0",
+      "date": "2026-12-24",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.47.0: ohjattu käyttöönotto käyttötavan mukaan, säävaroitukset Yhdysvalloista (NWS) ja Kanadasta (Environment Canada), tieliikennetiedotteet Ruotsista (Trafikverket) ja salamahälytys koko Pohjolassa ja Baltiassa.",
+          "en": "Stable release 0.47.0: setup wizard by how you use the app, weather warnings from the United States (NWS) and Canada (Environment Canada), road traffic notices from Sweden (Trafikverket) and lightning alerts across the Nordic and Baltic countries."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.47.0b5",
       "date": "2026-12-24",
       "new": [],

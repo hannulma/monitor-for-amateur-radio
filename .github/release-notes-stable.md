@@ -1,5 +1,18 @@
-**Vakaa versio 0.46.0.** Raspberry Pi -paketti, laitteen yhdistäminen koodilla sekä yhteensopivuustaulukko ja laiteohjeet. Alla myös 0.43–0.45-sarjojen uudistukset.
-*Stable release 0.46.0 – a Raspberry Pi package, connecting a device with a code, and a compatibility table with hardware guides. The 0.43–0.45 series features are listed below.*
+**Vakaa versio 0.47.0.** Ohjattu käyttöönotto käyttötavan mukaan, säävaroitukset Yhdysvalloista ja Kanadasta, tieliikennetiedotteet Ruotsista ja salamahälytys koko Pohjolassa. Alla myös 0.44–0.46-sarjojen uudistukset.
+*Stable release 0.47.0 – a setup wizard by how you use the app, weather warnings from the United States and Canada, road traffic notices from Sweden and lightning alerts across the Nordic countries. The 0.44–0.46 series features are listed below.*
+
+### Uutta 0.47.0:ssa / New in 0.47.0
+
+- **Ohjattu käyttöönotto** kysyy, mihin käytät ohjelmaa (DMR ja BrandMeister, APRS netin kautta tai omalla radiolla, autossa tai tabletilla, yhteydet ja kelit, seuranta ja hälytykset, Winlink). Välilehdet valitaan sen mukaan, puheryhmät kysytään vain DMR-käyttäjältä, ja lopuksi ohjelma listaa juuri sinun tarvitsemasi asetukset – painike vie suoraan oikeaan kohtaan. Käytävissä myös ⋯-valikosta.
+  *Setup wizard asks what you use the app for (DMR and BrandMeister, APRS over the internet or with your own radio, in the car or on a tablet, contacts and propagation, monitoring and alerts, Winlink). Tabs are chosen to match, talkgroups are asked only from DMR users, and at the end the app lists the settings you need – each button takes you straight there. Also available from the ⋯ menu.*
+- **Säävaroitukset Pohjois-Amerikasta:** Yhdysvaltain sääpalvelu NWS / NOAA ja Environment Canada oman sijainnin mukaan (Palvelut → Säävaroitukset → Lähde).
+  *Weather warnings from North America: the US National Weather Service (NWS / NOAA) and Environment Canada by your location (Services → Weather warnings → Source).*
+- **Tieliikennetiedotteet Ruotsista** (Trafikverket): Palvelut → Tieliikennetiedotteet → Maa. Säde, tienumerot ja tiedotetyypit kuten Suomessa; listassa, APRS-kartalla, autonäkymässä ja hälytyksinä.
+  *Road traffic notices from Sweden (Trafikverket): Services → Road traffic notices → Country. Radius, road numbers and notice types as in Finland; in the list, on the APRS map, in the car view and as alerts.*
+- **Salamahälytys koko Pohjolassa ja Baltiassa:** Ilmatieteen laitoksen data kattaa myös Ruotsin, Norjan, Tanskan ja Baltian; merkintä korjattu.
+  *Lightning alerts across the Nordic and Baltic countries: the FMI data also covers Sweden, Norway, Denmark and the Baltic states; label corrected.*
+- **Asennuksen tarkistus** huomauttaa, jos varoitus-, salama- tai tieliikennelähde ei sovi kotisijaintiin.
+  *The installation check points out when the warning, lightning or road traffic source does not fit your home location.*
 
 ### Uutta 0.46.0:ssa / New in 0.46.0
 
@@ -35,15 +48,6 @@
   *Monitoring: the Ships and Aircraft lists have the option Only those that sent text messages (AIS safety messages and ACARS/VDL2 texts), with the latest message on the row.*
 - Käyttöliittymän koodi on jaettu osiin jatkokehitystä varten; toiminta on ennallaan.
   *The user interface code is split into parts for further development; behaviour is unchanged.*
-
-### Uutta 0.43.0:ssa / New in 0.43.0
-
-- **CHIRP – radion ohjelmointi** (Työkalut → CHIRP): hae toistimet RepeaterBookista valitsemaltasi alueelta (Pohjois-Amerikan ulkopuolella koko maa, rajaus paikkakunnalla, kutsulla tai taajuudella; Yhdysvalloissa osavaltio kerrallaan), suodata tulokset (teksti, bandi, vain FM), merkitse kanavat ja tee CHIRP-tiedosto oman radiosi ohjelmointiin. Tarvitset oman RepeaterBook-tunnuksen (ohje ohjelmassa). Tiedot: Data courtesy of [RepeaterBook.com](https://www.repeaterbook.com).
-  *CHIRP – radio programming (Tools → CHIRP): search repeaters from RepeaterBook in the area you choose (outside North America the whole country, narrowed by city, callsign or frequency; in the United States one state at a time), filter the results (text, band, FM only), select channels and make a CHIRP file for programming your own radio. You need your own RepeaterBook token (instructions in the app). Data courtesy of [RepeaterBook.com](https://www.repeaterbook.com).*
-- **Suomen toistimet SRALin luettelosta** samaan CHIRP-tiedostoon lisävalintana; toistinlistan CHIRP-painike lisää suodatetun listan FM-asemat valintoihin.
-  *Finnish repeaters from the SRAL list in the same CHIRP file as an option; the repeater list's CHIRP button adds the filtered FM stations to the selection.*
-- **Korjattu:** ylärivin ⋯-valikko toimii iPadilla.
-  *Fixed: the top bar ⋯ menu works on the iPad.*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 
