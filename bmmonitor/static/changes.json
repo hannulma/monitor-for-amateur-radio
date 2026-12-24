@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.46.0",
+      "date": "2026-12-24",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.46.0: Linux arm64 -paketti Raspberry Pi 4/5:lle (kokeellinen), lähiverkkolaitteen yhdistäminen hyväksymällä koodilla, yhteensopivuustaulukko ja ohjeet (FTM-310 + SCU-20 Linuxilla, Direwolf + Digirig). Tekijän nimi asennusohjelmassa ja Python-paketissa on nyt OH2BEA.",
+          "en": "Stable release 0.46.0: Linux arm64 package for Raspberry Pi 4/5 (experimental), connecting a local network device by approving a code, a compatibility table and guides (FTM-310 + SCU-20 on Linux, Direwolf + Digirig). The publisher name in the installer and the Python package is now OH2BEA."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.46.0b1",
       "date": "2026-12-24",
       "new": [

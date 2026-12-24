@@ -1,5 +1,16 @@
-**Vakaa versio 0.45.0.** Korjaus- ja suorituskykyversio: kevyemmät päivitykset, luotettava kellon tarkistus ja oikeat välittäjät digipiitterilistassa. Alla myös 0.42–0.44-sarjojen uudistukset.
-*Stable release 0.45.0 – a fix and performance release: lighter updates, a reliable clock check and correct relays in the digipeater list. The 0.42–0.44 series features are listed below.*
+**Vakaa versio 0.46.0.** Raspberry Pi -paketti, laitteen yhdistäminen koodilla sekä yhteensopivuustaulukko ja laiteohjeet. Alla myös 0.43–0.45-sarjojen uudistukset.
+*Stable release 0.46.0 – a Raspberry Pi package, connecting a device with a code, and a compatibility table with hardware guides. The 0.43–0.45 series features are listed below.*
+
+### Uutta 0.46.0:ssa / New in 0.46.0
+
+- **Linux arm64 (Raspberry Pi 4/5, 64-bittinen Raspberry Pi OS):** oma paketti `…-linux-arm64.tar.gz`, Direwolf mukana; automaattinen päivitys tunnistaa sen. Kokeellinen – kerro, miten se toimii.
+  *Linux arm64 (Raspberry Pi 4/5, 64-bit Raspberry Pi OS): a package of its own, `…-linux-arm64.tar.gz`, with Direwolf; automatic update recognises it. Experimental – please tell us how it works.*
+- **Laitteen yhdistäminen ilman salasanaa:** lähiverkkokäytön kirjautumissivun *Pyydä hyväksyntä ohjelman koneelta* näyttää nelinumeroisen koodin, ja ohjelman omalle koneelle tulee kysymys samalla koodilla (Salli / Hylkää). Pyyntö vanhenee kahdessa minuutissa.
+  *Connecting a device without the password: Ask for approval on the app's computer on the local network sign-in page shows a four-digit code, and the app's own computer gets a prompt with the same code (Allow / Deny). A request expires in two minutes.*
+- **Yhteensopivuustaulukko** ([COMPATIBILITY](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/docs/COMPATIBILITY.md)): radiot, TNC:t ja muut laitteet tilalla testattu / kokeellinen / käyttäjän ilmoittama, sekä ohjeet *FTM-310 + SCU-20 Linuxilla* ja *Direwolf + Digirig*.
+  *Compatibility table: radios, TNCs and other devices marked tested / experimental / user-reported, plus guides FTM-310 + SCU-20 on Linux and Direwolf + Digirig.*
+- Julkaisun Linux-paketit testataan käännöksen jälkeen käynnistämällä ne. Asennusohjelman ja Python-paketin tekijä on nyt OH2BEA.
+  *Release Linux packages are smoke-tested by starting them after the build. The installer's and Python package's publisher is now OH2BEA.*
 
 ### Uutta 0.45.0:ssa / New in 0.45.0
 
@@ -33,34 +44,6 @@
   *Finnish repeaters from the SRAL list in the same CHIRP file as an option; the repeater list's CHIRP button adds the filtered FM stations to the selection.*
 - **Korjattu:** ylärivin ⋯-valikko toimii iPadilla.
   *Fixed: the top bar ⋯ menu works on the iPad.*
-
-### Uutta 0.42.0:ssa / New in 0.42.0
-
-- **openSPOT3** (Työkalut → openSPOT): APRS-viestit laitteen oman APRS-yhteyden kautta, POCSAG-hakulaiteviestit laitteen omalla lähettimellä (jono ja DAPNET-yhteyden tila) ja varmuuskopion palautus muuhun kuin käytössä olevaan profiiliin.
-  *openSPOT3 (Tools → openSPOT): APRS messages through the device's own APRS connection, POCSAG pager messages with the device's own transmitter (queue and DAPNET connection state) and restoring a backup to a profile other than the one in use.*
-- **openSPOTin viestit APRS-välilehdellä:** APRS-viestit ja DMR-tekstiviestit näkyvät viestilistassa, ja niihin voi vastata saman laitteen kautta (*Lähetystapa*). Autonäkymässä näkyy hotspotin tila.
-  *openSPOT messages in the APRS tab: APRS messages and DMR text messages appear in the message list and you can reply through the same device (Send via). The car view shows the hotspot status.*
-- **DAPNET:** hakulaiteviesti DAPNET-verkon lähettimiltä omilla DAPNET-tunnuksillasi.
-  *DAPNET: a pager message from DAPNET network transmitters with your own DAPNET credentials.*
-- **Lentokoneiden viestit (ACARS/VDL2/HFDL)** Valvonta-välilehdellä omalta SDR-vastaanottimelta (acarsdec, dumpvdl2, vdlm2dec tai ACARS Hubin acars_router). Koneen viimeisimmät viestit näkyvät myös lentokonekortissa. Viestit pysyvät vain ohjelmassa.
-  *Aircraft messages (ACARS/VDL2/HFDL) in the Monitoring tab from your own SDR receiver (acarsdec, dumpvdl2, vdlm2dec or ACARS Hub's acars_router). An aircraft's latest messages also appear in its card. Messages stay in the app only.*
-
-### Tietolähteet / Data
-
-Map data © OpenStreetMap contributors (ODbL), basemap [Protomaps](https://protomaps.com). DXCC entity list from [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json) (Apache-2.0). Repeaters and beacons: [SRAL automatic.sral.fi](https://automatic.sral.fi/). Road traffic, trains, road weather, weather cameras, ports and winter navigation: Fintraffic Digitraffic (CC BY 4.0). Terrain elevations: [Open-Meteo](https://open-meteo.com) (Copernicus DEM).
-
-### Lataa / Download
-
-| Käyttöjärjestelmä / OS | Tiedosto / File |
-|---|---|
-| Windows 10/11 – asennusohjelma / installer | `MonitorForBrandMeister-*-windows-setup.exe` |
-| Windows – ilman asennusta / portable | `MonitorForBrandMeister-*-windows-portable.zip` |
-| macOS 11+ (Intel ja Apple Silicon M1–M4 / *Intel and Apple Silicon*) | `MonitorForBrandMeister-*-macos-universal.dmg` |
-| Linux x86_64 | `MonitorForBrandMeister-*-linux-x86_64.tar.gz` |
-| Python (pip) | `monitor_for_brandmeister-*.whl` |
-
-Ohjelma päivittyy automaattisesti, jos päivitysten tarkistus on päällä (Ohjelma → Versio ja päivitykset).
-*The app updates itself if update checks are on (App → Version and updates).*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 
