@@ -94,3 +94,56 @@ def test_lithuania_service(tmp_path, monkeypatch):
     snap = mon.services.snapshot()["location"]
     assert snap["traffic_source"] == "vialietuva" and S.suggest_sources("LT")["traffic"] == {"source": "vialietuva"}
     assert S.suggest_sources("FI")["traffic"]["source"] == "digitraffic" and time.time()
+
+
+def test_signal_path_nodes():
+    from bmmonitor import signalpath as P
+    cfg = {"enabled": True, "radios": [{"id": "a", "tx": True}, {"id": "b", "tx": True}, {"id": "c"}, {"id": "d"}, {"id": "e"}]}
+    R = [{"id": "a", "name": "FTM-100", "type": "dw_audio", "active": True, "connected": True, "count": 5, "tx": 2, "last": 1.0, "level": {"n": 9, "avg": 95}},
+         {"id": "b", "type": "yaesu_rx", "active": True, "connected": False, "error": "portti puuttuu"},
+         {"id": "c", "type": "kiss_tcp", "active": True, "connected": True, "count": 0},
+         {"id": "d", "type": "kiss_tcp", "active": False},
+         {"id": "e", "type": "dw_audio", "active": True, "connected": True, "count": 9, "level": {"n": 9, "avg": 8}}]
+    n = {x["id"]: x for x in P.radio_nodes({"radios": R}, cfg, 5000)}
+    assert set(n) == {"radio:a", "radio:b", "radio:c", "radio:e"}                                            # ei käytössä oleva pois
+    assert (n["radio:a"]["st"], n["radio:a"]["code"], n["radio:a"]["can_tx"]) == ("warn", "loud", True)
+    assert n["radio:b"]["st"] == "bad" and n["radio:b"]["err"] == "portti puuttuu" and not n["radio:b"]["can_tx"]   # Yaesu FTM ei lähetä
+    assert n["radio:c"]["code"] == "quiet" and n["radio:e"]["code"] == "low"
+    early = {x["id"]: x for x in P.radio_nodes({"radios": R}, cfg, 10)}
+    assert early["radio:b"]["st"] == "wait" and early["radio:c"]["st"] == "ok"                                # käynnistyksessä ei vielä vikaa
+    assert P.radio_nodes({"radios": R}, {"enabled": False}, 5000) == []
+    a = P.aprsis_node({"enabled": True, "login": "OH2ABC-3"}, {"connected": True, "verified": False, "error": "x", "rx": 7, "tx": 1}, 5000)[0]
+    assert (a["st"], a["code"], a["go"], a["rx"]) == ("bad", "passcode", "#mPass", 7)
+    assert P.aprsis_node({"enabled": True, "login": ""}, {}, 5000)[0]["code"] == "nologin" and P.aprsis_node({}, {}, 5000) == []
+    assert P.aprsis_node({"login": "OH2ABC"}, {"connected": False, "error": "verkko poikki"}, 5000)[0]["err"] == "verkko poikki"
+    lg = P.log_node({"qrz": {"enabled": True, "ok": True, "checked": 5.0}, "eqsl": {"enabled": True, "ok": False, "error": "salasana"}, "hamqth": {"enabled": False}})[0]
+    assert lg["st"] == "warn" and lg["go"] == "log-eqsl" and [i["id"] for i in lg["items"]] == ["qrz", "eqsl"] and lg["last_tx"] == 5.0
+    assert P.group_state([{"st": "bad"}]) == "bad" and P.group_state([{"st": "wait"}, {"st": "ok"}]) == "ok" and P.log_node({}) == []
+    assert P.gps_node({"enabled": True}, {"connected": True, "data": True, "fix": 0}, 99, 0.0)[0]["code"] == "nofix"
+    assert P.kiss_node({"clients": 0}, {"enabled": True, "kiss_server": {"enabled": True, "port": 8002}})[0]["code"] == "noclient"
+    app = P.app_node({"radios": R}, {**cfg, "igate": {"enabled": True}}, {"c24": {"rf_is": 4}, "gate_error": None}, "OH2ABC")
+    assert [(r["id"], r["on"], r["n"]) for r in app["rows"]][:2] == [("rf_is", True, 4), ("is_rf", False, 0)]
+    assert P.app_node({"radios": []}, {}, {}, "")["rows"] == []
+
+
+def test_signal_path_api(tmp_path):
+    from bmmonitor import signalpath as P
+    from bmmonitor.app import Monitor
+    mon = Monitor(tmp_path / "c.json", demo=True)
+    d = P.build(mon)
+    assert [n["kind"] for n in d["nodes"]] == ["bm"] and d["unused"][:2] == ["radio", "aprsis"]
+    mon.update_config({"messaging": {"enabled": True, "login": "OH2ABC-3"}, "services": {"space": {"enabled": True}}, "log": {"my_call": "OH2ABC"},
+                       "wsjtx": {"enabled": True}, "gps": {"enabled": True}, "acars": {"enabled": True}, "ais": {"enabled": True},
+                       "propagation": {"enabled": True}, "winlink": {"enabled": True}})
+    d = P.build(mon)
+    assert {"aprsis", "services", "wsjtx", "gps", "track", "prop", "winlink"} <= {n["kind"] for n in d["nodes"]} and d["app"]["call"] == "OH2ABC"
+    json.dumps(d)
+    c = mon.hub.aprs
+    c._handle_line("# aprsc 2.1", "OH2ABC-3")
+    assert (c.n_rx, c.last_rx) == (0, None)                                                             # palvelimen omat rivit eivät ole paketteja
+    c._handle_line("OH3XYZ-9>APRS,TCPIP*:>testi", "OH2ABC-3")
+    assert c.n_rx == 1 and c.last_rx
+    keys = {"radio", "kiss", "openspot", "gps", "wsjtx", "acars", "bm", "aprsis", "winlink", "log", "track", "prop", "services"}
+    js = (S.__file__.rsplit("/", 1)[0] + "/static/js/13-signaalin-reitti.js")
+    src = open(js, encoding="utf-8").read()
+    assert all(f"{k}: " in src for k in keys | set(P.SERVICES))                                               # jokaisella solmulla on nimi

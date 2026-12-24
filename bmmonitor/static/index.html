@@ -705,6 +705,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="setsubs setlay" data-setlay="ohjelma">
     <nav class="setnav" aria-label="Ohjelman asetukset">
       <div class="setnavh">Ohjelman asetukset</div>
+      <button type="button" data-sgo="cfg-signal"><b>Signaalin reitti</b><span class="gchip" data-sgchip="cfg-signal"></span></button>
       <button type="button" data-sgo="cfg-doctor"><b>Asennuksen tarkistus</b><span class="gchip" data-sgchip="cfg-doctor"></span></button>
       <button type="button" data-sgo="cfg-lang"><b>Kieli ja yksiköt</b><span class="gchip" data-sgchip="cfg-lang"></span></button>
       <button type="button" data-sgo="cfg-car"><b>Autonäkymä</b><span class="gchip" data-sgchip="cfg-car"></span></button>
@@ -717,6 +718,18 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <button type="button" data-sgo="cfg-program"><b>Palaute, vikailmoitukset ja tiedot</b><span class="gchip" data-sgchip="cfg-program"></span></button>
     </nav>
     <div class="setmain">
+    <section data-sg="cfg-signal" id="srSec" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-signal">
+      <h2>Signaalin reitti <span class="count" id="srCount"></span></h2>
+      <div class="inner">
+        <div class="hint">Mitä kautta paketit kulkevat ja missä yhteys on poikki. Liikkuva piste on paketti. Pääset osan asetuksiin klikkaamalla sitä.</div>
+        <div id="srBox"><svg id="srSvg" aria-hidden="true"><defs><marker id="srArr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z"/></marker></defs><g id="srLinks"></g><g id="srDots"></g></svg>
+          <div id="srCols"></div></div>
+        <div class="srleg muted"><span><b class="ok">✓</b> <span>toimii</span></span><span><b class="warn">!</b> <span>vaatii huomiota</span></span><span><b class="bad">✕</b> <span>poikki</span></span><span><b>…</b> <span>odottaa</span></span>
+          <span><b class="srin">●</b> <span>ohjelmaan</span></span><span><b class="srout">●</b> <span>ohjelmasta</span></span></div>
+        <div id="srUnused" class="muted"></div>
+        <div id="srErr" class="bad" role="status"></div>
+      </div>
+    </section>
     <section data-sg="cfg-doctor" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-doctor">
       <h2>Asennuksen tarkistus <span class="count" id="docCount"></span></h2>
       <div class="inner">
@@ -1140,7 +1153,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <!-- ======== Radio ja yhteydet ======== -->
     <div class="setgroup agroup form msgform" data-tab="aprs" data-sg="aprs-g-conn" id="sgConn">
       <h2>Radio ja yhteydet <span class="gsaved" data-gsaved></span></h2>
-      <div class="setlead">Radiot ja TNC:t, joita ohjelma kuuntelee, sekä yhteys APRS-IS-verkkoon. Majakka, iGate ja viestit käyttävät näitä yhteyksiä.</div>
+      <div class="setlead">Radiot ja TNC:t, joita ohjelma kuuntelee, sekä yhteys APRS-IS-verkkoon. Majakka, iGate ja viestit käyttävät näitä yhteyksiä.
+        <a href="#" data-docgo="cfg-signal">Katso signaalin reitti kaaviona →</a></div>
       <div class="gsub scard" data-autosave="btnRxSave" data-sw="rxEnabled">
         <div class="sch"><div class="scht"><h3>Radiot ja TNC:t</h3></div>
           <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>

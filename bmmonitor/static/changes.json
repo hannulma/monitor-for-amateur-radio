@@ -2,6 +2,22 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.49.0b2",
+      "date": "2026-12-25",
+      "new": [
+        {
+          "fi": "Signaalin reitti (Ohjelma-välilehti): elävä kaavio omasta asemasta. Näet, mitä kautta paketit kulkevat radioista ohjelman kautta verkkoihin ja missä yhteys on poikki. Osaa klikkaamalla pääset sen asetuksiin.",
+          "en": "Signal path (App tab): a live diagram of your station. See how packets travel from the radios through the app to the networks and where a connection is broken. Click a part to open its settings."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Asennuksen tarkistus antaa sarjaportissa olevalle radiolle siihen sopivan korjausohjeen.",
+          "en": "The installation check gives a fitting fix for a radio on a serial port."
+        }
+      ]
+    },
+    {
       "v": "0.49.0b1",
       "date": "2026-12-24",
       "new": [

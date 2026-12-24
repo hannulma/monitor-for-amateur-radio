@@ -461,6 +461,9 @@ and undocumented; the integration follows Pat 1.0.
 
 ### App
 
+- **Signal path** (App → Signal path) – a live diagram of your station: radios and devices, the app, and networks and
+  services. A moving dot is a packet, and a broken connection is shown as a red dashed line and a ✕ with the reason.
+  Click a part to open its settings. Only the parts in use are shown.
 - **Installation check** (App → Installation check) – goes through the features in use and tells you in plain language
   what is missing and how to fix it, with a link to the right setting: your callsign and home location, the BrandMeister,
   APRS-IS and internet connections, the computer's clock (compared with GitHub's server time; FT8 needs better than one

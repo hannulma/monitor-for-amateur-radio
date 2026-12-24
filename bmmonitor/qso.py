@@ -960,6 +960,10 @@ class QsoLog:
     def count(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM qsos").fetchone()[0]
 
+    def service_states(self) -> dict[str, dict]:
+        """Lokipalvelujen tila lyhyesti (Signaalin reitti)."""
+        return {s: {**(self.qrz_state if s == "qrz" else self.svc_state[s]), "enabled": bool(self.cfg.get(s))} for s in SERVICES}
+
     def snapshot(self) -> dict:
         def pend(s):
             return self.db.execute(f"SELECT COUNT(*) FROM qsos WHERE {s}_status IN ('queued','error')").fetchone()[0]

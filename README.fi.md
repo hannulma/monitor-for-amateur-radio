@@ -586,6 +586,9 @@ käyttöliittymä omassa ikkunassa tai selaimessa; **näytettävät välilehdet*
 betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset ennen asennusta) sekä palaute, vikailmoitukset ja
 **Sulje ohjelma**. Käyttämättömät välilehdet voi piilottaa; niiden toiminnot jatkavat taustalla, ja Ohjelma-välilehti on aina näkyvissä.
 
+- **Signaalin reitti** (Ohjelma → Signaalin reitti) – elävä kaavio omasta asemasta: radiot ja laitteet, ohjelma sekä verkot
+  ja palvelut. Liikkuva piste on paketti, ja katkennut yhteys näkyy punaisena katkoviivana ja ✕-merkkinä syyn kanssa.
+  Osaa klikkaamalla pääset sen asetuksiin. Vain käytössä olevat osat näkyvät.
 - **Asennuksen tarkistus** (Ohjelma → Asennuksen tarkistus) – käy läpi käytössä olevat toiminnot ja kertoo selvällä
   kielellä, mikä puuttuu ja miten sen korjaa, sekä linkin oikeaan asetukseen: oma kutsu ja kotisijainti, BrandMeister-,
   APRS-IS- ja internetyhteys, koneen kello (ero GitHubin palvelimen aikaan; FT8 vaatii alle sekunnin), salasanavarasto,

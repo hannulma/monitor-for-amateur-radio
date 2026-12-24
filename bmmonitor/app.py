@@ -2257,6 +2257,10 @@ def make_app(mon: Monitor) -> web.Application:
         from . import doctor
         return web.json_response(await doctor.run(mon, mon.cfg_path.parent, force=request.query.get("force") == "1"))
 
+    async def signal_path(_):
+        from . import signalpath
+        return web.json_response({"ok": True, **signalpath.build(mon)}, headers={"Cache-Control": "no-store"})
+
     async def wl_detect(_):
         await in_thread(mon.winlink.detect, True)
         mon.winlink.cfg_at = 0
@@ -3041,6 +3045,7 @@ def make_app(mon: Monitor) -> web.Application:
 
     app.router.add_get("/api/ping", ping)
     app.router.add_get("/api/doctor", doctor_check)
+    app.router.add_get("/api/signal", signal_path)
     app.router.add_post("/api/update/check", update_check)
     app.router.add_post("/api/checkin", checkin_action)
     app.router.add_get("/api/checkin/export", checkin_export)

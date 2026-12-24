@@ -218,6 +218,9 @@ class AprsClient:
         self._config_version = 0
         self._filter_sent = ""
         self._filter_at = 0.0
+        self.n_rx = self.n_tx = 0              # paketit käynnistyksestä (Signaalin reitti)
+        self.last_rx: float | None = None
+        self.last_tx: float | None = None
 
     @property
     def cfg(self):
@@ -326,6 +329,8 @@ class AprsClient:
                     self.error = tr("Passcode ei kelpaa (unverified) – viestejä ei välitetä")
                 self.hub.touch()
             return
+        self.n_rx += 1
+        self.last_rx = time.time()
         if self.hub.act is not None and self.hub.act.aprs_watch and ":" in line:
             try:
                 self._act_line(line)
@@ -374,6 +379,7 @@ class AprsClient:
                 data = item[1] if isinstance(item[1], bytes) else item[1].encode("utf-8", errors="replace")
                 self.writer.write(data + b"\r\n")
                 await self.writer.drain()
+                self._note_tx()
                 log.debug("iGate > %r", data[:120])
                 continue
             if item[0] == "raw":
@@ -402,8 +408,13 @@ class AprsClient:
                 self.hub.touch()
             self.writer.write((line + "\r\n").encode("utf-8"))
             await self.writer.drain()
+            self._note_tx()
             log.info("APRS > %s", line)
             await asyncio.sleep(2)      # älä tulvi verkkoa
+
+    def _note_tx(self):
+        self.n_tx += 1
+        self.last_tx = time.time()
 
     def _retry(self, entry: dict):
         if entry["status"] != "lähetetty" or entry["msgid"] not in self.pending:

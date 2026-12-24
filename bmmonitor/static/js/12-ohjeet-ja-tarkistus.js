@@ -357,7 +357,7 @@ function doctorItems() {
     for (const r of act) {
       const n = r.name || r.id;
       if (!r.connected) { if (upMin > 1) add("aprs", false, T("{n}: ei yhteyttä – {e}", {n, e: r.error || T("odottaa")}),
-        r.type === "dw_audio" ? T("Tarkista äänikortin valinta ja että radio on kytketty.") : T("Tarkista, että ohjelma (esim. Direwolf) on käynnissä ja osoite ja portti ovat oikein."), "#radioList"); continue; }
+        radioFix(r.type), "#radioList"); continue; }
       if (!r.count && upMin > 15) add("aprs", null, T("{n}: yhdistetty, mutta paketteja ei ole kuultu.", {n}),
         T("Tarkista taajuus (esim. 144,800 MHz), äänitaso ja että radion kohinasalpa ei ole liian kiinni."), "#radioList");
       else if (r.level && r.level.n >= 3 && (r.level.avg > 90 || r.level.avg < 15)) add("aprs", null,
@@ -431,6 +431,11 @@ function doctorItems() {
   }
   for (const f of (m.feeds || [])) { const x = ((S.messaging || {}).feeds || {})[f.url]; if (f.enabled !== false && x && x.error) add("svc", null, `${f.name || f.url}: ${x.error}`, "", "msg-feeds"); }
   return out;
+}
+function radioFix(type) {      // radion yhteysvian korjausohje radion tyypin mukaan
+  return type === "dw_audio" ? T("Tarkista äänikortin valinta ja että radio on kytketty.")
+    : SERIAL_RTYPES.includes(type) ? T("Tarkista, että laite on päällä, kaapeli kiinni ja sarjaportti oikea.")
+    : T("Tarkista, että ohjelma (esim. Direwolf) on käynnissä ja osoite ja portti ovat oikein.");
 }
 function docGo(g) { if (!g) return; if (g.startsWith("tab:")) showTab(g.slice(4)); else helpGoTarget(g); }
 async function doctorLoad(force) {

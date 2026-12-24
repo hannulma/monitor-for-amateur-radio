@@ -838,6 +838,14 @@ and replaces its log with the sheet rows. The key is stored with `keyring` (Wind
 Keychain; config file fallback). `node sheets/test/test.js` runs the script against simulated Google services
 (`sheets/test/gas-mock.js`), which can also serve it over HTTP for end-to-end tests (`BMM_SHEET_TEST=1`).
 
+**Signal path** (0.49, `bmmonitor/signalpath.py`, `GET /api/signal`; UI `static/js/13-signaalin-reitti.js`, section
+`cfg-signal`). `build(mon)` collects the state the app already has into nodes (`side` in/out, `st` ok/warn/bad/wait, a
+short reason `code`, rx/tx counters, `last_rx`/`last_tx`, `go` = settings target) and the app node's rows (iGate both ways,
+digi, beacon). The browser polls it every 2 s only while the diagram is visible. Cards are HTML buttons; the links are SVG
+paths drawn between the cards, one shared bus on the left edge below 700 px. A dot is animated per counter increase (at most 3
+per poll and direction); with `prefers-reduced-motion` the link is only highlighted. New connections get 60 s after start-up
+before they count as broken; a radio without packets for 15 min becomes a warning.
+
 **Installation check** (`bmmonitor/doctor.py`, `GET /api/doctor[?force=1]`; UI `doctorItems()`/`renderDoctor()` in the App
 tab, section `cfg-doctor`). The backend covers what the browser cannot see: OS password store (`secret_store.available`),
 settings folder writable, free disk (< 500 MB note, < 100 MB problem), Direwolf binary when a `dw_audio` radio is enabled,
@@ -856,7 +864,7 @@ The App tab shows a red badge with the number of problems (`ok: false`). The sup
 items (`info.json` → `doctor`).
 
 **UI source layout** (0.44.0b3): the former inline main script is split along its section comments into
-`static/js/00-alku.js` … `12-ohjeet-ja-tarkistus.js` and the styles into `static/app.css`. `GET /static/app.js` (route
+`static/js/00-alku.js` … `13-signaalin-reitti.js` and the styles into `static/app.css`. `GET /static/app.js` (route
 before the static handler) concatenates the parts in file-name order (`webui.app_js`, cached until a part's mtime/size
 changes, each part prefixed with `/* ---- js/<name> ---- */`), so the browser still runs one classic script: function
 hoisting and shared top-level `const`/`let` behave exactly as before and no build step is needed. New parts must keep
