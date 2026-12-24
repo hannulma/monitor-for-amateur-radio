@@ -373,6 +373,8 @@ class Monitor:
         self.acars = AcarsFeed(self, demo=demo)                # ACARS/VDL2/HFDL omalta vastaanottimelta (lähiverkko)
         from .roadinfo import RoadInfo
         self.roadinfo = RoadInfo(self, demo=demo)              # junat, ajokeli ja kelikamerat (Digitraffic, pyynnöstä)
+        from .warnareas import WarnAreas
+        self.warnareas = WarnAreas(self, cfg_path.parent, demo=demo)   # säävaroitusten alueet kartalle (pyynnöstä)
         self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
@@ -2461,6 +2463,16 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
         return web.json_response(await mon.roadinfo.roadwx(lat, lon, get_lang()))
 
+    async def api_warnareas(request):
+        """Säävaroitusten alueet näkyvälle kartan osalle: bbox=länsi,etelä,itä,pohjoinen."""
+        try:
+            w, s, e, n = (float(x) for x in request.query["bbox"].split(","))
+            if not (-90 <= s < n <= 90 and -540 <= w < e <= 540):
+                raise ValueError
+        except (KeyError, ValueError):
+            return web.json_response({"ok": False, "error": "bbox"}, status=400)
+        return web.json_response(await mon.warnareas.get((w, s, e, n)))
+
     async def api_cams(request):
         try:
             lat, lon, k = _latlon(request, 120, 25)
@@ -3065,6 +3077,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/trains", api_trains)
     app.router.add_get("/api/roadwx", api_roadwx)
     app.router.add_get("/api/cams", api_cams)
+    app.router.add_get("/api/warnareas", api_warnareas)
     app.router.add_get("/api/openspot/backup", openspot_backup)
     app.router.add_get("/api/adsb", adsb_planes)
     app.router.add_get("/api/winlink/msg/{box}/{mid}", wl_message)

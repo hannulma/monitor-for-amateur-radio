@@ -447,18 +447,21 @@ def parse_meteoalarm(xml: str) -> list[dict]:
                     continue
             if len(pts) >= 3:
                 polys.append(pts)
-        emma = ""
+        emma, codes = "", []
         for gc in e.findall("c:geocode", ns):
             vn = next((x.text for x in gc if x.tag.endswith("valueName")), "")
+            val = (next((x.text for x in gc if x.tag.split("}")[-1] == "value"), "") or "").strip()
+            if val:
+                codes.append(val)                         # muut tunnukset (NUTS3…) karttaa varten
             if vn == "EMMA_ID":
-                emma = (next((x.text for x in gc if x.tag.split("}")[-1] == "value"), "") or "").strip()
+                emma = val
         w = out.setdefault(ident, {
             "id": ident, "msgType": g("message_type") or g("msgType") or "Alert", "references": "",
             "sent": _iso_to_ts(g("sent")), "event": g("event"), "code": "", "severity": g("severity"),
             "headline": re.sub(r"\s+-\s+[^-]*$", "", title) or g("event"), "description": "",
             "onset": _iso_to_ts(g("onset")) or _iso_to_ts(g("effective")), "expires": _iso_to_ts(g("expires")),
             "color": color, "areas": [], "params": {}})
-        w["areas"].append({"name": g("areaDesc"), "emma": emma, "polygons": polys})
+        w["areas"].append({"name": g("areaDesc"), "emma": emma, "codes": codes, "polygons": polys})
     return list(out.values())
 
 

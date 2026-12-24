@@ -3020,5 +3020,13 @@ window.I18N_LANGS.es = {
     "Radiation": "Radiación",
     "Aurora": "Auroras",
     "Weather warnings": "Avisos meteorológicos",
+    "Fetching warning areas…": "Cargando zonas de aviso…",
+    "Issued {t}": "Emitido {t}",
+    "starts later": "empieza más tarde",
+    "Fetching warning areas failed: {e}": "No se pudieron cargar las zonas de aviso: {e}",
+    "No weather warnings in force in this area.": "No hay avisos meteorológicos vigentes en esta zona.",
+    "No weather warnings in force.": "No hay avisos meteorológicos vigentes.",
+    "You can change the source on the Services tab.": "Puedes cambiar la fuente en la pestaña Servicios.",
+    "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Los datos pueden llegar con retraso: la información más actual está en meteoalarm.org.",
 
 };

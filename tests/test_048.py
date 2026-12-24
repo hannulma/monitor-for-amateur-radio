@@ -173,3 +173,124 @@ def test_quiet_ui():
     js = (root / "js" / "08-viestit-ja-laitteet.js").read_text(encoding="utf-8")
     assert 'data-sgo="cfg-quiet"' in html and 'data-sg="cfg-quiet"' in html and 'id="obSrc"' in html
     assert "if (a.quiet) return;" in js and "!a.quiet" in js
+
+
+# ---------- varoitusalueet kartalle ----------
+SQ = [[24.0, 60.0], [25.0, 60.0], [25.0, 61.0], [24.0, 61.0], [24.0, 60.0]]
+
+
+def _mon(**w):
+    class M:
+        cfg = {"services": {"warnings": {"source": "fmi", "country": "", "traffic_weather": True, **w}}}
+    return M()
+
+
+def test_simplify():
+    from bmmonitor import warnareas as W
+    import math
+    ring = [(60 + math.sin(a / 200 * 2 * math.pi), 25 + 2 * math.cos(a / 200 * 2 * math.pi)) for a in range(201)]
+    s = W.simplify(ring, 0.02)
+    assert 8 < len(s) < 60 and s[0] == s[-1]
+    assert max(min(math.hypot(a - c, (b - d) * .5) for c, d in ring) for a, b in s) < 0.01        # pisteet pysyvät rajalla
+    assert W.simplify([(60, 25), (60.0001, 25), (60.0001, 25.0001), (60, 25.0001), (60, 25)], 0.01) == []     # katoaa kokonaan
+    hole = {"type": "Polygon", "coordinates": [SQ, [[24.4, 60.4], [24.6, 60.4], [24.6, 60.6], [24.4, 60.4]]]}
+    assert len(W.geo_polys(hole)[0]) == 2 and W.geo_polys(hole)[0][0][0] == (60.0, 24.0) and W.geo_polys(None) == []
+
+
+def test_warnareas_fmi(monkeypatch):
+    from bmmonitor import warnareas as W
+    far = "2099-01-01T00:00:00+00:00"
+
+    def alert(i, color, extra="", poly="60,24 60,25 61,25 61,24 60,24", typ="Alert", refs="", end=far):
+        return (f"<entry><content><alert xmlns='urn:oasis:names:tc:emergency:cap:1.2'><identifier>urn:oid:{i}</identifier><msgType>{typ}</msgType>"
+                f"<references>{refs}</references><sent>2026-12-24T10:00:00+02:00</sent><info><language>fi-FI</language><event>Tuulivaroitus</event>"
+                f"<description>Tuuli: Kovaa tuulta.</description><expires>{end}</expires>{extra}<parameter><valueName>color</valueName><value>{color}</value>"
+                f"</parameter><area><areaDesc>Uusimaa</areaDesc><polygon>{poly}</polygon></area></info></alert></content></entry>")
+    code = "<eventCode><valueName>x</valueName><value>trafficWeather</value></eventCode>"
+    feed = "<feed xmlns='http://www.w3.org/2005/Atom'>" + alert(1, "yellow") + alert(2, "red") + alert(3, "orange", code) \
+        + alert(4, "yellow", poly="65,24 65,25 66,25 66,24 65,24") + alert(5, "orange", typ="Cancel", refs="a,urn:oid:4,b") \
+        + alert(6, "red", end="2020-01-01T00:00:00+00:00") + "</feed>"
+    n = []
+
+    async def fake(url, timeout=40, headers=None):
+        n.append(url)
+        return feed
+    monkeypatch.setattr(W, "fetch_text", fake)
+    m = _mon()
+    w = W.WarnAreas(m)
+    r = asyncio.run(w.get((19, 59, 32, 70)))
+    assert r["ok"] and "bbox" not in r and [x["c"] for x in r["warnings"]] == ["red", "orange", "yellow"]     # peruttu ja päättynyt pois
+    assert len(r["areas"]) == 1 and r["areas"][0]["w"] == [0, 1, 2] and r["areas"][0]["n"] == "Uusimaa"       # sama alue vain kerran
+    assert r["warnings"][0]["d"] == "Kovaa tuulta." and r["warnings"][0]["e"] == "Tuulivaroitus"
+    asyncio.run(w.get((19, 59, 20, 60)))
+    assert len(n) == 1                                                                                        # välimuisti
+    m.cfg["services"]["warnings"]["traffic_weather"] = False
+    assert [x["c"] for x in asyncio.run(w.get((19, 59, 32, 70)))["warnings"]] == ["red", "yellow"]
+
+
+def test_warnareas_meteoalarm(tmp_path, monkeypatch):
+    from bmmonitor import warnareas as W
+    cap = "urn:oasis:names:tc:emergency:cap:1.2"
+
+    def entry(i, color, geo):
+        return (f"<entry><title>{color} Wind Warning issued for X</title><c:identifier>{i}</c:identifier><c:event>wind</c:event>"
+                f"<c:areaDesc>A{i}</c:areaDesc><c:expires>2099-01-01T00:00:00+00:00</c:expires>{geo}</entry>")
+
+    def gc(k, v):
+        return f"<c:geocode><valueName>{k}</valueName><value>{v}</value></c:geocode>"
+    feed = f"<feed xmlns='http://www.w3.org/2005/Atom' xmlns:c='{cap}'>" + entry(1, "Yellow", gc("EMMA_ID", "XX001")) \
+        + entry(2, "Orange", gc("NUTS3", "XX11")) + entry(3, "Red", "<c:polygon>50,10 50,11 51,11 50,10</c:polygon>") + "</feed>"
+    geo = {"features": [{"properties": {"code": "XX001"}, "geometry": {"type": "Polygon", "coordinates": [SQ]}}]}
+    urls = []
+
+    async def fake(url, timeout=40, headers=None):
+        urls.append(url)
+        if "repository/tree" in url:
+            return json.dumps([{"path": "MeteoAlarm_Geocodes_2026_11_13.json"}, {"path": "MeteoAlarm_Geocodes_2027_01_02.json"},
+                               {"path": "MeteoAlarm_Geocodes-Aliases_2027_01_02.csv"}])
+        return feed
+
+    async def get(self, url):
+        urls.append(url)
+        return json.dumps(geo).encode() if url.endswith(".json") else b"CODE,ALIAS_CODE,ALIAS_TYPE\nXX001,XX11,NUTS3\n"
+    monkeypatch.setattr(W, "fetch_text", fake)
+    monkeypatch.setattr(W.Geocodes, "_get", get)
+
+    async def go():
+        w = W.WarnAreas(_mon(source="meteoalarm", country="germany"), tmp_path)
+        a = await w.get((5, 47, 15, 55))
+        await w.geo._task
+        w.cache.clear()
+        return a, await w.get((5, 47, 15, 55))
+    first, r = asyncio.run(go())
+    assert first["busy"] and "31" in first["note"] and [x["c"] for x in first["warnings"]] == ["red"]         # syötteen omat rajat heti
+    assert not r["note"] and [x["c"] for x in r["warnings"]] == ["red", "orange", "yellow"]
+    assert r["warnings"][0]["e"] == "Wind" and "DWD" in r["name"] and "MeteoAlarm" in r["name"]
+    assert any("2027_01_02.json" in u for u in urls)                                                          # uusin tiedosto
+    n = len(urls)
+
+    async def again():                                                                                        # uusi käynnistys: rajat levyltä
+        return await W.WarnAreas(_mon(source="meteoalarm", country="germany"), tmp_path).get((5, 47, 15, 55))
+    assert json.dumps(asyncio.run(again())["areas"]) == json.dumps(r["areas"]) and len(urls) == n + 1
+
+
+def test_warnareas_nws(monkeypatch):
+    from bmmonitor import warnareas as W
+
+    async def fake(url, timeout=40, headers=None):
+        if "api.weather.gov" in url:
+            return json.dumps({"features": [{"properties": {"id": "b", "severity": "Extreme"}}]})
+        assert "geometry=23,59,26,62" in url
+        return json.dumps({"features": [{"properties": {"cap_id": i, "prod_type": "X " + i, "ends": "2099-01-01T00:00:00Z"},
+                                         "geometry": {"type": "Polygon", "coordinates": [SQ]}} for i in ("a", "b", "b")]})
+    monkeypatch.setattr(W, "fetch_text", fake)
+    w = W.WarnAreas(_mon(source="nws"))
+    r = asyncio.run(w.get((23.2, 59.4, 25.9, 61.2)))
+    assert [(x["c"], x["e"]) for x in r["warnings"]] == [("red", "X b"), ("yellow", "X a")] and list(r["bbox"]) == [23, 59, 26, 62]
+    assert len(r["areas"]) == 1
+    assert asyncio.run(w.get((-180, -80, 180, 80)))["note"]                                                   # koko maailmaa ei haeta
+
+    async def bad(url, timeout=40, headers=None):
+        raise OSError("x")
+    monkeypatch.setattr(W, "fetch_text", bad)
+    assert asyncio.run(W.WarnAreas(_mon(source="nws")).get((23, 59, 26, 62)))["ok"] is False

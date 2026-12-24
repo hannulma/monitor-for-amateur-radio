@@ -3016,5 +3016,13 @@ window.I18N_LANGS.fr = {
     "Radiation": "Radioactivité",
     "Aurora": "Aurores",
     "Weather warnings": "Alertes météo",
+    "Fetching warning areas…": "Chargement des zones d’alerte…",
+    "Issued {t}": "Émis {t}",
+    "starts later": "commence plus tard",
+    "Fetching warning areas failed: {e}": "Échec du chargement des zones d’alerte : {e}",
+    "No weather warnings in force in this area.": "Aucune alerte météo en vigueur dans cette zone.",
+    "No weather warnings in force.": "Aucune alerte météo en vigueur.",
+    "You can change the source on the Services tab.": "Vous pouvez changer la source dans l’onglet Services.",
+    "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Les données peuvent être retardées : les informations les plus récentes sont sur meteoalarm.org.",
 
 };

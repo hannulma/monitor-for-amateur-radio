@@ -3022,5 +3022,13 @@ window.I18N_LANGS.de = {
     "Radiation": "Strahlung",
     "Aurora": "Polarlicht",
     "Weather warnings": "Wetterwarnungen",
+    "Fetching warning areas…": "Warngebiete werden geladen…",
+    "Issued {t}": "Ausgegeben {t}",
+    "starts later": "beginnt später",
+    "Fetching warning areas failed: {e}": "Warngebiete konnten nicht geladen werden: {e}",
+    "No weather warnings in force in this area.": "Keine gültigen Wetterwarnungen in diesem Gebiet.",
+    "No weather warnings in force.": "Keine gültigen Wetterwarnungen.",
+    "You can change the source on the Services tab.": "Die Quelle kannst du auf dem Tab Dienste ändern.",
+    "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Die Daten können verzögert sein: Aktuelle Informationen findest du auf meteoalarm.org.",
 
 };

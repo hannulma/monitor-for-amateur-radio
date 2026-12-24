@@ -451,7 +451,7 @@ function staIcon(kind, sel, hollow, sym) {
     html: `<svg width="12" height="12" viewBox="0 0 12 12"><path d="${k[2]}" ${paint}/></svg>`});
 }
 function covLayersSaved() { try { return JSON.parse(localStorage.getItem(COV_LAYERS_KEY) || "null") || {}; } catch (e) { return {}; } }
-function covLayerOn(name) { const v = covLayersSaved()[name]; return ["is", "trf", "rep", "trains", "cams"].includes(name) ? v === true : v !== false; }
+function covLayerOn(name) { const v = covLayersSaved()[name]; return ["is", "trf", "rep", "trains", "cams", "warn"].includes(name) ? v === true : v !== false; }
 const COV_DARK = ["#16405a", "#1f5f86", "#2c82b6", "#4fb3ff", "#b3e0ff"];    // vähän → paljon (yksi sävy, tumma pohja)
 const COV_LIGHT = ["#c6e0f4", "#8fc2ea", "#4f9cd9", "#1f6fb5", "#0b3f75"];   // vaalea pohja: vähän = vaalea
 const covColors = () => isLight() ? COV_LIGHT : COV_DARK;
@@ -472,24 +472,25 @@ async function covInit() {
   baseRegister("aprs", covMap, {minZoom: 2, maxZoom: 18});
   covCells = L.layerGroup(); covStations = L.layerGroup(); covDigis = L.layerGroup(); covMarks = L.layerGroup().addTo(covMap);
   covWx = L.layerGroup(); covObj = L.layerGroup(); covIs = L.layerGroup(); covAis = L.layerGroup(); covAct = L.layerGroup();
-  covAdsb = L.layerGroup(); covTrf = L.layerGroup(); covRep = L.layerGroup(); covTrain = L.layerGroup(); covCam = L.layerGroup();
+  covAdsb = L.layerGroup(); covTrf = L.layerGroup(); covRep = L.layerGroup(); covTrain = L.layerGroup(); covCam = L.layerGroup(); covWarn = L.layerGroup();
   const layers = {cells: covCells, stations: covStations, digis: covDigis, wx: covWx, obj: covObj, is: covIs, act: covAct, trf: covTrf, rep: covRep,
-    trains: covTrain, cams: covCam};
+    trains: covTrain, cams: covCam, warn: covWarn};
   Object.entries(layers).forEach(([k, l]) => { if (covLayerOn(k)) l.addTo(covMap); });
   if (aisCfg().enabled) covAis.addTo(covMap);
   if (adsbCfg().enabled) covAdsb.addTo(covMap);         // laivataso: tila asetuksissa (haku vain kun päällä)
   foldLayers(L.control.layers(null, {"RF-kuuluvuus": covCells, "APRS-asemat": covStations, "Digipiitterit": covDigis,
     "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Aktivoijat (POTA, WWFF)": covAct, "Laivat (AIS)": covAis, "Lentokoneet (ADS-B)": covAdsb,
-    "Tieliikenne": covTrf, "Toistimet ja majakat (SRAL)": covRep, "Junat (Suomi)": covTrain, "Kelikamerat (Suomi)": covCam},
+    "Tieliikenne": covTrf, "Toistimet ja majakat (SRAL)": covRep, "Junat (Suomi)": covTrain, "Kelikamerat (Suomi)": covCam,
+    "Säävaroitukset": covWarn},
     {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
-  trfLoad(); covRepDraw(); covDtLoad(); covDtTimer();
+  trfLoad(); warnLoad(); covRepDraw(); covDtLoad(); covDtTimer();
   aisLayerChanged(); adsbLayerChanged(); covActKey = ""; covActDraw();
   const remember = () => { const o = {}; Object.entries(layers).forEach(([k, l]) => { o[k] = covMap.hasLayer(l); });
     try { localStorage.setItem(COV_LAYERS_KEY, JSON.stringify(o)); } catch (e) { /* ei tallennusta */ } };
   covMap.on("overlayadd", e => { remember(); if (e.layer === covStations || e.layer === covWx) covLoadStations();
-    if (e.layer === covCells) covLoadCells(); if ([covWx, covObj, covIs].includes(e.layer)) covLoadExtra(); if (e.layer === covTrf) trfLoad(); if (e.layer === covRep) covRepDraw();
+    if (e.layer === covCells) covLoadCells(); if ([covWx, covObj, covIs].includes(e.layer)) covLoadExtra(); if (e.layer === covTrf) trfLoad(); if (e.layer === covWarn) warnLoad(); if (e.layer === covRep) covRepDraw();
     if (e.layer === covTrain || e.layer === covCam) { covDtLoad(); covDtTimer(); } });
-  covMap.on("overlayremove", e => { remember(); if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged();
+  covMap.on("overlayremove", e => { remember(); if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged(); if (e.layer === covWarn) warnLoad();
     if (e.layer === covTrain) { covTrain.clearLayers(); covDtTimer(); } if (e.layer === covCam) covCam.clearLayers(); });
   covMap.on("moveend", () => { clearTimeout(dtMoveT); dtMoveT = setTimeout(() => covDtLoad(), 800); });
   covMap.on("overlayadd", e => { if (e.layer === covAis) aisLayerChanged(); if (e.layer === covAdsb) adsbLayerChanged(); });
@@ -1574,6 +1575,80 @@ function trfMaybeLoad() {     // haetaan, kun palvelu on päivittänyt tiedottee
   if (!covMap || !covTrf || !covMap.hasLayer(covTrf)) return;
   const u = S && S.services && S.services.traffic && S.services.traffic.checked;
   if ((u && u !== trfLoadedFor) || Date.now() - trfAt > 180000) trfLoad();
+}
+// ---------- säävaroitusten alueet (lähde Palvelut → Säävaroitukset) ----------
+let covWarn = null, warnData = null, warnAt = 0, warnKey = "", warnBusy = false, warnRend = null;
+const WARN_COL = {yellow: ["#f2c200", "Keltainen"], orange: ["#ff8a00", "Oranssi"], red: ["#e01f3d", "Punainen"]};
+function warnCfgKey() { const w = (S.config.services || {}).warnings || {}; return [w.source, w.country, w.traffic_weather, LANG].join("|"); }
+async function warnLoad() {
+  if (!covMap || !covWarn) return;
+  if (!covMap.hasLayer(covWarn)) { covWarn.clearLayers(); warnData = null; warnAt = 0; warnLegend(); return; }
+  if (warnBusy) return;
+  warnBusy = true; warnAt = Date.now(); warnKey = warnCfgKey();
+  const b = covMap.getBounds().pad(.25), f = x => x.toFixed(2);
+  const bbox = [Math.max(-540, b.getWest()), Math.max(-90, b.getSouth()), Math.min(540, b.getEast()), Math.min(90, b.getNorth())].map(f).join(",");
+  try {
+    if (!warnData) $("covWarnState").textContent = T("Haetaan varoitusalueita…"), $("covWarnState").style.display = "";
+    const j = await (await fetchT("/api/warnareas?bbox=" + bbox, 90000)).json();
+    if (covMap.hasLayer(covWarn)) { if (j.ok || !warnData) warnData = j; warnDraw(); }
+  } catch (e) { if (!warnData) warnData = {ok: false, error: T("Ei yhteyttä")}; warnLegend(); }
+  finally { warnBusy = false; }
+}
+function warnMaybeLoad() {     // 5 min välein, asetusten muuttuessa ja kun näkymä siirtyy haetun alueen ulkopuolelle
+  if (!covMap || !covWarn || !covMap.hasLayer(covWarn) || warnBusy) return;
+  const age = Date.now() - warnAt, d = warnData;
+  if (warnKey !== warnCfgKey()) { warnData = null; covWarn.clearLayers(); return warnLoad(); }
+  if (age > 300000 || (age > 10000 && d && (d.busy || (d.note && !d.bbox)))) return warnLoad();
+  if (d && d.bbox && age > 2000) {
+    const b = covMap.getBounds();
+    if (b.getWest() < d.bbox[0] || b.getSouth() < d.bbox[1] || b.getEast() > d.bbox[2] || b.getNorth() > d.bbox[3]) warnLoad();
+  }
+}
+function warnTop(a) { return warnData.warnings[a.w[0]].c; }       // varoitukset ovat vakavuusjärjestyksessä
+function warnDraw() {
+  covWarn.clearLayers();
+  if (!covMap.getPane("warnPane")) { covMap.createPane("warnPane").style.zIndex = 350; warnRend = L.canvas({pane: "warnPane", padding: .3}); }
+  const d = warnData, rank = {yellow: 1, orange: 2, red: 3};
+  [...(d.areas || [])].sort((a, b) => rank[warnTop(a)] - rank[warnTop(b)]).forEach(a => {
+    const c = warnTop(a), later = a.w.every(i => d.warnings[i].later);
+    L.polygon(a.p, {pane: "warnPane", renderer: warnRend, color: WARN_COL[c][0], weight: rank[c], opacity: .9, fillColor: WARN_COL[c][0],
+      fillOpacity: later ? .12 : .28, dashArray: later ? "6 5" : null}).on("click", e => {
+      if (covMeasure && covMeasure.active) return;                // mittaus käyttää klikkauksen itse
+      L.DomEvent.stopPropagation(e); warnPopup(e.latlng);
+    }).addTo(covWarn);
+  });
+  warnLegend();
+}
+function warnInside(ll, polys) {
+  return polys.some(rings => { let c = false; rings.forEach(r => { for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+    if ((r[i][0] > ll.lat) !== (r[j][0] > ll.lat) && ll.lng < (r[j][1] - r[i][1]) * (ll.lat - r[i][0]) / (r[j][0] - r[i][0]) + r[i][1]) c = !c; }); return c; });
+}
+function warnTime(ts) { return new Date(ts * 1000).toLocaleString(LOC(), {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"}); }
+function warnSource(d) { return d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.name)}</a>` : esc(d.name || ""); }
+function warnPopup(ll) {       // kaikki pisteeseen osuvat varoitukset, vakavin ensin
+  const d = warnData, at = new Map();
+  d.areas.forEach(a => { if (warnInside(ll, a.p)) a.w.forEach(i => { if (!at.has(i)) at.set(i, a.n); }); });
+  if (!at.size) return;
+  const all = [...at.keys()].sort((x, y) => x - y), rows = all.slice(0, 8).map(i => {
+    const w = d.warnings[i], c = WARN_COL[w.c];
+    return `<div class="warnrow"><i style="background:${c[0]}"></i><div><b>${esc(T(c[1]))}: ${esc(w.e)}</b>${w.prob ? ` (${esc(w.prob)} %)` : ""}<br>`
+      + `${esc([w.t, at.get(i)].filter(Boolean).join(" · "))}${w.d ? `<br>${esc(w.d)}` : ""}${w.sent ? `<br><span class="muted">${esc(T("Annettu {t}", {t: warnTime(w.sent)}))}</span>` : ""}</div></div>`;
+  });
+  if (all.length > 8) rows.push(`<div class="muted">+ ${all.length - 8}</div>`);
+  L.popup({maxWidth: 320, maxHeight: 300}).setLatLng(ll).setContent(`<div class="warnpop">${rows.join("")}<div class="muted">${warnSource(d)}</div></div>`).openOn(covMap);
+}
+function warnLegend() {
+  const d = warnData, st = $("covWarnState"), lg = $("covWarnLegend");
+  if (!d) { lg.innerHTML = ""; st.style.display = "none"; return; }
+  const n = c => (d.warnings || []).filter(w => w.c === c).length;
+  lg.innerHTML = Object.entries(WARN_COL).filter(([k]) => n(k)).map(([k, c]) => `<span><i style="background:${c[0]}"></i> ${esc(T(c[1]))} ${n(k)}</span>`).join("")
+    + ((d.warnings || []).some(w => w.later) ? `<span><i class="later"></i> ${esc(T("alkaa myöhemmin"))}</span>` : "");
+  const land = d.country ? ` (${esc(d.country)})` : "";
+  const msg = !d.ok ? esc(T("Varoitusalueiden haku epäonnistui: {e}", {e: d.error || "?"})) : d.note ? esc(d.note)
+    : !(d.warnings || []).length ? esc(d.bbox ? T("Ei voimassa olevia säävaroituksia tällä alueella.") : T("Ei voimassa olevia säävaroituksia.")) : "";
+  st.innerHTML = [msg, d.name ? `${esc(T("Säävaroitukset"))}: ${warnSource(d)}${land}. ${esc(T("Lähteen voi vaihtaa Palvelut-välilehdellä."))}` : "",
+    d.source === "meteoalarm" ? esc(T("Tiedot voivat viivästyä: ajantasaisin tieto on osoitteessa meteoalarm.org.")) : ""].filter(Boolean).join("<br>");
+  st.style.display = "";
 }
 let aisDirways = [];
 let covAis = null, aisData = [], aisTimer = null, aisAttr = "", aisLoadedFor = null, aisBusy = false;

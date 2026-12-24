@@ -3000,5 +3000,13 @@ window.I18N_LANGS.nb = {
     "Radiation": "Stråling",
     "Aurora": "Nordlys",
     "Weather warnings": "Farevarsler",
+    "Fetching warning areas…": "Henter varselområder…",
+    "Issued {t}": "Utstedt {t}",
+    "starts later": "starter senere",
+    "Fetching warning areas failed: {e}": "Kunne ikke hente varselområdene: {e}",
+    "No weather warnings in force in this area.": "Ingen gjeldende farevarsler i dette området.",
+    "No weather warnings in force.": "Ingen gjeldende farevarsler.",
+    "You can change the source on the Services tab.": "Du kan bytte kilde på fanen Tjenester.",
+    "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Dataene kan være forsinket: den mest oppdaterte informasjonen finnes på meteoalarm.org.",
 
 };

@@ -3000,5 +3000,13 @@ window.I18N_LANGS.sv = {
     "Radiation": "Strålning",
     "Aurora": "Norrsken",
     "Weather warnings": "Vädervarningar",
+    "Fetching warning areas…": "Hämtar varningsområden…",
+    "Issued {t}": "Utfärdad {t}",
+    "starts later": "börjar senare",
+    "Fetching warning areas failed: {e}": "Varningsområdena kunde inte hämtas: {e}",
+    "No weather warnings in force in this area.": "Inga gällande vädervarningar i det här området.",
+    "No weather warnings in force.": "Inga gällande vädervarningar.",
+    "You can change the source on the Services tab.": "Du kan byta källa på fliken Tjänster.",
+    "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Uppgifterna kan vara fördröjda: den mest aktuella informationen finns på meteoalarm.org.",
 
 };

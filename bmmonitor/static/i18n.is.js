@@ -3000,5 +3000,13 @@ window.I18N_LANGS.is = {
     "Radiation": "Geislun",
     "Aurora": "Norðurljós",
     "Weather warnings": "Veðurviðvaranir",
+    "Fetching warning areas…": "Sæki viðvörunarsvæði…",
+    "Issued {t}": "Gefið út {t}",
+    "starts later": "hefst síðar",
+    "Fetching warning areas failed: {e}": "Ekki tókst að sækja viðvörunarsvæði: {e}",
+    "No weather warnings in force in this area.": "Engar veðurviðvaranir í gildi á þessu svæði.",
+    "No weather warnings in force.": "Engar veðurviðvaranir í gildi.",
+    "You can change the source on the Services tab.": "Hægt er að skipta um heimild á flipanum Þjónustur.",
+    "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Gögnin geta verið með töfum: nýjustu upplýsingar eru á meteoalarm.org.",
 
 };

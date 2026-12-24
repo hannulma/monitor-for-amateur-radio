@@ -441,7 +441,7 @@ document.getElementById("aprsAll").onchange = e => {
 };
 const APRS_ST = {"ei kuittausta": "bad", "peruttu": "muted", "kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
 function renderAprs() {
-  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); renderAdsbState(); adsbMaybeLoad(); trfMaybeLoad(); acLoad(); }
+  if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); renderAdsbState(); adsbMaybeLoad(); trfMaybeLoad(); warnMaybeLoad(); acLoad(); }
   if (TAB === "radiosaa") renderPropState();
   const M = S.messaging, a = M.aprs, bases = M.watch_bases || [];
   $("aprsWho").textContent = bases.length ? bases.map(b => b + "*").join(", ") : "";

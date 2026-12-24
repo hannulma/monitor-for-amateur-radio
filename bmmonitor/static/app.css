@@ -672,6 +672,9 @@
   .accard .emg { background: #c62828; color: #fff; border-radius: 6px; padding: 3px 8px; margin: 4px 0; font-weight: 600; }
   .accard .foot { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
   .covleg i { display: inline-block; width: 22px; height: 10px; border-radius: 2px; }
+  .covwarnleg { flex-wrap: wrap; } .covwarnleg:empty { display: none; } .covwarnleg i { width: 14px; vertical-align: -1px; }
+  .covwarnleg i.later { border: 1.5px dashed currentColor; background: none; height: 8px; }
+  .warnrow { display: flex; gap: 8px; margin-bottom: 7px; } .warnrow i { flex: none; width: 10px; border-radius: 3px; }
   .covchip { display: inline-flex; gap: 6px; align-items: center; background: var(--bg); border: 1px solid var(--accent); border-radius: 12px; padding: 2px 4px 2px 10px; margin-top: 10px; font-size: 12px; }
   .covchip button { padding: 0 6px; border: 0; background: none; color: var(--muted); }
   tr.clkrow { cursor: pointer; } tr.clkrow:hover td { background: rgba(79,179,255,.06); }

@@ -2816,6 +2816,14 @@
     "Säteily": "Radiation",
     "Revontulet": "Aurora",
     "Säävaroitukset": "Weather warnings",
+    "Haetaan varoitusalueita…": "Fetching warning areas…",
+    "Annettu {t}": "Issued {t}",
+    "alkaa myöhemmin": "starts later",
+    "Varoitusalueiden haku epäonnistui: {e}": "Fetching warning areas failed: {e}",
+    "Ei voimassa olevia säävaroituksia tällä alueella.": "No weather warnings in force in this area.",
+    "Ei voimassa olevia säävaroituksia.": "No weather warnings in force.",
+    "Lähteen voi vaihtaa Palvelut-välilehdellä.": "You can change the source on the Services tab.",
+    "Tiedot voivat viivästyä: ajantasaisin tieto on osoitteessa meteoalarm.org.": "Data may be delayed: the most up-to-date information is at meteoalarm.org.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
