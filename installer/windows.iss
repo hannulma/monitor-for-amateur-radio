@@ -17,7 +17,7 @@
 AppId={{6B1C8E2A-4F7D-4C1E-9B3A-2D5E8F0A7C41}
 AppName={#AppName}
 AppVersion={#AppVersion}
-AppPublisher=hannulma
+AppPublisher=OH2BEA
 AppPublisherURL=https://github.com/hannulma/monitor-for-amateur-radio
 AppSupportURL=https://github.com/hannulma/monitor-for-amateur-radio/issues
 DefaultDirName={autopf}\{#OldName}

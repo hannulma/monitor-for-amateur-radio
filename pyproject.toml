@@ -9,7 +9,7 @@ description = "Monitor for Amateur Radio: desktop companion for radio amateurs â
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
-authors = [{ name = "hannulma" }]
+authors = [{ name = "OH2BEA" }]
 keywords = ["brandmeister", "dmr", "ham radio", "amateur radio", "aprs", "kiss", "tnc", "logbook", "qrz", "satellite", "hoseline", "talkgroup"]
 classifiers = [
     "Development Status :: 4 - Beta",
