@@ -13,6 +13,8 @@ as text messages. Windows, macOS and Linux; everything runs on your own computer
 The program started as a BrandMeister talkgroup monitor (*Monitor for BrandMeister*); the release files and
 internal names still use that name so that updates and saved settings keep working.
 
+🌐 **Website: [hannulma.github.io/monitor-for-amateur-radio](https://hannulma.github.io/monitor-for-amateur-radio/)** – overview, screenshots and downloads.
+
 🇫🇮 **[Suomenkielinen ohje → README.fi.md](README.fi.md)**
 
 > [!NOTE]

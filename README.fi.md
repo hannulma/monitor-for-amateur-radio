@@ -9,6 +9,8 @@ Windows, macOS ja Linux; kaikki toimii omalla koneellasi.
 Ohjelma sai alkunsa BrandMeister-puheryhmien seurannasta (*Monitor for BrandMeister*); julkaisutiedostot ja ohjelman
 sisäiset nimet käyttävät edelleen sitä, jotta päivitykset ja tallennetut asetukset toimivat.
 
+🌐 **Verkkosivusto: [hannulma.github.io/monitor-for-amateur-radio](https://hannulma.github.io/monitor-for-amateur-radio/)** – esittely, kuvat ja lataukset.
+
 🇬🇧 [English README](README.md)
 
 > [!NOTE]
