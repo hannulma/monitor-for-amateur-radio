@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.47.0b5",
+      "date": "2026-12-24",
+      "new": [],
+      "fixed": [
+        {
+          "fi": "Ruotsin tieliikennetiedotteet: Trafikverketin Situation-tiedot ovat nykyään nimiavaruudessa Road.TrafficInfo (\"ObjectType 'Situation' does not exists\"). Ohjelma etsii toimivan version itse ja muistaa sen.",
+          "en": "Swedish road traffic notices: Trafikverket's Situation data now lives in the Road.TrafficInfo namespace (\"ObjectType 'Situation' does not exists\"). The app finds a working version by itself and remembers it."
+        }
+      ]
+    },
+    {
       "v": "0.47.0b4",
       "date": "2026-12-24",
       "new": [],

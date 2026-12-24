@@ -1106,16 +1106,22 @@ TRV_FIELDS = ("Deviation.Id", "Deviation.Header", "Deviation.Message", "Deviatio
 TRAFFIC_SOURCES = ("digitraffic", "trafikverket")
 
 
-def trv_query(key: str, center=None, radius_km: float = 0, include: bool = True) -> str:
+# Situation on nimiavaruudessa Road.TrafficInfo; versio kokeillaan järjestyksessä ja toimiva muistetaan
+TRV_OBJECTS = (("Road.TrafficInfo", "1.6"), ("Road.TrafficInfo", "1.5"), ("Road.TrafficInfo", "1"), ("", "1.5"))
+
+
+def trv_query(key: str, center=None, radius_km: float = 0, include: bool = True,
+              obj: tuple[str, str] = TRV_OBJECTS[1], limit: int = 2000) -> str:
     """Kysely XML-muodossa. Säteellä haettaessa palvelin rajaa pisteen ympäriltä (WGS84, metreinä)."""
     from xml.sax.saxutils import quoteattr
-    flt = ""
+    flt = "<FILTER/>"
     if center and radius_km:
         flt = (f'<FILTER><WITHIN name="Deviation.Geometry.Point.WGS84" shape="center" '
                f'value="{center[1]:.4f} {center[0]:.4f}" radius="{int(radius_km * 1000)}m"/></FILTER>')
     inc = "".join(f"<INCLUDE>{f}</INCLUDE>" for f in TRV_FIELDS) if include else ""
+    ns = f' namespace="{obj[0]}"' if obj[0] else ""
     return (f'<REQUEST><LOGIN authenticationkey={quoteattr(key)}/>'
-            f'<QUERY objecttype="Situation" schemaversion="1.5" limit="2000">{flt}{inc}</QUERY></REQUEST>')
+            f'<QUERY objecttype="Situation"{ns} schemaversion="{obj[1]}" limit="{limit}">{flt}{inc}</QUERY></REQUEST>')
 
 
 def _wkt(s: str | None) -> list[list[float]]:
@@ -1141,7 +1147,8 @@ def parse_trafikverket(data: dict) -> list[dict]:
     for res in (data.get("RESPONSE") or {}).get("RESULT") or []:
         if res.get("ERROR"):
             raise ValueError(str((res["ERROR"] or {}).get("MESSAGE") or res["ERROR"]))
-        for sit in res.get("Situation") or []:
+        sits = res.get("Situation") or next((v for k, v in res.items() if k not in ("INFO", "ERROR") and isinstance(v, list)), [])
+        for sit in sits:
             if sit.get("Deleted"):
                 continue
             for d in sit.get("Deviation") or []:
@@ -1214,9 +1221,23 @@ class Traffic(Service):
                     return json.loads(txt)
         # pisteen ympäriltä rajattu haku vain tarvittavin kentin; jos palvelin ei hyväksy kenttiä tai rajausta,
         # yritetään ilman niitä (viimeisenä koko maa)
+        obj = getattr(self, "_trv_obj", None)
+        if not obj:                         # objektityypin nimiavaruus ja versio: ensimmäinen, jonka palvelin tuntee
+            last = None
+            for cand in TRV_OBJECTS:
+                try:
+                    await post(trv_query(key, include=False, obj=cand, limit=1))
+                    obj = cand
+                    break
+                except RuntimeError as e:
+                    last = e
+                    log.info("Trafikverket %s %s: %s", cand[0] or "-", cand[1], e)
+            if not obj:
+                raise last
+            self._trv_obj = obj
         err = None
-        for q in (trv_query(key, center, radius + 20), trv_query(key, center, radius + 20, include=False),
-                  trv_query(key, include=False)):
+        for q in (trv_query(key, center, radius + 20, obj=obj), trv_query(key, center, radius + 20, include=False, obj=obj),
+                  trv_query(key, include=False, obj=obj)):
             try:
                 data = await post(q)
                 break

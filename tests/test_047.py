@@ -113,6 +113,7 @@ def test_trafikverket(monkeypatch):
     assert items[0]["short"] == "Olycka: Olycka med flera fordon, Väg 40" and items[1]["geo"][0][0] == [57.7, 11.97]
     q = S.trv_query('a"b<', (57.7, 12.0), 30)
     assert "authenticationkey='a\"b&lt;'" in q and 'value="12.0000 57.7000" radius="30000m"' in q
+    assert 'namespace="Road.TrafficInfo"' in q and "<FILTER/>" in S.trv_query("k")
     with pytest.raises(ValueError):
         S.parse_trafikverket({"RESPONSE": {"RESULT": [{"ERROR": {"MESSAGE": "Invalid key"}}]}})
 
@@ -128,6 +129,10 @@ def test_trafikverket(monkeypatch):
         async def __aexit__(self, *a): pass
         def post(self, url, data=None, headers=None):
             sent.append(data.decode())
+            if 'schemaversion="1.6"' in data.decode():
+                return Resp(400, '{"RESPONSE":{"RESULT":[{"ERROR":{"MESSAGE":"ObjectType \'Situation\' does not exists."}}]}}')
+            if 'limit="1"' in data.decode():
+                return Resp(200, '{"RESPONSE":{"RESULT":[{"Situation":[]}]}}')
             bad = '{"RESPONSE":{"RESULT":[{"ERROR":{"SOURCE":"Request","MESSAGE":"Invalid query attribute"}}]}}'
             return Resp(400, bad) if "WITHIN" in data.decode() else Resp(200, json.dumps(TRV))
     monkeypatch.setattr(S, "http_session", lambda t=40: Sess())
@@ -140,7 +145,8 @@ def test_trafikverket(monkeypatch):
         def alert(self, *a, **k): pass
     t = S.Traffic(Hub())
     asyncio.run(t.check())
-    assert len(sent) == 3 and "INCLUDE" in sent[0] and "INCLUDE" not in sent[1] and "WITHIN" not in sent[2]   # → koko maa
+    assert len(sent) == 5 and 'schemaversion="1.5"' in sent[1] and t._trv_obj == ("Road.TrafficInfo", "1.5")
+    assert "INCLUDE" in sent[2] and "INCLUDE" not in sent[3] and "WITHIN" not in sent[4]   # → koko maa
     assert [i["id"] for i in t.active] == ["D1"] and t.active[0]["km"] == 0.0   # D2 Göteborgissa, yli 30 km
     monkeypatch.setattr(keys, "trafikverket_key", lambda: "")
     with pytest.raises(ValueError):
