@@ -263,7 +263,7 @@ contact's station on the same band within ±30 min of the contact.
   from `kt` and `track` by the observation age (≤ 60 s, not on the ground, ≥ 50 kn; server `now` corrects clock skew);
   a new observation blends in over 2 s.
 - **Service keys** (`bmmonitor/keys.py`): the app's own keys are never in the repository. `release.yml` runs
-  `tools/write_build_keys.py` with GitHub secrets (`WWFF_API_KEY`) only in the PyInstaller jobs, writing the masked
+  `tools/write_build_keys.py` with GitHub secrets (`WWFF_API_KEY`, `CLUBLOG_API_KEY`, `TRAFIKVERKET_API_KEY`) only in the PyInstaller jobs, writing the masked
   value to `bmmonitor/_build_keys.py` (git-ignored, not in the pip package). A user's own key (Activations → Settings,
   shown only when the package has no key; keyring `wwff-api-key`, lan `SECRET_FIELDS`) overrides it. Without a key the
   WWFF direct route is hidden and APSPOT is used. The mask only stops plain-text searches; a key compiled into a
@@ -411,6 +411,7 @@ reload button. Arcs pulse in turn unless `prefers-reduced-motion`.
 | Radiation | FMI WFS `stuk::observations::external-radiation::latest::multipointcoverage` | `DR_PT10M_avg` µSv/h, station names included |
 | Radiation (Safecast) | `https://api.safecast.org/measurements.json?latitude&longitude&distance(m)&captured_after&order=captured_at desc&per_page=1000` | location rounded to 0.1°; no `captured_before` (with it the API ignores `order` and returns the oldest rows first); max 1000 rows, so a 2 h window; future timestamps and bGeigie drive imports (`measurement_import_id`) dropped; cpm ÷ 334 = µSv/h (LND 7317); per device the median of its 5 latest readings; one-off points dropped if fixed devices exist; alert from the median of the stations within the radius |
 | Road traffic | `https://tie.digitraffic.fi/api/traffic-message/v2/{traffic-announcements,roadworks,weight-restrictions,exempted-transports}?from=<now>` (v2 since 0.41; enum values like `road work` are normalized to `ROAD_WORK` by `traffic_v2_norm`) | requires `Accept-Encoding: gzip`; precise place from `alertCLocation.name` of primary/secondary points |
+| Road traffic (Sweden) | Trafikverket `POST https://api.trafikinfo.trafikverket.se/v2/data.json` (XML query, `Situation` 1.5, `INCLUDE` fields; key `keys.trafikverket_key()` = build key `TRAFIKVERKET` or env `TRAFIKVERKET_API_KEY`) | `WITHIN … shape="center" radius="<m>m"` on `Deviation.Geometry.Point.WGS84` (radius + 20 km); if the server rejects it (HTTP ≥ 400 other than 401/403) the whole country is fetched; WKT → lat/lon, distance filter in the app; type from MessageType/MessageCode (Vägarbete → ROAD_WORK, restriktion → WEIGHT_RESTRICTION, else TRAFFIC_ANNOUNCEMENT); data CC0 |
 
 Short message rules (traffic): `<Tie N | street> <municipality>, <place>: <event>, <effects>`; to fit 67 characters
 the least important effects are dropped first, then a segment is reduced to its start point, then the place name

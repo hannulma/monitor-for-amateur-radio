@@ -335,7 +335,7 @@ and undocumented; the integration follows Pat 1.0.
   | ☀ Space weather (Kp index, solar flares) | NOAA SWPC |
   | 🌌 Local aurora alert (magnetometers, darkness and cloud cover aware) | FMI magnetometer network |
   | ☢ Radiation monitoring | STUK (Radiation and Nuclear Safety Authority of Finland) or Safecast (worldwide volunteer network, CC0; alert from the median of fixed meters within the radius) |
-  | 🚧 Road traffic announcements by radius, region or road number | Fintraffic Digitraffic |
+  | 🚧 Road traffic announcements by radius, region or road number (Finland and Sweden) | Fintraffic Digitraffic or Trafikverket (Sweden, in the ready-made app packages) |
 
   Messages are condensed to fit a single 67-character APRS/DMR text message, e.g.
   `Tie 101 Espoo, Kalevalantie: Liikennevalot, epäkunnossa` or

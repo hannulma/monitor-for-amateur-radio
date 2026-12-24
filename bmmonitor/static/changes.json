@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.47.0b3",
+      "date": "2026-12-24",
+      "new": [
+        {
+          "fi": "Tieliikennetiedotteet myös Ruotsista (Trafikverket): Palvelut → Tieliikennetiedotteet → Maa. Säde, tienumerot ja tiedotetyypit toimivat kuten Suomessa; tiedotteet näkyvät listassa, APRS-kartalla, autonäkymässä ja hälytyksinä. Asennuksen tarkistus ehdottaa Ruotsia, kun kotisijainti on Ruotsissa.",
+          "en": "Road traffic notices from Sweden too (Trafikverket): Services → Road traffic notices → Country. Radius, road numbers and notice types work as in Finland; notices appear in the list, on the APRS map, in the car view and as alerts. The installation check suggests Sweden when your home location is there."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.47.0b2",
       "date": "2026-12-24",
       "new": [

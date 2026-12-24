@@ -12,6 +12,7 @@ Lähteet:
 - Revontulet:   FMI magnetometrit tai NOAA SWPC ovation_aurora_latest.json
 - Avaruussää:   NOAA SWPC planetary_k_index_1m.json ja alerts.json
 - Tieliikenne:  Digitraffic tie.digitraffic.fi/api/traffic-message/v2/<tyyppi> (v1 poistuu 13.4.2027)
+                tai Trafikverket (Ruotsi) api.trafikinfo.trafikverket.se/v2/data.json, Situation 1.5 (CC0)
 """
 from __future__ import annotations
 
@@ -63,7 +64,7 @@ DEFAULT_SERVICES = {
     "aurora": {"enabled": False, "source": "fmi", "threshold_nt": 100, "min_prob": 10, "dark_only": True,
                "skip_overcast": False, "sms": False},
     "radiation": {"enabled": False, "source": "stuk", "threshold": 0.4, "radius_km": 100, "sms": False},
-    "traffic": {"enabled": False, "use_location": True, "radius_km": 30, "provinces": [], "roads": [],
+    "traffic": {"enabled": False, "source": "digitraffic", "use_location": True, "radius_km": 30, "provinces": [], "roads": [],
                 "types": ["TRAFFIC_ANNOUNCEMENT"], "updates": False, "details": False, "sms": False},
     "satellites": {"enabled": False, "lead_min": 30, "min_el": 20, "alert_sats": [25544], "iss_visible": True,
                    "only_alerted": False, "sms": False},
@@ -1092,6 +1093,82 @@ class Radiation(Service):
 # --------------------------------------------------------------------------
 # Tieliikennetiedotteet (Digitraffic)
 # --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# Ruotsi: Trafikverketin avoin rajapinta (Situation 1.5, data CC0)
+# --------------------------------------------------------------------------
+TRV_URL = "https://api.trafikinfo.trafikverket.se/v2/data.json"
+TRV_FIELDS = ("Id", "Deviation.Id", "Deviation.Header", "Deviation.Message", "Deviation.MessageType",
+              "Deviation.MessageCode", "Deviation.LocationDescriptor", "Deviation.RoadNumber",
+              "Deviation.RoadNumberNumeric", "Deviation.SeverityCode", "Deviation.SeverityText",
+              "Deviation.StartTime", "Deviation.EndTime", "Deviation.VersionTime", "Deviation.CreationTime",
+              "Deviation.Geometry.Point.WGS84", "Deviation.Geometry.Line.WGS84", "Deviation.TrafficRestrictionType",
+              "Deviation.ValidUntilFurtherNotice", "Deleted")
+TRAFFIC_SOURCES = ("digitraffic", "trafikverket")
+
+
+def trv_query(key: str, center=None, radius_km: float = 0) -> str:
+    """Kysely XML-muodossa. Säteellä haettaessa palvelin rajaa pisteen ympäriltä (WGS84, metreinä)."""
+    from xml.sax.saxutils import quoteattr
+    flt = ""
+    if center and radius_km:
+        flt = (f'<FILTER><WITHIN name="Deviation.Geometry.Point.WGS84" shape="center" '
+               f'value="{center[1]:.4f} {center[0]:.4f}" radius="{int(radius_km * 1000)}m"/></FILTER>')
+    inc = "".join(f"<INCLUDE>{f}</INCLUDE>" for f in TRV_FIELDS)
+    return (f'<REQUEST><LOGIN authenticationkey={quoteattr(key)}/>'
+            f'<QUERY objecttype="Situation" schemaversion="1.5" limit="2000">{flt}{inc}</QUERY></REQUEST>')
+
+
+def _wkt(s: str | None) -> list[list[float]]:
+    """'POINT (18.06 59.33)' / 'LINESTRING (lon lat, …)' → [[lat, lon], …]."""
+    out = []
+    for m in re.finditer(r"(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)", s or ""):
+        out.append([round(float(m.group(2)), 5), round(float(m.group(1)), 5)])
+    return out
+
+
+def trv_type(d: dict) -> str:
+    t = f"{d.get('MessageType', '')} {d.get('MessageCode', '')}".lower()
+    if "vägarbete" in t or "arbete" in t:
+        return "ROAD_WORK"
+    if "restriktion" in t or "bärighet" in t or "viktbegränsning" in t:
+        return "WEIGHT_RESTRICTION"
+    return "TRAFFIC_ANNOUNCEMENT"
+
+
+def parse_trafikverket(data: dict) -> list[dict]:
+    """Vastaus → tiedotteet samassa muodossa kuin Digitrafficin (yksi per Deviation)."""
+    out = []
+    for res in (data.get("RESPONSE") or {}).get("RESULT") or []:
+        if res.get("ERROR"):
+            raise ValueError(str((res["ERROR"] or {}).get("MESSAGE") or res["ERROR"]))
+        for sit in res.get("Situation") or []:
+            if sit.get("Deleted"):
+                continue
+            for d in sit.get("Deviation") or []:
+                g = d.get("Geometry") or {}
+                line = _wkt((g.get("Line") or {}).get("WGS84"))
+                pt = _wkt((g.get("Point") or {}).get("WGS84"))
+                geo = [x for x in (line[:60], pt[:1]) if x]
+                kind = (d.get("MessageType") or "").strip()
+                head = (d.get("Header") or d.get("MessageCode") or "").strip()
+                road = (d.get("RoadNumber") or "").strip()
+                short = ": ".join(x for x in (kind, head if head.lower() != kind.lower() else "") if x) or "Trafikmeddelande"
+                if road:
+                    short += f", {road}"
+                sev = d.get("SeverityCode") or 0
+                text = f"{kind} {head} {d.get('TrafficRestrictionType') or ''}".lower()
+                out.append({
+                    "id": d.get("Id") or sit.get("Id"), "version": _iso_to_ts(d.get("VersionTime")) or 0, "short": short[:140],
+                    "type": trv_type(d), "title": head, "what": (d.get("MessageCode") or "").strip(),
+                    "where": (d.get("LocationDescriptor") or "").strip(), "municipality": "", "km": None, "why": "",
+                    "time": _iso_to_ts(d.get("CreationTime")) or _iso_to_ts(d.get("VersionTime")),
+                    "start": _iso_to_ts(d.get("StartTime")), "end": _iso_to_ts(d.get("EndTime")),
+                    "comment": (d.get("Message") or "")[:300], "geo": geo,
+                    "road": d.get("RoadNumberNumeric"),
+                    "severe": bool(re.search(r"olycka|avstängd|stängd", text)) or (isinstance(sev, int) and sev >= 5)})
+    return out
+
+
 class Traffic(Service):
     name = "traffic"
     title = "Tieliikennetiedotteet"
@@ -1113,12 +1190,56 @@ class Traffic(Service):
         c = self.cfg.get("center")
         return (c["lat"], c["lon"]) if c else None
 
+    async def check_trafikverket(self, types, radius, center, roads):
+        from .keys import trafikverket_key
+        key = trafikverket_key()
+        if not key:
+            raise ValueError(tr("Ruotsin tiedotteet ovat käytettävissä vain valmiissa ohjelmapaketeissa (avain puuttuu)"))
+        if not center:
+            raise ValueError(tr("Ruotsin tiedotteet haetaan säteellä: aseta säde ja sijainti"))
+        hdr = {"Content-Type": "text/xml", **NA_UA}
+
+        async def post(body):
+            async with http_session(60) as s:
+                async with s.post(TRV_URL, data=body.encode(), headers=hdr) as r:
+                    txt = await r.text()
+                    if r.status in (401, 403):
+                        raise ValueError(tr("Trafikverket hylkäsi avaimen"))
+                    if r.status >= 400:
+                        raise RuntimeError(f"HTTP {r.status}: {txt[:200]}")
+                    return json.loads(txt)
+        # haku pisteen ympäriltä (vähän säteen yli), ja jos palvelin ei hyväksy rajausta, koko maa
+        try:
+            data = await post(trv_query(key, center, radius + 20))
+        except RuntimeError:
+            data = await post(trv_query(key))
+        every, items = [], []
+        for it in parse_trafikverket(data):
+            if it["type"] not in types or (it["end"] and it["end"] < time.time()):
+                continue
+            pts = [p for ln in it["geo"] for p in ln]
+            d_km = min((distance_km(center[0], center[1], la, lo) for la, lo in pts), default=None)
+            it["km"] = round(d_km, 1) if d_km is not None else None
+            why = []
+            if d_km is not None and d_km <= radius:
+                why.append(dist(d_km))
+            if it.get("road") in roads:
+                why.append(tr("tie {roads}", roads=str(it["road"])))
+            it["why"] = "; ".join(why)
+            every.append(it)
+            if why:
+                items.append(it)
+        return every, items
+
     async def check(self):
         types = [t for t in self.cfg.get("types", []) if t in TRAFFIC_TYPES] or ["TRAFFIC_ANNOUNCEMENT"]
         radius = float(self.cfg.get("radius_km") or 0)
         center = self.center() if radius > 0 else None
         provinces = set(self.cfg.get("provinces") or [])
         roads = {int(r) for r in self.cfg.get("roads") or []}
+        if self.cfg.get("source") == "trafikverket":
+            every, items = await self.check_trafikverket(types, radius, center, roads)
+            return self._publish(every, items)
         if not (center or provinces or roads):
             raise ValueError(tr("Valitse sijainti, maakunta tai tienumero"))
         feats = []
@@ -1161,6 +1282,9 @@ class Traffic(Service):
             every.append(it)
             if why:
                 items.append(it)
+        self._publish(every, items)
+
+    def _publish(self, every, items):
         self.all = every
         self.active = sorted(items, key=lambda i: (i["km"] if i["km"] is not None else 9999))
         self.status.update(active=len(items))
@@ -1170,7 +1294,7 @@ class Traffic(Service):
             if not self.primed:
                 continue
             if prev is None or (self.cfg.get("updates") and i["version"] > prev):
-                lvl = "bad" if re.search(r"onnettomuus|suljettu|katkaistu", i["short"].lower()) else "warn"
+                lvl = "bad" if i.get("severe") or re.search(r"onnettomuus|suljettu|katkaistu", i["short"].lower()) else "warn"
                 pt = next((ln[0] for ln in i.get("geo") or [] if ln), None)
                 self.alert(f"🚧 {i['short']}", f"{i['why']}" + (f" · {i['where']}" if self.cfg.get("details") else ""),
                            i["short"], lvl, {"pos": pt, "ref": i["id"], "short": i["short"]} if pt else None)
@@ -1693,6 +1817,8 @@ def normalize_services(new: dict, old: dict) -> tuple[dict, set[str]]:
             except (TypeError, ValueError):
                 continue
         out["satellites"]["alert_sats"] = sorted(set(ids))[:100]
+    if new.get("traffic", {}).get("source") in TRAFFIC_SOURCES:
+        out["traffic"]["source"] = new["traffic"]["source"]
     setb("traffic", "use_location")
     setb("traffic", "updates")
     setb("traffic", "details")

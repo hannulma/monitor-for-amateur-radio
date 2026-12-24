@@ -2977,5 +2977,12 @@ window.I18N_LANGS.nb = {
     "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas": "FMIs lyndata dekker Finland, Sverige, Norge, Danmark, Baltikum og nærliggende områder",
     "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.": "Det finske meteorologiske instituttets åpne lyndata dekker Finland, Sverige, Norge, Danmark, Baltikum og nærliggende områder (f.eks. Nord-Polen). Andre steder rapporteres ingen lyn.",
     "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.": "Lynvarselet dekker bare Norden og Baltikum – hjemmeposisjonen din er utenfor området, så ingen lyn rapporteres.",
+    "Finland and Sweden": "Finland og Sverige",
+    "Finland: Fintraffic Digitraffic, Sweden: Trafikverket": "Finland: Fintraffic Digitraffic, Sverige: Trafikverket",
+    "Finland (Fintraffic)": "Finland (Fintraffic)",
+    "Sweden (Trafikverket)": "Sverige (Trafikverket)",
+    "Notices from the Swedish Transport Administration Trafikverket (in Swedish) within a radius of your location or a chosen point, or on chosen roads. The region choice applies to Finland only. Source: Trafikverket, CC0.": "Meldinger fra det svenske Trafikverket (på svensk) innenfor en radius rundt posisjonen din eller et valgt punkt, eller på valgte veier. Valg av landskap gjelder bare Finland. Kilde: Trafikverket, CC0.",
+    "The road traffic notice source is Finland, but your home location is in Sweden.": "Kilden for trafikkmeldinger er Finland, men hjemmeposisjonen er i Sverige.",
+    "Choose Sweden (Trafikverket) as the country.": "Velg Sverige (Trafikverket) som land.",
 
 };

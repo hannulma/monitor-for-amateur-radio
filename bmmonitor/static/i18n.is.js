@@ -2977,5 +2977,12 @@ window.I18N_LANGS.is = {
     "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas": "Eldingagögn FMI ná yfir Finnland, Svíþjóð, Noreg, Danmörku, Eystrasaltslöndin og nærliggjandi svæði",
     "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.": "Opin eldingagögn finnsku veðurstofunnar ná yfir Finnland, Svíþjóð, Noreg, Danmörku, Eystrasaltslöndin og nærliggjandi svæði (t.d. norðurhluta Póllands). Annars staðar eru engar eldingar skráðar.",
     "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.": "Eldingaviðvörunin nær aðeins yfir Norðurlönd og Eystrasaltslönd – heimastaðsetning þín er utan svæðisins, svo engar eldingar verða skráðar.",
+    "Finland and Sweden": "Finnland og Svíþjóð",
+    "Finland: Fintraffic Digitraffic, Sweden: Trafikverket": "Finnland: Fintraffic Digitraffic, Svíþjóð: Trafikverket",
+    "Finland (Fintraffic)": "Finnland (Fintraffic)",
+    "Sweden (Trafikverket)": "Svíþjóð (Trafikverket)",
+    "Notices from the Swedish Transport Administration Trafikverket (in Swedish) within a radius of your location or a chosen point, or on chosen roads. The region choice applies to Finland only. Source: Trafikverket, CC0.": "Tilkynningar sænsku vegagerðarinnar Trafikverket (á sænsku) innan radíuss frá staðsetningu þinni eða völdum punkti, eða á völdum vegum. Val héraða á aðeins við Finnland. Heimild: Trafikverket, CC0.",
+    "The road traffic notice source is Finland, but your home location is in Sweden.": "Heimild umferðartilkynninga er Finnland, en heimastaðsetning þín er í Svíþjóð.",
+    "Choose Sweden (Trafikverket) as the country.": "Veldu Svíþjóð (Trafikverket) sem land.",
 
 };

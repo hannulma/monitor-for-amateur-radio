@@ -36,6 +36,13 @@ def built_in(name: str) -> str:
     return unmask(getattr(_build_keys, name, ""))
 
 
+def trafikverket_key() -> str:
+    """Trafikverketin avoimen rajapinnan avain: ohjelman oma (julkaisun koonti) tai kehitystä varten
+    ympäristömuuttuja TRAFIKVERKET_API_KEY. Tyhjä = Ruotsin tiedotteet eivät ole käytettävissä."""
+    import os
+    return built_in("TRAFIKVERKET") or os.environ.get("TRAFIKVERKET_API_KEY", "").strip()
+
+
 def wwff_key(cfg: dict | None = None) -> tuple[str, str]:
     """(avain, lähde): käyttäjän oma avain (salasanavarasto tai, jos sitä ei ole, asetukset) ohittaa ohjelman
     avaimen. Lähde "own" / "app" / ""."""

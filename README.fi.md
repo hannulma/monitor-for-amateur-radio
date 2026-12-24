@@ -144,7 +144,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Valinnaisesti APRS-IS-asemat auton ympäriltä (30 km): APRS-IS-suodatin seuraa auton sijaintia.
 - **Tieliikennetiedotteet APRS-kartalla** (taso *Tieliikenne*): Palvelut-välilehden tieliikennetiedotteiden rajausten
   (säde, maakunnat, tiet, tiedotetyypit) mukaiset aktiiviset tiedotteet merkkeinä ja tieosuuksina; merkistä lyhyt
-  kuvaus, paikka, voimassaoloaika ja lisätiedot. Vain Suomi (Fintraffic Digitraffic).
+  kuvaus, paikka, voimassaoloaika ja lisätiedot. Suomi (Fintraffic Digitraffic) ja Ruotsi (Trafikverket).
 - **QSL-kortit** (Lokit → QSL-kortit): tulostettavat tarrat (PDF, A4-arkit 3×8, 3×7, 2×7, 2×4 – esim. Avery L7160/L7159/
   L7163/L7165) paperisiin QSL-kortteihin. Saman aseman yhteydet tulevat samalle tarralle (päivä, UTC, MHz, moodi,
   lähetetty RST, QSL via); valitse lähettämättömät, aikaväli tai kutsu, ohita arkin jo käytetyt tarrat ja merkitse kortit
@@ -389,7 +389,7 @@ Jokaisella palvelulla on oma **päälle/pois-kytkin**; kaikki ovat oletuksena po
 | ☀ Avaruussää | NOAA SWPC | Kp-raja (oletus 5), auringonpurkaukset ≥ M5, NOAA:n K-ennusteet |
 | 🌌 Revontulihälytys | Ilmatieteen laitoksen magnetometrit tai NOAA:n OVATION-ennuste (koko maailma, raja %, suurin arvo 300 km säteellä) | raja nT/h (raja = mahdollisia, 2× = todennäköisiä, 4× = voimakkaita), vain pimeällä, ei täysin pilvisellä; viestissä pilvisyys |
 | ☢ Säteilyvalvonta | STUK (~250 asemaa, vain Suomi) tai Safecast (vapaaehtoisten mittariverkko koko maailmassa, CC0) | raja (oletus 0,4 µSv/h = STUK:n hälytysraja), säde tai koko Suomi; Safecastissa mukana vain kahden viime tunnin kiinteiden mittarien lukemat ja hälytys säteen sisällä olevien asemien mediaanista |
-| 🚧 Tieliikenne (vain Suomi) | Fintraffic Digitraffic | säde oman sijainnin tai muun pisteen ympärillä, maakunnat, tienumerot, tiedotetyypit |
+| 🚧 Tieliikenne (Suomi ja Ruotsi) | Fintraffic Digitraffic tai Trafikverket (Ruotsi, valmiissa ohjelmapaketeissa) | säde oman sijainnin tai muun pisteen ympärillä, maakunnat (Suomi), tienumerot, tiedotetyypit |
 | 🛰 Satelliittien ylilennot | CelesTrak (ratatiedot), SatNOGS DB (taajuudet), SGP4-laskenta | ISS ja aktiiviset radioamatöörisatelliitit: seuraavat ylilennot suuntineen ja taajuuksineen, ISS:n näkyvät ylilennot, hälytys valituista satelliiteista (oletuksena ISS, 30 min ennen nousua, korkeuskulma ≥ 20°) |
 
 **Satelliitit-välilehti** näyttää hälytettäviksi valitut satelliitit maailmankartalla: paikka reaaliajassa, maajälki, kuuluvuusalue, yö ja päivä sekä nimitagissa seuraava aikaväli, jolloin satelliitti on sijaintisi yhteysalueella. Klikattu satelliitti näytetään taivaskartalla (seuraavan ylilennon reitti ilmansuuntineen ja korkeuskulmineen). Karttaa voi zoomata (rulla, nipistys, +/−) ja siirtää raahaamalla, ja valittua satelliittia voi seurata. Karttapohja: Natural Earth (public domain).

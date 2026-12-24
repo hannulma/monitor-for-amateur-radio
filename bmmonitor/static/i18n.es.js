@@ -2997,5 +2997,12 @@ window.I18N_LANGS.es = {
     "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas": "Los datos de rayos del FMI cubren Finlandia, Suecia, Noruega, Dinamarca, los países bálticos y zonas cercanas",
     "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.": "Los datos abiertos de rayos del Instituto Meteorológico de Finlandia cubren Finlandia, Suecia, Noruega, Dinamarca, los países bálticos y zonas cercanas (p. ej. el norte de Polonia). En otras zonas no se informan rayos.",
     "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.": "La alerta de rayos solo cubre los países nórdicos y bálticos: tu ubicación está fuera de la zona, así que no se informarán rayos.",
+    "Finland and Sweden": "Finlandia y Suecia",
+    "Finland: Fintraffic Digitraffic, Sweden: Trafikverket": "Finlandia: Fintraffic Digitraffic, Suecia: Trafikverket",
+    "Finland (Fintraffic)": "Finlandia (Fintraffic)",
+    "Sweden (Trafikverket)": "Suecia (Trafikverket)",
+    "Notices from the Swedish Transport Administration Trafikverket (in Swedish) within a radius of your location or a chosen point, or on chosen roads. The region choice applies to Finland only. Source: Trafikverket, CC0.": "Avisos de la administración de transportes sueca Trafikverket (en sueco) en un radio alrededor de tu ubicación o de un punto elegido, o en carreteras elegidas. La selección de regiones solo vale para Finlandia. Fuente: Trafikverket, CC0.",
+    "The road traffic notice source is Finland, but your home location is in Sweden.": "La fuente de avisos de tráfico es Finlandia, pero tu ubicación está en Suecia.",
+    "Choose Sweden (Trafikverket) as the country.": "Elige Suecia (Trafikverket) como país.",
 
 };

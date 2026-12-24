@@ -120,6 +120,7 @@ jobs:
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
           CLUBLOG_API_KEY: ${{ secrets.CLUBLOG_API_KEY }}
+          TRAFIKVERKET_API_KEY: ${{ secrets.TRAFIKVERKET_API_KEY }}
         run: python tools/write_build_keys.py
       - name: Build exe
         run: >
@@ -319,6 +320,7 @@ jobs:
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
           CLUBLOG_API_KEY: ${{ secrets.CLUBLOG_API_KEY }}
+          TRAFIKVERKET_API_KEY: ${{ secrets.TRAFIKVERKET_API_KEY }}
         run: python3 tools/write_build_keys.py
       - name: Build app
         run: >
@@ -426,6 +428,7 @@ jobs:
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
           CLUBLOG_API_KEY: ${{ secrets.CLUBLOG_API_KEY }}
+          TRAFIKVERKET_API_KEY: ${{ secrets.TRAFIKVERKET_API_KEY }}
         run: python tools/write_build_keys.py
       - name: Build
         run: >

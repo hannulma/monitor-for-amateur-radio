@@ -376,7 +376,11 @@ function doctorItems() {
     x.error ? T("Portti voi olla toisen ohjelman käytössä tai acars_router ei vastaa.") : x.n ? "" : T("Tarkista, että dekooderi lähettää viestit tämän koneen osoitteeseen ja porttiin."), "#acCfgLink");
   // palvelut ja syötteet
   const sv = S.services || {}, sc = c.services || {};
-  const wcfg = sc.warnings || {};
+  const wcfg = sc.warnings || {}, tcfg = sc.traffic || {};
+  const inSweden = loc.lat != null && loc.lat > 55 && loc.lat < 69.1 && loc.lon > 10.9 && loc.lon < 20.5
+    && !(loc.lat > 59.6 && loc.lat < 60.7 && loc.lon > 19.2);           // Ahvenanmaa kuuluu Suomeen
+  if (tcfg.enabled && (tcfg.source || "digitraffic") === "digitraffic" && inSweden)
+    add("svc", null, T("Tieliikennetiedotteiden lähde on Suomi, mutta kotisijainti on Ruotsissa."), T("Valitse maaksi Ruotsi (Trafikverket)."), "tab:palvelut");
   if ((sc.lightning || {}).enabled && loc.lat != null && (loc.lat < 53.5 || loc.lat > 71.5 || loc.lon < 4 || loc.lon > 32))
     add("svc", null, T("Salamahälytys kattaa vain Pohjoismaat ja Baltian – kotisijaintisi on alueen ulkopuolella, joten salamoita ei tule."), "", "tab:palvelut");
   if (wcfg.enabled && (wcfg.source || "fmi") === "fmi" && loc.lat != null && (loc.lat < 59.3 || loc.lat > 70.2 || loc.lon < 19 || loc.lon > 31.8))

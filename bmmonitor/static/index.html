@@ -2694,16 +2694,20 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="svcstatus" data-st="radiation"></div>
     </section>
     <section class="svc form" data-svc="traffic">
-      <h2>🚧 Tieliikennetiedotteet <span class="fionly" title="Lähde kattaa vain Suomen">vain Suomessa</span> <label class="switch"><input type="checkbox" data-en="traffic"><span class="sl"></span><span class="swtxt">Pois</span></label></h2>
+      <h2>🚧 Tieliikennetiedotteet <span class="fionly" title="Suomi: Fintraffic Digitraffic, Ruotsi: Trafikverket">Suomi ja Ruotsi</span> <label class="switch"><input type="checkbox" data-en="traffic"><span class="sl"></span><span class="swtxt">Pois</span></label></h2>
       <div class="svcbody inner">
-        <div class="hint" style="margin-top:0">Ilmoittaa tiedotteet, jotka osuvat <b>säteelle</b>, valittuihin <b>maakuntiin</b> tai valituille <b>teille</b> (riittää, että yksi ehto täyttyy).</div>
+        <div class="frow" style="margin-top:0">
+          <div class="fld"><label>Maa</label><select data-k="source" data-src="traffic"><option value="digitraffic">Suomi (Fintraffic)</option><option value="trafikverket">Ruotsi (Trafikverket)</option></select></div>
+        </div>
+        <div class="hint tfi-only" style="margin-top:4px">Ilmoittaa tiedotteet, jotka osuvat <b>säteelle</b>, valittuihin <b>maakuntiin</b> tai valituille <b>teille</b> (riittää, että yksi ehto täyttyy).</div>
+        <div class="hint tse-only" style="margin-top:4px">Ruotsin liikennevirasto Trafikverketin tiedotteet (ruotsiksi) säteellä oman sijainnin tai valitun pisteen ympäriltä tai valituilta teiltä. Maakuntavalinta koskee vain Suomea. Lähde: Trafikverket, CC0.</div>
         <div class="frow" style="margin-top:10px">
           <div class="fld"><label>Säde (<span class="ukm">km</span>)</label><input type="number" data-k="radius_km" min="0" data-unit="km" style="width:90px"><div class="hint">0 = ei sädettä</div></div>
           <div class="fld checks" style="padding-top:22px"><label><input type="checkbox" data-k="use_location"> Säde oman sijainnin ympärillä</label></div>
           <div class="fld tcenter"><label>tai muu keskipiste</label><input type="text" data-k="center" placeholder="61.50, 23.76 tai KP11RL" style="width:190px"></div>
           <div class="fld"><label>Tienumerot</label><input type="text" data-k="roads" placeholder="4 9 25" style="width:120px"></div>
         </div>
-        <label>Maakunnat</label><div class="provgrid" data-provs></div>
+        <label class="tfi-only">Maakunnat</label><div class="provgrid tfi-only" data-provs></div>
         <label>Tiedotetyypit</label><div class="provgrid" data-types></div>
         <div class="frow" style="margin-top:10px">
           <div class="fld checks">

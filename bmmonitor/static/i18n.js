@@ -2792,6 +2792,13 @@
     "Ilmatieteen laitoksen salamadata kattaa Suomen, Ruotsin, Norjan, Tanskan ja Baltian maat sekä lähialueet": "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas",
     "Ilmatieteen laitoksen avoin salamadata kattaa Suomen, Ruotsin, Norjan, Tanskan ja Baltian maat sekä lähialueet (esim. Pohjois-Puolan). Muualla salamoita ei tule.": "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.",
     "Salamahälytys kattaa vain Pohjoismaat ja Baltian – kotisijaintisi on alueen ulkopuolella, joten salamoita ei tule.": "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.",
+    "Suomi ja Ruotsi": "Finland and Sweden",
+    "Suomi: Fintraffic Digitraffic, Ruotsi: Trafikverket": "Finland: Fintraffic Digitraffic, Sweden: Trafikverket",
+    "Suomi (Fintraffic)": "Finland (Fintraffic)",
+    "Ruotsi (Trafikverket)": "Sweden (Trafikverket)",
+    "Ruotsin liikennevirasto Trafikverketin tiedotteet (ruotsiksi) säteellä oman sijainnin tai valitun pisteen ympäriltä tai valituilta teiltä. Maakuntavalinta koskee vain Suomea. Lähde: Trafikverket, CC0.": "Notices from the Swedish Transport Administration Trafikverket (in Swedish) within a radius of your location or a chosen point, or on chosen roads. The region choice applies to Finland only. Source: Trafikverket, CC0.",
+    "Tieliikennetiedotteiden lähde on Suomi, mutta kotisijainti on Ruotsissa.": "The road traffic notice source is Finland, but your home location is in Sweden.",
+    "Valitse maaksi Ruotsi (Trafikverket).": "Choose Sweden (Trafikverket) as the country.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
