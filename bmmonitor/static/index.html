@@ -2713,13 +2713,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="svcstatus" data-st="radiation"></div>
     </section>
     <section class="svc form" data-svc="traffic">
-      <h2>🚧 Tieliikennetiedotteet <span class="fionly" title="Suomi: Fintraffic Digitraffic, Ruotsi: Trafikverket">Suomi ja Ruotsi</span> <label class="switch"><input type="checkbox" data-en="traffic"><span class="sl"></span><span class="swtxt">Pois</span></label></h2>
+      <h2>🚧 Tieliikennetiedotteet <span class="fionly" title="Suomi: Fintraffic Digitraffic, Ruotsi: Trafikverket, Liettua: Via Lietuva">Suomi, Ruotsi ja Liettua</span> <label class="switch"><input type="checkbox" data-en="traffic"><span class="sl"></span><span class="swtxt">Pois</span></label></h2>
       <div class="svcbody inner">
         <div class="frow" style="margin-top:0">
-          <div class="fld"><label>Maa</label><select data-k="source" data-src="traffic"><option value="digitraffic">Suomi (Fintraffic)</option><option value="trafikverket">Ruotsi (Trafikverket)</option></select></div>
+          <div class="fld"><label>Maa</label><select data-k="source" data-src="traffic"><option value="digitraffic">Suomi (Fintraffic)</option><option value="trafikverket">Ruotsi (Trafikverket)</option><option value="vialietuva">Liettua (Via Lietuva)</option></select></div>
         </div>
         <div class="hint tfi-only" style="margin-top:4px">Ilmoittaa tiedotteet, jotka osuvat <b>säteelle</b>, valittuihin <b>maakuntiin</b> tai valituille <b>teille</b> (riittää, että yksi ehto täyttyy).</div>
         <div class="hint tse-only" style="margin-top:4px">Ruotsin liikennevirasto Trafikverketin tiedotteet (ruotsiksi) säteellä oman sijainnin tai valitun pisteen ympäriltä tai valituilta teiltä. Maakuntavalinta koskee vain Suomea. Lähde: Trafikverket, CC0.</div>
+        <div class="hint tlt-only" style="margin-top:4px">Liettuan tietyöt, vaurioituneet tiet ja sillat sekä niiden rajoitukset säteellä oman sijainnin tai valitun pisteen ympäriltä tai valituilta teiltä. Onnettomuuksia aineistossa ei ole. Tarkempi kuvaus on liettuaksi. Lähde: Via Lietuva (eismoinfo.lt), CC BY 4.0.</div>
         <div class="frow" style="margin-top:10px">
           <div class="fld"><label>Säde (<span class="ukm">km</span>)</label><input type="number" data-k="radius_km" min="0" data-unit="km" style="width:90px"><div class="hint">0 = ei sädettä</div></div>
           <div class="fld checks" style="padding-top:22px"><label><input type="checkbox" data-k="use_location"> Säde oman sijainnin ympärillä</label></div>

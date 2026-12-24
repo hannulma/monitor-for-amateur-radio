@@ -13,6 +13,7 @@ Lähteet:
 - Avaruussää:   NOAA SWPC planetary_k_index_1m.json ja alerts.json
 - Tieliikenne:  Digitraffic tie.digitraffic.fi/api/traffic-message/v2/<tyyppi> (v1 poistuu 13.4.2027)
                 tai Trafikverket (Ruotsi) api.trafikinfo.trafikverket.se/v2/data.json, Situation 1.5 (CC0)
+                tai Via Lietuva (Liettua) https://restrictions.eismoinfo.lt/ (CC BY 4.0)
 """
 from __future__ import annotations
 
@@ -1141,7 +1142,7 @@ TRV_FIELDS = ("Deviation.Id", "Deviation.Header", "Deviation.Message", "Deviatio
               "Deviation.StartTime", "Deviation.EndTime", "Deviation.VersionTime", "Deviation.CreationTime",
               "Deviation.Geometry.Point.WGS84", "Deviation.Geometry.Line.WGS84", "Deviation.TrafficRestrictionType",
               "Deviation.ValidUntilFurtherNotice", "Deleted")    # Situation.Id ei kelpaa INCLUDE-kenttänä
-TRAFFIC_SOURCES = ("digitraffic", "trafikverket")
+TRAFFIC_SOURCES = ("digitraffic", "trafikverket", "vialietuva")
 
 
 # Situation on nimiavaruudessa Road.TrafficInfo; versio kokeillaan järjestyksessä ja toimiva muistetaan
@@ -1231,8 +1232,92 @@ def parse_trafikverket(data: dict) -> list[dict]:
                     "time": _iso_to_ts(d.get("CreationTime")) or _iso_to_ts(d.get("VersionTime")),
                     "start": _iso_to_ts(d.get("StartTime")), "end": _iso_to_ts(d.get("EndTime")),
                     "comment": (d.get("Message") or "")[:300], "geo": geo,
-                    "road": d.get("RoadNumberNumeric"),
+                    "road": d.get("RoadNumberNumeric"), "src": "Trafikverket",
                     "severe": bool(re.search(r"olycka|avstängd|stängd", text)) or (isinstance(sev, int) and sev >= 5)})
+    return out
+
+
+# --------------------------------------------------------------------------
+# Liettua: Via Lietuvan avoin aineisto (tietyöt, vauriot ja rajoitukset; CC BY 4.0, ei avainta, ei onnettomuuksia)
+# --------------------------------------------------------------------------
+LT_URL = "https://restrictions.eismoinfo.lt/"
+LT_TTL = 600
+LT_KIND = {"damagedRoadSurface": "Vaurioitunut tie", "weakBridge": "Heikko silta", "damagedBridge": "Vaurioitunut silta",
+           "obstructionType": "Este tiellä", "flooding": "Tulva tiellä", "infrastructureDamageType": "Vaurio tierakenteessa"}
+LT_TYPE = {"CONSTRUCTION": "Tietyö", "ACCIDENT": "Onnettomuus", "ROAD_CLOSED": "Tie suljettu", "JAM": "Ruuhka"}
+# rajoitus → (teksti, yksikkö); järjestys = tärkeys. Muut koodit (LD, SVKD) ohitetaan: merkitystä ei ole julkaistu
+LT_LIMITS = (("roadClosed", "tie suljettu", ""), ("weightLimit", "paino {v}", "t"), ("axleWeightLimit", "akselipaino {v}", "t"),
+             ("heightLimit", "korkeus {v}", "m"), ("widthLimit", "leveys {v}", "m"), ("speedLimit", "{v}", "km/h"))
+
+
+def _lim(v) -> str:
+    """8.0 → '8', 2.75 → '2,75' (englanniksi 2.75)"""
+    s = f"{v:g}" if v is not None else ""
+    return s if get_lang() == "en" else s.replace(".", ",")
+
+
+def lt_road(street: str) -> tuple[int | None, str, str]:
+    """'A11 Šiauliai–Palanga 98.700-99.405km.' → (11, 'A11 Šiauliai–Palanga', 'km 98,7–99,4'). Liittymän rampit ovat muodossa
+    '0001002008 A01_012.355_08 (Gariūnų sankr.) 0.000-0.100km.' → (1, 'A1 Gariūnų sankr.', '')."""
+    ramp = re.match(r"\s*(\d{4})\d{6}\s[^(]*\(([^)]+)\)", street or "")
+    if ramp:
+        n, name = int(ramp.group(1)), ramp.group(2).strip()
+        return n, name if name.startswith(f"A{n} ") else f"A{n} {name}", ""
+    m = re.match(r"\s*(?:([A-Z])?(\d{1,4})\s+)?(.*?)(?:\s+(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*km\.?)?\s*$", street or "")
+    letter, no, name, a, b = m.groups()
+    where = "km " + "–".join(dict.fromkeys((num(float(a)), num(float(b))))) if a and b else ""
+    return int(no) if no else None, " ".join(x for x in ((letter or "") + (no or ""), name.replace("*", "").strip(" .")) if x), where
+
+
+def lt_lines(pts: list) -> list:
+    """Yhtenä jonona annetut ajosuunnat omiksi viivoikseen (hyppy takaisin alkuun ei piirry kartalle), yhteensä noin 60 pistettä."""
+    lines, cur = [], [pts[0]]
+    for a, b in zip(pts, pts[1:]):
+        gap = distance_km(a[0], a[1], b[0], b[1])
+        if gap > 0.15 and distance_km(cur[0][0], cur[0][1], b[0], b[1]) < gap / 3:
+            lines.append(cur)
+            cur = [b]
+        elif gap > 0:
+            cur.append(b)
+    lines.append(cur)
+    step = max(1, -(-len(pts) // 60))
+    return [ln[::step] + ([ln[-1]] if (len(ln) - 1) % step else []) for ln in lines]
+
+
+def parse_vialietuva(data: list) -> list[dict]:
+    """Tiedotteet samassa muodossa kuin Digitrafficin. Tyyppi ja rajoitukset käyttäjän kielellä, kuvaus liettuaksi."""
+    out = []
+    for d in data if isinstance(data, list) else []:
+        loc = d.get("location") or {}
+        nums = re.findall(r"-?\d+(?:\.\d+)?", loc.get("polyline") or "")
+        pts = [[round(float(nums[i]), 5), round(float(nums[i + 1]), 5)] for i in range(0, len(nums) - 1, 2)]
+        if not pts:
+            continue
+        lim: dict[str, float | None] = {}
+        for r in d.get("restrictions") or []:
+            k, v = r.get("restrictionType"), r.get("value")
+            if k and (k not in lim or (v is not None and v < (lim[k] or 1e9))):      # sama rajoitus kahdesti: tiukin
+                lim[k] = v
+        effects = [f"{tr(t, v=_lim(lim[k]))} {u}" if u else tr(t) for k, t, u in LT_LIMITS
+                   if k in lim and (not u or lim[k])]
+        typ = d.get("type") or ""
+        kind = tr(LT_TYPE.get(typ) or LT_KIND.get(d.get("subtype") or "", "Vaaratekijä tiellä"))
+        no, road, km = lt_road(loc.get("street") or "")
+        while True:                                       # yhteen radioviestiin: vähiten tärkeä rajoitus pois ensin
+            short = f"{kind}: {road}" + "".join(f", {e}" for e in effects) if road else ", ".join([kind, *effects])
+            if len(short) <= 67 or not effects:
+                break
+            effects.pop()
+        if len(short) > 67:
+            short = short[:66].rstrip(" –,") + "…"
+        out.append({
+            "id": d.get("_id"), "version": _iso_to_ts(d.get("updateTime")) or 0, "short": short,
+            "type": "ROAD_WORK" if typ == "CONSTRUCTION" else "WEIGHT_RESTRICTION" if typ == "HAZARD" and
+                    ("weightLimit" in lim or "axleWeightLimit" in lim) and "roadClosed" not in lim else "TRAFFIC_ANNOUNCEMENT",
+            "title": kind, "what": "", "where": " ".join(x for x in (road, km) if x), "municipality": "", "km": None, "why": "",
+            "time": _iso_to_ts(d.get("creationTime")), "start": _iso_to_ts(d.get("startTime")), "end": _iso_to_ts(d.get("endTime")),
+            "comment": (d.get("description") or "")[:300], "geo": lt_lines(pts), "road": no, "src": "Via Lietuva",
+            "severe": typ in ("ACCIDENT", "ROAD_CLOSED") or "roadClosed" in lim})
     return out
 
 
@@ -1291,12 +1376,30 @@ class Traffic(Service):
                 log.info("Trafikverket: %s", e)
         else:
             raise err
+        return self._select(parse_trafikverket(data), types, radius, center, roads)
+
+    async def check_vialietuva(self, types, radius, center, roads):
+        if not (center or roads):
+            raise ValueError(tr("Valitse sijainti tai tienumero"))
+        return self._select(parse_vialietuva(await self.lt_data()), types, radius, center, roads)
+
+    async def lt_data(self) -> list:
+        """Koko maan tiedotteet (noin 100 kt); muuttuvat harvoin, joten haetaan enintään 10 min välein."""
+        t, data = getattr(self, "_lt", (0.0, []))
+        if time.time() - t > LT_TTL:
+            data = json.loads(await fetch_text(LT_URL, 40, NA_UA))
+            self._lt = (time.time(), data)
+        return data
+
+    @staticmethod
+    def _select(found, types, radius, center, roads):
+        """Kaikki voimassa olevat ja niistä säteelle tai valituille teille osuvat."""
         every, items = [], []
-        for it in parse_trafikverket(data):
+        for it in found:
             if it["type"] not in types or (it["end"] and it["end"] < time.time()):
                 continue
             pts = [p for ln in it["geo"] for p in ln]
-            d_km = min((distance_km(center[0], center[1], la, lo) for la, lo in pts), default=None)
+            d_km = min((distance_km(center[0], center[1], la, lo) for la, lo in pts), default=None) if center else None
             it["km"] = round(d_km, 1) if d_km is not None else None
             why = []
             if d_km is not None and d_km <= radius:
@@ -1323,6 +1426,8 @@ class Traffic(Service):
         if src == "trafikverket":
             every, items = await self.check_trafikverket(types, radius, center, roads)
             return self._publish(every, items)
+        if src == "vialietuva":
+            return self._publish(*await self.check_vialietuva(types, radius, center, roads))
         if not (center or provinces or roads):
             raise ValueError(tr("Valitse sijainti, maakunta tai tienumero"))
         feats = []
@@ -1807,6 +1912,8 @@ class ServiceHub:
     def snapshot(self) -> dict:
         loc = self.cfg["location"]
         out = {"location": {**loc, "locator": latlon_to_locator(loc["lat"], loc["lon"]) if loc.get("lat") is not None else ""}}
+        act = getattr(self.mon, "act", None)              # kotimaan tieliikennelähde asennuksen tarkistukseen
+        out["location"]["traffic_source"] = (suggest_sources(act.home_cc()).get("traffic") or {}).get("source", "") if act else ""
         L, W, S, T = (self.services[n] for n in ("lightning", "warnings", "space", "traffic"))
         out["lightning"] = {**L.status, "strikes": L.strikes[:10]}
         out["warnings"] = {**W.status, "items": [{k: w[k] for k in ("headline", "short", "description", "color", "onset", "expires", "here", "event", "id")}
@@ -1859,6 +1966,8 @@ def suggest_sources(cc: str) -> dict[str, dict]:
         from .keys import trafikverket_key
         if trafikverket_key():
             out["traffic"] = {"source": "trafikverket"}
+    elif cc == "LT":
+        out["traffic"] = {"source": "vialietuva"}
     return out
 
 

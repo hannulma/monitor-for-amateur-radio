@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.49.0b1",
+      "date": "2026-12-24",
+      "new": [
+        {
+          "fi": "Liettuan tieliikennetiedotteet: tietyöt, vaurioituneet tiet ja sillat sekä nopeus-, leveys- ja painorajoitukset (Palvelut → Tieliikennetiedotteet → Maa). Lähde: Via Lietuva.",
+          "en": "Lithuanian road traffic notices: roadworks, damaged roads and bridges, and speed, width and weight limits (Services → Road traffic messages → Country). Source: Via Lietuva."
+        },
+        {
+          "fi": "Asennuksen tarkistus kertoo, jos tieliikennetiedotteiden maa ei vastaa kotisijaintiasi.",
+          "en": "The installation check tells you if the road traffic notice country does not match your home location."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Ruotsin tieliikennetiedotteiden lähteenä näkyi kartalla Fintraffic. Nyt siinä lukee Trafikverket.",
+          "en": "On the map, Swedish road traffic notices showed Fintraffic as their source. It now says Trafikverket."
+        }
+      ]
+    },
+    {
       "v": "0.48.0",
       "date": "2026-12-24",
       "stable": true,

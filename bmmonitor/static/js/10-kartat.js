@@ -1542,13 +1542,17 @@ function trfIcon(i, big) {
       + `<text x="12" y="18" text-anchor="middle" font-size="10" font-weight="700" fill="#fff" font-family="system-ui,sans-serif">${esc(g)}</text></svg>`});
 }
 function trfPopup(i) {
-  const fmt = t => t ? new Date(t * 1000).toLocaleString(LOC(), {day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
+  const fmt = t => {                                                            // vuosi näkyviin, jos se ei ole kuluva vuosi
+    if (!t) return "";
+    const d = new Date(t * 1000), y = d.getFullYear() !== new Date().getFullYear() ? {year: "numeric"} : {};
+    return d.toLocaleString(LOC(), {day: "numeric", month: "numeric", ...y, hour: "2-digit", minute: "2-digit"});
+  };
   const r = [`<b>${esc(i.short || i.title)}</b>`];
   if (i.where) r.push(esc(i.where));
   if (i.what && i.what !== i.short) r.push(`<span class="muted">${esc(i.what)}</span>`);
   if (i.start || i.end) r.push(`${esc(T("Voimassa"))}: ${esc(fmt(i.start))}${i.end ? " – " + esc(fmt(i.end)) : ""}`);
   if (i.comment) r.push(`<span class="muted">${esc(i.comment.slice(0, 200))}</span>`);
-  r.push(`<span class="muted">${esc(T("Tiedote {a}", {a: ago(i.time)}))} · Fintraffic</span>`);
+  r.push(`<span class="muted">${esc(T("Tiedote {a}", {a: ago(i.time)}))} · ${esc(i.src || "Fintraffic")}</span>`);
   return `<div style="max-width:300px">${r.join("<br>")}</div>`;
 }
 function trfDraw(layer, items, big) {

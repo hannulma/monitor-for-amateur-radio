@@ -693,7 +693,8 @@ class Monitor:
                 raise ValueError(tr("Virheellinen kieli"))
             self.cfg["language"] = lang
             set_lang(lang)
-            self.services.services["warnings"].wake.set()      # varoitusten tekstit uudella kielellä heti
+            for n in ("warnings", "traffic"):                  # tekstit uudella kielellä heti
+                self.services.services[n].wake.set()
         if "car" in new:
             self.cfg["car"] = normalize_car(new["car"] or {}, self.cfg.get("car") or {})
         if "units" in new:

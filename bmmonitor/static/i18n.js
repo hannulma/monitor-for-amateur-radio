@@ -2789,13 +2789,9 @@
     "Ilmatieteen laitoksen salamadata kattaa Suomen, Ruotsin, Norjan, Tanskan ja Baltian maat sekä lähialueet": "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas",
     "Ilmatieteen laitoksen avoin salamadata kattaa Suomen, Ruotsin, Norjan, Tanskan ja Baltian maat sekä lähialueet (esim. Pohjois-Puolan). Muualla salamoita ei tule.": "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.",
     "Salamahälytys kattaa vain Pohjoismaat ja Baltian – kotisijaintisi on alueen ulkopuolella, joten salamoita ei tule.": "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.",
-    "Suomi ja Ruotsi": "Finland and Sweden",
-    "Suomi: Fintraffic Digitraffic, Ruotsi: Trafikverket": "Finland: Fintraffic Digitraffic, Sweden: Trafikverket",
     "Suomi (Fintraffic)": "Finland (Fintraffic)",
     "Ruotsi (Trafikverket)": "Sweden (Trafikverket)",
     "Ruotsin liikennevirasto Trafikverketin tiedotteet (ruotsiksi) säteellä oman sijainnin tai valitun pisteen ympäriltä tai valituilta teiltä. Maakuntavalinta koskee vain Suomea. Lähde: Trafikverket, CC0.": "Notices from the Swedish Transport Administration Trafikverket (in Swedish) within a radius of your location or a chosen point, or on chosen roads. The region choice applies to Finland only. Source: Trafikverket, CC0.",
-    "Tieliikennetiedotteiden lähde on Suomi, mutta kotisijainti on Ruotsissa.": "The road traffic notice source is Finland, but your home location is in Sweden.",
-    "Valitse maaksi Ruotsi (Trafikverket).": "Choose Sweden (Trafikverket) as the country.",
     "Hiljaiset tunnit": "Quiet hours",
     "Hiljaisina tunteina hälytyksistä ei tule ilmoituksia, ääntä eikä radioviestejä. Hälytykset näkyvät silti hälytyslistassa, ja tuntien päätyttyä tulee yksi yhteenveto.": "During quiet hours alerts cause no notifications, sounds or radio messages. Alerts still appear in the alert list, and one summary arrives when the hours end.",
     "Hiljaiset tunnit käytössä": "Quiet hours in use",
@@ -2828,6 +2824,12 @@
     "FM-radioon viesti kulkee iGaten kautta: lähistöllä pitää olla iGate, joka välittää viestejä radioon ja on kuullut radiosi äskettäin.": "To an FM radio the message travels through an iGate: there must be an iGate nearby that passes messages to radio and has heard your radio recently.",
     "MeteoAlarmin kautta valitun maan virallisen sääpalvelun varoitukset (tekstit englanniksi). Ohjelma käyttää omaa sijaintiasi. Halutessasi voit valita alueet itse nimellä tai EMMA-tunnuksella; useampi alue erotetaan puolipisteellä. Osassa maista ohjelma lataa aluerajat kerran (noin 31 Mt). Lähde: MeteoAlarm.org (CC BY 4.0).": "Official warnings of the chosen country’s weather service via MeteoAlarm (texts in English). The app uses your location. If you like, you can choose the regions yourself by name or EMMA code; separate several regions with semicolons. For some countries the app downloads the area boundaries once (about 31 MB). Source: MeteoAlarm.org (CC BY 4.0).",
     "Oma sijainti riittää. Halutessasi voit valita alueet itse: listalla ovat ne {n} aluetta, joilla on nyt varoituksia; muut voi kirjoittaa nimellä tai EMMA-tunnuksella.": "Your location is enough. If you like, you can choose regions yourself: the list has the {n} regions with warnings right now; others can be typed by name or EMMA code.",
+    "Suomi, Ruotsi ja Liettua": "Finland, Sweden and Lithuania",
+    "Suomi: Fintraffic Digitraffic, Ruotsi: Trafikverket, Liettua: Via Lietuva": "Finland: Fintraffic Digitraffic, Sweden: Trafikverket, Lithuania: Via Lietuva",
+    "Liettua (Via Lietuva)": "Lithuania (Via Lietuva)",
+    "Liettuan tietyöt, vaurioituneet tiet ja sillat sekä niiden rajoitukset säteellä oman sijainnin tai valitun pisteen ympäriltä tai valituilta teiltä. Onnettomuuksia aineistossa ei ole. Tarkempi kuvaus on liettuaksi. Lähde: Via Lietuva (eismoinfo.lt), CC BY 4.0.": "Lithuanian roadworks, damaged roads and bridges and their restrictions within the radius around your location or a chosen point, or on the chosen roads. The data has no accidents. The detailed description is in Lithuanian. Source: Via Lietuva (eismoinfo.lt), CC BY 4.0.",
+    "Tieliikennetiedotteiden maa on {a}, mutta kotisijaintisi mukaan se olisi {b}.": "The road traffic notice country is {a}, but by your home location it would be {b}.",
+    "Vaihda maa kohdassa Palvelut → Tieliikennetiedotteet, jos haluat kotiseutusi tiedotteet.": "Change the country in Services → Road traffic messages if you want the notices for your home area.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

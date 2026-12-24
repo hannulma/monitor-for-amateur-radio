@@ -283,7 +283,8 @@
   .svc[data-source="noaa"] .fmi-only, .svc:not([data-source]) .ma-only, .svc:not([data-source]) .noaa-only { display: none; }
   .svc[data-source="nws"] .ma-only, .svc[data-source="nws"] .fmi-only, .svc[data-source="eccc"] .ma-only, .svc[data-source="eccc"] .fmi-only,
   .svc:not([data-source="nws"]) .nws-only, .svc:not([data-source="eccc"]) .eccc-only { display: none; }
-  .svc[data-source="trafikverket"] .tfi-only, .svc:not([data-source="trafikverket"]) .tse-only { display: none; }
+  .svc[data-source="trafikverket"] .tfi-only, .svc:not([data-source="trafikverket"]) .tse-only,
+  .svc[data-source="vialietuva"] .tfi-only, .svc:not([data-source="vialietuva"]) .tlt-only { display: none; }
   .svc[data-source="safecast"] .stuk-only, .svc[data-source="stuk"] .sc-only, .svc:not([data-source]) .sc-only { display: none; }
   .provgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 10px; margin-top: 4px; }
   .provgrid label { display: flex !important; align-items: center; gap: 6px; margin: 0 !important; color: var(--text) !important; font-size: 13px !important; }
