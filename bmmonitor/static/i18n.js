@@ -51,14 +51,11 @@
     "– valitse –": "– choose –",
     "Alueet (vapaaehtoinen)": "Regions (optional)",
     "esim. Berlin; DE202": "e.g. Berlin; DE202",
-    "MeteoAlarmin kautta valitun maan virallisen sääpalvelun varoitukset (tekstit englanniksi). Jos maan varoituksissa on aluerajat, ohjelma käyttää omaa sijaintiasi. Muuten valitse alue nimellä tai EMMA-tunnuksella; useampi alue erotetaan puolipisteellä. Lähde: MeteoAlarm.org (CC BY 4.0).": "Official warnings of the chosen country's weather service via MeteoAlarm (texts in English). If the country's warnings include area boundaries, your location is used. Otherwise choose a region by name or EMMA code; separate several regions with semicolons. Source: MeteoAlarm.org (CC BY 4.0).",
     "Ilmatieteen laitoksen magnetometrit (Suomi)": "FMI magnetometers (Finland)",
     "NOAA OVATION -ennuste (koko maailma)": "NOAA OVATION forecast (worldwide)",
     "Hälytysraja (%)": "Alert threshold (%)",
     "NOAA:n OVATION-malli ennustaa 30–90 minuutin päähän, millä todennäköisyydellä revontulet näkyvät. Ohjelma käyttää suurinta arvoa 300 km säteellä, koska revontulet näkyvät taivaanrannassa kauempaakin. Raja = mahdollisia, 2× = todennäköisiä, 4× = voimakkaita. 10 % on hyvä lähtökohta.": "NOAA's OVATION model forecasts the probability of visible aurora 30–90 minutes ahead. The highest value within 300 km is used, because aurora can be seen on the horizon from further away. Threshold = possible, 2× = likely, 4× = strong. 10 % is a good starting point.",
     "Haetaan alueita…": "Loading regions…",
-    "Tämän maan varoituksissa on aluerajat: oma sijainti riittää, alueet ovat lisävalinta.": "This country's warnings include area boundaries: your location is enough, regions are optional.",
-    "Tämän maan varoituksissa ei ole aluerajoja: valitse alue. Listalla ovat ne {n} aluetta, joilla on nyt varoituksia; muut voi kirjoittaa nimellä tai EMMA-tunnuksella.": "This country's warnings have no area boundaries: choose a region. The list shows the {n} regions with warnings right now; others can be typed by name or EMMA code.",
     "Todennäköisyys {r} säteellä": "Probability within {r}",
     "Suoraan yläpuolella": "Directly overhead",
     "ennuste klo {t}": "forecast {t}",
@@ -2829,6 +2826,8 @@
     "FM-radiosta, jossa on APRS-viestit: lähetä pelkkä komento suoraan ohjelman APRS-IS-tunnukselle.": "From an FM radio with APRS messaging: send just the command directly to the app’s APRS-IS callsign.",
     "APRS-viestejä tukevaan FM-radioon viesti tulee iGaten kautta: kirjoita tähän radion oma APRS-kutsu ja SSID. Kuuluvuusalueella pitää olla iGate, joka välittää viestejä myös verkosta radioon, ja sen pitää olla kuullut radiosi äskettäin.": "FM radios with APRS messaging get the message through an iGate: enter the radio’s own APRS callsign and SSID here. There must be an iGate in range that also passes messages from the network to radio, and it must have heard your radio recently.",
     "FM-radioon viesti kulkee iGaten kautta: lähistöllä pitää olla iGate, joka välittää viestejä radioon ja on kuullut radiosi äskettäin.": "To an FM radio the message travels through an iGate: there must be an iGate nearby that passes messages to radio and has heard your radio recently.",
+    "MeteoAlarmin kautta valitun maan virallisen sääpalvelun varoitukset (tekstit englanniksi). Ohjelma käyttää omaa sijaintiasi. Halutessasi voit valita alueet itse nimellä tai EMMA-tunnuksella; useampi alue erotetaan puolipisteellä. Osassa maista ohjelma lataa aluerajat kerran (noin 31 Mt). Lähde: MeteoAlarm.org (CC BY 4.0).": "Official warnings of the chosen country’s weather service via MeteoAlarm (texts in English). The app uses your location. If you like, you can choose the regions yourself by name or EMMA code; separate several regions with semicolons. For some countries the app downloads the area boundaries once (about 31 MB). Source: MeteoAlarm.org (CC BY 4.0).",
+    "Oma sijainti riittää. Halutessasi voit valita alueet itse: listalla ovat ne {n} aluetta, joilla on nyt varoituksia; muut voi kirjoittaa nimellä tai EMMA-tunnuksella.": "Your location is enough. If you like, you can choose regions yourself: the list has the {n} regions with warnings right now; others can be typed by name or EMMA code.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -580,7 +580,10 @@ the whole country). Boundaries are simplified with Douglas–Peucker (`simplify`
 - **MeteoAlarm:** polygons in the feed (e.g. SE, NO, CH, UA) or area codes (`EMMA_ID`, `NUTS3`). Codes are resolved with MeteoAlarm's
   geocode and alias files (`gitlab.com/meteoalarm-pm-group/documents`, newest file by name). They are not bundled: the app downloads
   them once on the user's computer (about 31 MB), simplifies them to `meteoalarm_areas.json` (about 1 MB) in the config folder and
-  checks for a newer file monthly. The terms require the national service's name (`MA_PROVIDER`), the issue time and a link.
+  checks for a newer file monthly. The alerts (`Warnings.check`) use the same file when no areas are chosen by hand and the feed has
+  active warnings without polygons: `Geocodes.ready()` waits for the first download, `near_polys()` counts a point up to 1 km outside
+  an area as a hit because the boundaries are simplified, and holes are excluded. Warnings whose area stays unknown are reported in
+  `status.note` instead of being skipped silently. The terms require the national service's name (`MA_PROVIDER`), the issue time and a link.
 - **NWS:** boundaries from NOAA's WWA MapServer (layer 1, `maxAllowableOffset` by the visible width), severity by `cap_id` from
   `api.weather.gov/alerts/active?severity=Extreme,Severe` (others are yellow).
 - **ECCC:** `weather-alerts` with the visible area as `bbox`.

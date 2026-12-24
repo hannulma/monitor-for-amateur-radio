@@ -59,14 +59,11 @@ window.I18N_LANGS.is = {
     "– choose –": "– veldu –",
     "Regions (optional)": "Svæði (valfrjálst)",
     "e.g. Berlin; DE202": "t.d. Berlin; DE202",
-    "Official warnings of the chosen country's weather service via MeteoAlarm (texts in English). If the country's warnings include area boundaries, your location is used. Otherwise choose a region by name or EMMA code; separate several regions with semicolons. Source: MeteoAlarm.org (CC BY 4.0).": "Opinberar viðvaranir veðurþjónustu valins lands í gegnum MeteoAlarm (textar á ensku). Ef viðvaranir landsins innihalda svæðamörk er staðsetning þín notuð. Annars skaltu velja svæði eftir nafni eða EMMA-kóða; aðskildu mörg svæði með semíkommu. Heimild: MeteoAlarm.org (CC BY 4.0).",
     "FMI magnetometers (Finland)": "Segulmælar FMI (Finnland)",
     "NOAA OVATION forecast (worldwide)": "NOAA OVATION-spá (um allan heim)",
     "Alert threshold (%)": "Viðvörunarmörk (%)",
     "NOAA's OVATION model forecasts the probability of visible aurora 30–90 minutes ahead. The highest value within 300 km is used, because aurora can be seen on the horizon from further away. Threshold = possible, 2× = likely, 4× = strong. 10 % is a good starting point.": "OVATION-líkan NOAA spáir líkum á sýnilegum norðurljósum 30–90 mínútur fram í tímann. Hæsta gildið innan 300 km er notað, því norðurljós sjást við sjóndeildarhring lengra frá. Mörk = möguleg, 2× = líkleg, 4× = sterk. 10 % er góður upphafspunktur.",
     "Loading regions…": "Sæki svæði…",
-    "This country's warnings include area boundaries: your location is enough, regions are optional.": "Viðvaranir þessa lands innihalda svæðamörk: staðsetning þín nægir, svæði eru valfrjáls.",
-    "This country's warnings have no area boundaries: choose a region. The list shows the {n} regions with warnings right now; others can be typed by name or EMMA code.": "Viðvaranir þessa lands hafa engin svæðamörk: veldu svæði. Listinn sýnir þau {n} svæði sem hafa viðvaranir núna; önnur má slá inn eftir nafni eða EMMA-kóða.",
     "Probability within {r}": "Líkur innan {r}",
     "Directly overhead": "Beint yfir þér",
     "forecast {t}": "spá {t}",
@@ -3013,5 +3010,7 @@ window.I18N_LANGS.is = {
     "From an FM radio with APRS messaging: send just the command directly to the app’s APRS-IS callsign.": "Úr FM-talstöð með APRS-skilaboðum: sendu aðeins skipunina beint á APRS-IS-kallmerki forritsins.",
     "FM radios with APRS messaging get the message through an iGate: enter the radio’s own APRS callsign and SSID here. There must be an iGate in range that also passes messages from the network to radio, and it must have heard your radio recently.": "FM-talstöðvar með APRS-skilaboðum fá skilaboðin um iGate: sláðu inn APRS-kallmerki og SSID talstöðvarinnar hér. Innan drægis þarf að vera iGate sem sendir líka skilaboð af netinu í talstöð og hefur heyrt í talstöðinni þinni nýlega.",
     "To an FM radio the message travels through an iGate: there must be an iGate nearby that passes messages to radio and has heard your radio recently.": "Í FM-talstöð fara skilaboðin um iGate: nálægt þarf að vera iGate sem sendir skilaboð í talstöð og hefur heyrt í talstöðinni þinni nýlega.",
+    "Official warnings of the chosen country’s weather service via MeteoAlarm (texts in English). The app uses your location. If you like, you can choose the regions yourself by name or EMMA code; separate several regions with semicolons. For some countries the app downloads the area boundaries once (about 31 MB). Source: MeteoAlarm.org (CC BY 4.0).": "Opinberar viðvaranir veðurþjónustu valins lands í gegnum MeteoAlarm (textar á ensku). Forritið notar staðsetningu þína. Ef þú vilt geturðu valið svæðin eftir nafni eða EMMA-kóða; aðgreindu fleiri svæði með semíkommu. Fyrir sum lönd sækir forritið svæðamörkin einu sinni (um 31 MB). Heimild: MeteoAlarm.org (CC BY 4.0).",
+    "Your location is enough. If you like, you can choose regions yourself: the list has the {n} regions with warnings right now; others can be typed by name or EMMA code.": "Staðsetning þín nægir. Ef þú vilt geturðu valið svæði: á listanum eru þau {n} svæði sem hafa viðvaranir núna; önnur má slá inn með nafni eða EMMA-kóða.",
 
 };

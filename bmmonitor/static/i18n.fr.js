@@ -979,7 +979,6 @@ window.I18N_LANGS.fr = {
     "Off": "Désactivé",
     "Off.": "Désactivé.",
     "Official Finnish Meteorological Institute warnings covering your location (by municipality).": "Vigilances officielles de l'Institut météorologique finlandais couvrant votre position (par commune).",
-    "Official warnings of the chosen country's weather service via MeteoAlarm (texts in English). If the country's warnings include area boundaries, your location is used. Otherwise choose a region by name or EMMA code; separate several regions with semicolons. Source: MeteoAlarm.org (CC BY 4.0).": "Vigilances officielles du service météo du pays choisi via MeteoAlarm (textes en anglais). Si les vigilances du pays comportent des limites de zone, votre position est utilisée. Sinon, choisissez une région par son nom ou son code EMMA ; séparez plusieurs régions par des points-virgules. Source : MeteoAlarm.org (CC BY 4.0).",
     "On": "Activé",
     "On the radio a message is resent once a minute (at most 3 times), transmissions are at least 5 s apart and at most 30 per 10 minutes. Commands that come from the radio are answered on the radio.": "À la radio, un message est renvoyé une fois par minute (3 fois au plus), les émissions sont espacées d'au moins 5 s et limitées à 30 par 10 minutes. Les commandes reçues de la radio reçoivent une réponse à la radio.",
     "On the radio a message is resent once a minute (at most 3 times); transmissions are at least 5 s apart and at most 30 per 10 minutes. Commands are answered by the route they came from.": "À la radio, un message est renvoyé une fois par minute (3 fois au plus) ; les émissions sont espacées d'au moins 5 s et limitées à 30 par 10 minutes. Les commandes reçoivent une réponse par la voie d'où elles sont venues.",
@@ -1214,8 +1213,6 @@ window.I18N_LANGS.fr = {
     "The search matches {n} stations – type more": "La recherche correspond à {n} stations – précisez",
     "Theme": "Thème",
     "They are removed automatically from the settings and the log.": "Ils sont automatiquement retirés des réglages et du journal.",
-    "This country's warnings have no area boundaries: choose a region. The list shows the {n} regions with warnings right now; others can be typed by name or EMMA code.": "Les vigilances de ce pays n'ont pas de limites de zone : choisissez une région. La liste affiche les {n} régions actuellement en vigilance ; les autres peuvent être saisies par leur nom ou leur code EMMA.",
-    "This country's warnings include area boundaries: your location is enough, regions are optional.": "Les vigilances de ce pays comportent des limites de zone : votre position suffit, les régions sont facultatives.",
     "Thu": "Jeu",
     "Time": "Heure",
     "Time (UTC)": "Heure (UTC)",
@@ -3029,5 +3026,7 @@ window.I18N_LANGS.fr = {
     "From an FM radio with APRS messaging: send just the command directly to the app’s APRS-IS callsign.": "Depuis une radio FM avec messagerie APRS : envoyez uniquement la commande directement à l’indicatif APRS-IS du programme.",
     "FM radios with APRS messaging get the message through an iGate: enter the radio’s own APRS callsign and SSID here. There must be an iGate in range that also passes messages from the network to radio, and it must have heard your radio recently.": "Les radios FM avec messagerie APRS reçoivent le message par un iGate : saisissez ici l’indicatif APRS et le SSID de la radio. Il faut à portée un iGate qui relaie aussi les messages du réseau vers la radio et qui a entendu votre radio récemment.",
     "To an FM radio the message travels through an iGate: there must be an iGate nearby that passes messages to radio and has heard your radio recently.": "Vers une radio FM, le message passe par un iGate : il faut à proximité un iGate qui relaie les messages vers la radio et qui a entendu votre radio récemment.",
+    "Official warnings of the chosen country’s weather service via MeteoAlarm (texts in English). The app uses your location. If you like, you can choose the regions yourself by name or EMMA code; separate several regions with semicolons. For some countries the app downloads the area boundaries once (about 31 MB). Source: MeteoAlarm.org (CC BY 4.0).": "Alertes officielles du service météo du pays choisi via MeteoAlarm (textes en anglais). Le programme utilise votre position. Si vous le souhaitez, vous pouvez choisir vous-même les zones par nom ou code EMMA ; séparez plusieurs zones par des points-virgules. Pour certains pays, le programme télécharge une fois les limites des zones (environ 31 Mo). Source : MeteoAlarm.org (CC BY 4.0).",
+    "Your location is enough. If you like, you can choose regions yourself: the list has the {n} regions with warnings right now; others can be typed by name or EMMA code.": "Votre position suffit. Si vous le souhaitez, vous pouvez choisir des zones : la liste contient les {n} zones actuellement en alerte ; les autres peuvent être saisies par nom ou code EMMA.",
 
 };

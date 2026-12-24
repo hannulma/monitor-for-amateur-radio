@@ -106,6 +106,27 @@ def geo_polys(geom: dict | None) -> list:
     return [[[(float(c[1]), float(c[0])) for c in r] for r in p if len(r) >= 3] for p in polys if p]
 
 
+def near_polys(lat: float, lon: float, polys: list, margin_km: float = 1.0) -> bool:
+    """Onko piste alueella tai enintään margin_km sen reunasta. Tallennetut rajat ovat yksinkertaistettuja, joten
+    alueen reunalla varoitetaan mieluummin molempien alueiden varoituksista kuin jätetään jotain pois."""
+    ky, kx = 110.6, 111.3 * math.cos(math.radians(lat))
+    for poly in polys:
+        inside, best = False, None
+        for ring in poly:
+            for (y1, x1), (y2, x2) in zip(ring, [*ring[1:], ring[0]]):
+                if (y1 > lat) != (y2 > lat) and lon < (x2 - x1) * (lat - y1) / (y2 - y1) + x1:
+                    inside = not inside                     # parillisuussääntö: reiät jäävät ulkopuolelle
+                ay, ax, by, bx = (y1 - lat) * ky, (x1 - lon) * kx, (y2 - lat) * ky, (x2 - lon) * kx
+                dy, dx = by - ay, bx - ax
+                n = dy * dy + dx * dx
+                t = max(0.0, min(1.0, -(ay * dy + ax * dx) / n)) if n else 0.0
+                d = math.hypot(ay + t * dy, ax + t * dx)
+                best = d if best is None else min(best, d)
+        if inside or (best is not None and best <= margin_km):
+            return True
+    return False
+
+
 def drop_tiny(polys: list, size: float) -> list:
     """Pois saaret, jotka eivät erotu tässä mittakaavassa; suurin jää aina."""
     def extent(poly):
@@ -147,6 +168,12 @@ class Geocodes:
         if not self.busy and time.time() > due:
             self.busy = True
             self._task = asyncio.create_task(self._update())
+
+    async def ready(self):
+        """Kuten ensure(), mutta odottaa ensimmäisen latauksen loppuun (hälytykset tarvitsevat rajat heti)."""
+        await self.ensure()
+        if self.areas is None and self._task:
+            await asyncio.shield(self._task)
 
     async def _update(self):
         try:
@@ -278,7 +305,8 @@ class WarnAreas:
                 if not hit or time.time() - hit[0] > TTL:
                     items, note = await getattr(self, "_" + src)(bbox)
                     data = {**await asyncio.to_thread(build, items), "note": note}
-                    hit = (time.time() - (TTL - 10 if note and self.geo.busy else 0), data)     # lataus kesken: pian uudelleen
+                    soon = note and (self.geo.busy or self.geo.areas is not None)      # lataus kesken tai valmistui juuri: pian uudelleen
+                    hit = (time.time() - (TTL - 8 if soon else 0), data)
                     if len(self.cache) > 12:
                         self.cache.pop(min(self.cache, key=lambda k: self.cache[k][0]))
                     self.cache[key] = hit

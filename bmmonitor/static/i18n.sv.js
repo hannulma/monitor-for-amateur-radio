@@ -59,14 +59,11 @@ window.I18N_LANGS.sv = {
     "– choose –": "– välj –",
     "Regions (optional)": "Regioner (valfritt)",
     "e.g. Berlin; DE202": "t.ex. Berlin; DE202",
-    "Official warnings of the chosen country's weather service via MeteoAlarm (texts in English). If the country's warnings include area boundaries, your location is used. Otherwise choose a region by name or EMMA code; separate several regions with semicolons. Source: MeteoAlarm.org (CC BY 4.0).": "Officiella varningar från det valda landets vädertjänst via MeteoAlarm (texter på engelska). Om landets varningar innehåller områdesgränser används din position. Annars väljer du en region med namn eller EMMA-kod; separera flera regioner med semikolon. Källa: MeteoAlarm.org (CC BY 4.0).",
     "FMI magnetometers (Finland)": "FMI:s magnetometrar (Finland)",
     "NOAA OVATION forecast (worldwide)": "NOAA OVATION-prognos (hela världen)",
     "Alert threshold (%)": "Larmgräns (%)",
     "NOAA's OVATION model forecasts the probability of visible aurora 30–90 minutes ahead. The highest value within 300 km is used, because aurora can be seen on the horizon from further away. Threshold = possible, 2× = likely, 4× = strong. 10 % is a good starting point.": "NOAA:s OVATION-modell förutsäger sannolikheten för synligt norrsken 30–90 minuter framåt. Det högsta värdet inom 300 km används, eftersom norrsken kan ses vid horisonten längre bort ifrån. Gräns = möjligt, 2× = troligt, 4× = kraftigt. 10 % är en bra utgångspunkt.",
     "Loading regions…": "Läser in regioner…",
-    "This country's warnings include area boundaries: your location is enough, regions are optional.": "Det här landets varningar innehåller områdesgränser: din position räcker, regioner är valfria.",
-    "This country's warnings have no area boundaries: choose a region. The list shows the {n} regions with warnings right now; others can be typed by name or EMMA code.": "Det här landets varningar saknar områdesgränser: välj en region. Listan visar de {n} regioner som har varningar just nu; andra kan skrivas in med namn eller EMMA-kod.",
     "Probability within {r}": "Sannolikhet inom {r}",
     "Directly overhead": "Rakt ovanför",
     "forecast {t}": "prognos {t}",
@@ -3013,5 +3010,7 @@ window.I18N_LANGS.sv = {
     "From an FM radio with APRS messaging: send just the command directly to the app’s APRS-IS callsign.": "Från en FM-radio med APRS-meddelanden: skicka bara kommandot direkt till programmets APRS-IS-anropssignal.",
     "FM radios with APRS messaging get the message through an iGate: enter the radio’s own APRS callsign and SSID here. There must be an iGate in range that also passes messages from the network to radio, and it must have heard your radio recently.": "FM-radio med APRS-meddelanden får meddelandet via en iGate: skriv här radions egen APRS-anropssignal och SSID. Inom räckvidd måste det finnas en iGate som också förmedlar meddelanden från nätet till radio och som nyligen har hört din radio.",
     "To an FM radio the message travels through an iGate: there must be an iGate nearby that passes messages to radio and has heard your radio recently.": "Till en FM-radio går meddelandet via en iGate: i närheten måste det finnas en iGate som förmedlar meddelanden till radio och som nyligen har hört din radio.",
+    "Official warnings of the chosen country’s weather service via MeteoAlarm (texts in English). The app uses your location. If you like, you can choose the regions yourself by name or EMMA code; separate several regions with semicolons. For some countries the app downloads the area boundaries once (about 31 MB). Source: MeteoAlarm.org (CC BY 4.0).": "Officiella varningar från det valda landets vädertjänst via MeteoAlarm (texter på engelska). Programmet använder din position. Om du vill kan du välja områdena själv med namn eller EMMA-kod; separera flera områden med semikolon. För vissa länder laddar programmet ner områdesgränserna en gång (cirka 31 MB). Källa: MeteoAlarm.org (CC BY 4.0).",
+    "Your location is enough. If you like, you can choose regions yourself: the list has the {n} regions with warnings right now; others can be typed by name or EMMA code.": "Din position räcker. Om du vill kan du välja områden själv: listan innehåller de {n} områden som har varningar just nu; andra kan skrivas med namn eller EMMA-kod.",
 
 };

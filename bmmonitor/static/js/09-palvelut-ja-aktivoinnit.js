@@ -58,8 +58,7 @@ async function loadMaAreas() {
     const j = await (await fetch("/api/services/meteoalarm_areas?country=" + encodeURIComponent(country))).json();
     if (!j.ok) { hint.textContent = j.error; maAreasFor = null; return; }
     $("maAreaList").innerHTML = j.areas.map(a => `<option value="${esc(a.name)}">${esc(a.id)}</option>`).join("");
-    hint.textContent = j.polygons ? T("Tämän maan varoituksissa on aluerajat: oma sijainti riittää, alueet ovat lisävalinta.")
-      : T("Tämän maan varoituksissa ei ole aluerajoja: valitse alue. Listalla ovat ne {n} aluetta, joilla on nyt varoituksia; muut voi kirjoittaa nimellä tai EMMA-tunnuksella.", {n: j.areas.length});
+    hint.textContent = T("Oma sijainti riittää. Halutessasi voit valita alueet itse: listalla ovat ne {n} aluetta, joilla on nyt varoituksia; muut voi kirjoittaa nimellä tai EMMA-tunnuksella.", {n: j.areas.length});
   } catch (e) { hint.textContent = String(e); maAreasFor = null; }
 }
 function collectSvc(n) {
@@ -136,7 +135,7 @@ function renderServices() {
     sec.querySelector(".tcenter") && (sec.querySelector(".tcenter").style.opacity = c.traffic.use_location ? .45 : 1);
     sec.querySelector("[data-st]").innerHTML = !on ? "Pois päältä." :
       (s.error ? `<span class="bad">${esc(s.error)}</span>` : s.checked ? esc(T("Tarkistettu {ago}", {ago: ago(s.checked)})) : "Ensimmäinen tarkistus käynnissä…") +
-      (s.last_event ? esc(T(" · viimeisin hälytys {ago}", {ago: ago(s.last_event)})) : "");
+      (s.last_event ? esc(T(" · viimeisin hälytys {ago}", {ago: ago(s.last_event)})) : "") + (s.note ? `<div class="warn">${esc(s.note)}</div>` : "");
     let v = "";
     if (n === "lightning" && on) {
       const near = s.nearest;

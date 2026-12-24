@@ -559,12 +559,29 @@ class Warnings(Service):
         self.alerted_headlines: dict[str, str] = {}   # id -> headline
         self.active: list[dict] = []
 
-    def _match_areas(self, w: dict, lat, lon) -> list[str]:
+    async def _geocodes(self, items: list[dict], lat):
+        """MeteoAlarm: osa maista antaa vain alueen tunnuksen. Rajat haetaan silloin geokooditiedostosta, jotta
+        kotisijainti riittää. Käsin valitut alueet: ei tarvita. None = rajoja ei tarvita tai ei saatu."""
+        if lat is None or self.cfg.get("areas") or not any(not a["polygons"] for w in items for a in w["areas"]):
+            return None
+        geo = getattr(getattr(self.hub, "mon", None), "warnareas", None)
+        if not geo:
+            return None
+        if geo.geo.areas is None:
+            self.status["note"] = tr("Haetaan maan aluerajoja (noin 31 Mt, vain kerran)…")
+            self.hub.touch()
+        await geo.geo.ready()
+        return geo.geo if geo.geo.areas else None
+
+    def _match_areas(self, w: dict, lat, lon, geo=None) -> list[str]:
         """Osuvat alueet: oma sijainti alueen rajojen sisällä tai alue valittu nimellä / EMMA_ID:llä."""
+        from .warnareas import near_polys
         wanted = {x.strip().lower() for x in self.cfg.get("areas") or [] if x.strip()}
         hit = []
         for a in w["areas"]:
             if lat is not None and any(point_in_polygon(lat, lon, p) for p in a["polygons"]):
+                hit.append(a["name"])
+            elif geo and not a["polygons"] and near_polys(lat, lon, geo.find(a.get("codes") or [])):
                 hit.append(a["name"])
             elif wanted and (a["name"].lower() in wanted or (a.get("emma") or "").lower() in wanted):
                 hit.append(a["name"])
@@ -574,6 +591,7 @@ class Warnings(Service):
         src = self.cfg.get("source")
         ma = src in ("meteoalarm", "nws", "eccc")       # lyhyt muoto ja otsikkovertailu kuten MeteoAlarmissa
         lat, lon = self.loc or (None, None)
+        geo, unknown = None, 0
         if src in ("nws", "eccc"):
             if lat is None:
                 raise ValueError(tr("Aseta oma sijainti"))
@@ -595,11 +613,13 @@ class Warnings(Service):
             country = self.cfg.get("country") or ""
             if country not in MA_COUNTRIES:
                 raise ValueError(tr("Valitse maa"))
-            items = parse_meteoalarm(await fetch_text(MA_FEED.format(country), 60))
-            has_poly = any(a["polygons"] for w in items for a in w["areas"])
-            if not self.cfg.get("areas") and (lat is None or (items and not has_poly)):
-                raise ValueError(tr("Valitse alue: tämän maan varoituksissa ei ole aluerajoja, joten sijaintia ei voi käyttää"
-                                    if items and not has_poly else "Aseta oma sijainti tai valitse alue"))
+            if not self.cfg.get("areas") and lat is None:
+                raise ValueError(tr("Aseta oma sijainti tai valitse alue"))
+            items = [w for w in parse_meteoalarm(await fetch_text(MA_FEED.format(country), 60))
+                     if not w["expires"] or w["expires"] > time.time()]
+            geo = await self._geocodes(items, lat)
+            if not self.cfg.get("areas"):         # varoitukset, joiden aluetta ei tunneta: kerrotaan, ei ohiteta hiljaa
+                unknown = sum(1 for w in items if any(not a["polygons"] and not (geo and geo.find(a["codes"])) for a in w["areas"]))
         else:
             if lat is None:
                 raise ValueError(tr("Aseta oma sijainti"))
@@ -608,7 +628,7 @@ class Warnings(Service):
         now = time.time()
         mine = []
         for w in items:
-            hit = [a["name"] for a in w["areas"]] if src in ("nws", "eccc") else self._match_areas(w, lat, lon) if ma else \
+            hit = [a["name"] for a in w["areas"]] if src in ("nws", "eccc") else self._match_areas(w, lat, lon, geo) if ma else \
                 [a["name"] for a in w["areas"] if any(point_in_polygon(lat, lon, p) for p in a["polygons"])]
             if not hit:
                 continue
@@ -626,7 +646,8 @@ class Warnings(Service):
         self.active = sorted([w for w in mine if w["msgType"] != "Cancel" and w["id"] not in cancelled_refs
                               and (not w["expires"] or w["expires"] > now)],
                              key=lambda w: (-COLORS.get(w["color"], 1), w["onset"] or 0))
-        self.status.update(active=len(self.active))
+        self.status.update(active=len(self.active), note=tr(
+            "{n} varoituksen aluetta ei tunnistettu, joten sijaintiasi ei voitu verrata niihin. Voit valita alueen itse.", n=unknown) if unknown else "")
         fresh = [w for w in mine if w["id"] not in self.seen]
         self.seen |= {w["id"] for w in mine}
         if not self.primed:

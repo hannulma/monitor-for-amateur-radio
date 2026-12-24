@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.48.0b3",
+      "date": "2026-12-24",
+      "new": [
+        {
+          "fi": "MeteoAlarmin säävaroitukset toimivat kotisijainnin mukaan kaikissa maissa, esimerkiksi Saksassa, Espanjassa ja Italiassa. Aluetta ei tarvitse enää valita itse, mutta sen voi halutessaan valita. Osassa maista ohjelma lataa aluerajat kerran (noin 31 Mt).",
+          "en": "MeteoAlarm weather warnings work by your home location in every country, for example Germany, Spain and Italy. You no longer have to choose a region, but still can. For some countries the app downloads the area boundaries once (about 31 MB)."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Ranskassa, Islannissa ja Alankomaissa osa säävaroituksista jäi huomaamatta pois, kun käytettiin kotisijaintia.",
+          "en": "In France, Iceland and the Netherlands some weather warnings were silently missed when the home location was used."
+        },
+        {
+          "fi": "Kartan ilmoitus \"Haetaan maan aluerajoja\" saattoi jäädä näkyviin muutamaksi minuutiksi latauksen jälkeen.",
+          "en": "The map notice about downloading area boundaries could stay visible for a few minutes after the download."
+        }
+      ]
+    },
+    {
       "v": "0.48.0b2",
       "date": "2026-12-24",
       "new": [

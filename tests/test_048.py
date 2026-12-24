@@ -250,15 +250,20 @@ def test_warnareas_meteoalarm(tmp_path, monkeypatch):
                                {"path": "MeteoAlarm_Geocodes-Aliases_2027_01_02.csv"}])
         return feed
 
+    gate = {}
+
     async def get(self, url):
         urls.append(url)
+        await gate["open"].wait()
         return json.dumps(geo).encode() if url.endswith(".json") else b"CODE,ALIAS_CODE,ALIAS_TYPE\nXX001,XX11,NUTS3\n"
     monkeypatch.setattr(W, "fetch_text", fake)
     monkeypatch.setattr(W.Geocodes, "_get", get)
 
     async def go():
+        gate["open"] = asyncio.Event()
         w = W.WarnAreas(_mon(source="meteoalarm", country="germany"), tmp_path)
         a = await w.get((5, 47, 15, 55))
+        gate["open"].set()
         await w.geo._task
         w.cache.clear()
         return a, await w.get((5, 47, 15, 55))
@@ -385,3 +390,85 @@ def test_country_boxes():
     assert nc("SE", 59.33, 18.06, 40) and not nc("FI", 59.33, 17.5, 40)
     assert nc("FI", 65.85, 24.14, 40) and nc("SE", 65.85, 24.14, 40)                                         # Tornio: molemmat
     assert not nc("FI", 52.5, 13.4, 40) and not nc("SE", 52.5, 13.4, 40)
+
+
+# ---------- MeteoAlarm-hälytykset kotisijainnin mukaan myös aluetunnuksilla ----------
+def test_near_polys():
+    from bmmonitor.warnareas import near_polys
+    sq = [(60.0, 24.0), (60.0, 25.0), (61.0, 25.0), (61.0, 24.0), (60.0, 24.0)]
+    hole = [(60.4, 24.4), (60.4, 24.6), (60.6, 24.6), (60.6, 24.4), (60.4, 24.4)]
+    assert near_polys(60.2, 24.2, [[sq]]) and not near_polys(60.2, 23.9, [[sq]])
+    assert near_polys(59.993, 24.5, [[sq]]) and not near_polys(59.98, 24.5, [[sq]])      # alle 1 km reunasta / yli
+    assert not near_polys(60.5, 24.5, [[sq, hole]]) and near_polys(60.5, 24.5, [[sq]])   # reikä ei kuulu alueeseen
+    assert not near_polys(60, 24, []) and near_polys(60.2, 24.2, [[sq[:-1]]])            # avoin rengas suljetaan
+
+
+def _ma_setup(monkeypatch, areas, loc=(60.5, 24.5), geo_areas=None, error=""):
+    from bmmonitor import warnareas as W
+    cap = "urn:oasis:names:tc:emergency:cap:1.2"
+    entries = []
+
+    def entry(i, color, inner):
+        return (f"<entry><title>{color} Wind Warning issued for X</title><c:identifier>{i}</c:identifier><c:event>Wind {i}</c:event>"
+                f"<c:areaDesc>A{i}</c:areaDesc><c:sent>2026-12-24T1{i}:00:00+00:00</c:sent><c:expires>2099-01-01T00:00:00+00:00</c:expires>{inner}</entry>")
+
+    def code(v):
+        return f"<c:geocode><valueName>EMMA_ID</valueName><value>{v}</value></c:geocode>"
+
+    async def fake(url, timeout=40, headers=None):
+        return f"<feed xmlns='http://www.w3.org/2005/Atom' xmlns:c='{cap}'>" + "".join(entries) + "</feed>"
+    monkeypatch.setattr(S, "fetch_text", fake)
+    got, asked = [], []
+
+    class Mon:
+        pass
+
+    class Hub:
+        cfg = {"warnings": {"source": "meteoalarm", "country": "france", "min_color": "yellow", "areas": areas},
+               "location": {"lat": loc and loc[0], "lon": loc and loc[1]}}
+        mon = Mon()
+
+        def touch(self): pass
+
+        def alert(self, name, title, body, sms, level, extra=None): got.append(title)
+    geo = W.Geocodes(None)
+
+    async def ensure():
+        asked.append(1)
+        geo.areas = geo_areas
+        geo.error = error
+    geo.ensure = ensure
+    Hub.mon.warnareas = type("X", (), {"geo": geo})()
+    return S.Warnings(Hub()), entries, entry, code, got, asked
+
+
+SQ2 = [[[60.0, 24.0], [60.0, 25.0], [61.0, 25.0], [61.0, 24.0], [60.0, 24.0]]]
+
+
+def test_meteoalarm_home_location(monkeypatch):
+    w, entries, entry, code, got, asked = _ma_setup(monkeypatch, [], geo_areas={"FR1": [SQ2], "FR2": [[[[p[0] - 5, p[1]] for p in SQ2[0]]]]})
+    asyncio.run(w.check())
+    assert asked == []                                                      # ei varoituksia: aluerajoja ei ladata turhaan
+    entries += [entry(1, "Yellow", code("FR1")), entry(2, "Red", code("FR2")),
+                entry(3, "Orange", "<c:polygon>60,24 60,25 61,25 61,24 60,24</c:polygon>")]
+    asyncio.run(w.check())                                                  # sekamaa (kuten Ranska): molemmat tavat osuvat
+    assert [t.split(":")[1].split(",")[0].strip() for t in got] == ["Wind 1", "Wind 3"]
+    assert w.status["active"] == 2 and w.status["note"] == "" and {x["here"] for x in w.active} == {"A1", "A3"}
+    entries.append(entry(4, "Yellow", code("UUSI")))                        # tuntematon tunnus: kerrotaan
+    asyncio.run(w.check())
+    assert len(got) == 2 and w.status["note"].startswith("1 varoituksen")
+
+
+def test_meteoalarm_no_boundaries_or_own_areas(monkeypatch):
+    w, entries, entry, code, got, asked = _ma_setup(monkeypatch, [], geo_areas=None, error="x")
+    entries += [entry(1, "Yellow", code("FR1")), entry(3, "Orange", "<c:polygon>60,24 60,25 61,25 61,24 60,24</c:polygon>")]
+    asyncio.run(w.check())                                                  # lataus ei onnistunut: rajalliset toimivat, muusta kerrotaan
+    assert w.status["active"] == 1 and "1" in w.status["note"]
+    w, entries, entry, code, got, asked = _ma_setup(monkeypatch, ["FR2"], geo_areas={"FR1": [SQ2]})
+    entries += [entry(1, "Yellow", code("FR1")), entry(2, "Red", code("FR2"))]
+    asyncio.run(w.check())                                                  # itse valittu alue: valintaan ei lisätä mitään
+    assert [x["here"] for x in w.active] == ["A2"] and asked == [] and w.status["note"] == ""
+    w, *_ = _ma_setup(monkeypatch, [], loc=None)
+    w.hub.cfg["location"] = {"lat": None, "lon": None}
+    with pytest.raises(ValueError):
+        asyncio.run(w.check())

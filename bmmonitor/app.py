@@ -1981,12 +1981,12 @@ def make_app(mon: Monitor) -> web.Application:
         if country not in MA_COUNTRIES:
             return web.json_response({"ok": False, "error": tr("Tuntematon maa: {c}", c=country)}, status=400)
         try:
-            items = parse_meteoalarm(await fetch_text(MA_FEED.format(country), 60))
+            items = [w for w in parse_meteoalarm(await fetch_text(MA_FEED.format(country), 60))
+                     if not w["expires"] or w["expires"] > time.time()]          # listalle vain voimassa olevien alueet
         except Exception as e:  # noqa: BLE001
             return web.json_response({"ok": False, "error": friendly_error(e)}, status=502)
         areas = ma_areas(items)
-        return web.json_response({"ok": True, "areas": areas, "polygons": any(a["poly"] for a in areas),
-                                  "warnings": len(items)})
+        return web.json_response({"ok": True, "areas": areas, "warnings": len(items)})
 
     async def station(request):
         q = (request.query.get("q") or "").strip().upper().split("-")[0]
