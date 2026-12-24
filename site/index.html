@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Monitor for Amateur Radio</title>
-<meta name="claude:search" content="Website for Monitor for Amateur Radio, a free open-source desktop app for radio amateurs on Windows, macOS and Linux. Visitors read about BrandMeister DMR monitoring, APRS, logging, propagation and satellites, try the radio text commands and download the app. Blue design with an illustrated antenna mast, in Finnish, English and Swedish. Also known as Monitor for BrandMeister; product landing page, ham radio software.">
+<meta name="claude:search" content="Website for Monitor for Amateur Radio, a free open-source desktop app for radio amateurs on Windows, macOS and Linux. Visitors read about BrandMeister DMR monitoring, APRS, logging, propagation and satellites, watch two short videos, try the radio text commands and download the app. Blue design with an illustrated antenna mast, in Finnish, English and Swedish. Also known as Monitor for BrandMeister; product landing page, ham radio software.">
 <meta name="description" content="Ilmainen avoimen lähdekoodin ohjelma radioamatöörin asemalle: BrandMeister, APRS, loki, radiokeli ja satelliitit. Free open-source station software for Windows, macOS and Linux.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Monitor for Amateur Radio">
@@ -101,6 +101,18 @@ img{max-width:100%;height:auto;display:block}
     <p class="ver"><span lang="fi">Vakaa versio</span><span lang="en">Stable release</span><span lang="sv">Stabil version</span> <span class="v">0.47.0</span>. Windows, macOS, Linux.</p>
   </div>
   <div class="shot"><img lang="fi" src="img/brandmeister-fi.webp" width="1600" height="958" alt="BrandMeister-välilehti: seuratut puheryhmät, käynnissä oleva lähetys ja viimeisimmät puhelut"><img lang="en" src="img/brandmeister-en.webp" width="1600" height="958" alt="BrandMeister tab: monitored talkgroups, a transmission in progress and recent calls"><img lang="sv" src="img/brandmeister-sv.webp" width="1600" height="958" alt="Fliken BrandMeister: övervakade talgrupper, en pågående sändning och de senaste anropen"></div>
+</section>
+
+<style>
+video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;background:#04122f}
+.film{background:var(--deep);color:#fff;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px clamp(32px,5vw,72px);align-items:center}.film .fine{font-size:15px;margin-top:16px;color:#d6e6ff}.film a{color:#fff}
+@media(max-width:900px){.film{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band film" id="video">
+  <div><h2><span lang="fi">Ohjelma minuutissa</span><span lang="en">The program in one minute</span><span lang="sv">Programmet på en minut</span></h2>
+    <p class="lead"><span lang="fi">Katso, mitä asemallasi voi tehdä.</span><span lang="en">See what you can do at your station.</span><span lang="sv">Se vad du kan göra med din station.</span></p>
+    <p class="fine"><span lang="fi">Puhe on englanniksi. Tekstityksen voi valita videon valikosta.</span><span lang="en">Spoken in English. Subtitles are in the video menu.</span><span lang="sv">Talet är på engelska. Undertexter väljer du i videons meny.</span> <a href="#guide"><span lang="fi">Käyttöönotto-opas</span><span lang="en">Getting started guide</span><span lang="sv">Guide för att komma igång</span></a></p></div>
+  <video controls playsinline preload="none" poster="video/intro.jpg" width="1920" height="1080" aria-label="Esittelyvideo, 1 minuutti" data-aria-fi="Esittelyvideo, 1 minuutti" data-aria-en="Introduction video, 1 minute" data-aria-sv="Presentationsvideo, 1 minut"><source src="video/intro.mp4" type="video/mp4"><track kind="subtitles" srclang="fi" label="Suomi" src="video/intro.fi.vtt"><track kind="subtitles" srclang="sv" label="Svenska" src="video/intro.sv.vtt"><track kind="subtitles" srclang="en" label="English" src="video/intro.en.vtt"></video>
 </section>
 
 <style>
@@ -212,10 +224,10 @@ img{max-width:100%;height:auto;display:block}
 <section class="band cmd" id="commands">
   <div>
     <h2><span lang="fi">Kysy ohjelmalta radiollasi</span><span lang="en">Ask the program from your radio</span><span lang="sv">Fråga programmet från din radio</span></h2>
-    <p class="lead"><span lang="fi">Lähetä DMR-radiosta tekstiviesti, niin kotona oleva ohjelma vastaa. Myös säävaroitukset, revontulet ja uutiset tulevat radion näyttöön.</span><span lang="en">Send a text message from your DMR radio and the program at home replies. Weather warnings, aurora alerts and news reach the radio's screen too.</span><span lang="sv">Skicka ett textmeddelande från din DMR-radio så svarar programmet där hemma. Även vädervarningar, norrskenslarm och nyheter kommer till radions display.</span></p>
+    <p class="lead"><span lang="fi">Lähetä radiosta tekstiviesti, niin kotona oleva ohjelma vastaa. Myös säävaroitukset, revontulet ja uutiset tulevat radion näyttöön. Viestit toimivat DMR-radioilla ja analogisilla FM-radioilla, joissa on APRS.</span><span lang="en">Send a text message from your radio and the program at home replies. Weather warnings, aurora alerts and news reach the radio's screen too. Messages work with DMR radios and with analog FM radios that have APRS.</span><span lang="sv">Skicka ett textmeddelande från din radio så svarar programmet där hemma. Även vädervarningar, norrskenslarm och nyheter kommer till radions display. Meddelandena fungerar med DMR-radio och med analog FM-radio som har APRS.</span></p>
     <div class="keys" id="keys" role="group" aria-label="Kokeile komentoa" data-aria-fi="Kokeile komentoa" data-aria-en="Try a command" data-aria-sv="Prova ett kommando"></div>
     <p class="what" id="what" aria-live="polite"></p>
-    <p class="fine"><span lang="fi">Vastaukset ovat esimerkkejä. Viestit kulkevat APRS-IS-verkon ja BrandMeisterin kautta, joten ne ovat julkisia.</span><span lang="en">Replies are examples. Messages travel through APRS-IS and BrandMeister, so they are public.</span><span lang="sv">Svaren är exempel. Meddelandena går via APRS-IS och BrandMeister och är därför offentliga.</span></p>
+    <p class="fine"><span lang="fi">Vastaukset ovat esimerkkejä. Viestit kulkevat APRS-IS-verkon kautta, joten ne ovat julkisia. DMR-radioon ne välittää BrandMeister, FM-radioon kuuluvuusalueella oleva iGate.</span><span lang="en">Replies are examples. Messages travel through APRS-IS, so they are public. BrandMeister delivers them to DMR radios, and an iGate within range to FM radios.</span><span lang="sv">Svaren är exempel. Meddelandena går via APRS-IS och är därför offentliga. Till DMR-radio förmedlas de av BrandMeister, till FM-radio av en iGate inom räckvidd.</span></p>
   </div>
   <div class="ht" aria-hidden="true"><span class="ant"></span><span class="led"></span><span class="knob"></span>
     <div class="lcd"><small><span id="lcdc">OH2ABC-13</span><span id="lcdt">18:42</span></small><p id="reply"></p></div>
@@ -308,6 +320,13 @@ img{max-width:100%;height:auto;display:block}
   </div>
 </section>
 
+<section class="band film" id="guide">
+  <div><h2><span lang="fi">Käyttöön kolmessa minuutissa</span><span lang="en">Up and running in three minutes</span><span lang="sv">Kom igång på tre minuter</span></h2>
+    <p class="lead"><span lang="fi">Opasvideo näyttää asennuksen, ohjatun käyttöönoton, radion liittämisen ja hälytykset.</span><span lang="en">The guide shows installation, the setup wizard, connecting a radio and turning on alerts.</span><span lang="sv">Guiden visar installationen, installationsguiden, hur du ansluter en radio och slår på larm.</span></p>
+    <p class="fine"><span lang="fi">Puhe on englanniksi. Tekstityksen voi valita videon valikosta.</span><span lang="en">Spoken in English. Subtitles are in the video menu.</span><span lang="sv">Talet är på engelska. Undertexter väljer du i videons meny.</span></p></div>
+  <video controls playsinline preload="none" poster="video/guide.jpg" width="1920" height="1080" aria-label="Opasvideo, 3 minuuttia" data-aria-fi="Opasvideo, 3 minuuttia" data-aria-en="Getting started video, 3 minutes" data-aria-sv="Guidevideo, 3 minuter"><source src="video/guide.mp4" type="video/mp4"><track kind="subtitles" srclang="fi" label="Suomi" src="video/guide.fi.vtt"><track kind="subtitles" srclang="sv" label="Svenska" src="video/guide.sv.vtt"><track kind="subtitles" srclang="en" label="English" src="video/guide.en.vtt"></video>
+</section>
+
 <style>
 .faq{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:32px clamp(32px,6vw,88px)}
 details{border-bottom:1px solid var(--rule)}details:first-child{border-top:1px solid var(--rule)}
@@ -372,12 +391,14 @@ let lang="fi", pick=0;
 const show=()=>{const c=cmds[lang][pick];$("what").textContent=c[1];$("reply").textContent=c[2];
  [...$("keys").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===pick))};
 const setLang=(l,save)=>{lang=l;root.lang=l;$("lcdc").textContent=l==="sv"?"SM5ABC-13":"OH2ABC-13";
+ for(const v of document.querySelectorAll("video"))for(const k of v.textTracks)k.mode=l!=="en"&&k.language===l?"showing":"disabled";
  for(const x of["fi","en","sv"])$("lang-"+x).setAttribute("aria-pressed",x===l);
  for(const e of document.querySelectorAll("[data-aria-fi]"))e.setAttribute("aria-label",e.getAttribute("data-aria-"+l));
  document.querySelector(".fi-doc").href="https://github.com/hannulma/monitor-for-amateur-radio/blob/main/README"+(l==="fi"?".fi":"")+".md";
  $("keys").innerHTML=cmds[l].map(c=>`<button type="button">${c[0]}</button>`).join("");show();
  if(save)try{localStorage.setItem("mfar.lang",l)}catch(e){}};
 $("keys").addEventListener("click",e=>{const b=e.target.closest("button");if(b){pick=[...$("keys").children].indexOf(b);show()}});
+for(const v of document.querySelectorAll("video"))v.addEventListener("play",()=>{for(const o of document.querySelectorAll("video"))if(o!==v)o.pause()});
 $("lang-fi").onclick=()=>setLang("fi",1);$("lang-en").onclick=()=>setLang("en",1);$("lang-sv").onclick=()=>setLang("sv",1);
 $("pad").innerHTML="123456789*0#".split("").map(k=>`<i>${k}</i>`).join("");
 let first=/^(fi|sv)\b/i.exec(navigator.language||"")?.[1].toLowerCase()||"en";

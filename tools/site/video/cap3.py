@@ -1,0 +1,17 @@
+exec(open("cap.py").read().split("with sync_playwright")[0])
+B="http://127.0.0.1:9000"
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"])
+    g=ctx(b).new_page(); g.goto(B); g.wait_for_timeout(5000); g.evaluate("document.querySelector('#chgBadge').style.visibility='hidden'")
+    snap(g,"bmtop",{"add":"section[data-fold=bm-qso] tr:nth-child(3) button:has-text('Add to log')"})
+    g.locator("section[data-fold=bm-qso] button:has-text('Add to log')").nth(2).click(); g.wait_for_timeout(700)
+    snap(g,"qso1"); g.evaluate("[...document.querySelectorAll('.modal-bg')].filter(e=>e.offsetHeight).forEach(e=>{e.scrollTop=9999;e.querySelector('.mb')&&(e.querySelector('.mb').scrollTop=9999)})"); g.wait_for_timeout(300)
+    snap(g,"qso2",{"save":".modal-bg:visible button.primary"})
+    g.reload(); g.wait_for_timeout(4000)
+    g.evaluate("docGo('aprs-g-conn')"); g.wait_for_timeout(1500); g.evaluate("scrollBy(0,330)"); g.wait_for_timeout(400); snap(g,"aprscfg2",{"find":"#btnRadioFind"})
+    g.evaluate("docGo('cfg-lan')"); g.wait_for_timeout(1500); g.check("#lanEnabled"); g.fill("#lanPw","demo-password"); g.fill("#lanPw2","demo-password"); snap(g,"lan2",{"save":"section[data-fold=cfg-lan] button.primary"})
+    s=ctx(b).new_page(); s.goto("https://hannulma.github.io/monitor-for-amateur-radio/"); s.wait_for_timeout(2500); s.evaluate("document.querySelectorAll('.os article').forEach(e=>e.classList.remove('me'))")
+    s.evaluate("document.querySelector('#main-dl').lastChild.textContent=''"); snap(s,"site0",{"dl":"#main-dl"})
+    s.evaluate("scrollTo(0,document.querySelector('#download').offsetTop+20)"); s.wait_for_timeout(900)
+    snap(s,"site1",{"win":"#os-win .btn","mac":"#os-mac .btn","lin":"#os-lin .btn","w":"#os-win","m":"#os-mac","l":"#os-lin"})
+    json.dump(META,open(C+"m3.json","w")); print({k:{a:[round(x) for x in r] for a,r in v.items()} for k,v in META.items()}); b.close()

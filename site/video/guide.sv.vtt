@@ -1,0 +1,104 @@
+WEBVTT
+
+00:00:00.950 --> 00:00:06.083
+Välkommen! Den här guiden tar dig från nedladdning till dina första larm på några minuter.
+
+00:00:06.483 --> 00:00:10.041
+Öppna webbplatsen och välj nedladdningen för din dator.
+
+00:00:10.041 --> 00:00:12.297
+I Windows startar du installationsfilen.
+
+00:00:12.297 --> 00:00:17.644
+Om Windows varnar för ett osignerat program väljer du Mer information och sedan Kör ändå.
+
+00:00:17.644 --> 00:00:20.659
+På en Mac drar du programmet till mappen Program.
+
+00:00:20.659 --> 00:00:27.291
+Om macOS stoppar det öppnar du Integritet och säkerhet i Systeminställningar och väljer Öppna ändå.
+
+00:00:27.291 --> 00:00:32.677
+I Linux packar du upp paketet och startar programmet. Det öppnas i webbläsaren.
+
+00:00:33.077 --> 00:00:37.677
+Vid första starten öppnas installationsguiden. Välj språk och enheter.
+
+00:00:37.677 --> 00:00:41.716
+Välj sedan vad du vill använda programmet till. Du kan välja flera.
+
+00:00:41.716 --> 00:00:46.407
+Ange din anropssignal och din hemposition som koordinater eller lokator.
+
+00:00:46.407 --> 00:00:52.213
+Ange talgrupperna du vill följa. En stjärna följer alla grupper som börjar med samma siffror.
+
+00:00:52.213 --> 00:00:56.681
+Guiden föreslår vilka flikar som visas. Du kan ändra dem när som helst.
+
+00:00:56.681 --> 00:01:01.946
+Till sist visas de inställningar som återstår. Varje knapp tar dig till rätt ställe.
+
+00:01:02.346 --> 00:01:07.110
+På fliken BrandMeister betyder en grön rad att någon sänder just nu.
+
+00:01:07.110 --> 00:01:10.271
+Klicka på högtalarikonen för att lyssna på en talgrupp.
+
+00:01:10.271 --> 00:01:14.624
+Nedanför ser du de senaste samtalen: vem, när och via vilken repeater.
+
+00:01:14.624 --> 00:01:19.376
+Vill du ändra talgrupperna senare öppnar du Inställningar längst ner på fliken.
+
+00:01:19.776 --> 00:01:24.365
+Efter en kontakt på BrandMeister föreslår programmet den för din loggbok.
+
+00:01:24.365 --> 00:01:27.460
+Klicka på Lägg till i loggen, kontrollera uppgifterna och spara.
+
+00:01:27.460 --> 00:01:35.057
+På fliken Loggar kan du söka och redigera kontakter och ansluta tjänster som QRZ och eQSL.
+
+00:01:35.457 --> 00:01:41.603
+Har du en radio för APRS? Öppna Inställningar längst ner på fliken APRS.
+
+00:01:41.603 --> 00:01:49.050
+Sitter radion på en USB- eller serieport trycker du på Hitta min radio. Sökningen lyssnar bara och sänder aldrig.
+
+00:01:49.050 --> 00:01:53.674
+För en ljudkortsradio trycker du på Lägg till radio och väljer typen själv.
+
+00:01:53.674 --> 00:01:59.401
+Stationer du hör visas på APRS-kartan. Välj vad som ska visas under Lager.
+
+00:01:59.801 --> 00:02:03.466
+På fliken Tjänster slår du på bara de larm du behöver.
+
+00:02:03.466 --> 00:02:10.781
+För att få dem till din radio kryssar du i Textmeddelande till radio och anger mottagaren i APRS-inställningarna.
+
+00:02:10.781 --> 00:02:20.654
+Meddelandena går via APRS-IS och når därför både DMR-radioapparater och analoga FM-radioapparater med APRS.
+
+00:02:20.654 --> 00:02:23.842
+På FM behöver du en iGate inom räckvidd.
+
+00:02:24.242 --> 00:02:28.171
+På fliken Program väljer du Webbläsaråtkomst i lokala nätverket.
+
+00:02:28.171 --> 00:02:33.303
+Slå på den, ange ett lösenord och spara. Skanna sedan QR-koden med telefonen.
+
+00:02:33.303 --> 00:02:38.069
+I bilen visar bilvyn kartan och vem som pratar med stor text.
+
+00:02:38.469 --> 00:02:41.935
+Kör installationskontrollen. Den talar om vad som saknas.
+
+00:02:41.935 --> 00:02:46.351
+Frågetecknet högst upp hittar inställningar och hjälper vid problem.
+
+00:02:46.751 --> 00:02:49.919
+Det var allt. Ha så kul i etern, och 73!
+

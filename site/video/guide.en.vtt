@@ -1,0 +1,104 @@
+WEBVTT
+
+00:00:00.950 --> 00:00:06.083
+Welcome! This guide takes you from download to your first alerts in a few minutes.
+
+00:00:06.483 --> 00:00:10.041
+Open the website, and choose the download for your computer.
+
+00:00:10.041 --> 00:00:12.297
+On Windows, run the installer.
+
+00:00:12.297 --> 00:00:17.644
+If Windows warns about an unsigned program, choose More info, then Run anyway.
+
+00:00:17.644 --> 00:00:20.659
+On a Mac, drag the program to Applications.
+
+00:00:20.659 --> 00:00:27.291
+If macOS blocks it, open Privacy and Security in System Settings, and choose Open Anyway.
+
+00:00:27.291 --> 00:00:32.677
+On Linux, unpack the archive and start the program. It opens in your browser.
+
+00:00:33.077 --> 00:00:37.677
+On first start, the setup wizard opens. Choose your language and units.
+
+00:00:37.677 --> 00:00:41.716
+Then pick what you want to use the program for. You can choose several.
+
+00:00:41.716 --> 00:00:46.407
+Enter your callsign, and your home location as coordinates or a locator.
+
+00:00:46.407 --> 00:00:52.213
+List the talkgroups to follow. A star follows every group that starts with the same digits.
+
+00:00:52.213 --> 00:00:56.681
+The wizard suggests which tabs to show. You can change them at any time.
+
+00:00:56.681 --> 00:01:01.946
+Finally, it lists the settings you still need. Each button takes you to the right place.
+
+00:01:02.346 --> 00:01:07.110
+On the BrandMeister tab, a green row means someone is transmitting right now.
+
+00:01:07.110 --> 00:01:10.271
+Click the speaker icon to listen to a talkgroup.
+
+00:01:10.271 --> 00:01:14.624
+Below, you see the latest calls: who, when, and through which repeater.
+
+00:01:14.624 --> 00:01:19.376
+To change the talkgroups later, open Settings at the bottom of the tab.
+
+00:01:19.776 --> 00:01:24.365
+After a contact on BrandMeister, the program suggests it for your log.
+
+00:01:24.365 --> 00:01:27.460
+Click Add to log, check the details, and save.
+
+00:01:27.460 --> 00:01:35.057
+On the Logs tab, you can search and edit contacts, and connect services such as QRZ and eQSL.
+
+00:01:35.457 --> 00:01:41.603
+Do you have a radio for APRS? Open Settings at the bottom of the APRS tab.
+
+00:01:41.603 --> 00:01:49.050
+For a radio on a USB or serial port, press Find my radio. It only listens, and never transmits.
+
+00:01:49.050 --> 00:01:53.674
+For a sound card radio, press Add radio and choose the type yourself.
+
+00:01:53.674 --> 00:01:59.401
+Stations you hear appear on the APRS map. Choose what to show under Layers.
+
+00:01:59.801 --> 00:02:03.466
+On the Services tab, turn on only the alerts you need.
+
+00:02:03.466 --> 00:02:10.781
+To get them on your radio, tick Text message to radio, and set the recipient in the APRS settings.
+
+00:02:10.781 --> 00:02:20.654
+The messages travel through APRS-IS, so they reach DMR radios and analog FM radios with APRS.
+
+00:02:20.654 --> 00:02:23.842
+On FM, you need an iGate within range.
+
+00:02:24.242 --> 00:02:28.171
+On the App tab, choose Browser access on the local network.
+
+00:02:28.171 --> 00:02:33.303
+Turn it on, set a password, and save. Then scan the QR code with your phone.
+
+00:02:33.303 --> 00:02:38.069
+In the car, the car view shows the map and who is talking in large text.
+
+00:02:38.469 --> 00:02:41.935
+Run the installation check. It tells you what is missing.
+
+00:02:41.935 --> 00:02:46.351
+The question mark at the top finds settings and helps with problems.
+
+00:02:46.751 --> 00:02:49.919
+That's it. Have fun on the air, and seventy-three!
+

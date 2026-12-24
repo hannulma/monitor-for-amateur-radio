@@ -1,0 +1,104 @@
+WEBVTT
+
+00:00:00.950 --> 00:00:06.083
+Tervetuloa! Tämä opas vie sinut latauksesta ensimmäisiin hälytyksiin muutamassa minuutissa.
+
+00:00:06.483 --> 00:00:10.041
+Avaa verkkosivusto ja valitse oman koneesi lataus.
+
+00:00:10.041 --> 00:00:12.297
+Windowsissa käynnistä asennusohjelma.
+
+00:00:12.297 --> 00:00:17.644
+Jos Windows varoittaa allekirjoittamattomasta ohjelmasta, valitse Lisätietoja ja sitten Suorita silti.
+
+00:00:17.644 --> 00:00:20.659
+Macissa vedä ohjelma Ohjelmat-kansioon.
+
+00:00:20.659 --> 00:00:27.291
+Jos macOS estää avaamisen, avaa Järjestelmäasetuksista Tietosuoja ja turvallisuus ja valitse Avaa silti.
+
+00:00:27.291 --> 00:00:32.677
+Linuxissa pura paketti ja käynnistä ohjelma. Se avautuu selaimeen.
+
+00:00:33.077 --> 00:00:37.677
+Ensimmäisellä käynnistyksellä avautuu ohjattu käyttöönotto. Valitse kieli ja mittayksiköt.
+
+00:00:37.677 --> 00:00:41.716
+Valitse sitten, mihin käytät ohjelmaa. Voit valita useita.
+
+00:00:41.716 --> 00:00:46.407
+Anna kutsusi ja kotisijaintisi koordinaatteina tai lokaattorina.
+
+00:00:46.407 --> 00:00:52.213
+Luettele seurattavat puheryhmät. Tähti seuraa kaikkia samoilla numeroilla alkavia ryhmiä.
+
+00:00:52.213 --> 00:00:56.681
+Ohjelma ehdottaa näytettäviä välilehtiä. Voit muuttaa niitä milloin tahansa.
+
+00:00:56.681 --> 00:01:01.946
+Lopuksi näet, mitä asetuksia vielä tarvitaan. Jokainen painike vie oikeaan kohtaan.
+
+00:01:02.346 --> 00:01:07.110
+BrandMeister-välilehdellä vihreä rivi tarkoittaa, että joku lähettää juuri nyt.
+
+00:01:07.110 --> 00:01:10.271
+Kuuntele puheryhmää kaiutinkuvakkeesta.
+
+00:01:10.271 --> 00:01:14.624
+Alla näet viimeisimmät puhelut: kuka, milloin ja minkä toistimen kautta.
+
+00:01:14.624 --> 00:01:19.376
+Voit muuttaa puheryhmiä myöhemmin välilehden alimmasta Asetukset-osiosta.
+
+00:01:19.776 --> 00:01:24.365
+BrandMeister-yhteyden jälkeen ohjelma ehdottaa sitä lokiin.
+
+00:01:24.365 --> 00:01:27.460
+Paina Lisää lokiin, tarkista tiedot ja tallenna.
+
+00:01:27.460 --> 00:01:35.057
+Lokit-välilehdellä voit hakea ja muokata yhteyksiä sekä liittää palveluja, kuten QRZ ja eQSL.
+
+00:01:35.457 --> 00:01:41.603
+Onko sinulla radio APRS:ää varten? Avaa APRS-välilehden alimmainen Asetukset-osio.
+
+00:01:41.603 --> 00:01:49.050
+Jos radio on USB- tai sarjaportissa, paina Etsi radioni. Haku vain kuuntelee eikä koskaan lähetä.
+
+00:01:49.050 --> 00:01:53.674
+Äänikorttiradiota varten paina Lisää radio ja valitse tyyppi itse.
+
+00:01:53.674 --> 00:01:59.401
+Kuulemasi asemat ilmestyvät APRS-kartalle. Valitse näytettävät tiedot kohdasta Tasot.
+
+00:01:59.801 --> 00:02:03.466
+Kytke Palvelut-välilehdellä päälle vain tarvitsemasi hälytykset.
+
+00:02:03.466 --> 00:02:10.781
+Saat ne radioosi, kun valitset Tekstiviesti radioon ja asetat vastaanottajan APRS-asetuksissa.
+
+00:02:10.781 --> 00:02:20.654
+Viestit kulkevat APRS-IS:n kautta, joten ne tavoittavat DMR-radiot ja APRS:ää tukevat analogiset FM-radiot.
+
+00:02:20.654 --> 00:02:23.842
+FM-radiolla kuuluvuusalueella täytyy olla iGate.
+
+00:02:24.242 --> 00:02:28.171
+Valitse Ohjelma-välilehdeltä Selainkäyttö lähiverkossa.
+
+00:02:28.171 --> 00:02:33.303
+Kytke se päälle, aseta salasana ja tallenna. Lue sitten QR-koodi puhelimellasi.
+
+00:02:33.303 --> 00:02:38.069
+Autossa autonäkymä näyttää kartan ja puhujan isolla tekstillä.
+
+00:02:38.469 --> 00:02:41.935
+Aja asennuksen tarkistus. Se kertoo, mitä puuttuu.
+
+00:02:41.935 --> 00:02:46.351
+Yläreunan kysymysmerkki etsii asetuksia ja auttaa ongelmissa.
+
+00:02:46.751 --> 00:02:49.919
+Siinä kaikki. Hauskoja hetkiä radion ääressä, 73!
+
