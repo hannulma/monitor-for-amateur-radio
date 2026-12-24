@@ -2844,7 +2844,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
 <div class="modal-bg" id="obBg"><div class="modal" style="width:min(620px,100%)" role="dialog" aria-labelledby="obTitle">
   <div class="mh"><h2 id="obTitle">Ohjattu käyttöönotto</h2><span class="spacer"></span><button id="obClose" aria-label="Sulje">✕</button></div>
   <div class="mb">
-    <div class="obdots" id="obDots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="obdots" id="obDots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="obstep" data-ob="1">
       <h3>Tervetuloa!</h3>
       <p>Käydään läpi muutama perusasetus, niin ohjelma on heti käyttövalmis. Kaikkia asetuksia voi muuttaa myöhemmin,
@@ -2857,6 +2857,19 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
     </div>
     <div class="obstep" data-ob="2">
+      <h3>Mihin käytät ohjelmaa?</h3>
+      <p>Valitse yksi tai useampi. Ohjelma näyttää valintojesi mukaiset välilehdet ja kertoo lopuksi, mitkä asetukset kannattaa tehdä seuraavaksi.</p>
+      <div class="obuse" id="obUse">
+        <label><input type="checkbox" data-use="dmr"><span><b>DMR ja BrandMeister</b><small>Puheryhmien liikenne, omat radiot ja hotspotit, kaverit, check-in-netit</small></span></label>
+        <label><input type="checkbox" data-use="aprs"><span><b>APRS netin kautta</b><small>Kartta, viestit ja asemat APRS-IS:stä – radiota ei tarvita</small></span></label>
+        <label><input type="checkbox" data-use="aprsrf"><span><b>APRS omalla radiolla</b><small>Radio tai TNC tietokoneeseen: vastaanotto, lähetys, iGate, kuuluvuus</small></span></label>
+        <label><input type="checkbox" data-use="car"><span><b>Autossa tai tabletilla</b><small>Autonäkymä ja ohjelman käyttö iPadilta tai puhelimelta lähiverkon kautta</small></span></label>
+        <label><input type="checkbox" data-use="log"><span><b>Yhteydet, kelit ja aktivoinnit</b><small>Yhteysloki ja lokipalvelut, eteneminen, POTA/WWFF, satelliitit</small></span></label>
+        <label><input type="checkbox" data-use="watch"><span><b>Seuranta ja hälytykset</b><small>Laivat ja lentokoneet, säävaroitukset, salamat ja muut hälytykset</small></span></label>
+        <label><input type="checkbox" data-use="winlink"><span><b>Winlink-sähköposti</b><small>Viestit Pat-ohjelman kautta</small></span></label>
+      </div>
+    </div>
+    <div class="obstep" data-ob="3">
       <h3>Kutsutunnus ja kotisijainti</h3>
       <div class="fld"><label for="obCall">Oma kutsutunnus</label>
         <input type="text" id="obCall" placeholder="esim. OH2ABC" autocapitalize="characters" spellcheck="false" maxlength="12"></div>
@@ -2866,7 +2879,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <button id="obGeo">Käytä selaimen sijaintia</button></div>
       <div class="hint">Sijaintia käyttävät kartat, etäisyydet, säävaroitukset ja hälytykset lähialueelta. Sijainti tallentuu vain tälle koneelle.</div>
     </div>
-    <div class="obstep" data-ob="3">
+    <div class="obstep" data-ob="4">
       <h3>BrandMeister-puheryhmät</h3>
       <p>Mitä DMR-puheryhmiä haluat seurata? Erottele pilkulla. Tähti seuraa kaikkia samalla alkavia ryhmiä.</p>
       <div class="fld"><label for="obTg">Seurattavat puheryhmät</label>
@@ -2874,21 +2887,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint">Esimerkiksi 91 = maailmanlaajuinen, 3100 = Yhdysvallat, 235 = Iso-Britannia, 244* = kaikki Suomen ryhmät.
         Oman maan ryhmät alkavat maan DMR-tunnuksella (MCC). Ryhmiä voi muuttaa BrandMeister-välilehden asetuksissa.</div>
     </div>
-    <div class="obstep" data-ob="4">
-      <h3>Mitä haluat käyttää?</h3>
-      <p>Valitse näytettävät välilehdet. Piilotetut eivät katoa: ne saa takaisin ⋯-valikosta kohdasta Näytettävät välilehdet.</p>
+    <div class="obstep" data-ob="5">
+      <h3>Näytettävät välilehdet</h3>
+      <p>Valinnat on tehty käyttötapojesi mukaan – muuta tarvittaessa. Piilotetut eivät katoa: ne saa takaisin ⋯-valikosta kohdasta Näytettävät välilehdet.</p>
       <div class="obtabs" id="obTabs"></div>
     </div>
-    <div class="obstep" data-ob="5">
+    <div class="obstep" data-ob="6">
       <h3>Valmista!</h3>
-      <p>Perusasetukset on tallennettu. Lisää asetuksia löytyy kunkin välilehden alimmasta Asetukset-osiosta, esimerkiksi:</p>
-      <ul>
-        <li>APRS-viestit, oma radio tai TNC ja iGate: APRS → Asetukset → Radio ja yhteydet</li>
-        <li>Seurattavat toistimet, hotspotit ja kaverit: Laitteet</li>
-        <li>BrandMeister-laitteiden hallinta (API-avain): BrandMeister → Asetukset</li>
-        <li>Asetusten varmuuskopio: Ohjelma → Asetusten varmuuskopio</li>
-      </ul>
-      <p class="hint">Ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta.</p>
+      <p>Perusasetukset on tallennettu. Seuraavaksi kannattaa tehdä nämä – painike vie suoraan oikeaan asetukseen:</p>
+      <ul class="obtodo" id="obTodo"></ul>
+      <p class="hint">Ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta. Kaikki asetukset löytyvät kunkin välilehden alimmasta Asetukset-osiosta.</p>
     </div>
     <span class="err" id="obErr"></span>
     <div class="frow obnav"><button id="obSkip">Ohita</button><span class="spacer"></span>

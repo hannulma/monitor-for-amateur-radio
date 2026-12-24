@@ -53,9 +53,11 @@ Ohjelmia ei ole allekirjoitettu (allekirjoitusvarmenteet maksavat), joten käytt
   (`~/.local/share/applications`), jonka voi kiinnittää telakkaan. Jos olet tehnyt ohjelmalle oman käynnistimen,
   siihen päivitetään kuvake ja nimi. Pidä ohjelmatiedosto samassa paikassa (käynnistin osoittaa siihen).
 
-Ensimmäisellä käynnistyksellä **ohjattu käyttöönotto** kysyy kielen ja yksiköt, kutsutunnuksen ja kotisijainnin,
-seurattavat puheryhmät sekä näytettävät välilehdet. Jokaisen vaiheen voi ohittaa, ja ohjatun käyttöönoton voi käydä
-uudelleen ⋯-valikosta.
+Ensimmäisellä käynnistyksellä **ohjattu käyttöönotto** kysyy kielen ja yksiköt, mihin käytät ohjelmaa (DMR ja
+BrandMeister, APRS netin kautta tai omalla radiolla, autossa tai tabletilla, yhteydet ja kelit, seuranta ja hälytykset,
+Winlink), kutsutunnuksen ja kotisijainnin sekä – DMR-käyttäjältä – seurattavat puheryhmät. Näytettävät välilehdet
+valitaan käyttötapojen mukaan, ja lopuksi ohjelma listaa juuri sinun käyttöösi tarvittavat asetukset painikkeineen.
+Jokaisen vaiheen voi ohittaa, ja ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta.
 
 ### Asennus pipillä
 

@@ -116,12 +116,14 @@ DEFAULT_CONFIG = {
     "ui": "window",             # "window" = oma ikkuna (Windows/macOS), "browser" = oletusselain
     "onboarded": False,         # ohjattu käyttöönotto käyty läpi tai ohitettu (vanhat asennukset: True)
     "hidden_tabs": [],          # piilotetut välilehdet (data-tab); Ohjelma-välilehteä ei voi piilottaa
+    "use_profiles": [],         # ohjatun käyttöönoton käyttötavat (USE_PROFILES)
     "map_tiles": DEFAULT_TILES,           # karttatiilten osoite (haetaan paikallisen palvelimen kautta)
     "map_tiles_attr": DEFAULT_TILES_ATTR,
     "map_base": "online",       # APRS-kartan pohja: "online" (karttatiilet verkosta) / "offline" (ladatut vektorikartat)
 }
 CALLS_LIMITS = (10, 25, 50, 100)      # 0.17: 150 poistettu (tallennettu 150 → 100)
 # välilehdet, jotka käyttäjä voi piilottaa (Ohjelma = "asetukset" on aina näkyvissä)
+USE_PROFILES = ("dmr", "aprs", "aprsrf", "car", "log", "watch", "winlink")
 HIDEABLE_TABS = ("seuranta", "tilastot", "laitteet", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
                  "satelliitit", "valvonta", "radiosaa", "aktivoinnit", "tyokalut")
 
@@ -783,6 +785,11 @@ class Monitor:
             if not isinstance(ht, list) or any(t not in HIDEABLE_TABS for t in ht):
                 raise ValueError(tr("Virheellinen valinta"))
             self.cfg["hidden_tabs"] = [t for t in HIDEABLE_TABS if t in ht]
+        if "use_profiles" in new:
+            up = new["use_profiles"] or []
+            if not isinstance(up, list) or any(t not in USE_PROFILES for t in up):
+                raise ValueError(tr("Virheellinen valinta"))
+            self.cfg["use_profiles"] = [t for t in USE_PROFILES if t in up]
         if "onboarded" in new:
             self.cfg["onboarded"] = bool(new["onboarded"])
         if "update_check" in new:

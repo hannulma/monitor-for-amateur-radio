@@ -619,8 +619,11 @@ BrandMeister), `-v` (verbose).
 
 ## Quick start
 
-On first start a **setup wizard** asks for language and units, your callsign and home location, the talkgroups to
-monitor and which tabs to show. Every step can be skipped, and the wizard can be run again from the ⋯ menu.
+On first start a **setup wizard** asks for language and units, what you use the app for (DMR and BrandMeister, APRS
+over the internet or with your own radio, in the car or on a tablet, contacts and propagation, monitoring and alerts,
+Winlink), your callsign and home location and – for DMR users – the talkgroups to monitor. The visible tabs are
+preselected from your uses, and at the end the app lists the settings your setup needs, each with a button that takes
+you there. Every step can be skipped, and the wizard can be run again from the ⋯ menu.
 The steps below cover the rest.
 
 1. **Talkgroups:** *BrandMeister* tab → *Settings* (at the bottom) → enter talkgroups separated by spaces, e.g. `244* 91 3100`.

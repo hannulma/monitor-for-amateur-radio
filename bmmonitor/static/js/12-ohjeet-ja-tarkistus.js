@@ -6,14 +6,76 @@ const OB_TABS = {seuranta: "DMR-puheryhmien liikenne reaaliajassa", tilastot: "P
   palvelut: "Säävaroitukset, salamat ja muut hälytykset", satelliitit: "Satelliittien ylilennot",
   valvonta: "Laivat (AIS) ja lentokoneet (ADS-B)", radiosaa: "Kelit ja eteneminen", aktivoinnit: "SOTA-, POTA- ja WWFF-aktivoinnit",
   tyokalut: "Toistimet ja majakat, lokaattorilaskin, muuntimet"};
+// käyttötapa → näytettävät välilehdet (Ohjelma ja Työkalut näkyvät aina)
+const OB_USE = {dmr: ["seuranta", "tilastot", "laitteet", "checkin", "viestit"], aprs: ["aprs"], aprsrf: ["aprs"],
+  car: ["aprs", "palvelut"], log: ["lokit", "radiosaa", "aktivoinnit", "satelliitit"], watch: ["valvonta", "palvelut"], winlink: ["winlink"]};
+const OB_LAST = 6;
 let obStep = 1;
+function obUses() { return [...$("obUse").querySelectorAll("input[data-use]:checked")].map(x => x.dataset.use); }
+function obSkipStep(n) { const u = obUses(); return n === 4 && u.length > 0 && !u.includes("dmr"); }   // puheryhmät vain DMR-käyttäjälle
+function obTodo() {
+  const c = S.config || {}, u = new Set(obUses()), m = c.messaging || {}, rx = S.aprsrx || {}, W = S.winlink || {};
+  const loc = (c.services || {}).location || {}, call = (c.devices && c.devices.my_call) || (c.log && c.log.my_call) || m.login;
+  const it = [];   // [ok, teksti, kohde]
+  if (!call) it.push([false, "Kirjoita oma kutsutunnuksesi (vaihe 3).", "ob:3"]);
+  if (loc.lat == null) it.push([false, "Aseta kotisijainti, niin kartat, sää ja hälytykset toimivat.", "#locText"]);
+  if (u.has("dmr")) {
+    it.push([null, "Lisää omat DMR-radiot, hotspotit ja kaverit, niin näet niiden liikenteen.", "tab:laitteet"]);
+    it.push([!!c.bm_api_key, "BrandMeisterin API-avain, jos haluat valvoa omia laitteitasi (vapaaehtoinen).", "#apiKey"]);
+  }
+  if (u.has("aprs") || u.has("aprsrf"))
+    it.push([!!(m.enabled && m.login), "Ota APRS-viestit käyttöön ja anna APRS-IS-tunnus (kutsu ja SSID, esim. OH2ABC-10).", "#mLogin"]);
+  if (u.has("aprsrf")) {
+    it.push([(rx.radios || []).some(r => r.active), "Kytke radio tai TNC tietokoneeseen ja paina Etsi radioni.", "#rxEnabled"]);
+    it.push([null, "Yhteensopivat radiot ja ohjeet (FTM-310 + SCU-20, Direwolf + Digirig).", "doc:COMPATIBILITY"]);
+  }
+  if (u.has("car")) {
+    it.push([!!(c.lan && c.lan.enabled), "Ota lähiverkkokäyttö käyttöön salasanalla, niin iPad tai puhelin pääsee ohjelmaan.", "cfg-lan"]);
+    it.push([null, "Valitse, mitä autonäkymä näyttää.", "cfg-car"]);
+  }
+  if (u.has("log")) it.push([null, "Oma kutsu lokiin ja lokipalvelut (QRZ, Club Log, eQSL …).", "log-settings"]);
+  if (u.has("watch")) {
+    it.push([!!((c.ais || {}).enabled || (c.adsb || {}).enabled), "Valitse laivojen ja lentokoneiden tietolähde.", "valv-ais"]);
+    it.push([null, "Valitse säävaroitukset ja muut hälytykset.", "tab:palvelut"]);
+  }
+  if (u.has("winlink")) it.push([!!W.running, "Asenna Pat ja anna sen osoite Winlink-asetuksiin.", "wl-cfg"]);
+  it.push([null, "Tarkista asennus: ohjelma kertoo, mikä vielä puuttuu.", "cfg-doctor"]);
+  return it;
+}
+function obRenderTodo() {
+  const docBase = "https://github.com/hannulma/monitor-for-amateur-radio/blob/main/docs/";
+  $("obTodo").innerHTML = obTodo().map(([ok, t, go], i) => go.startsWith("doc:")
+    ? `<li><span>${esc(T(t))}</span><a href="${docBase}${go.slice(4)}${LANG === "fi" ? ".fi" : ""}.md" target="_blank" rel="noopener">${esc(T("Avaa"))} ↗</a></li>`
+    : `<li class="${ok ? "ok" : ""}"><span>${esc(T(t))}</span>${ok ? "" : `<button data-obgo="${i}">${esc(T("Avaa"))}</button>`}</li>`).join("");
+  const list = obTodo();
+  $("obTodo").querySelectorAll("button[data-obgo]").forEach(b => b.onclick = async () => {
+    const go = list[+b.dataset.obgo][2];
+    if (go.startsWith("ob:")) return obShow(+go.slice(3));
+    await obDone(true);
+    // kohteen välilehti piilossa → näytä se, muuten asetukseen ei pääse
+    const el = go.startsWith("tab:") ? null : go.startsWith("#") ? document.querySelector(go)
+      : (document.querySelector(`main section[data-fold="${go}"]`) || document.querySelector(`.setgroup[data-sg="${go}"]`));
+    const tab = go.startsWith("tab:") ? go.slice(4) : el && el.closest("[data-tab]") && el.closest("[data-tab]").dataset.tab;
+    if (tab && hiddenTabs().has(tab)) {
+      const j = await saveCfg({hidden_tabs: [...hiddenTabs()].filter(t => t !== tab)});
+      if (j.ok) { S.config = j.config; applyHiddenTabs(); fillTabPick(); }
+    }
+    docGo(go);
+  });
+}
+function obPresetTabs() {
+  const u = obUses(); if (!u.length) return;
+  const want = new Set(["tyokalut", ...u.flatMap(k => OB_USE[k] || [])]);
+  $("obTabs").querySelectorAll("input[data-obt]").forEach(x => { x.checked = want.has(x.dataset.obt); });
+}
 function obShow(n) {
   obStep = n; $("obErr").textContent = "";
   document.querySelectorAll("#obBg .obstep").forEach(el => { el.style.display = +el.dataset.ob === n ? "" : "none"; });
   $("obDots").querySelectorAll("span").forEach((d, i) => d.classList.toggle("on", i < n));
-  $("obBack").style.visibility = n > 1 && n < 5 ? "" : "hidden";
-  $("obSkip").style.visibility = n < 5 ? "" : "hidden";
-  $("obNext").textContent = T(n === 5 ? "Aloita käyttö" : "Seuraava");
+  $("obBack").style.visibility = n > 1 && n < OB_LAST ? "" : "hidden";
+  $("obSkip").style.visibility = n < OB_LAST ? "" : "hidden";
+  $("obNext").textContent = T(n === OB_LAST ? "Aloita käyttö" : "Seuraava");
+  if (n === OB_LAST) obRenderTodo();
   const f = $("obBg").querySelector(`.obstep[data-ob="${n}"] input, .obstep[data-ob="${n}"] select`);
   if (f) f.focus(); else $("obNext").focus();
 }
@@ -24,6 +86,8 @@ function obOpen() {
   const L = c.services && c.services.location;
   $("obLoc").value = (L && (L.label || (L.lat != null ? L.lat + ", " + L.lon : ""))) || "";
   $("obTg").value = (c.talkgroups || []).join(", ");
+  const up = new Set(c.use_profiles || []);
+  $("obUse").querySelectorAll("input[data-use]").forEach(x => { x.checked = up.has(x.dataset.use); });
   const hid = hiddenTabs(); let h = "";
   for (const b of document.querySelectorAll("#tabs button[data-tab]")) {
     const id = b.dataset.tab; if (id === "asetukset") continue;
@@ -33,21 +97,24 @@ function obOpen() {
   $("obTabs").innerHTML = h;
   $("obBg").classList.add("open"); obShow(1);
 }
-async function obDone() {
+async function obDone(stay) {
   $("obBg").classList.remove("open");
   const j = await saveCfg({onboarded: true}); if (j.ok) S.config = j.config;
-  render(); showTab(hiddenTabs().has(TAB) ? firstVisibleTab() : TAB);
+  render(); if (!stay) showTab(hiddenTabs().has(TAB) ? firstVisibleTab() : TAB);
 }
 async function obSave(n) {
   let j = {ok: true};
   if (n === 2) {
+    const u = obUses(), was = (S.config.use_profiles || []).join();
+    if (u.join() !== was) { j = await saveCfg({use_profiles: u}); if (j.ok) obPresetTabs(); }
+  } else if (n === 3) {
     const call = $("obCall").value.trim().toUpperCase(), loc = $("obLoc").value.trim();
     if (call !== ((S.config.devices && S.config.devices.my_call) || "")) j = await saveCfg({devices: {my_call: call}});
     if (j.ok && loc) j = await saveCfg({services: {location: {text: loc}}});
-  } else if (n === 3) {
+  } else if (n === 4) {
     const tg = $("obTg").value.split(/[\s,;]+/).filter(Boolean);
     if (tg.length) j = await saveCfg({talkgroups: tg});
-  } else if (n === 4) {
+  } else if (n === 5) {
     j = await saveCfg({hidden_tabs: [...$("obTabs").querySelectorAll("input[data-obt]")].filter(x => !x.checked).map(x => x.dataset.obt)});
     if (j.ok) { S.config = j.config; applyHiddenTabs(); fillTabPick(); }
   }
@@ -56,13 +123,14 @@ async function obSave(n) {
   return j.ok;
 }
 $("obNext").onclick = async () => {
-  if (obStep === 5) return obDone();
+  if (obStep === OB_LAST) return obDone();
   $("obNext").disabled = true;
-  try { if (await obSave(obStep)) obShow(obStep + 1); } finally { $("obNext").disabled = false; }
+  try { if (await obSave(obStep)) obShow(obNextStep(obStep, 1)); } finally { $("obNext").disabled = false; }
 };
-$("obBack").onclick = () => obShow(Math.max(1, obStep - 1));
-$("obSkip").onclick = () => obShow(obStep + 1);
-$("obClose").onclick = obDone;
+function obNextStep(n, d) { do n += d; while (n > 1 && n < OB_LAST && obSkipStep(n)); return Math.min(OB_LAST, Math.max(1, n)); }
+$("obBack").onclick = () => obShow(obNextStep(obStep, -1));
+$("obSkip").onclick = () => obShow(obNextStep(obStep, 1));
+$("obClose").onclick = () => obDone();
 $("obBg").addEventListener("keydown", e => { if (e.key === "Escape") obDone(); });
 $("obLang").onchange = async e => {
   const l = e.target.value; setLang(l); clockTick(); $("langSel").value = l;

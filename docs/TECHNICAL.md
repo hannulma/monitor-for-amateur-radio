@@ -723,6 +723,10 @@ The setup wizard (`#obBg`) opens on the first snapshot when `config.onboarded` i
 from `127.0.0.1`/`localhost`. A config file written by an older version (no `onboarded` key) is treated as already
 set up. The wizard saves each step with the ordinary `/api/config` calls (language, units, `devices.my_call`,
 `services.location.text`, `talkgroups`, `hidden_tabs`) and sets `onboarded: true` when finished or closed.
+Step 2 stores the chosen uses in `use_profiles` (`app.USE_PROFILES`: dmr, aprs, aprsrf, car, log, watch, winlink);
+`OB_USE` maps them to tabs (Tools always on) and presets step 5. The talkgroup step is skipped when uses are chosen
+and none is `dmr`. The last step (`obTodo()`) lists follow-up settings for the chosen uses, ticked when already done;
+its buttons close the wizard, unhide the target's tab if needed and jump there with `docGo()`.
 
 ## Updates
 

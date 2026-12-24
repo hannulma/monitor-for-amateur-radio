@@ -407,6 +407,15 @@
   .obtabs { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 8px 0; max-height: 46vh; overflow: auto; }
   .obtabs label { display: flex; gap: 8px; align-items: baseline; padding: 4px 6px; border-radius: 6px; } .obtabs label:hover { background: var(--bg); }
   .obtabs .muted { font-size: 12px; }
+  .obuse { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .obuse label { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .obuse label:has(input:checked) { border-color: var(--accent); background: var(--bg); }
+  .obuse small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  @media (max-width: 560px) { .obuse { grid-template-columns: 1fr; } }
+  .obtodo { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+  .obtodo li { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .obtodo li.ok { color: var(--muted); } .obtodo li.ok::before { content: "✓ "; color: var(--good, #2a8); }
+  .obtodo button { flex: none; }
   .obdots { display: flex; gap: 6px; margin: 0 0 4px; } .obdots span { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
   .obdots span.on { background: var(--accent); }
   #helpBtn { font-weight: 700; min-width: 28px; margin-right: 4px; }
