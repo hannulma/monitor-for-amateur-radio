@@ -330,7 +330,7 @@ and undocumented; the integration follows Pat 1.0.
 
   | Service | Source |
   |---|---|
-  | ⚡ Lightning near you | Finnish Meteorological Institute (FMI) open data |
+  | ⚡ Lightning near you (Nordic and Baltic countries) | Finnish Meteorological Institute (FMI) open data – covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas |
   | ⚠ Official weather warnings for your exact location | FMI CAP warnings |
   | ☀ Space weather (Kp index, solar flares) | NOAA SWPC |
   | 🌌 Local aurora alert (magnetometers, darkness and cloud cover aware) | FMI magnetometer network |

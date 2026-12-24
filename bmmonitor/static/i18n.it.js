@@ -2987,5 +2987,9 @@ window.I18N_LANGS.it = {
     "Choose MeteoAlarm and your country as the source.": "Scegli MeteoAlarm e il tuo paese come fonte.",
     "Warnings from the US National Weather Service that cover your location (texts in English). Colours by severity: Extreme red, Severe orange, others yellow. Source: api.weather.gov.": "Allerte del servizio meteorologico statunitense (National Weather Service) per la tua posizione (testi in inglese). Colori per gravità: Extreme rosso, Severe arancione, gli altri giallo. Fonte: api.weather.gov.",
     "Warnings from Environment and Climate Change Canada that cover your location (texts in English, or in French when the app is in French). Source: Environment and Climate Change Canada, Open Government Licence – Canada.": "Allerte di Environment and Climate Change Canada per la tua posizione (testi in inglese, in francese se il programma è in francese). Fonte: Environment and Climate Change Canada, Open Government Licence – Canada.",
+    "Nordic and Baltic": "Paesi nordici e baltici",
+    "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas": "I dati sui fulmini dell’FMI coprono Finlandia, Svezia, Norvegia, Danimarca, i paesi baltici e le zone vicine",
+    "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.": "I dati aperti sui fulmini dell’Istituto meteorologico finlandese coprono Finlandia, Svezia, Norvegia, Danimarca, i paesi baltici e le zone vicine (es. la Polonia settentrionale). Altrove non vengono segnalati fulmini.",
+    "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.": "L’avviso fulmini copre solo i paesi nordici e baltici – la tua posizione è fuori dall’area, quindi non verranno segnalati fulmini.",
 
 };

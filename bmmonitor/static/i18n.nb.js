@@ -2973,5 +2973,9 @@ window.I18N_LANGS.nb = {
     "Choose MeteoAlarm and your country as the source.": "Velg MeteoAlarm og landet ditt som kilde.",
     "Warnings from the US National Weather Service that cover your location (texts in English). Colours by severity: Extreme red, Severe orange, others yellow. Source: api.weather.gov.": "Farevarsler fra USAs værtjeneste (National Weather Service) for posisjonen din (tekster på engelsk). Farger etter alvorlighet: Extreme rød, Severe oransje, andre gul. Kilde: api.weather.gov.",
     "Warnings from Environment and Climate Change Canada that cover your location (texts in English, or in French when the app is in French). Source: Environment and Climate Change Canada, Open Government Licence – Canada.": "Farevarsler fra Environment and Climate Change Canada for posisjonen din (tekster på engelsk, på fransk når programmet er på fransk). Kilde: Environment and Climate Change Canada, Open Government Licence – Canada.",
+    "Nordic and Baltic": "Norden og Baltikum",
+    "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas": "FMIs lyndata dekker Finland, Sverige, Norge, Danmark, Baltikum og nærliggende områder",
+    "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.": "Det finske meteorologiske instituttets åpne lyndata dekker Finland, Sverige, Norge, Danmark, Baltikum og nærliggende områder (f.eks. Nord-Polen). Andre steder rapporteres ingen lyn.",
+    "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.": "Lynvarselet dekker bare Norden og Baltikum – hjemmeposisjonen din er utenfor området, så ingen lyn rapporteres.",
 
 };

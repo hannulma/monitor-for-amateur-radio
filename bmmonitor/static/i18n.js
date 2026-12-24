@@ -2788,6 +2788,10 @@
     "Valitse lähteeksi MeteoAlarm ja oma maasi.": "Choose MeteoAlarm and your country as the source.",
     "Yhdysvaltain sääpalvelun (National Weather Service) varoitukset, jotka koskevat omaa sijaintiasi (tekstit englanniksi). Värit vakavuuden mukaan: Extreme punainen, Severe oranssi, muut keltainen. Lähde: api.weather.gov.": "Warnings from the US National Weather Service that cover your location (texts in English). Colours by severity: Extreme red, Severe orange, others yellow. Source: api.weather.gov.",
     "Environment and Climate Change Canadan varoitukset, jotka koskevat omaa sijaintiasi (tekstit englanniksi, ranskankielisessä ohjelmassa ranskaksi). Lähde: Environment and Climate Change Canada, Open Government Licence – Canada.": "Warnings from Environment and Climate Change Canada that cover your location (texts in English, or in French when the app is in French). Source: Environment and Climate Change Canada, Open Government Licence – Canada.",
+    "Pohjoismaat ja Baltia": "Nordic and Baltic",
+    "Ilmatieteen laitoksen salamadata kattaa Suomen, Ruotsin, Norjan, Tanskan ja Baltian maat sekä lähialueet": "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas",
+    "Ilmatieteen laitoksen avoin salamadata kattaa Suomen, Ruotsin, Norjan, Tanskan ja Baltian maat sekä lähialueet (esim. Pohjois-Puolan). Muualla salamoita ei tule.": "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.",
+    "Salamahälytys kattaa vain Pohjoismaat ja Baltian – kotisijaintisi on alueen ulkopuolella, joten salamoita ei tule.": "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

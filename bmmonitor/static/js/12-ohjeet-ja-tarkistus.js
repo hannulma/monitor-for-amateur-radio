@@ -377,6 +377,8 @@ function doctorItems() {
   // palvelut ja syötteet
   const sv = S.services || {}, sc = c.services || {};
   const wcfg = sc.warnings || {};
+  if ((sc.lightning || {}).enabled && loc.lat != null && (loc.lat < 53.5 || loc.lat > 71.5 || loc.lon < 4 || loc.lon > 32))
+    add("svc", null, T("Salamahälytys kattaa vain Pohjoismaat ja Baltian – kotisijaintisi on alueen ulkopuolella, joten salamoita ei tule."), "", "tab:palvelut");
   if (wcfg.enabled && (wcfg.source || "fmi") === "fmi" && loc.lat != null && (loc.lat < 59.3 || loc.lat > 70.2 || loc.lon < 19 || loc.lon > 31.8))
     add("svc", null, T("Säävaroitusten lähde on Ilmatieteen laitos, mutta kotisijainti on Suomen ulkopuolella."),
       T(loc.lon < -50 ? "Valitse lähteeksi NWS / NOAA (Yhdysvallat) tai Environment Canada (Kanada)." : "Valitse lähteeksi MeteoAlarm ja oma maasi."), "tab:palvelut");

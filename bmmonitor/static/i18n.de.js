@@ -2995,5 +2995,9 @@ window.I18N_LANGS.de = {
     "Choose MeteoAlarm and your country as the source.": "Wähle als Quelle MeteoAlarm und dein Land.",
     "Warnings from the US National Weather Service that cover your location (texts in English). Colours by severity: Extreme red, Severe orange, others yellow. Source: api.weather.gov.": "Warnungen des US-Wetterdienstes (National Weather Service) für deinen Standort (Texte auf Englisch). Farben nach Schwere: Extreme rot, Severe orange, sonst gelb. Quelle: api.weather.gov.",
     "Warnings from Environment and Climate Change Canada that cover your location (texts in English, or in French when the app is in French). Source: Environment and Climate Change Canada, Open Government Licence – Canada.": "Warnungen von Environment and Climate Change Canada für deinen Standort (Texte auf Englisch, im französischsprachigen Programm auf Französisch). Quelle: Environment and Climate Change Canada, Open Government Licence – Canada.",
+    "Nordic and Baltic": "Nordische und baltische Länder",
+    "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas": "Die Blitzdaten des FMI decken Finnland, Schweden, Norwegen, Dänemark, das Baltikum und angrenzende Gebiete ab",
+    "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.": "Die offenen Blitzdaten des Finnischen Meteorologischen Instituts decken Finnland, Schweden, Norwegen, Dänemark, das Baltikum und angrenzende Gebiete ab (z. B. Nordpolen). Anderswo werden keine Blitze gemeldet.",
+    "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.": "Der Blitzalarm deckt nur die nordischen und baltischen Länder ab – dein Standort liegt außerhalb, daher werden keine Blitze gemeldet.",
 
 };

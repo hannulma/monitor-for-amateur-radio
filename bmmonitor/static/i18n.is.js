@@ -2973,5 +2973,9 @@ window.I18N_LANGS.is = {
     "Choose MeteoAlarm and your country as the source.": "Veldu MeteoAlarm og landið þitt sem heimild.",
     "Warnings from the US National Weather Service that cover your location (texts in English). Colours by severity: Extreme red, Severe orange, others yellow. Source: api.weather.gov.": "Viðvaranir bandarísku veðurþjónustunnar (National Weather Service) fyrir staðsetningu þína (textar á ensku). Litir eftir alvarleika: Extreme rauður, Severe appelsínugulur, aðrir gulur. Heimild: api.weather.gov.",
     "Warnings from Environment and Climate Change Canada that cover your location (texts in English, or in French when the app is in French). Source: Environment and Climate Change Canada, Open Government Licence – Canada.": "Viðvaranir frá Environment and Climate Change Canada fyrir staðsetningu þína (textar á ensku, á frönsku þegar forritið er á frönsku). Heimild: Environment and Climate Change Canada, Open Government Licence – Canada.",
+    "Nordic and Baltic": "Norðurlönd og Eystrasaltslönd",
+    "The FMI lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas": "Eldingagögn FMI ná yfir Finnland, Svíþjóð, Noreg, Danmörku, Eystrasaltslöndin og nærliggjandi svæði",
+    "The Finnish Meteorological Institute's open lightning data covers Finland, Sweden, Norway, Denmark, the Baltic states and nearby areas (e.g. northern Poland). Elsewhere no lightning is reported.": "Opin eldingagögn finnsku veðurstofunnar ná yfir Finnland, Svíþjóð, Noreg, Danmörku, Eystrasaltslöndin og nærliggjandi svæði (t.d. norðurhluta Póllands). Annars staðar eru engar eldingar skráðar.",
+    "The lightning alert covers only the Nordic and Baltic countries – your home location is outside the area, so no lightning will be reported.": "Eldingaviðvörunin nær aðeins yfir Norðurlönd og Eystrasaltslönd – heimastaðsetning þín er utan svæðisins, svo engar eldingar verða skráðar.",
 
 };

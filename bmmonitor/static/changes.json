@@ -2,6 +2,17 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.47.0b2",
+      "date": "2026-12-24",
+      "new": [
+        {
+          "fi": "Salamahälytys toimii koko Pohjolassa ja Baltiassa: Ilmatieteen laitoksen data kattaa myös Ruotsin, Norjan, Tanskan, Viron, Latvian ja Liettuan sekä lähialueet. Merkintä \"vain Suomessa\" korjattu, ja asennuksen tarkistus kertoo, jos kotisijainti on alueen ulkopuolella.",
+          "en": "The lightning alert works across the Nordic and Baltic countries: the FMI data also covers Sweden, Norway, Denmark, Estonia, Latvia, Lithuania and nearby areas. The \"Finland only\" label is corrected, and the installation check tells you when your home location is outside the area."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.47.0b1",
       "date": "2026-12-24",
       "new": [
