@@ -470,6 +470,7 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "The location is not in the United States – choose another source": "Staðsetningin er ekki í Bandaríkjunum – veldu aðra heimild",
     "or": "eða",
     "Ask for approval on the app’s computer": "Biðja um samþykki á tölvu forritsins",
     "Allow the connection on the app’s computer when it shows the same code.": "Leyfðu tenginguna á tölvu forritsins þegar hún sýnir sama kóða.",

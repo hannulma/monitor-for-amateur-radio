@@ -2781,6 +2781,13 @@
     "Asenna Pat ja anna sen osoite Winlink-asetuksiin.": "Install Pat and enter its address in the Winlink settings.",
     "Tarkista asennus: ohjelma kertoo, mikä vielä puuttuu.": "Check the installation: the app tells you what is still missing.",
     "Avaa": "Open",
+    "NWS / NOAA (Yhdysvallat)": "NWS / NOAA (United States)",
+    "Environment Canada (Kanada)": "Environment Canada (Canada)",
+    "Säävaroitusten lähde on Ilmatieteen laitos, mutta kotisijainti on Suomen ulkopuolella.": "The weather warning source is the Finnish Meteorological Institute, but your home location is outside Finland.",
+    "Valitse lähteeksi NWS / NOAA (Yhdysvallat) tai Environment Canada (Kanada).": "Choose NWS / NOAA (United States) or Environment Canada (Canada) as the source.",
+    "Valitse lähteeksi MeteoAlarm ja oma maasi.": "Choose MeteoAlarm and your country as the source.",
+    "Yhdysvaltain sääpalvelun (National Weather Service) varoitukset, jotka koskevat omaa sijaintiasi (tekstit englanniksi). Värit vakavuuden mukaan: Extreme punainen, Severe oranssi, muut keltainen. Lähde: api.weather.gov.": "Warnings from the US National Weather Service that cover your location (texts in English). Colours by severity: Extreme red, Severe orange, others yellow. Source: api.weather.gov.",
+    "Environment and Climate Change Canadan varoitukset, jotka koskevat omaa sijaintiasi (tekstit englanniksi, ranskankielisessä ohjelmassa ranskaksi). Lähde: Environment and Climate Change Canada, Open Government Licence – Canada.": "Warnings from Environment and Climate Change Canada that cover your location (texts in English, or in French when the app is in French). Source: Environment and Climate Change Canada, Open Government Licence – Canada.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

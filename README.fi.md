@@ -385,7 +385,7 @@ Jokaisella palvelulla on oma **päälle/pois-kytkin**; kaikki ovat oletuksena po
 | Palvelu | Lähde | Asetukset |
 |---|---|---|
 | ⚡ Salamahälytys (vain Suomi) | Ilmatieteen laitos | säde, uuden hälytyksen väli (heti uudestaan, jos salamat lähestyvät yli 5 km), vain maasalamat |
-| ⚠ Säävaroitukset | Ilmatieteen laitoksen CAP-varoitukset tai MeteoAlarm (38 Euroopan maata) | vähimmäistaso (keltainen/oranssi/punainen), liikennesää (IL); varoitus tulee kun sijaintisi on varoitusalueella. MeteoAlarmissa valitaan maa, ja jos maan varoituksissa ei ole aluerajoja, alue nimellä tai EMMA-tunnuksella |
+| ⚠ Säävaroitukset | Ilmatieteen laitoksen CAP-varoitukset, MeteoAlarm (38 Euroopan maata), NWS / NOAA (Yhdysvallat) tai Environment Canada (Kanada) | vähimmäistaso (keltainen/oranssi/punainen), liikennesää (IL); varoitus tulee kun sijaintisi on varoitusalueella. MeteoAlarmissa valitaan maa, ja jos maan varoituksissa ei ole aluerajoja, alue nimellä tai EMMA-tunnuksella |
 | ☀ Avaruussää | NOAA SWPC | Kp-raja (oletus 5), auringonpurkaukset ≥ M5, NOAA:n K-ennusteet |
 | 🌌 Revontulihälytys | Ilmatieteen laitoksen magnetometrit tai NOAA:n OVATION-ennuste (koko maailma, raja %, suurin arvo 300 km säteellä) | raja nT/h (raja = mahdollisia, 2× = todennäköisiä, 4× = voimakkaita), vain pimeällä, ei täysin pilvisellä; viestissä pilvisyys |
 | ☢ Säteilyvalvonta | STUK (~250 asemaa, vain Suomi) tai Safecast (vapaaehtoisten mittariverkko koko maailmassa, CC0) | raja (oletus 0,4 µSv/h = STUK:n hälytysraja), säde tai koko Suomi; Safecastissa mukana vain kahden viime tunnin kiinteiden mittarien lukemat ja hälytys säteen sisällä olevien asemien mediaanista |

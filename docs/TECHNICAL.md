@@ -404,6 +404,8 @@ reload button. Arcs pulse in turn unless `prefers-reduced-motion`.
 |---|---|---|
 | Lightning | FMI WFS `fmi::observations::lightning::simple` (`parameters=cloud_indicator`, bbox, last hour) | `cloud_indicator` 0 = ground flash |
 | Weather warnings | `https://alerts.fmi.fi/cap/feed/atom_fi-FI.xml` (CAP 1.2 in Atom) | municipality polygons → point-in-polygon; short text from `event`, `eventCause`, `color`, `onset/expires`, `probability` |
+| Weather warnings (US) | NWS `api.weather.gov/alerts/active?point=<lat>,<lon>` (GeoJSON, point rounded to 0.01°, User-Agent + `Accept: application/geo+json`) | server filters by point; status `Actual` only; colour from CAP severity (Extreme red, Severe orange, other yellow); HTTP 400/404 → "not in the United States" |
+| Weather warnings (Canada) | ECCC `api.weather.gc.ca/collections/weather-alerts/items?bbox=…` (OGC API, GeoJSON, ±0.6° box) | point-in-polygon on the (Multi)Polygon; `risk_colour_en` (statements → yellow); `status_en` ended → Cancel, continued → Update; English or French text by UI language |
 | Space weather | NOAA SWPC `json/planetary_k_index_1m.json`, `products/alerts.json` | flare and K-index warnings parsed from message text |
 | Aurora | FMI WFS `fmi::observations::magnetometer::simple` (`MAGNX_PT1M_AVG`) | hourly range of the X component at the nearest station; cloud cover from `fmi::observations::weather::multipointcoverage` (`n_man`) |
 | Radiation | FMI WFS `stuk::observations::external-radiation::latest::multipointcoverage` | `DR_PT10M_avg` µSv/h, station names included |

@@ -2609,7 +2609,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <h2>⚠ Säävaroitukset <label class="switch"><input type="checkbox" data-en="warnings"><span class="sl"></span><span class="swtxt">Pois</span></label></h2>
       <div class="svcbody inner">
         <div class="frow">
-          <div class="fld"><label>Lähde</label><select data-k="source" data-src="warnings"><option value="fmi">Ilmatieteen laitos (Suomi)</option><option value="meteoalarm">MeteoAlarm (Eurooppa)</option></select></div>
+          <div class="fld"><label>Lähde</label><select data-k="source" data-src="warnings"><option value="fmi">Ilmatieteen laitos (Suomi)</option><option value="meteoalarm">MeteoAlarm (Eurooppa)</option><option value="nws">NWS / NOAA (Yhdysvallat)</option><option value="eccc">Environment Canada (Kanada)</option></select></div>
           <div class="fld ma-only"><label>Maa</label><select data-k="country" data-macountry><option value="">– valitse –</option></select></div>
           <div class="fld ma-only" style="flex:1;min-width:240px"><label>Alueet (vapaaehtoinen)</label><input type="text" data-k="areas" list="maAreaList" placeholder="esim. Berlin; DE202" style="width:100%">
             <datalist id="maAreaList"></datalist></div>
@@ -2625,6 +2625,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="hint ma-only">MeteoAlarmin kautta valitun maan virallisen sääpalvelun varoitukset (tekstit englanniksi).
           Jos maan varoituksissa on aluerajat, ohjelma käyttää omaa sijaintiasi. Muuten valitse alue nimellä tai EMMA-tunnuksella;
           useampi alue erotetaan puolipisteellä. Lähde: MeteoAlarm.org (CC BY 4.0).</div>
+        <div class="hint nws-only">Yhdysvaltain sääpalvelun (National Weather Service) varoitukset, jotka koskevat omaa sijaintiasi
+          (tekstit englanniksi). Värit vakavuuden mukaan: Extreme punainen, Severe oranssi, muut keltainen. Lähde: api.weather.gov.</div>
+        <div class="hint eccc-only">Environment and Climate Change Canadan varoitukset, jotka koskevat omaa sijaintiasi (tekstit
+          englanniksi, ranskankielisessä ohjelmassa ranskaksi). Lähde: Environment and Climate Change Canada, Open Government Licence – Canada.</div>
         <div class="frow svcsave"><button class="primary" data-save="warnings">Tallenna</button><span class="err" data-err="warnings"></span></div>
         <div class="svcview" data-view="warnings"></div>
       </div>

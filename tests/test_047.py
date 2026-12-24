@@ -27,3 +27,67 @@ def test_use_profiles_config(tmp_path):
     from bmmonitor.app import HIDEABLE_TABS
     assert set(re.findall(r'"([a-z]+)"', m)) <= set(HIDEABLE_TABS)
     assert len(re.findall(r'class="obstep" data-ob="(\d)"', html)) == 6
+
+
+NWS = {"features": [
+    {"properties": {"id": "urn:oid:2.49.0.1.840.0.abc", "status": "Actual", "messageType": "Alert", "event": "Winter Storm Warning",
+                    "severity": "Severe", "headline": "Winter Storm Warning issued", "description": "Heavy snow.",
+                    "areaDesc": "North St. Louis; Northern Cook", "sent": "2026-12-24T08:59:00-06:00",
+                    "onset": "2026-12-24T08:59:00-06:00", "ends": "2099-12-24T18:00:00-06:00", "references": []}},
+    {"properties": {"id": "urn:oid:2.49.0.1.840.0.def", "status": "Test", "messageType": "Alert", "event": "Test"}},
+    {"properties": {"id": "urn:oid:2.49.0.1.840.0.ghi", "status": "Actual", "messageType": "Alert", "event": "Wind Advisory",
+                    "severity": "Moderate", "headline": "Wind Advisory", "areaDesc": "Cass", "expires": "2099-01-01T00:00:00Z"}}]}
+
+SQ = [[-123.5, 49.0], [-122.5, 49.0], [-122.5, 49.6], [-123.5, 49.6], [-123.5, 49.0]]
+ECCC = {"features": [
+    {"geometry": {"type": "Polygon", "coordinates": [SQ]},
+     "properties": {"feature_id": "f1", "alert_code": "WW", "alert_type": "warning", "alert_name_en": "wind warning",
+                    "alert_name_fr": "avertissement de vents", "risk_colour_en": "orange", "status_en": "issued",
+                    "validity_datetime": "2026-12-24T10:00:00.000Z", "event_end_datetime": "2099-12-25T04:00:00.000Z",
+                    "alert_text_en": "Strong winds.", "feature_name_en": "Metro Vancouver", "publication_datetime": "2026-12-24T10:00:00Z"}},
+    {"geometry": {"type": "MultiPolygon", "coordinates": [[[[-80, 40], [-79, 40], [-79, 41], [-80, 40]]]]},
+     "properties": {"feature_id": "f2", "alert_code": "SPS", "alert_type": "statement", "alert_name_en": "special weather statement",
+                    "risk_colour_en": None, "status_en": "continued", "feature_name_en": "Elsewhere",
+                    "event_end_datetime": "2099-12-25T04:00:00.000Z"}},
+    {"geometry": {"type": "Polygon", "coordinates": [SQ]},
+     "properties": {"feature_id": "f1", "alert_code": "FG", "alert_name_en": "fog advisory", "risk_colour_en": "yellow",
+                    "status_en": "ended", "feature_name_en": "Metro Vancouver"}}]}
+
+
+def test_north_america_warnings(monkeypatch):
+    import asyncio
+    import json
+    from bmmonitor import services as S
+    items = S.parse_nws(NWS)
+    assert [(w["event"], w["color"], w["areas"][0]["name"]) for w in items] == [
+        ("Winter Storm Warning", "orange", "North St. Louis"), ("Wind Advisory", "yellow", "Cass")]   # Test-viesti pois
+    e = S.parse_eccc(ECCC, "fr")
+    assert e[0]["event"] == "Avertissement de vents" and e[0]["color"] == "orange" and e[1]["color"] == "yellow"
+    assert e[0]["areas"][0]["polygons"][0][0] == (49.0, -123.5) and e[2]["msgType"] == "Cancel"
+
+    class Hub:
+        cfg = {"warnings": {"source": "eccc", "min_color": "yellow", "areas": []}, "location": {"lat": 49.28, "lon": -123.12}}
+        def touch(self): pass
+        def alert(self, *a, **k): self.sent.append(a)
+        sent = []
+    urls = []
+
+    async def fake(url, timeout=40, headers=None):
+        urls.append((url, headers))
+        return json.dumps(ECCC if "gc.ca" in url else NWS)
+    monkeypatch.setattr(S, "fetch_text", fake)
+    w = S.Warnings(Hub())
+    asyncio.run(w.check())
+    assert [x["event"] for x in w.active] == ["Wind warning"] and w.active[0]["here"] == "Metro Vancouver"   # vain oma alue, ei päättyneitä
+    assert "bbox=-123.7,48.7,-122.5,49.9" in urls[-1][0] and "MonitorForAmateurRadio" in urls[-1][1]["User-Agent"]
+    Hub.cfg["warnings"]["source"] = "nws"
+    Hub.cfg["warnings"]["min_color"] = "orange"
+    w = S.Warnings(Hub())
+    asyncio.run(w.check())
+    assert [x["event"] for x in w.active] == ["Winter Storm Warning"]
+    assert "point=49.28,-123.12" in urls[-1][0] and urls[-1][1]["Accept"] == "application/geo+json"
+    old = json.loads(json.dumps(S.DEFAULT_SERVICES))
+    out, _ = S.normalize_services({"warnings": {"source": "nws"}}, old)
+    assert out["warnings"]["source"] == "nws"
+    out, _ = S.normalize_services({"warnings": {"source": "xyz"}}, old)
+    assert out["warnings"]["source"] == "fmi"

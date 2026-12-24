@@ -2986,5 +2986,12 @@ window.I18N_LANGS.es = {
     "Install Pat and enter its address in the Winlink settings.": "Instala Pat e indica su dirección en los ajustes de Winlink.",
     "Check the installation: the app tells you what is still missing.": "Comprueba la instalación: el programa te dice qué falta.",
     "Open": "Abrir",
+    "NWS / NOAA (United States)": "NWS / NOAA (Estados Unidos)",
+    "Environment Canada (Canada)": "Environment Canada (Canadá)",
+    "The weather warning source is the Finnish Meteorological Institute, but your home location is outside Finland.": "La fuente de avisos es el Instituto Meteorológico de Finlandia, pero tu ubicación está fuera de Finlandia.",
+    "Choose NWS / NOAA (United States) or Environment Canada (Canada) as the source.": "Elige como fuente NWS / NOAA (Estados Unidos) o Environment Canada (Canadá).",
+    "Choose MeteoAlarm and your country as the source.": "Elige MeteoAlarm y tu país como fuente.",
+    "Warnings from the US National Weather Service that cover your location (texts in English). Colours by severity: Extreme red, Severe orange, others yellow. Source: api.weather.gov.": "Avisos del Servicio Meteorológico Nacional de EE. UU. (National Weather Service) para tu ubicación (textos en inglés). Colores según gravedad: Extreme rojo, Severe naranja, el resto amarillo. Fuente: api.weather.gov.",
+    "Warnings from Environment and Climate Change Canada that cover your location (texts in English, or in French when the app is in French). Source: Environment and Climate Change Canada, Open Government Licence – Canada.": "Avisos de Environment and Climate Change Canada para tu ubicación (textos en inglés; en francés si el programa está en francés). Fuente: Environment and Climate Change Canada, Open Government Licence – Canada.",
 
 };

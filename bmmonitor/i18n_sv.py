@@ -470,6 +470,7 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "The location is not in the United States – choose another source": "Positionen är inte i USA – välj en annan källa",
     "or": "eller",
     "Ask for approval on the app’s computer": "Be om godkännande på programmets dator",
     "Allow the connection on the app’s computer when it shows the same code.": "Tillåt anslutningen på programmets dator när den visar samma kod.",

@@ -7,6 +7,8 @@ Lähteet:
 - Salamat:      FMI avoin data, WFS fmi::observations::lightning::simple
 - Varoitukset:  FMI CAP-syöte https://alerts.fmi.fi/cap/feed/atom_fi-FI.xml
                 tai MeteoAlarm https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-<maa>
+                tai NWS (Yhdysvallat) https://api.weather.gov/alerts/active?point=<lat>,<lon>
+                tai ECCC (Kanada) https://api.weather.gc.ca/collections/weather-alerts/items?bbox=…
 - Revontulet:   FMI magnetometrit tai NOAA SWPC ovation_aurora_latest.json
 - Avaruussää:   NOAA SWPC planetary_k_index_1m.json ja alerts.json
 - Tieliikenne:  Digitraffic tie.digitraffic.fi/api/traffic-message/v2/<tyyppi> (v1 poistuu 13.4.2027)
@@ -23,6 +25,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urlencode
 from datetime import datetime, timezone
 
+from . import __version__
 from .i18n import bearing, dist, get_lang, num, tr
 from .messaging import friendly_error, http_session
 from . import satellites as sat
@@ -466,6 +469,67 @@ def short_ma(w: dict) -> str:
     return f"{color}: {w.get('event') or w.get('headline')}" + (f", {span}" if span else "")
 
 
+# --------------------------------------------------------------------------
+# Pohjois-Amerikka: NWS (Yhdysvallat) ja ECCC (Kanada)
+# --------------------------------------------------------------------------
+NWS_URL = "https://api.weather.gov/alerts/active?point={:.2f},{:.2f}"      # noin 1 km tarkkuus riittää
+ECCC_URL = "https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=500&bbox={:.1f},{:.1f},{:.1f},{:.1f}"
+# NWS ei käytä värejä: CAP-vakavuus → väri (Extreme punainen, Severe oranssi, muut keltainen)
+NWS_COLOR = {"Extreme": "red", "Severe": "orange"}
+WARN_SOURCES = ("fmi", "meteoalarm", "nws", "eccc")
+NA_UA = {"User-Agent": f"MonitorForAmateurRadio/{__version__} (+https://github.com/hannulma/monitor-for-amateur-radio)"}
+
+
+def parse_nws(data: dict) -> list[dict]:
+    """api.weather.gov/alerts (GeoJSON): pistehaku palauttaa vain sijaintiin osuvat varoitukset."""
+    out = []
+    for f in data.get("features") or []:
+        p = f.get("properties") or {}
+        if p.get("status") not in (None, "Actual"):
+            continue
+        area = (p.get("areaDesc") or "").split(";")[0].strip()
+        out.append({
+            "id": p.get("id") or f.get("id") or "", "msgType": p.get("messageType") or "Alert", "references": "",
+            "sent": _iso_to_ts(p.get("sent")), "event": p.get("event") or "", "code": "", "severity": p.get("severity") or "",
+            "headline": p.get("headline") or p.get("event") or "", "description": (p.get("description") or "").strip(),
+            "onset": _iso_to_ts(p.get("onset")) or _iso_to_ts(p.get("effective")),
+            "expires": _iso_to_ts(p.get("ends")) or _iso_to_ts(p.get("expires")),
+            "color": NWS_COLOR.get(p.get("severity"), "yellow"), "areas": [{"name": area, "polygons": []}], "params": {}})
+    return out
+
+
+def _geo_polys(geom) -> list[list[tuple[float, float]]]:
+    """GeoJSON Polygon/MultiPolygon (lon, lat) → ulkoreunat (lat, lon)."""
+    if not geom:
+        return []
+    rings = [geom["coordinates"][0]] if geom.get("type") == "Polygon" else \
+        [p[0] for p in geom.get("coordinates") or []] if geom.get("type") == "MultiPolygon" else []
+    return [[(float(la), float(lo)) for lo, la, *_ in r] for r in rings if len(r) >= 3]
+
+
+def parse_eccc(data: dict, lang: str = "en") -> list[dict]:
+    """api.weather.gc.ca weather-alerts (GeoJSON): yksi kohde per varoitus ja alue. Teksti englanniksi tai ranskaksi."""
+    sfx = "fr" if lang == "fr" else "en"
+    out = []
+    for f in data.get("features") or []:
+        p = f.get("properties") or {}
+        st = p.get("status_en") or ""
+        name = p.get(f"alert_name_{sfx}") or p.get("alert_name_en") or ""
+        color = (p.get("risk_colour_en") or "").lower()
+        out.append({
+            "id": f"{p.get('feature_id', '')}|{p.get('alert_code', '')}|{p.get('validity_datetime', '')}",
+            "msgType": "Cancel" if st == "ended" else "Update" if st == "continued" else "Alert", "references": "",
+            "sent": _iso_to_ts(p.get("publication_datetime")), "event": name[:1].upper() + name[1:], "code": p.get("alert_code") or "",
+            "severity": p.get("alert_type") or "", "headline": name[:1].upper() + name[1:],
+            "description": (p.get(f"alert_text_{sfx}") or "").strip(),
+            "onset": _iso_to_ts(p.get("validity_datetime")),
+            "expires": _iso_to_ts(p.get("event_end_datetime")) or _iso_to_ts(p.get("expiration_datetime")),
+            "color": color if color in COLORS else "yellow",
+            "areas": [{"name": p.get(f"feature_name_{sfx}") or p.get("feature_name_en") or "", "polygons": _geo_polys(f.get("geometry"))}],
+            "params": {}})
+    return out
+
+
 class Warnings(Service):
     name = "warnings"
     title = "Säävaroitukset"
@@ -490,9 +554,27 @@ class Warnings(Service):
         return hit
 
     async def check(self):
-        ma = self.cfg.get("source") == "meteoalarm"
+        src = self.cfg.get("source")
+        ma = src in ("meteoalarm", "nws", "eccc")       # lyhyt muoto ja otsikkovertailu kuten MeteoAlarmissa
         lat, lon = self.loc or (None, None)
-        if ma:
+        if src in ("nws", "eccc"):
+            if lat is None:
+                raise ValueError(tr("Aseta oma sijainti"))
+            if src == "nws":
+                try:
+                    items = parse_nws(json.loads(await fetch_text(NWS_URL.format(lat, lon), 40, {**NA_UA, "Accept": "application/geo+json"})))
+                except Exception as e:
+                    if getattr(e, "status", None) in (400, 404):      # "point out of bounds"
+                        raise ValueError(tr("Sijainti ei ole Yhdysvalloissa – valitse toinen lähde")) from e
+                    raise
+            else:
+                items = parse_eccc(json.loads(await fetch_text(ECCC_URL.format(lon - 0.6, lat - 0.6, lon + 0.6, lat + 0.6), 60, NA_UA)),
+                                   get_lang())
+                items = [w for w in items if not w["areas"][0]["polygons"]
+                         or any(point_in_polygon(lat, lon, p) for p in w["areas"][0]["polygons"])]
+            for w in items:                    # palvelin rajasi jo sijainnin mukaan
+                w["areas"] = [{**a, "polygons": [], "emma": "", "hit": True} for a in w["areas"]]
+        elif ma:
             country = self.cfg.get("country") or ""
             if country not in MA_COUNTRIES:
                 raise ValueError(tr("Valitse maa"))
@@ -509,7 +591,7 @@ class Warnings(Service):
         now = time.time()
         mine = []
         for w in items:
-            hit = self._match_areas(w, lat, lon) if ma else \
+            hit = [a["name"] for a in w["areas"]] if src in ("nws", "eccc") else self._match_areas(w, lat, lon) if ma else \
                 [a["name"] for a in w["areas"] if any(point_in_polygon(lat, lon, p) for p in a["polygons"])]
             if not hit:
                 continue
@@ -1571,7 +1653,7 @@ def normalize_services(new: dict, old: dict) -> tuple[dict, set[str]]:
     setb("lightning", "ground_only")
     nw = new.get("warnings", {})
     if "source" in nw:
-        out["warnings"]["source"] = "meteoalarm" if nw["source"] == "meteoalarm" else "fmi"
+        out["warnings"]["source"] = nw["source"] if nw["source"] in WARN_SOURCES else "fmi"
     if "country" in nw:
         c = str(nw["country"] or "")
         if c and c not in MA_COUNTRIES:

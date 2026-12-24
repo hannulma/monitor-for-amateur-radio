@@ -470,6 +470,7 @@ DA: dict[str, str] = {
     "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
     "The reference lists are already being updated": "Referencelisterne opdateres allerede",
     "The list format has changed": "Listens format er ændret",
+    "The location is not in the United States – choose another source": "Positionen er ikke i USA – vælg en anden kilde",
     "or": "eller",
     "Ask for approval on the app’s computer": "Bed om godkendelse på programmets computer",
     "Allow the connection on the app’s computer when it shows the same code.": "Tillad forbindelsen på programmets computer, når den viser samme kode.",

@@ -472,6 +472,7 @@ IT: dict[str, str] = {
     "Set your own callsign in the log settings": "Imposta il tuo nominativo nelle impostazioni del log",
     "The reference lists are already being updated": "Gli elenchi delle referenze sono già in aggiornamento",
     "The list format has changed": "Il formato dell'elenco è cambiato",
+    "The location is not in the United States – choose another source": "La posizione non è negli Stati Uniti – scegli un’altra fonte",
     "or": "oppure",
     "Ask for approval on the app’s computer": "Chiedi l’approvazione sul computer del programma",
     "Allow the connection on the app’s computer when it shows the same code.": "Consenti la connessione sul computer del programma quando mostra lo stesso codice.",

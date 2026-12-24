@@ -565,6 +565,7 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Sijainti ei ole Yhdysvalloissa – valitse toinen lähde": "The location is not in the United States – choose another source",
     "tai": "or",
     "Pyydä hyväksyntä ohjelman koneelta": "Ask for approval on the app’s computer",
     "Hyväksy yhteys ohjelman koneella, kun siellä näkyy sama koodi.": "Allow the connection on the app’s computer when it shows the same code.",

@@ -8,6 +8,10 @@
         {
           "fi": "Ohjattu käyttöönotto kysyy, mihin käytät ohjelmaa (DMR, APRS netin kautta tai omalla radiolla, autossa tai tabletilla, yhteydet ja kelit, seuranta ja hälytykset, Winlink). Välilehdet valitaan sen mukaan, puheryhmät kysytään vain DMR-käyttäjältä, ja lopuksi ohjelma listaa juuri sinun tarvitsemasi asetukset – painike vie suoraan oikeaan kohtaan.",
           "en": "The setup wizard asks what you use the app for (DMR, APRS over the internet or with your own radio, in the car or on a tablet, contacts and propagation, monitoring and alerts, Winlink). Tabs are chosen to match, talkgroups are asked only from DMR users, and at the end the app lists the settings you need – each button takes you straight there."
+        },
+        {
+          "fi": "Säävaroitukset myös Pohjois-Amerikasta: Yhdysvaltain sääpalvelu NWS / NOAA ja Environment Canada, oman sijainnin mukaan. Asennuksen tarkistus huomauttaa, jos lähde ei sovi kotisijaintiin.",
+          "en": "Weather warnings from North America too: the US National Weather Service (NWS / NOAA) and Environment Canada, by your location. The installation check points out when the source does not fit your home location."
         }
       ],
       "fixed": []
