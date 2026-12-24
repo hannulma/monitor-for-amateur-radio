@@ -98,7 +98,7 @@ img{max-width:100%;height:auto;display:block}
     <h1>Monitor for Amateur Radio</h1>
     <p class="lead">{{BrandMeister, APRS, yhteysloki, radiokeli ja satelliitit samassa ohjelmassa. Ilmainen ja avointa lähdekoodia.||BrandMeister, APRS, contact log, propagation and satellites in one program. Free and open source.||BrandMeister, APRS, loggbok, vågutbredning och satelliter i ett och samma program. Gratis och med öppen källkod.}}</p>
     <div class="cta"><a class="btn white" id="main-dl" href="#download">{{Lataa ohjelma||Download||Ladda ner}}</a><a class="btn line" href="https://github.com/hannulma/monitor-for-amateur-radio">{{Lähdekoodi GitHubissa||Source on GitHub||Källkod på GitHub}}</a></div>
-    <p class="ver">{{Vakaa versio||Stable release||Stabil version}} <span class="v">0.47.0</span>. Windows, macOS, Linux.</p>
+    <p class="ver">{{Vakaa versio||Stable release||Stabil version}} <span class="v">0.48.0</span>. Windows, macOS, Linux.</p>
   </div>
   <div class="shot">[[brandmeister|BrandMeister-välilehti: seuratut puheryhmät, käynnissä oleva lähetys ja viimeisimmät puhelut||BrandMeister tab: monitored talkgroups, a transmission in progress and recent calls||Fliken BrandMeister: övervakade talgrupper, en pågående sändning och de senaste anropen|1600|958|eager]]</div>
 </section>
@@ -153,6 +153,7 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
       <li>{{<b>iGate, majakka ja täydentävä toisto</b> samassa ohjelmassa||<b>iGate, beacon and fill-in digipeater</b> built in||<b>iGate, fyr och fill-in-digipeater</b> ingår}}</li>
       <li>{{<b>Viestit</b> radiolla, APRS-IS:n kautta tai molemmilla||<b>Messages</b> by radio, APRS-IS or both||<b>Meddelanden</b> via radio, APRS-IS eller båda}}</li>
       <li>{{<b>Laivat, lentokoneet ja sääasemat</b> samalla kartalla||<b>Ships, aircraft and weather stations</b> on the same map||<b>Fartyg, flygplan och väderstationer</b> på samma karta}}</li>
+      <li>{{<b>Säävaroitusten alueet</b> keltaisella, oranssilla ja punaisella||<b>Weather warning areas</b> in yellow, orange and red||<b>Områden med vädervarningar</b> i gult, orange och rött}}</li>
       <li>{{<b>Offline-kartat</b> kaikista maailman maista||<b>Offline maps</b> for every country||<b>Offlinekartor</b> för alla länder}}</li>
     </ul>
   </div>
@@ -227,7 +228,7 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
     <p class="lead">{{Lähetä radiosta tekstiviesti, niin kotona oleva ohjelma vastaa. Myös säävaroitukset, revontulet ja uutiset tulevat radion näyttöön. Viestit toimivat DMR-radioilla ja analogisilla FM-radioilla, joissa on APRS.||Send a text message from your radio and the program at home replies. Weather warnings, aurora alerts and news reach the radio's screen too. Messages work with DMR radios and with analog FM radios that have APRS.||Skicka ett textmeddelande från din radio så svarar programmet där hemma. Även vädervarningar, norrskenslarm och nyheter kommer till radions display. Meddelandena fungerar med DMR-radio och med analog FM-radio som har APRS.}}</p>
     <div class="keys" id="keys" role="group" aria-label="{{Kokeile komentoa||Try a command||Prova ett kommando}}"></div>
     <p class="what" id="what" aria-live="polite"></p>
-    <p class="fine">{{Vastaukset ovat esimerkkejä. Viestit kulkevat APRS-IS-verkon kautta, joten ne ovat julkisia. DMR-radioon ne välittää BrandMeister, FM-radioon kuuluvuusalueella oleva iGate.||Replies are examples. Messages travel through APRS-IS, so they are public. BrandMeister delivers them to DMR radios, and an iGate within range to FM radios.||Svaren är exempel. Meddelandena går via APRS-IS och är därför offentliga. Till DMR-radio förmedlas de av BrandMeister, till FM-radio av en iGate inom räckvidd.}}</p>
+    <p class="fine">{{Vastaukset ovat esimerkkejä. Viestit kulkevat APRS-IS-verkon kautta, joten ne ovat julkisia. DMR-radioon ne välittää BrandMeister, FM-radioon kuuluvuusalueella oleva iGate, joka lähettää viestejä myös verkosta radioon.||Replies are examples. Messages travel through APRS-IS, so they are public. BrandMeister delivers them to DMR radios. FM radios get them from an iGate within range that also sends messages from the network to radio.||Svaren är exempel. Meddelandena går via APRS-IS och är därför offentliga. Till DMR-radio förmedlas de av BrandMeister, till FM-radio av en iGate inom räckvidd som också sänder meddelanden från nätet till radio.}}</p>
   </div>
   <div class="ht" aria-hidden="true"><span class="ant"></span><span class="led"></span><span class="knob"></span>
     <div class="lcd"><small><span id="lcdc">OH2ABC-13</span><span id="lcdt">18:42</span></small><p id="reply"></p></div>
@@ -244,7 +245,7 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
 </style>
 <section class="band al">
   <h2>{{Hälytykset avoimesta datasta||Alerts from open data||Larm från öppna data}}</h2>
-  <p class="lead">{{Kytke päälle vain ne, joita tarvitset. Ilmoitus tulee työpöydälle, puhelimeen tai radioon.||Turn on only what you need. Alerts reach your desktop, phone or radio.||Slå bara på det du behöver. Larmen kommer till datorn, telefonen eller radion.}}</p>
+  <p class="lead">{{Kytke päälle vain ne, joita tarvitset. Ilmoitus tulee työpöydälle, puhelimeen tai radioon. Hiljaisina tunteina vain punaiset säävaroitukset tulevat läpi.||Turn on only what you need. Alerts reach your desktop, phone or radio. During quiet hours only red weather warnings come through.||Slå bara på det du behöver. Larmen kommer till datorn, telefonen eller radion. Under tysta timmar kommer bara röda vädervarningar fram.}}</p>
   <div class="rows">
     <div><h3>{{Säävaroitukset||Weather warnings||Vädervarningar}}</h3><p>{{Ilmatieteen laitos, MeteoAlarm, NWS / NOAA tai Environment Canada||Finnish Meteorological Institute, MeteoAlarm, NWS / NOAA or Environment Canada||MeteoAlarm, Meteorologiska institutet (Finland), NWS / NOAA eller Environment Canada}}</p><p>{{38 Euroopan maata, Yhdysvallat ja Kanada||38 European countries, the United States and Canada||38 europeiska länder, även Sverige, samt USA och Kanada}}</p></div>
     <div><h3>{{Avaruussää||Space weather||Rymdväder}}</h3><p>{{NOAA SWPC: Kp-luku ja auringonpurkaukset||NOAA SWPC: Kp index and solar flares||NOAA SWPC: Kp-index och solutbrott}}</p><p>{{Koko maailma||Worldwide||Hela världen}}</p></div>
@@ -262,6 +263,7 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
     <p class="lead">{{Käytä kotikoneen ohjelmaa puhelimen tai tabletin selaimella, salasanan takaa.||Use the program on your home computer from a phone or tablet browser, behind a password.||Använd programmet på din dator hemma från telefonens eller surfplattans webbläsare, skyddat med lösenord.}}</p>
     <ul class="pts">
       <li>{{<b>Autonäkymä</b> isolla tekstillä, viestit ääneen luettuina||<b>In-car view</b> with large text and messages read aloud||<b>Bilvy</b> med stor text och meddelanden som läses upp}}</li>
+      <li>{{<b>Kelikamerat ja ajokeli</b> Suomessa ja Ruotsissa||<b>Road cameras and driving conditions</b> in Finland and Sweden||<b>Vägkameror och väglag</b> i Sverige och Finland}}</li>
       <li>{{<b>Kotiruudun kuvake</b> iPadiin, iPhoneen ja Androidiin||<b>Home screen icon</b> on iPad, iPhone and Android||<b>Ikon på hemskärmen</b> på iPad, iPhone och Android}}</li>
       <li>{{<b>Ilmoitukset</b>, vaikka sivu on suljettu||<b>Notifications</b> even with the page closed||<b>Aviseringar</b> även när sidan är stängd}}</li>
       <li>{{<b>Kodin ulkopuolelta</b> Tailscalen avulla||<b>Away from home</b> with Tailscale||<b>Utanför hemmet</b> med hjälp av Tailscale}}</li>
@@ -299,18 +301,18 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
 </style>
 <section class="band dl" id="download">
   <h2>{{Lataa Monitor for Amateur Radio||Download Monitor for Amateur Radio||Ladda ner Monitor for Amateur Radio}}</h2>
-  <p class="lead">{{Vakaa versio <span class="v">0.47.0</span>. Jatkossa ohjelma kertoo itse uusista versioista.||Stable release <span class="v">0.47.0</span>. After that, the program tells you about new versions itself.||Stabil version <span class="v">0.47.0</span>. Därefter säger programmet själv till när det finns en ny version.}}</p>
+  <p class="lead">{{Vakaa versio <span class="v">0.48.0</span>. Jatkossa ohjelma kertoo itse uusista versioista.||Stable release <span class="v">0.48.0</span>. After that, the program tells you about new versions itself.||Stabil version <span class="v">0.48.0</span>. Därefter säger programmet själv till när det finns en ny version.}}</p>
   <div class="os">
     <article id="os-win"><h3>Windows</h3><p>{{Windows 10 ja 11||Windows 10 and 11||Windows 10 och 11}}</p>
-      <a class="btn white" data-f="windows-setup.exe" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.47.0/MonitorForBrandMeister-0.47.0-windows-setup.exe">{{Asennusohjelma||Installer||Installationsfil}} (.exe)</a>
-      <p><a data-f="windows-portable.zip" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.47.0/MonitorForBrandMeister-0.47.0-windows-portable.zip">{{Ilman asennusta (.zip)||Portable version (.zip)||Utan installation (.zip)}}</a></p>
+      <a class="btn white" data-f="windows-setup.exe" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.48.0/MonitorForBrandMeister-0.48.0-windows-setup.exe">{{Asennusohjelma||Installer||Installationsfil}} (.exe)</a>
+      <p><a data-f="windows-portable.zip" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.48.0/MonitorForBrandMeister-0.48.0-windows-portable.zip">{{Ilman asennusta (.zip)||Portable version (.zip)||Utan installation (.zip)}}</a></p>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Windows varoittaa allekirjoittamattomasta ohjelmasta. Valitse Lisätietoja ja sitten Suorita silti.||Windows warns about an unsigned program. Choose More info, then Run anyway.||Windows varnar för att programmet är osignerat. Välj Mer information och sedan Kör ändå.}}</p></article>
     <article id="os-mac"><h3>macOS</h3><p>{{macOS 11 tai uudempi, Intel ja Apple Silicon||macOS 11 or later, Intel and Apple silicon||macOS 11 eller senare, Intel och Apple Silicon}}</p>
-      <a class="btn white" data-f="macos-universal.dmg" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.47.0/MonitorForBrandMeister-0.47.0-macos-universal.dmg">{{Levykuva||Disk image||Skivavbild}} (.dmg)</a>
+      <a class="btn white" data-f="macos-universal.dmg" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.48.0/MonitorForBrandMeister-0.48.0-macos-universal.dmg">{{Levykuva||Disk image||Skivavbild}} (.dmg)</a>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Vedä ohjelma Ohjelmat-kansioon ja avaa se. Kun macOS estää avaamisen, mene kohtaan Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti.||Drag the program to Applications and open it. When macOS blocks it, go to System Settings → Privacy & Security → Open Anyway.||Dra programmet till mappen Program och öppna det. När macOS stoppar det går du till Systeminställningar → Integritet och säkerhet → Öppna ändå.}}</p></article>
     <article id="os-lin"><h3>Linux</h3><p>{{x86_64 sekä arm64 (Raspberry Pi 4/5, 64-bittinen)||x86_64 and arm64 (Raspberry Pi 4/5, 64-bit)||x86_64 och arm64 (Raspberry Pi 4/5, 64-bitars)}}</p>
-      <a class="btn white" data-f="linux-x86_64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.47.0/MonitorForBrandMeister-0.47.0-linux-x86_64.tar.gz">{{Paketti||Archive||Paket}} x86_64 (.tar.gz)</a>
-      <p><a data-f="linux-arm64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.47.0/MonitorForBrandMeister-0.47.0-linux-arm64.tar.gz">{{Raspberry Pi / arm64 (.tar.gz, kokeellinen)||Raspberry Pi / arm64 (.tar.gz, experimental)||Raspberry Pi / arm64 (.tar.gz, experimentellt)}}</a></p>
+      <a class="btn white" data-f="linux-x86_64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.48.0/MonitorForBrandMeister-0.48.0-linux-x86_64.tar.gz">{{Paketti||Archive||Paket}} x86_64 (.tar.gz)</a>
+      <p><a data-f="linux-arm64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.48.0/MonitorForBrandMeister-0.48.0-linux-arm64.tar.gz">{{Raspberry Pi / arm64 (.tar.gz, kokeellinen)||Raspberry Pi / arm64 (.tar.gz, experimental)||Raspberry Pi / arm64 (.tar.gz, experimentellt)}}</a></p>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Pura paketti ja käynnistä ohjelma. Se avautuu selaimeen ja lisää käynnistimen sovellusvalikkoon.||Unpack the archive and start the program. It opens in your browser and adds a launcher to the app menu.||Packa upp paketet och starta programmet. Det öppnas i webbläsaren och lägger till en genväg i programmenyn.}}</p>
       <code>./monitor-for-brandmeister/monitor-for-brandmeister</code></article>
   </div>
