@@ -1,5 +1,22 @@
-**Vakaa versio 0.47.0.** Ohjattu käyttöönotto käyttötavan mukaan, säävaroitukset Yhdysvalloista ja Kanadasta, tieliikennetiedotteet Ruotsista ja salamahälytys koko Pohjolassa. Alla myös 0.44–0.46-sarjojen uudistukset.
-*Stable release 0.47.0 – a setup wizard by how you use the app, weather warnings from the United States and Canada, road traffic notices from Sweden and lightning alerts across the Nordic countries. The 0.44–0.46 series features are listed below.*
+**Vakaa versio 0.48.0.** Säävaroitusten alueet kartalla, hiljaiset tunnit hälytyksille, Ruotsin kelikamerat ja ajokeli sekä MeteoAlarm-varoitukset kotisijainnin mukaan kaikissa maissa. Alla myös 0.45–0.47-sarjojen uudistukset.
+*Stable release 0.48.0 – weather warning areas on the map, quiet hours for alerts, Swedish road cameras and driving conditions, and MeteoAlarm warnings by home location in every country. The 0.45–0.47 series features are listed below.*
+
+### Uutta 0.48.0:ssa / New in 0.48.0
+
+- **Säävaroitukset APRS-kartalla:** uusi taso *Säävaroitukset* näyttää voimassa olevien varoitusten alueet keltaisella, oranssilla ja punaisella (katkoviiva = alkaa myöhemmin). Aluetta klikkaamalla näkyvät kaikki paikkaa koskevat varoitukset. Suomi, MeteoAlarm-maat, Yhdysvallat ja Kanada.
+  *Weather warnings on the APRS map: the new Weather warnings layer shows the areas of warnings in force in yellow, orange and red (dashed line = starts later). Click an area to see every warning for that place. Finland, the MeteoAlarm countries, the United States and Canada.*
+- **MeteoAlarm kotisijainnin mukaan kaikissa maissa,** esimerkiksi Saksassa, Espanjassa ja Italiassa. Alueen voi halutessaan valita itse. Osassa maista ohjelma lataa aluerajat kerran (noin 31 Mt). **Korjaus:** Ranskassa, Islannissa ja Alankomaissa osa varoituksista jäi aiemmin huomaamatta pois.
+  *MeteoAlarm by home location in every country, for example Germany, Spain and Italy. You can still choose a region yourself. For some countries the app downloads the area boundaries once (about 31 MB). Fix: in France, Iceland and the Netherlands some warnings were silently missed before.*
+- **Hiljaiset tunnit** (Ohjelma → Hiljaiset tunnit): valitsemanasi aikana hälytyksistä ei tule ilmoituksia, ääntä eikä radioviestejä, ja lopuksi tulee yksi yhteenveto. Punaiset säävaroitukset tulevat aina läpi. Oletuksena pois.
+  *Quiet hours (App → Quiet hours): during the period you choose, alerts cause no notifications, sounds or radio messages, and one summary arrives at the end. Red weather warnings always come through. Off by default.*
+- **Ruotsin kelikamerat ja ajokeli** (Trafikverket): kamerat APRS-kartalla ja autonäkymässä, ajokeli lähimmältä tiesääasemalta autonäkymässä. Sijaintiasi ei lähetetä.
+  *Swedish road cameras and driving conditions (Trafikverket): cameras on the APRS map and in the car view, driving conditions from the nearest road weather station in the car view. Your location is not sent.*
+- **Ohjattu käyttöönotto** ehdottaa säävaroitusten, tieliikennetiedotteiden, revontulien ja säteilyn lähteet kotisijaintisi mukaan. Itse valittua lähdettä se ei muuta.
+  *The setup wizard suggests the sources for weather warnings, road traffic, aurora and radiation by your home location. It never changes a source you chose yourself.*
+- **Säävaroitusten kieli:** ajat (nyt, ma, ti…) näkyvät ohjelman kielellä, ja Ilmatieteen laitoksen varoitukset tulevat ruotsiksi tai englanniksi, kun ohjelman kieli ei ole suomi.
+  *Weather warning language: times (now, Mon, Tue…) are shown in the app language, and Finnish Meteorological Institute warnings come in Swedish or English when the app language is not Finnish.*
+- **Ohjeet:** viestit radioon ja komennot toimivat DMR-radioiden lisäksi FM-radioilla, joissa on APRS-viestit.
+  *Help texts: messages to the radio and commands work with FM radios that have APRS messaging as well as with DMR radios.*
 
 ### Uutta 0.47.0:ssa / New in 0.47.0
 
@@ -35,19 +52,6 @@
   *Digipeaters and watched stations: packets relayed by a tracing digi (e.g. OH2RDK-7*,WIDE2*) are credited to the digi, not to the alias WIDE2; old packets are corrected once.*
 - **APRS-kartta:** rikkinäisen iGaten APRS-IS:ään välittämistä paketeista syntyneet "asemat", joiden kutsuna on polun osa (esim. WIDE2-1), eivät enää tule kartalle.
   *APRS map: "stations" whose callsign is a path element (e.g. WIDE2-1), created from packets a faulty iGate forwarded to APRS-IS, no longer appear.*
-
-### Uutta 0.44.0:ssa / New in 0.44.0
-
-- **Asennuksen tarkistus** (Ohjelma → Asennuksen tarkistus): käy läpi käytössä olevat toiminnot – oma kutsu, kotisijainti, yhteydet, koneen kello, salasanavarasto, levytila, radiot ja äänitaso, Direwolf, Pat, rigctld, lokipalvelut, GPS, openSPOT ja muut – ja kertoo, mikä puuttuu ja miten sen korjaa, linkki oikeaan asetukseen. Korjattavien määrä näkyy Ohjelma-välilehden merkissä.
-  *Installation check (App → Installation check): goes through the features in use – your callsign, home location, connections, the computer's clock, password store, disk space, radios and audio level, Direwolf, Pat, rigctld, log services, GPS, openSPOT and more – and tells you what is missing and how to fix it, with a link to the right setting. The number of problems shows as a badge on the App tab.*
-- **Yaesu FTM (vain vastaanotto):** FTM-100/300/310/400/500 PC-kaapelilla (esim. SCU-20) DATA-liittimeen, radiossa COM PORT: SPEED 9600 ja OUTPUT: PACKET. Ohjelma lukee radion kuulemat APRS-paketit kartalle eikä lähetä radiolle mitään. *Etsi radioni* tunnistaa tulosteen.
-  *Yaesu FTM (receive only): FTM-100/300/310/400/500 with a PC cable (e.g. SCU-20) to the DATA jack, radio set to COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears onto the map and sends nothing to the radio. Find my radio recognises the output.*
-- **Winlink:** APRS-radiokomento `WL` (lukemattomat viestit) ja `WL HAE` (postin haku Patin oletusyhteydellä), vain omalla kutsulla; onnistuneet packet-, ARDOP-, VARA- ja PACTOR-yhteydet gatewayhin kirjataan lokiin Patin tapahtumalokista; ohje oman packet-gatewayn perustamiseen (luvat, Winlinkin hyväksyntä, laitteet ja ohjelmat).
-  *Winlink: APRS radio command `WL` (unread messages) and `WL FETCH` (mail fetch with Pat's default connection), own callsign only; successful packet, ARDOP, VARA and PACTOR connections to gateways are logged from Pat's event log; a guide to setting up your own packet gateway (licences, Winlink approval, hardware and software).*
-- **Valvonta:** Laivat- ja Lentokoneet-listoissa valinta *Vain tekstiviestejä lähettäneet* (AIS-turvallisuusviestit ja ACARS/VDL2-tekstit), viimeisin viesti rivillä.
-  *Monitoring: the Ships and Aircraft lists have the option Only those that sent text messages (AIS safety messages and ACARS/VDL2 texts), with the latest message on the row.*
-- Käyttöliittymän koodi on jaettu osiin jatkokehitystä varten; toiminta on ennallaan.
-  *The user interface code is split into parts for further development; behaviour is unchanged.*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 

@@ -2,6 +2,18 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.48.0",
+      "date": "2026-12-24",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.48.0: säävaroitusten alueet APRS-kartalla, hiljaiset tunnit hälytyksille, Ruotsin kelikamerat ja ajokeli, MeteoAlarm-varoitukset kotisijainnin mukaan kaikissa maissa ja palvelujen lähteiden ehdotus ohjatussa käyttöönotossa.",
+          "en": "Stable release 0.48.0: weather warning areas on the APRS map, quiet hours for alerts, Swedish road cameras and driving conditions, MeteoAlarm warnings by home location in every country and suggested service sources in the setup wizard."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.48.0b3",
       "date": "2026-12-24",
       "new": [
