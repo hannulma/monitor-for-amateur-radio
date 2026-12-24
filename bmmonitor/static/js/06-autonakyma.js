@@ -244,7 +244,7 @@ function camPopup(c) {
   const imgs = c.imgs || [];
   return `<div class="campop"><b>${esc(camName(c))}</b><br><img src="${esc(imgs[0] || "")}" alt="" loading="lazy" referrerpolicy="no-referrer">`
     + (imgs.length > 1 ? `<div>${imgs.map((u, i) => `<button type="button" class="pill" data-camimg="${esc(u)}">${i + 1}</button>`).join(" ")}</div>` : "")
-    + `<span class="muted">${esc(T("Kelikamera"))} · Fintraffic</span></div>`;
+    + `<span class="muted">${esc(c.flow ? T("Liikennekamera") : T("Kelikamera"))}${c.ts ? " · " + esc(T("kuva {a}", {a: ago(c.ts)})) : ""} · ${esc(c.src || "Fintraffic")}</span></div>`;
 }
 function camDraw(layer, list) {
   layer.clearLayers();

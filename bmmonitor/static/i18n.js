@@ -2523,9 +2523,9 @@
     "pysähtynyt": "stopped",
     "siirtymässä toiselle alueelle": "transiting to another area",
     "Junat (Suomi)": "Trains (Finland)",
-    "Ajokeli lähimmältä tiesääasemalta (Suomi)": "Driving conditions from the nearest road weather station (Finland)",
-    "Kelikamerat (Suomi)": "Road weather cameras (Finland)",
-    "Junat, ajokeli ja kelikamerat: Fintraffic Digitraffic. Ajokeli näyttää lähimmän tiesääaseman ilman ja tienpinnan lämpötilan, kelin, tuulen ja näkyvyyden, ja varoittaa liukkaudesta (myös puheena, jos puhe on päällä).": "Trains, driving conditions and road weather cameras: Fintraffic Digitraffic. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).",
+    "Ajokeli lähimmältä tiesääasemalta (Suomi ja Ruotsi)": "Driving conditions from the nearest road weather station (Finland and Sweden)",
+    "Kelikamerat (Suomi ja Ruotsi)": "Road weather cameras (Finland and Sweden)",
+    "Lähteet: Suomessa Fintraffic Digitraffic, Ruotsissa Trafikverket. Ajokeli näyttää lähimmän tiesääaseman ilman ja tienpinnan lämpötilan, kelin, tuulen ja näkyvyyden, ja varoittaa liukkaudesta (myös puheena, jos puhe on päällä).": "Sources: Fintraffic Digitraffic in Finland, Trafikverket in Sweden. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).",
     "Ajokeli": "Driving conditions",
     "Ei tiesääasemaa lähellä.": "No road weather station nearby.",
     "Liukasta": "Slippery",
@@ -2824,6 +2824,8 @@
     "Ei voimassa olevia säävaroituksia.": "No weather warnings in force.",
     "Lähteen voi vaihtaa Palvelut-välilehdellä.": "You can change the source on the Services tab.",
     "Tiedot voivat viivästyä: ajantasaisin tieto on osoitteessa meteoalarm.org.": "Data may be delayed: the most up-to-date information is at meteoalarm.org.",
+    "Liikennekamera": "Traffic camera",
+    "kuva {a}": "image {a}",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

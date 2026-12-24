@@ -174,7 +174,12 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   A ship's details also show its port call (Finnish ports: in port now with departure time, or next port and ETA) and in
   winter the icebreakers' status (whom they assist) and the icebreaker routes as dashed lines (Fintraffic Digitraffic).
   **Trains (Finland)** – optional, running trains in the map area (label such as IC 9 or R 9871; the card shows origin and
-  destination, speed and operator), refreshed every 15 s. **Road weather cameras (Finland)** – optional, road camera images (zoom in). Fintraffic Digitraffic.
+  destination, speed and operator), refreshed every 15 s. **Road weather cameras (Finland and Sweden)** – optional, road camera images (zoom in).
+  Fintraffic Digitraffic and Trafikverket.
+  **Weather warnings** – optional, the areas of warnings in force in yellow, orange and red (dashed line = starts later). Click an area
+  to see every warning for that place. The source is the one chosen in *Services → Weather warnings* (Finnish Meteorological Institute,
+  MeteoAlarm, NWS or Environment Canada); the alerts themselves do not have to be on. Some MeteoAlarm countries use area codes: the app
+  then downloads the area boundaries once from MeteoAlarm's own file (about 31 MB).
   **Aircraft (ADS-B)** – optional, aircraft around your home (25–450 km) from adsb.fi or adsb.lol (worldwide, no key) or from your
   own receiver on the local network (Radarcape, dump1090, readsb, tar1090). The icon follows the aircraft type (wide-body, jet, turboprop,
   helicopter, light aircraft, glider; adjustable size), with the callsign, type and flight level (e.g. FL370) next to it;
@@ -278,9 +283,9 @@ and undocumented; the integration follows Pat 1.0.
   A road traffic alert in the message list (also the message sent to your radio) is a link: tap it to see the place on the map.
   Hide a message with ✕ (remembered on the device; Show hidden brings it back).
   Optionally also APRS messages addressed to everyone (CQ, QST, ALL): Settings → Car view.
-  In Finland optionally also trains and road weather cameras on the map and **driving conditions** from the nearest road
+  In Finland and Sweden optionally also road weather cameras on the map and **driving conditions** from the nearest road
   weather station (air and road surface temperature, road condition, wind, visibility; a red warning about slippery roads,
-  also spoken if *Read aloud* is on). Fintraffic Digitraffic.
+  also spoken if *Read aloud* is on), in Finland also trains. Fintraffic Digitraffic and Trafikverket.
   The size of text and sections (Small, Normal, Large) is chosen in the same place; a smaller size leaves more room for the map.
   Optionally APRS-IS stations around the car (30 km): the APRS-IS filter follows the car's position.
 - **Road traffic messages on the APRS map** (layer *Road traffic*): the active messages matching the Services tab's road

@@ -2729,9 +2729,9 @@ window.I18N_LANGS.de = {
     "stopped": "gestoppt",
     "transiting to another area": "Verlegung in ein anderes Gebiet",
     "Trains (Finland)": "Züge (Finnland)",
-    "Driving conditions from the nearest road weather station (Finland)": "Straßenzustand von der nächsten Straßenwetterstation (Finnland)",
-    "Road weather cameras (Finland)": "Straßenwetterkameras (Finnland)",
-    "Trains, driving conditions and road weather cameras: Fintraffic Digitraffic. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Züge, Straßenzustand und Straßenwetterkameras: Fintraffic Digitraffic. Der Straßenzustand zeigt Luft- und Fahrbahntemperatur, Zustand, Wind und Sicht der nächsten Straßenwetterstation und warnt vor Glätte (auch gesprochen, wenn Sprache an ist).",
+    "Driving conditions from the nearest road weather station (Finland and Sweden)": "Straßenzustand von der nächsten Straßenwetterstation (Finnland und Schweden)",
+    "Road weather cameras (Finland and Sweden)": "Straßenwetterkameras (Finnland und Schweden)",
+    "Sources: Fintraffic Digitraffic in Finland, Trafikverket in Sweden. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Quellen: in Finnland Fintraffic Digitraffic, in Schweden Trafikverket. Der Straßenzustand zeigt Luft- und Fahrbahntemperatur, Zustand, Wind und Sicht der nächsten Straßenwetterstation und warnt vor Glätte (auch gesprochen, wenn Sprache an ist).",
     "Driving conditions": "Straßenzustand",
     "No road weather station nearby.": "Keine Straßenwetterstation in der Nähe.",
     "Slippery": "Glätte",
@@ -3030,5 +3030,7 @@ window.I18N_LANGS.de = {
     "No weather warnings in force.": "Keine gültigen Wetterwarnungen.",
     "You can change the source on the Services tab.": "Die Quelle kannst du auf dem Tab Dienste ändern.",
     "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Die Daten können verzögert sein: Aktuelle Informationen findest du auf meteoalarm.org.",
+    "Traffic camera": "Verkehrskamera",
+    "image {a}": "Bild {a}",
 
 };

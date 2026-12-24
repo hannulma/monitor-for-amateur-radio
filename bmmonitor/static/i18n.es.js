@@ -2727,9 +2727,9 @@ window.I18N_LANGS.es = {
     "stopped": "detenido",
     "transiting to another area": "en tránsito a otra zona",
     "Trains (Finland)": "Trenes (Finlandia)",
-    "Driving conditions from the nearest road weather station (Finland)": "Estado de la carretera de la estación meteorológica vial más cercana (Finlandia)",
-    "Road weather cameras (Finland)": "Cámaras meteorológicas viales (Finlandia)",
-    "Trains, driving conditions and road weather cameras: Fintraffic Digitraffic. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Trenes, estado de la carretera y cámaras: Fintraffic Digitraffic. El estado de la carretera muestra la temperatura del aire y del pavimento, el estado, el viento y la visibilidad de la estación más cercana, y avisa de calzada resbaladiza (también por voz si la voz está activada).",
+    "Driving conditions from the nearest road weather station (Finland and Sweden)": "Estado de la carretera de la estación meteorológica vial más cercana (Finlandia y Suecia)",
+    "Road weather cameras (Finland and Sweden)": "Cámaras meteorológicas viales (Finlandia y Suecia)",
+    "Sources: Fintraffic Digitraffic in Finland, Trafikverket in Sweden. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Fuentes: Fintraffic Digitraffic en Finlandia y Trafikverket en Suecia. El estado de la carretera muestra la temperatura del aire y del pavimento, el estado, el viento y la visibilidad de la estación más cercana, y avisa de calzada resbaladiza (también por voz si la voz está activada).",
     "Driving conditions": "Estado de la carretera",
     "No road weather station nearby.": "No hay estación meteorológica vial cerca.",
     "Slippery": "Resbaladizo",
@@ -3028,5 +3028,7 @@ window.I18N_LANGS.es = {
     "No weather warnings in force.": "No hay avisos meteorológicos vigentes.",
     "You can change the source on the Services tab.": "Puedes cambiar la fuente en la pestaña Servicios.",
     "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Los datos pueden llegar con retraso: la información más actual está en meteoalarm.org.",
+    "Traffic camera": "Cámara de tráfico",
+    "image {a}": "imagen {a}",
 
 };

@@ -2707,9 +2707,9 @@ window.I18N_LANGS.is = {
     "stopped": "stöðvaður",
     "transiting to another area": "á leið á annað svæði",
     "Trains (Finland)": "Lestir (Finnland)",
-    "Driving conditions from the nearest road weather station (Finland)": "Akstursskilyrði frá næstu vegveðurstöð (Finnland)",
-    "Road weather cameras (Finland)": "Vegveðurmyndavélar (Finnland)",
-    "Trains, driving conditions and road weather cameras: Fintraffic Digitraffic. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Lestir, akstursskilyrði og vegveðurmyndavélar: Fintraffic Digitraffic. Akstursskilyrði sýna loft- og veghita, færð, vind og skyggni frá næstu vegveðurstöð og vara við hálku (líka með tali ef tal er á).",
+    "Driving conditions from the nearest road weather station (Finland and Sweden)": "Akstursskilyrði frá næstu vegveðurstöð (Finnland og Svíþjóð)",
+    "Road weather cameras (Finland and Sweden)": "Vegveðurmyndavélar (Finnland og Svíþjóð)",
+    "Sources: Fintraffic Digitraffic in Finland, Trafikverket in Sweden. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Heimildir: Fintraffic Digitraffic í Finnlandi, Trafikverket í Svíþjóð. Akstursskilyrði sýna loft- og veghita, færð, vind og skyggni frá næstu vegveðurstöð og vara við hálku (líka með tali ef tal er á).",
     "Driving conditions": "Akstursskilyrði",
     "No road weather station nearby.": "Engin vegveðurstöð nálægt.",
     "Slippery": "Hálka",
@@ -3008,5 +3008,7 @@ window.I18N_LANGS.is = {
     "No weather warnings in force.": "Engar veðurviðvaranir í gildi.",
     "You can change the source on the Services tab.": "Hægt er að skipta um heimild á flipanum Þjónustur.",
     "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Gögnin geta verið með töfum: nýjustu upplýsingar eru á meteoalarm.org.",
+    "Traffic camera": "Umferðarmyndavél",
+    "image {a}": "mynd {a}",
 
 };

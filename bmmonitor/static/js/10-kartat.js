@@ -480,7 +480,7 @@ async function covInit() {
   if (adsbCfg().enabled) covAdsb.addTo(covMap);         // laivataso: tila asetuksissa (haku vain kun päällä)
   foldLayers(L.control.layers(null, {"RF-kuuluvuus": covCells, "APRS-asemat": covStations, "Digipiitterit": covDigis,
     "Sääasemat": covWx, "Objektit": covObj, "APRS-IS-asemat": covIs, "Aktivoijat (POTA, WWFF)": covAct, "Laivat (AIS)": covAis, "Lentokoneet (ADS-B)": covAdsb,
-    "Tieliikenne": covTrf, "Toistimet ja majakat (SRAL)": covRep, "Junat (Suomi)": covTrain, "Kelikamerat (Suomi)": covCam,
+    "Tieliikenne": covTrf, "Toistimet ja majakat (SRAL)": covRep, "Junat (Suomi)": covTrain, "Kelikamerat (Suomi ja Ruotsi)": covCam,
     "Säävaroitukset": covWarn},
     {collapsed: false, position: "topright"}).addTo(covMap), covMap, "bmm.covLayersFold");
   trfLoad(); warnLoad(); covRepDraw(); covDtLoad(); covDtTimer();

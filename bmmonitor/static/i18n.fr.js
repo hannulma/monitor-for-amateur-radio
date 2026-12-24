@@ -2723,9 +2723,9 @@ window.I18N_LANGS.fr = {
     "stopped": "à l'arrêt",
     "transiting to another area": "en transit vers une autre zone",
     "Trains (Finland)": "Trains (Finlande)",
-    "Driving conditions from the nearest road weather station (Finland)": "État de la route depuis la station météo routière la plus proche (Finlande)",
-    "Road weather cameras (Finland)": "Caméras météo routières (Finlande)",
-    "Trains, driving conditions and road weather cameras: Fintraffic Digitraffic. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Trains, état de la route et caméras : Fintraffic Digitraffic. L’état de la route affiche la température de l’air et de la chaussée, l’état, le vent et la visibilité de la station la plus proche, et avertit des routes glissantes (aussi à voix haute si la voix est activée).",
+    "Driving conditions from the nearest road weather station (Finland and Sweden)": "État de la route depuis la station météo routière la plus proche (Finlande et Suède)",
+    "Road weather cameras (Finland and Sweden)": "Caméras météo routières (Finlande et Suède)",
+    "Sources: Fintraffic Digitraffic in Finland, Trafikverket in Sweden. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Sources : Fintraffic Digitraffic en Finlande, Trafikverket en Suède. L’état de la route affiche la température de l’air et de la chaussée, l’état, le vent et la visibilité de la station la plus proche, et avertit des routes glissantes (aussi à voix haute si la voix est activée).",
     "Driving conditions": "État de la route",
     "No road weather station nearby.": "Aucune station météo routière à proximité.",
     "Slippery": "Glissant",
@@ -3024,5 +3024,7 @@ window.I18N_LANGS.fr = {
     "No weather warnings in force.": "Aucune alerte météo en vigueur.",
     "You can change the source on the Services tab.": "Vous pouvez changer la source dans l’onglet Services.",
     "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Les données peuvent être retardées : les informations les plus récentes sont sur meteoalarm.org.",
+    "Traffic camera": "Caméra de circulation",
+    "image {a}": "image {a}",
 
 };

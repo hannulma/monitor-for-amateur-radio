@@ -278,7 +278,7 @@ def test_warnareas_nws(monkeypatch):
     from bmmonitor import warnareas as W
 
     async def fake(url, timeout=40, headers=None):
-        if "api.weather.gov" in url:
+        if url.startswith("https://api.weather.gov/"):
             return json.dumps({"features": [{"properties": {"id": "b", "severity": "Extreme"}}]})
         assert "geometry=23,59,26,62" in url
         return json.dumps({"features": [{"properties": {"cap_id": i, "prod_type": "X " + i, "ends": "2099-01-01T00:00:00Z"},
@@ -294,3 +294,94 @@ def test_warnareas_nws(monkeypatch):
         raise OSError("x")
     monkeypatch.setattr(W, "fetch_text", bad)
     assert asyncio.run(W.WarnAreas(_mon(source="nws")).get((23, 59, 26, 62)))["ok"] is False
+
+
+# ---------- Ruotsin kelikamerat ja ajokeli ----------
+def _iso_now(ago=0):
+    from datetime import datetime, timezone
+    return datetime.fromtimestamp(time.time() - ago, timezone.utc).isoformat()
+
+
+def _wxpoint(name, pos, ago=300, **surface):
+    return {"Id": name, "Name": name, "Geometry": {"WGS84": f"POINT ({pos[1]} {pos[0]})"}, "Observation": {
+        "Sample": _iso_now(ago), "Air": {"Temperature": {"Value": -2.5}, "VisibleDistance": {"Value": 2000}},
+        "Wind": [{"Speed": {"Value": 5.1}, "Direction": {"Value": 200}}], "Weather": {"Precipitation": "snow"},
+        "Aggregated30minutes": {"Wind": {"SpeedMax": {"Value": 9.0}}}, "Surface": {"Temperature": {"Value": -1.0}, **surface}}}
+
+
+def test_sweden_parsers():
+    from bmmonitor import roadinfo as R
+    img = "https://api.trafikinfo.trafikverket.se/v2/Images/TrafficCamera_{}.Jpeg"
+
+    def cam(i, group="g1", **k):
+        return {"Id": f"C{i}", "Name": f"E4 {i}", "CameraGroup": group, "Active": True, "Type": "Väglagskamera",
+                "Geometry": {"WGS84": "POINT (18.06 59.33)"}, "PhotoUrl": img.format(i), "PhotoTime": _iso_now(60), **k}
+    cams = R.parse_trv_cams({"RESPONSE": {"RESULT": [{"Camera": [
+        cam(1), cam(2), cam(3, Active=False), cam(4, Deleted=True), cam(5, PhotoUrl="javascript:alert(1)"), cam(6, PhotoUrl="https://example.com/x.jpg"),
+        cam(7, "g2", Type="Trafikflödeskamera"), cam(8, "g3", Geometry=None)]}]}})
+    assert [(c["id"], len(c["imgs"]), c["flow"]) for c in cams] == [("C1", 2, False), ("C7", 1, True)]
+    assert (cams[0]["lat"], cams[0]["lon"], cams[0]["src"]) == (59.33, 18.06, "Trafikverket")
+    assert R.parse_trv_cams({"RESPONSE": {}}) == [] == R.parse_trv_cams({})
+    w = R.summarize_trv_wx(_wxpoint("A", (59, 18), Ice=False, Snow=True, Water=False, Grip={"Value": 0.5}))
+    assert (w["air"], w["road"], w["keli"], w["precip"], w["vis"], w["wind"], w["gust"], w["slippery"]) == \
+        (-2.5, -1.0, "Lunta tiellä", "Lumisade", 2.0, 5.1, 9.0, True)
+    dry = R.summarize_trv_wx(_wxpoint("A", (59, 18), Ice="false", Snow="false", Water="false"))
+    assert dry["keli"] == "Kuiva tie" and not dry["slippery"] and dry["friction"] is None
+    assert R.summarize_trv_wx(_wxpoint("A", (59, 18), ago=5 * 3600)) is None and R.summarize_trv_wx({}) is None
+
+
+def test_sweden_requests(monkeypatch):
+    from bmmonitor import keys, roadinfo as R
+    sent = []
+
+    async def post(body):
+        sent.append(body)
+        if 'schemaversion="1.1"' in body and 'namespace="road.infrastructure"' in body:
+            raise RuntimeError("Trafikverket: ObjectType 'Camera' does not exists")
+        if "WeatherMeasurepoint" in body:
+            return {"RESPONSE": {"RESULT": [{"WeatherMeasurepoint": [_wxpoint("Kaukana", (59.6, 18.0)), _wxpoint("Vanha", (59.331, 18.061), 9 * 3600),
+                                                                     _wxpoint("Lähellä", (59.35, 18.1))]}]}}
+        return {"RESPONSE": {"RESULT": [{"Camera": [{"Id": "1", "Name": "E4", "Geometry": {"WGS84": "POINT (18.06 59.33)"}, "PhotoUrl": R.TRV_IMG + "x.jpg"}]}]}}
+
+    async def no_fi(self, url, timeout=30):
+        raise AssertionError("Suomen haku Tukholmassa: " + url)
+    monkeypatch.setattr(S, "trv_post", post)
+    monkeypatch.setattr(R.RoadInfo, "_get", no_fi)
+    monkeypatch.setattr(keys, "trafikverket_key", lambda: "KEY")
+
+    async def go():
+        r = R.RoadInfo(None)
+        r.cams_at = time.time()
+        r.cams = [{"id": "FI", "name": "FI", "lat": 60.2, "lon": 24.9, "presets": []}]
+        wx = await r.roadwx(59.33, 18.06, "fi")
+        cams = await r.cams_near(59.33, 18.06, 25)
+        await r.roadwx(59.4, 18.0, "fi")
+        await r.cams_near(59.4, 18.0, 25)
+        return wx, cams
+    wx, cams = asyncio.run(go())
+    assert wx["station"] == "Lähellä" and wx["src"] == "Trafikverket" and [c["id"] for c in cams] == ["1"]
+    assert len(sent) == 3 and "WITHIN" not in "".join(sent) and "59.3" not in "".join(sent)                 # sijaintia ei lähetetä; välimuisti
+
+    async def fail(body):
+        sent.append(body)
+        raise RuntimeError("x")
+    monkeypatch.setattr(S, "trv_post", fail)
+
+    async def broken():
+        r = R.RoadInfo(None)
+        a = await r.roadwx(59.33, 18.06, "fi")
+        n = len(sent)
+        b = await r.roadwx(59.33, 18.06, "fi")                                                               # ei uutta yritystä heti
+        return a, b, len(sent) - n
+    a, b, more = asyncio.run(broken())
+    assert a["ok"] is False and "KEY" not in a["error"] and b == {"ok": True, "station": None} and more == 0
+    monkeypatch.setattr(keys, "trafikverket_key", lambda: "")
+    assert asyncio.run(R.RoadInfo(None).cams_near(59.33, 18.06, 25)) == []
+
+
+def test_country_boxes():
+    from bmmonitor.roadinfo import near_country as nc
+    assert nc("FI", 60.2, 24.9, 40) and not nc("SE", 60.2, 24.9, 40)
+    assert nc("SE", 59.33, 18.06, 40) and not nc("FI", 59.33, 17.5, 40)
+    assert nc("FI", 65.85, 24.14, 40) and nc("SE", 65.85, 24.14, 40)                                         # Tornio: molemmat
+    assert not nc("FI", 52.5, 13.4, 40) and not nc("SE", 52.5, 13.4, 40)

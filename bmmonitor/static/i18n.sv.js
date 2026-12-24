@@ -2707,9 +2707,9 @@ window.I18N_LANGS.sv = {
     "stopped": "stoppad",
     "transiting to another area": "förflyttar sig till ett annat område",
     "Trains (Finland)": "Tåg (Finland)",
-    "Driving conditions from the nearest road weather station (Finland)": "Väglag från närmaste vägväderstation (Finland)",
-    "Road weather cameras (Finland)": "Vägväderkameror (Finland)",
-    "Trains, driving conditions and road weather cameras: Fintraffic Digitraffic. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Tåg, väglag och vägväderkameror: Fintraffic Digitraffic. Väglaget visar luft- och vägytans temperatur, väglag, vind och sikt från närmaste vägväderstation och varnar för halka (även med tal om tal är på).",
+    "Driving conditions from the nearest road weather station (Finland and Sweden)": "Väglag från närmaste vägväderstation (Finland och Sverige)",
+    "Road weather cameras (Finland and Sweden)": "Vägväderkameror (Finland och Sverige)",
+    "Sources: Fintraffic Digitraffic in Finland, Trafikverket in Sweden. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Källor: Fintraffic Digitraffic i Finland, Trafikverket i Sverige. Väglaget visar luft- och vägytans temperatur, väglag, vind och sikt från närmaste vägväderstation och varnar för halka (även med tal om tal är på).",
     "Driving conditions": "Väglag",
     "No road weather station nearby.": "Ingen vägväderstation i närheten.",
     "Slippery": "Halt",
@@ -3008,5 +3008,7 @@ window.I18N_LANGS.sv = {
     "No weather warnings in force.": "Inga gällande vädervarningar.",
     "You can change the source on the Services tab.": "Du kan byta källa på fliken Tjänster.",
     "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Uppgifterna kan vara fördröjda: den mest aktuella informationen finns på meteoalarm.org.",
+    "Traffic camera": "Trafikkamera",
+    "image {a}": "bild {a}",
 
 };

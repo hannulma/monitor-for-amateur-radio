@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.48.0b2",
+      "date": "2026-12-24",
+      "new": [
+        {
+          "fi": "APRS-kartan uusi taso Säävaroitukset: voimassa olevien varoitusten alueet keltaisella, oranssilla ja punaisella. Klikkaa aluetta, niin näet varoitukset. Toimii Suomessa, MeteoAlarm-maissa, Yhdysvalloissa ja Kanadassa.",
+          "en": "New Weather warnings layer on the APRS map: the areas of warnings in force in yellow, orange and red. Click an area to see its warnings. Works in Finland, the MeteoAlarm countries, the United States and Canada."
+        },
+        {
+          "fi": "Ruotsin kelikamerat (APRS-kartta ja autonäkymä) ja ajokeli lähimmältä tiesääasemalta (autonäkymä). Lähde: Trafikverket.",
+          "en": "Swedish road cameras (APRS map and car view) and driving conditions from the nearest road weather station (car view). Source: Trafikverket."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.48.0b1",
       "date": "2026-12-24",
       "new": [

@@ -2707,9 +2707,9 @@ window.I18N_LANGS.nb = {
     "stopped": "stoppet",
     "transiting to another area": "forflytter seg til et annet område",
     "Trains (Finland)": "Tog (Finland)",
-    "Driving conditions from the nearest road weather station (Finland)": "Kjøreforhold fra nærmeste veiværstasjon (Finland)",
-    "Road weather cameras (Finland)": "Veiværkameraer (Finland)",
-    "Trains, driving conditions and road weather cameras: Fintraffic Digitraffic. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Tog, kjøreforhold og veiværkameraer: Fintraffic Digitraffic. Kjøreforhold viser luft- og veibanetemperatur, føre, vind og sikt fra nærmeste veiværstasjon, og varsler om glatt vei (også med tale hvis tale er på).",
+    "Driving conditions from the nearest road weather station (Finland and Sweden)": "Kjøreforhold fra nærmeste veiværstasjon (Finland og Sverige)",
+    "Road weather cameras (Finland and Sweden)": "Veiværkameraer (Finland og Sverige)",
+    "Sources: Fintraffic Digitraffic in Finland, Trafikverket in Sweden. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Kilder: Fintraffic Digitraffic i Finland, Trafikverket i Sverige. Kjøreforhold viser luft- og veibanetemperatur, føre, vind og sikt fra nærmeste veiværstasjon, og varsler om glatt vei (også med tale hvis tale er på).",
     "Driving conditions": "Kjøreforhold",
     "No road weather station nearby.": "Ingen veiværstasjon i nærheten.",
     "Slippery": "Glatt",
@@ -3008,5 +3008,7 @@ window.I18N_LANGS.nb = {
     "No weather warnings in force.": "Ingen gjeldende farevarsler.",
     "You can change the source on the Services tab.": "Du kan bytte kilde på fanen Tjenester.",
     "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "Dataene kan være forsinket: den mest oppdaterte informasjonen finnes på meteoalarm.org.",
+    "Traffic camera": "Trafikkamera",
+    "image {a}": "bilde {a}",
 
 };

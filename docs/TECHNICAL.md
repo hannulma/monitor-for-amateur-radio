@@ -561,6 +561,27 @@ and the vessels they assist. `ship_list()` adds `port` and `ice`; `/api/ais` ret
   Descriptions in Finnish for Finnish, otherwise in English.
 - **Road weather cameras:** `tie.digitraffic.fi/api/weathercam/v1/stations` (cached 1 h); images
   `https://weathercam.digitraffic.fi/<presetId>.jpg` are loaded by the browser. APRS map: shown from zoom 8.
+- **Sweden (0.48):** Trafikverket `Camera` (`road.infrastructure` 1.1, cached 1 h, grouped by `CameraGroup`) and
+  `WeatherMeasurepoint` (`Road.WeatherInfo` 2.1, cached 5 min), both as nationwide lists so that no location is sent. `_trv()` tries
+  the namespaces and versions in `TRV_CAMERA` / `TRV_WEATHER`, first with `INCLUDE` fields and then without, and remembers the
+  working one; after a failure it waits 15 min. `near_country()` decides from rough boxes which services to ask; near the border both
+  are asked and the nearest station wins. *Slippery* = ice or snow on the surface, grip < 0.4, or a wet road at ≤ 0 °C. Observations
+  older than 3 h are ignored. Needs the build key `TRAFIKVERKET` (ready-made packages only).
+
+## Weather warning areas on the APRS map (0.48)
+
+`warnareas.WarnAreas.get(bbox)` behind `GET /api/warnareas?bbox=w,s,e,n`, fetched only while the layer is on (server cache 280 s).
+It returns `warnings` (colour, event, time span, issue time, most severe first) and `areas` (name, indexes of warnings, polygons with
+holes as `[lat, lon]`); areas with identical boundaries are merged. `bbox` in the reply tells which area the data covers (missing =
+the whole country). Boundaries are simplified with Douglas–Peucker (`simplify`).
+- **FMI:** polygons in the CAP feed; cancelled and expired warnings are dropped, traffic weather follows the service setting.
+- **MeteoAlarm:** polygons in the feed (e.g. SE, NO, CH, UA) or area codes (`EMMA_ID`, `NUTS3`). Codes are resolved with MeteoAlarm's
+  geocode and alias files (`gitlab.com/meteoalarm-pm-group/documents`, newest file by name). They are not bundled: the app downloads
+  them once on the user's computer (about 31 MB), simplifies them to `meteoalarm_areas.json` (about 1 MB) in the config folder and
+  checks for a newer file monthly. The terms require the national service's name (`MA_PROVIDER`), the issue time and a link.
+- **NWS:** boundaries from NOAA's WWA MapServer (layer 1, `maxAllowableOffset` by the visible width), severity by `cap_id` from
+  `api.weather.gov/alerts/active?severity=Extreme,Severe` (others are yellow).
+- **ECCC:** `weather-alerts` with the visible area as `bbox`.
 
 ## CHIRP – radio programming, RepeaterBook (0.43)
 

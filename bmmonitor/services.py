@@ -1130,15 +1130,37 @@ TRV_OBJECTS = (("Road.TrafficInfo", "1.6"), ("Road.TrafficInfo", "1.5"), ("Road.
 def trv_query(key: str, center=None, radius_km: float = 0, include: bool = True,
               obj: tuple[str, str] = TRV_OBJECTS[1], limit: int = 2000) -> str:
     """Kysely XML-muodossa. Säteellä haettaessa palvelin rajaa pisteen ympäriltä (WGS84, metreinä)."""
+    return trv_request(key, "Situation", obj, "Deviation.Geometry.Point.WGS84", center, radius_km, TRV_FIELDS if include else (), limit)
+
+
+def trv_request(key: str, objecttype: str, obj: tuple[str, str], geo_field: str = "", center=None, radius_km: float = 0,
+                fields: tuple = (), limit: int = 2000) -> str:
+    """Yleinen kysely: objektityyppi, (nimiavaruus, versio) ja halutessa rajaus pisteen ympäriltä."""
     from xml.sax.saxutils import quoteattr
     flt = "<FILTER/>"
     if center and radius_km:
-        flt = (f'<FILTER><WITHIN name="Deviation.Geometry.Point.WGS84" shape="center" '
+        flt = (f'<FILTER><WITHIN name="{geo_field}" shape="center" '
                f'value="{center[1]:.4f} {center[0]:.4f}" radius="{int(radius_km * 1000)}m"/></FILTER>')
-    inc = "".join(f"<INCLUDE>{f}</INCLUDE>" for f in TRV_FIELDS) if include else ""
+    inc = "".join(f"<INCLUDE>{f}</INCLUDE>" for f in fields)
     ns = f' namespace="{obj[0]}"' if obj[0] else ""
     return (f'<REQUEST><LOGIN authenticationkey={quoteattr(key)}/>'
-            f'<QUERY objecttype="Situation"{ns} schemaversion="{obj[1]}" limit="{limit}">{flt}{inc}</QUERY></REQUEST>')
+            f'<QUERY objecttype="{objecttype}"{ns} schemaversion="{obj[1]}" limit="{limit}">{flt}{inc}</QUERY></REQUEST>')
+
+
+async def trv_post(body: str) -> dict:
+    """RuntimeError = palvelin ei hyväksy kyselyä (voi yrittää toisella versiolla), ValueError = avain ei kelpaa."""
+    async with http_session(60) as s:
+        async with s.post(TRV_URL, data=body.encode(), headers={"Content-Type": "text/xml", **NA_UA}) as r:
+            txt = await r.text()
+            if r.status in (401, 403):
+                raise ValueError(tr("Trafikverket hylkäsi avaimen"))
+            if r.status >= 400:
+                try:
+                    msg = next((x["ERROR"].get("MESSAGE") for x in json.loads(txt)["RESPONSE"]["RESULT"] if x.get("ERROR")), "")
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    msg = ""
+                raise RuntimeError(f"Trafikverket: {msg or 'HTTP ' + str(r.status)}")
+            return json.loads(txt)
 
 
 def _wkt(s: str | None) -> list[list[float]]:
@@ -1221,21 +1243,6 @@ class Traffic(Service):
             raise ValueError(tr("Ruotsin tiedotteet ovat käytettävissä vain valmiissa ohjelmapaketeissa (avain puuttuu)"))
         if not center:
             raise ValueError(tr("Ruotsin tiedotteet haetaan säteellä: aseta säde ja sijainti"))
-        hdr = {"Content-Type": "text/xml", **NA_UA}
-
-        async def post(body):
-            async with http_session(60) as s:
-                async with s.post(TRV_URL, data=body.encode(), headers=hdr) as r:
-                    txt = await r.text()
-                    if r.status in (401, 403):
-                        raise ValueError(tr("Trafikverket hylkäsi avaimen"))
-                    if r.status >= 400:
-                        try:
-                            msg = next((x["ERROR"].get("MESSAGE") for x in json.loads(txt)["RESPONSE"]["RESULT"] if x.get("ERROR")), "")
-                        except (ValueError, KeyError, TypeError, AttributeError):
-                            msg = ""
-                        raise RuntimeError(f"Trafikverket: {msg or 'HTTP ' + str(r.status)}")
-                    return json.loads(txt)
         # pisteen ympäriltä rajattu haku vain tarvittavin kentin; jos palvelin ei hyväksy kenttiä tai rajausta,
         # yritetään ilman niitä (viimeisenä koko maa)
         obj = getattr(self, "_trv_obj", None)
@@ -1243,7 +1250,7 @@ class Traffic(Service):
             last = None
             for cand in TRV_OBJECTS:
                 try:
-                    await post(trv_query(key, include=False, obj=cand, limit=1))
+                    await trv_post(trv_query(key, include=False, obj=cand, limit=1))
                     obj = cand
                     break
                 except RuntimeError as e:
@@ -1256,7 +1263,7 @@ class Traffic(Service):
         for q in (trv_query(key, center, radius + 20, obj=obj), trv_query(key, center, radius + 20, include=False, obj=obj),
                   trv_query(key, include=False, obj=obj)):
             try:
-                data = await post(q)
+                data = await trv_post(q)
                 break
             except RuntimeError as e:
                 err = e

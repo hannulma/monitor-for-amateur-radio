@@ -2721,9 +2721,9 @@ window.I18N_LANGS.it = {
     "stopped": "fermo",
     "transiting to another area": "in transito verso un'altra area",
     "Trains (Finland)": "Treni (Finlandia)",
-    "Driving conditions from the nearest road weather station (Finland)": "Condizioni stradali dalla stazione meteo stradale più vicina (Finlandia)",
-    "Road weather cameras (Finland)": "Webcam meteo stradali (Finlandia)",
-    "Trains, driving conditions and road weather cameras: Fintraffic Digitraffic. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Treni, condizioni stradali e webcam: Fintraffic Digitraffic. Le condizioni stradali mostrano temperatura dell’aria e dell’asfalto, stato, vento e visibilità della stazione più vicina, e avvisano di strada scivolosa (anche a voce se la voce è attiva).",
+    "Driving conditions from the nearest road weather station (Finland and Sweden)": "Condizioni stradali dalla stazione meteo stradale più vicina (Finlandia e Svezia)",
+    "Road weather cameras (Finland and Sweden)": "Webcam meteo stradali (Finlandia e Svezia)",
+    "Sources: Fintraffic Digitraffic in Finland, Trafikverket in Sweden. Driving conditions show the air and road surface temperature, road condition, wind and visibility from the nearest road weather station, and warn about slippery roads (also spoken if speech is on).": "Fonti: Fintraffic Digitraffic in Finlandia, Trafikverket in Svezia. Le condizioni stradali mostrano temperatura dell’aria e dell’asfalto, stato, vento e visibilità della stazione più vicina, e avvisano di strada scivolosa (anche a voce se la voce è attiva).",
     "Driving conditions": "Condizioni stradali",
     "No road weather station nearby.": "Nessuna stazione meteo stradale vicina.",
     "Slippery": "Scivoloso",
@@ -3022,5 +3022,7 @@ window.I18N_LANGS.it = {
     "No weather warnings in force.": "Nessuna allerta meteo in vigore.",
     "You can change the source on the Services tab.": "Puoi cambiare la fonte nella scheda Servizi.",
     "Data may be delayed: the most up-to-date information is at meteoalarm.org.": "I dati possono essere in ritardo: le informazioni più aggiornate sono su meteoalarm.org.",
+    "Traffic camera": "Webcam del traffico",
+    "image {a}": "immagine {a}",
 
 };
