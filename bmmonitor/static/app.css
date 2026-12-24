@@ -241,6 +241,13 @@
   .docit .di { width: 1.2em; text-align: center; flex: none; font-weight: 700; }
   .docit .dt { flex: 1; } .docit .dfix { display: block; color: var(--muted); font-size: .92em; margin-top: 2px; }
   .docit a { white-space: nowrap; }
+  /* Matkavahti */
+  #tripSec .tripchk { display: flex; flex-flow: row wrap; gap: 6px 18px; align-items: center; } #tripSec .frow { margin-top: 10px; }
+  .triplist { margin-top: 8px; } .triplist .tl { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .triplist .tl.sev { color: var(--bad); font-weight: 600; } .triplist .tl .muted { font-weight: 400; margin-left: auto; white-space: nowrap; }
+  #carTrip .tline { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--text);
+    font: inherit; padding: 8px 0; min-height: 40px; white-space: normal; height: auto; }
+  #carTrip .tline.sev { color: var(--bad); font-weight: 700; } #carTrip .tline .km { min-width: 3.4em; font-weight: 700; white-space: nowrap; }
   /* Signaalin reitti */
   #srBox { position: relative; margin: 12px 0 8px; }
   #srSvg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }

@@ -56,7 +56,8 @@ TRV_IMG = "https://api.trafikinfo.trafikverket.se/"
 TRV_RETRY = 900                       # epäonnistuneen haun jälkeen
 WX_OLD = 3 * 3600                     # tätä vanhempaa mittausta ei näytetä
 # maiden karkeat rajat (etelä, länsi, pohjoinen, itä): kumpaa palvelua kysytään
-BOX = {"FI": ((59.3, 18.9, 70.2, 31.7),), "SE": ((55.2, 10.8, 64.2, 21.0), (64.2, 11.9, 69.2, 24.3))}
+BOX = {"FI": ((59.3, 18.9, 70.2, 31.7),), "SE": ((55.2, 10.8, 64.2, 21.0), (64.2, 11.9, 69.2, 24.3)), "LT": ((53.9, 20.9, 56.5, 26.9),)}
+LT_WX = "https://eismoinfo.lt/weather-conditions-service"      # Via Lietuva, CC BY 4.0: koko maan tiesääasemat
 SLIPPERY_KELI = {5, 6, 7, 9}          # kuura, lumi, jää, sohjo
 SLIPPERY_WARN = {1, 2, 3}             # Varo, Häly, Kuura
 
@@ -215,6 +216,28 @@ def summarize_trv_wx(p: dict) -> dict | None:
             "measured": t}
 
 
+def summarize_lt_wx(p: dict) -> dict | None:
+    """Via Lietuvan tiesääasema → sama tiivistelmä kuin Suomesta ja Ruotsista. None = ei tuoretta mittausta."""
+    def f(k):
+        try:
+            return float(p.get(k))
+        except (TypeError, ValueError):
+            return None
+    t = f("surinkimo_data_unix")
+    if not t or t < time.time() - WX_OLD:
+        return None
+    s, rain = str(p.get("kelio_danga") or "").lower(), str(p.get("krituliu_tipas") or "").lower()
+    ice, snow = any(x in s for x in ("led", "plikled", "slid", "šerkšn")), any(x in s for x in ("snieg", "pažliug"))
+    wet, road, grip, vis = "šlap" in s or "drėgn" in s, f("dangos_temperatura"), f("sukibimo_koeficientas"), f("matomumas")
+    keli = tr("Jäätä tiellä") if ice else tr("Lunta tiellä") if snow else tr("Märkä tie") if "šlap" in s else tr("Kostea tie") if wet \
+        else tr("Kuiva tie") if "saus" in s else ""
+    precip = next((tr(v) for k, v in (("nėra", "Pouta"), ("šlapdrib", "Räntäsade"), ("lijundr", "Jäätävä sade"), ("snieg", "Lumisade"),
+                                      ("liet", "Vesisade"), ("dulksn", "Sadetta")) if k in rain), "")
+    return {"air": f("oro_temperatura"), "road": road, "keli": keli, "warn": "", "friction": grip, "wind": f("vejo_greitis_vidut"),
+            "gust": f("vejo_greitis_maks"), "wdir": None, "vis": vis / 1000 if vis is not None else None, "precip": precip, "dew": f("rasos_taskas"),
+            "slippery": bool(ice or snow or (grip is not None and 0 < grip < 0.4) or (wet and road is not None and road <= 0)), "measured": t}
+
+
 class RoadInfo:
     def __init__(self, mon, demo: bool = False):
         self.mon = mon
@@ -234,6 +257,8 @@ class RoadInfo:
         self.se_cams_at = 0.0
         self.se_wx: list[dict] = []
         self.se_wx_at = 0.0
+        self.lt_wx: list = []
+        self.lt_wx_at = 0.0
         self._trv_obj: dict[str, tuple] = {}            # objektityyppi → (toimiva nimiavaruus ja versio, kentät)
         self._trv_wait: dict[str, float] = {}
         self._trv_lock = asyncio.Lock()
@@ -331,7 +356,7 @@ class RoadInfo:
         if self.demo:
             return demo_wx(lang)
         found, err = [], None
-        for cc, get in (("FI", self._wx_fi), ("SE", self._wx_se)):
+        for cc, get in (("FI", self._wx_fi), ("SE", self._wx_se), ("LT", self._wx_lt)):
             if near_country(cc, lat, lon, WX_MAX_KM):
                 try:
                     r = await get(lat, lon, lang)
@@ -362,6 +387,26 @@ class RoadInfo:
             if s and (s["air"] is not None or s["road"] is not None):
                 return {"ok": True, "station": str(p.get("Name") or ""), "roadnum": "", "km": round(d, 1), "lat": pos[0], "lon": pos[1],
                         "src": "Trafikverket", **s}
+        return None
+
+    async def _wx_lt(self, lat: float, lon: float, _lang: str) -> dict | None:
+        if time.time() - self.lt_wx_at > WX_DATA_TTL:            # koko maa kerralla (noin 160 asemaa)
+            self.lt_wx_at = time.time()
+            self.lt_wx = await self._get(LT_WX)
+        near = []
+        for p in self.lt_wx if isinstance(self.lt_wx, list) else []:
+            try:
+                near.append((km(lat, lon, float(p["lat"]), float(p["lng"])), p))
+            except (KeyError, TypeError, ValueError):
+                continue
+        for d, p in sorted(near, key=lambda x: x[0]):
+            if d > WX_MAX_KM:
+                break
+            s = summarize_lt_wx(p)
+            if s and (s["air"] is not None or s["road"] is not None):
+                name = re.sub(r"\s+[A-Z]?\d+\s+[\d,.]+\s*$", "", str(p.get("irenginys") or "")) or str(p.get("pavadinimas") or "")
+                return {"ok": True, "station": name, "roadnum": str(p.get("numeris") or ""), "km": round(d, 1),
+                        "lat": float(p["lat"]), "lon": float(p["lng"]), "src": "Via Lietuva", **s}
         return None
 
     async def _wx_fi(self, lat: float, lon: float, lang: str) -> dict | None:

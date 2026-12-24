@@ -279,7 +279,8 @@ class AprsClient:
         area = self.hub.rf.is_filter() if self.hub.rf is not None else ""     # APRS-kartan APRS-IS-taso
         act = self.hub.act.is_filter() if self.hub.act is not None else ""    # aktivoijat APRS-kartalle
         st = self.hub.station.is_filter() if self.hub.station is not None else ""   # iGate: viestit radioon
-        return " ".join(x for x in (f, area, act, st) if x)
+        trip = self.hub.trip.is_filter() if self.hub.trip is not None else ""      # Matkavahti: seurattava asema
+        return " ".join(x for x in (f, area, act, st, trip) if x)
 
     async def _session(self, ver: int):
         login = self.cfg["login"].upper()
@@ -331,6 +332,11 @@ class AprsClient:
             return
         self.n_rx += 1
         self.last_rx = time.time()
+        if self.hub.trip is not None and self.hub.trip.cfg.get("enabled"):
+            try:
+                self.hub.trip.on_is_line(line)
+            except Exception:  # noqa: BLE001
+                log.debug("Matkavahti", exc_info=True)
         if self.hub.act is not None and self.hub.act.aprs_watch and ":" in line:
             try:
                 self._act_line(line)
@@ -559,6 +565,7 @@ class MessagingHub:
         self.aprs = AprsClient(self)
         self.feeds = FeedWatcher(self)
         self.rf = None                       # AprsRx (radioyhteydet), asetetaan sovelluksessa
+        self.trip = None                     # TripWatch (Matkavahti), asetetaan sovelluksessa
         self.act = None                      # Activations (aktivoijat APRS-kartalle), asetetaan sovelluksessa
         self.station = None                  # Station (iGate APRS-IS → radio), asetetaan sovelluksessa
         self.rf_queue: asyncio.Queue = asyncio.Queue()
@@ -840,9 +847,9 @@ class MessagingHub:
         self.config_version += 1
         self.feeds.wake.set()
 
-    def announce(self, prefix: str, title: str, source: str = "", urgent: bool = False):
+    def announce(self, prefix: str, title: str, source: str = "", urgent: bool = False, to: str | None = None):
         text = clean_text(f"{prefix}: {title}" if prefix else title, bool(self.cfg.get("ascii")))
-        recips = self.cfg.get("recipients") or []
+        recips = [to] if to else self.cfg.get("recipients") or []
         if self.quiet_fn is not None and not urgent and source != "testi" and self.quiet_fn():
             self.add_log({"time": time.time(), "dir": "out", "to": ", ".join(recips) or "-", "text": text,
                           "source": source, "status": "hiljaiset tunnit"})

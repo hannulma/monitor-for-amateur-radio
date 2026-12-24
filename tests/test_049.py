@@ -147,3 +147,177 @@ def test_signal_path_api(tmp_path):
     keys = {"radio", "kiss", "openspot", "gps", "wsjtx", "acars", "bm", "aprsis", "winlink", "log", "track", "prop", "services"}
     src = (Path(S.__file__).parent / "static" / "js" / "13-signaalin-reitti.js").read_text(encoding="utf-8")
     assert all(f"{k}: " in src for k in keys | set(P.SERVICES))                                               # jokaisella solmulla on nimi
+
+
+# ---------------- Matkavahti ----------------
+def _trip(tmp_path, **cfg):
+    from bmmonitor.app import Monitor
+    mon = Monitor(tmp_path / "c.json", demo=False)
+    mon.update_config({"messaging": {"enabled": True, "login": "OH2ABC-3", "recipients": ["OH2ABC-7"]}, "trip": {"enabled": True, **cfg}})
+    sent = []
+    mon.hub.aprs.send = lambda to, text, source="", **k: sent.append((to, text))
+    return mon, mon.trip, sent
+
+
+def _item(i, lat, lon, typ="ROAD_WORK", severe=False, short="Tietyö: tie 3", **k):
+    from bmmonitor.tripwatch import bbox
+    geo = [[[lat, lon], [lat + 0.001, lon]]]
+    return {"id": i, "type": typ, "severe": severe, "short": short, "geo": geo, "_bb": bbox(geo), "start": None, "end": None, **k}
+
+
+def test_trip_geometry():
+    from bmmonitor import tripwatch as W
+    pos = (60.0, 25.0)
+    assert round(W.course(pos, (61.0, 25.0))) == 0 and round(W.course(pos, (60.0, 26.0))) in (89, 90)
+    p = W.offset(pos, 90, 20)
+    al, cr = W.along_cross(pos, 90, p)
+    assert abs(al - 20) < 0.3 and cr < 0.3
+    north = lambda km, side=0.0: W.offset(W.offset(pos, 0, km), 90, side)                                    # noqa: E731
+    ahead = lambda km, side=0.0, sev=False, crs=0, dest=None: W.item_ahead(_item("x", *north(km, side)), pos, crs, sev, 30, dest)   # noqa: E731
+    assert 9.5 < ahead(10) < 10.5 and ahead(-3) is None and ahead(10, 5) is None                             # takana tai sivussa: ei
+    assert ahead(25) is None and 24 < ahead(25, 0, True) < 26 and ahead(40, 0, True) is None                 # tietyö vain läheltä, vakava kauempaa
+    assert ahead(20, 5, True) is not None and ahead(20, 9, True) is None
+    east = W.offset(pos, 90, 40)                                                                             # tie kääntyy itään määränpäätä kohti
+    assert W.item_ahead(_item("x", *W.offset(pos, 90, 12)), pos, 0, False, 30) is None
+    assert W.item_ahead(_item("x", *W.offset(pos, 90, 12)), pos, 0, False, 30, east) is not None
+    assert W.item_ahead(_item("x", *north(14)), pos, 0, False, 30, east) is None                             # kaukana väärässä suunnassa
+    assert W.item_ahead(_item("x", *north(3)), pos, None, False, 30) is None                                 # suuntaa ei tiedetä
+    assert W.cut("a" * 80).endswith("…") and len(W.cut("a" * 80)) == 67
+
+
+def test_trip_config_and_track():
+    from bmmonitor import tripwatch as W
+    c = W.normalize_trip({"enabled": 1, "call": "oh2abc-9", "ahead_km": "500", "min_gap": 0, "dest": "KP20LE"}, {})
+    assert (c["enabled"], c["call"], c["ahead_km"], c["min_gap"], c["dest"]["label"]) == (True, "OH2ABC-9", 100, 1, "KP20LE")
+    assert W.normalize_trip({"dest": {"lat": 60.2, "lon": 24.9}}, c)["dest"]["label"].startswith("KP20") and W.normalize_trip({"dest": None}, c)["dest"] is None
+    for bad in ({"call": "ei kutsu!"}, {"ahead_km": "x"}, {"dest": "höpö"}, {"dest": {"lat": 99, "lon": 1}}):
+        with pytest.raises(ValueError):
+            W.normalize_trip(bad, {})
+    t = W.Track()
+    t.add(60.0, 25.0, 1000)
+    assert not t.moving(1000)
+    t.add(60.0005, 25.0, 1060)                                                                               # 55 m: paikallaan heilumista
+    assert not t.moving(1060)
+    t.add(60.02, 25.0, 1120)
+    assert t.moving(1120) and round(t.course) == 0 and 30 < t.speed < 90 and not t.moving(1120 + W.STOP_AFTER + 1)
+    t.add(61.9, 25.0, 1180)                                                                                  # mahdoton hyppy: aloitetaan alusta
+    assert t.course is None
+    g = W.Track()
+    g.add(60.0, 25.0, 1000, 90, 80)
+    assert g.moving(1000) and g.course == 90
+
+
+def test_trip_follow_and_sources(tmp_path):
+    from bmmonitor import tripwatch as W
+    mon, T, _ = _trip(tmp_path)
+    assert T.follows("OH2ABC-9") and not T.follows("OH3XYZ-9") and T.is_filter() == ""
+    T.on_is_line("OH2ABC-9>APK005,WIDE1-1,qAR,OH2XX:!6015.00N/02452.00E>")
+    T.on_is_line("OH3XYZ-9>APK005,WIDE1-1,qAR,OH2XX:!6015.00N/02452.00E>")
+    assert list(T.tracks) == ["aprs:OH2ABC-9"]
+    now = time.time()
+    T.on_device(60.2, 24.9, 0, 80, now)
+    assert T.pick(now)[0] == "device" and T.pick(now + W.FRESH["device"] + 5)[0] == "aprs:OH2ABC-9"
+    mon.update_config({"trip": {"call": "OH3XYZ-9"}})
+    assert T.follows("OH3XYZ-9") and not T.follows("OH2ABC-9") and T.is_filter() == "b/OH3XYZ*" and "b/OH3XYZ*" in mon.hub.aprs._filter()
+    assert T.country((60.2, 24.9)) == "FI" and T.country((60.1, 19.95)) == "FI" and T.warn_source("EE")["source"] == "meteoalarm"
+    mon.update_config({"trip": {"enabled": False}})
+    asyncio.run(T.tick())
+    assert T.snapshot()["state"] == "off" and not T.tracks
+
+
+def test_trip_tells_once(tmp_path, monkeypatch):
+    from bmmonitor import tripwatch as W
+    mon, T, sent = _trip(tmp_path, sms=True, ahead_km=30)
+    pos, asked = (60.25, 24.87), []
+    items = [_item("work", *W.offset(pos, 0, 6)), _item("acc", *W.offset(pos, 0, 18), typ="TRAFFIC_ANNOUNCEMENT", severe=True, short="Tie 3 Hyvinkää: onnettomuus"),
+             _item("behind", *W.offset(pos, 180, 4)), _item("heavy", *W.offset(pos, 0, 3), typ="WEIGHT_RESTRICTION"),
+             _item("lane", *W.offset(pos, 0, 25), severe=True, short="Tie 3: Tietyö, kaista suljettu"),
+             _item("later", *W.offset(pos, 0, 5), start=time.time() + 90000)]
+
+    async def nationwide(cc):
+        asked.append(cc)
+        return items
+
+    async def wx(lat, lon, lang="fi"):
+        return {"ok": True, "station": "Klaukkala", "keli": "Jäätä tiellä", "slippery": True, "lat": lat, "lon": lon}
+
+    async def areas(cc, pts):
+        box = [[(59.0, 20.0), (59.0, 30.0), (62.0, 30.0), (62.0, 20.0)]]
+        w = [{"c": "yellow", "e": "Tuulivaroitus merelle", "t": "", "later": False}, {"c": "red", "e": "Lumisade", "t": "klo 18–24", "later": False},
+             {"c": "orange", "e": "Lumisade", "t": "", "later": True}]
+        return {"ok": True, "warnings": w, "areas": [{"n": "Uusimaa", "w": [0, 1, 2], "p": [box]}]}
+    monkeypatch.setattr(mon.services.services["traffic"], "nationwide", nationwide)
+    monkeypatch.setattr(mon.roadinfo, "roadwx", wx)
+    monkeypatch.setattr(T, "areas", areas)
+    now = time.time()
+    T.on_device(*pos, 0, 80, now)
+    asyncio.run(T.tick(now))
+    s = T.snapshot()
+    assert [e["kind"] for e in s["ahead"]] == ["traffic", "warn", "slip", "traffic"] and s["state"] == "moving" and asked == ["FI"]
+    assert [e["line"] for e in s["ahead"]] == ["18 km: Tie 3 Hyvinkää: onnettomuus", "Lumisade (punainen), Uusimaa, klo 18–24",
+                                               "Edessä: Liukasta: Jäätä tiellä, Klaukkala", "6 km: Tietyö: tie 3"]
+    assert sent == [("OH2ABC-7", "18 km: Tie 3 Hyvinkää: onnettomuus")] and len(mon.watcher.alerts) == 1      # yksi kerrallaan, tärkein ensin
+    for n in range(1, 6):
+        T.on_device(pos[0], pos[1], 0, 80, now + 15 * n)
+        asyncio.run(T.tick(now + 15 * n))
+    al = [a for a in mon.watcher.alerts if a["service"] == "trip"]
+    assert len(al) == 4 and len(sent) == 1 and asked == ["FI"]                                               # jokainen kerran; radioon väli; välimuisti
+    assert al[2]["urgent"] and al[2]["level"] == "bad" and al[3]["pos"]
+    T.on_device(*pos, 0, 80, now + 301)
+    asyncio.run(T.tick(now + 301))
+    assert len(sent) == 2 and sent[1][1].startswith("Lumisade (punainen)")
+    assert not W.on_road("Tuulivaroitus merelle") and not W.on_road("Gale", "NO") and W.on_road("Storm", "NL") and W.on_road("Liikennesää", "FI")
+
+
+def test_trip_radio_goes_to_followed_station(tmp_path, monkeypatch):
+    mon, T, sent = _trip(tmp_path, sms=True)
+    e = {"key": "traffic|1", "kind": "traffic", "prio": 0, "km": 4.0, "text": "Tie 4: onnettomuus", "severe": True, "pos": [60.0, 25.0], "ref": "1"}
+    T.tell([e], 1000.0, "aprs:OH2ABC-9")
+    assert sent == [("OH2ABC-9", "4 km: Tie 4: onnettomuus")]
+    mon.quiet.cfg.update(enabled=True)
+    monkeypatch.setattr(mon.hub, "quiet_fn", lambda: True)
+    T.radio_at = 0
+    T.tell([{**e, "key": "traffic|2"}], 5000.0, "aprs:OH2ABC-9")
+    assert len(sent) == 1                                                                                    # hiljaiset tunnit
+    T.radio_at = 0
+    T.tell([{**e, "key": "warn|x", "kind": "warn", "km": None, "text": "Lumisade (punainen)", "here": True}], 9000.0, "aprs:OH2ABC-9")
+    assert sent[-1] == ("OH2ABC-9", "Lumisade (punainen)")                                                    # punainen pääsee läpi
+
+
+def test_trip_arrival_and_stop(tmp_path, monkeypatch):
+    from bmmonitor import tripwatch as W
+    mon, T, _ = _trip(tmp_path, dest={"lat": 60.26, "lon": 24.87})
+    monkeypatch.setattr(T, "look", lambda *a: asyncio.sleep(0, []))
+    now = time.time()
+    T.on_device(60.25, 24.87, 0, 50, now)
+    asyncio.run(T.tick(now))
+    assert mon.cfg["trip"]["dest"] is None                                                                    # perillä: määränpää pois
+    T.on_device(60.25, 24.87, None, 0, now + W.STOP_AFTER + 30)
+    asyncio.run(T.tick(now + W.STOP_AFTER + 30))
+    assert T.snapshot()["state"] == "still" and T.snapshot()["ahead"] == []
+
+
+def test_lithuania_road_weather():
+    from bmmonitor import roadinfo as R
+    base = {"surinkimo_data_unix": str(int(time.time()) - 600), "oro_temperatura": "-2.1", "dangos_temperatura": "-1.0", "matomumas": "2000",
+            "sukibimo_koeficientas": "0.82", "vejo_greitis_vidut": "3", "vejo_greitis_maks": "6", "krituliu_tipas": "Kritulių nėra", "kelio_danga": "Sausa"}
+    a = R.summarize_lt_wx(base)
+    assert (a["air"], a["road"], a["vis"], a["keli"], a["precip"], a["slippery"]) == (-2.1, -1.0, 2.0, "Kuiva tie", "Pouta", False)
+    assert R.summarize_lt_wx({**base, "kelio_danga": "Šlapia"})["slippery"] and R.summarize_lt_wx({**base, "kelio_danga": "Apledėjusi"})["keli"] == "Jäätä tiellä"
+    assert R.summarize_lt_wx({**base, "sukibimo_koeficientas": "0.3"})["slippery"] and R.summarize_lt_wx({**base, "surinkimo_data_unix": "1000"}) is None
+
+
+def test_trip_has_no_repeater_data():
+    """RepeaterBookin ehdot (sovellus 180): ei reitti- tai läheisyyshakua, GPS-pohjaista valintaa, karttaa eikä autonäkymää."""
+    root = Path(S.__file__).parent
+    code = "\n".join(ln for ln in (root / "tripwatch.py").read_text(encoding="utf-8").split('"""', 2)[2].splitlines())
+    for name, src in (("tripwatch.py", code), *((p.name, p.read_text(encoding="utf-8")) for p in (root / "static" / "js").glob("*.js")
+                                               if p.name.startswith(("06-", "10-", "14-")))):
+        assert "repeaterbook" not in src.lower(), name
+    assert "sral" not in code.lower() and "toistin" not in code.lower() and "repeater" not in code.lower()   # Matkavahti ei näytä toistimia mistään
+    app = (root / "app.py").read_text(encoding="utf-8")
+    users = [p.name for p in root.glob("*.py") if p.name != "repeaterbook.py" and ".repeaterbook" in p.read_text(encoding="utf-8")]
+    assert set(users) <= {"app.py", "sral.py"} and app.count("mon.repeaterbook") == 2                         # vain CHIRP-osion reitit
+    from bmmonitor import repeaterbook as RB
+    rows = RB.parse_results({"results": [{"Callsign": "OH2RAA", "Frequency": "145.600", "Lat": "60.2", "Long": "24.9", "Nearest City": "Espoo"}]})
+    assert "60.2" not in json.dumps(rows) and "24.9" not in json.dumps(rows)                                  # sijaintia ei oteta edes talteen

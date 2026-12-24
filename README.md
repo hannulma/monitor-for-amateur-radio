@@ -283,9 +283,9 @@ and undocumented; the integration follows Pat 1.0.
   A road traffic alert in the message list (also the message sent to your radio) is a link: tap it to see the place on the map.
   Hide a message with ✕ (remembered on the device; Show hidden brings it back).
   Optionally also APRS messages addressed to everyone (CQ, QST, ALL): Settings → Car view.
-  In Finland and Sweden optionally also road weather cameras on the map and **driving conditions** from the nearest road
+  In Finland and Sweden optionally also road weather cameras on the map; there and in Lithuania **driving conditions** from the nearest road
   weather station (air and road surface temperature, road condition, wind, visibility; a red warning about slippery roads,
-  also spoken if *Read aloud* is on), in Finland also trains. Fintraffic Digitraffic and Trafikverket.
+  also spoken if *Read aloud* is on), in Finland also trains. Fintraffic Digitraffic, Trafikverket and Via Lietuva.
   The size of text and sections (Small, Normal, Large) is chosen in the same place; a smaller size leaves more room for the map.
   Optionally APRS-IS stations around the car (30 km): the APRS-IS filter follows the car's position.
 - **Road traffic messages on the APRS map** (layer *Road traffic*): the active messages matching the Services tab's road
@@ -464,6 +464,12 @@ and undocumented; the integration follows Pat 1.0.
 - **Signal path** (App → Signal path) – a live diagram of your station: radios and devices, the app, and networks and
   services. A moving dot is a packet, and a broken connection is shown as a red dashed line and a ✕ with the reason.
   Click a part to open its settings. Only the parts in use are shown.
+- **Trip watch** (Services → Trip watch) – when your station is moving, the app tells you what is ahead: road traffic notices
+  (Finland, Sweden, Lithuania; the country follows your position), slippery roads and weather warnings. Shown in the car view, spoken
+  (*Read aloud*) and, if you like, sent as a text message to your radio. The position comes from the car view device, the app's GPS or
+  your own radio's APRS packets. The destination is optional: type it in the settings or long-press the car view map. No route is
+  calculated: the app looks in the direction of travel (accidents and closed roads over the chosen distance, roadworks within 15 km).
+  Each thing is told once, and radio messages have a minimum interval.
 - **Installation check** (App → Installation check) – goes through the features in use and tells you in plain language
   what is missing and how to fix it, with a link to the right setting: your callsign and home location, the BrandMeister,
   APRS-IS and internet connections, the computer's clock (compared with GitHub's server time; FT8 needs better than one

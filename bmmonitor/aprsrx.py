@@ -751,6 +751,9 @@ class AprsRx:
                 act.handle_aprs(p["src"], pos, sym, "rf", now)
             except Exception:  # noqa: BLE001
                 log.exception("Aktivoija APRS:ssä")
+        trip = getattr(self.mon, "trip", None)
+        if pos and trip is not None:                 # Matkavahti: oman aseman sijainti radiolta
+            trip.on_aprs(p["src"], pos, now)
         self.last_heard[via] = now
         if direct:
             self.last_heard[p["src"]] = now

@@ -1342,6 +1342,22 @@ class Traffic(Service):
         c = self.cfg.get("center")
         return (c["lat"], c["lon"]) if c else None
 
+    async def trv_obj(self, key: str) -> tuple[str, str]:
+        """Objektityypin nimiavaruus ja versio: ensimmäinen, jonka palvelin tuntee."""
+        if not getattr(self, "_trv_obj", None):
+            last = None
+            for cand in TRV_OBJECTS:
+                try:
+                    await trv_post(trv_query(key, include=False, obj=cand, limit=1))
+                    self._trv_obj = cand
+                    break
+                except RuntimeError as e:
+                    last = e
+                    log.info("Trafikverket %s %s: %s", cand[0] or "-", cand[1], e)
+            else:
+                raise last
+        return self._trv_obj
+
     async def check_trafikverket(self, types, radius, center, roads):
         from .keys import trafikverket_key
         key = trafikverket_key()
@@ -1351,20 +1367,7 @@ class Traffic(Service):
             raise ValueError(tr("Ruotsin tiedotteet haetaan säteellä: aseta säde ja sijainti"))
         # pisteen ympäriltä rajattu haku vain tarvittavin kentin; jos palvelin ei hyväksy kenttiä tai rajausta,
         # yritetään ilman niitä (viimeisenä koko maa)
-        obj = getattr(self, "_trv_obj", None)
-        if not obj:                         # objektityypin nimiavaruus ja versio: ensimmäinen, jonka palvelin tuntee
-            last = None
-            for cand in TRV_OBJECTS:
-                try:
-                    await trv_post(trv_query(key, include=False, obj=cand, limit=1))
-                    obj = cand
-                    break
-                except RuntimeError as e:
-                    last = e
-                    log.info("Trafikverket %s %s: %s", cand[0] or "-", cand[1], e)
-            if not obj:
-                raise last
-            self._trv_obj = obj
+        obj = await self.trv_obj(key)
         err = None
         for q in (trv_query(key, center, radius + 20, obj=obj), trv_query(key, center, radius + 20, include=False, obj=obj),
                   trv_query(key, include=False, obj=obj)):
@@ -1430,6 +1433,23 @@ class Traffic(Service):
             return self._publish(*await self.check_vialietuva(types, radius, center, roads))
         if not (center or provinces or roads):
             raise ValueError(tr("Valitse sijainti, maakunta tai tienumero"))
+        items, every = [], []
+        for it, geom, prov, rds in self.fi_items(await self.fi_features(types)):
+            d_km = _min_dist(center, geom) if center else None
+            why = []
+            if center and d_km is not None and d_km <= radius:
+                why.append(dist(d_km))
+            if prov & provinces:
+                why.append(", ".join(sorted(prov & provinces)))
+            if rds & roads:
+                why.append(tr("tie {roads}", roads=", ".join(str(r) for r in sorted(rds & roads))))
+            it.update(km=d_km, why="; ".join(why))
+            every.append(it)
+            if why:
+                items.append(it)
+        self._publish(every, items)
+
+    async def fi_features(self, types) -> list[dict]:
         feats = []
         now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         for t in types:
@@ -1437,7 +1457,11 @@ class Traffic(Service):
             for f in d.get("features", []):
                 traffic_v2_norm(f.get("properties") or {})
                 feats.append(f)
-        items, every = [], []
+        return feats
+
+    @staticmethod
+    def fi_items(feats: list[dict]):
+        """Digitrafficin kohteet: (tiedote, geometria, maakunnat, tienumerot)."""
         for f in feats:
             p = f.get("properties", {})
             ann = (p.get("announcements") or [{}])[0]
@@ -1446,31 +1470,42 @@ class Traffic(Service):
             prov = {x.get("province") for x in pts if x.get("province")}
             muni = [x.get("municipality") for x in pts if x.get("municipality")]
             rds = {(x.get("roadAddress") or {}).get("road") for x in pts} - {None}
-            d_km = None
-            if center:
-                d_km = _min_dist(center, f.get("geometry"))
-            why = []
-            if center and d_km is not None and d_km <= radius:
-                why.append(dist(d_km))
-            if prov & provinces:
-                why.append(", ".join(sorted(prov & provinces)))
-            if rds & roads:
-                why.append(tr("tie {roads}", roads=", ".join(str(r) for r in sorted(rds & roads))))
             feats_txt = ", ".join(x.get("name", "") for x in ann.get("features", []) if x.get("name"))
             tt = ann.get("timeAndDuration") or {}
             it = {"id": p.get("situationId"), "version": p.get("version") or 0, "short": short_traffic(p, ann),
                   "type": p.get("situationType"), "title": (ann.get("title") or "").strip(),
                   "what": feats_txt, "where": ((ann.get("location") or {}).get("description") or "").strip(),
-                  "municipality": ", ".join(dict.fromkeys(muni)), "km": d_km, "why": "; ".join(why),
+                  "municipality": ", ".join(dict.fromkeys(muni)), "km": None, "why": "",
                   "time": _iso_to_ts(p.get("releaseTime")) or _iso_to_ts(p.get("versionTime")),
                   "start": _iso_to_ts(tt.get("startTime")), "end": _iso_to_ts(tt.get("endTime")),
                   "comment": (ann.get("comment") or "")[:300],
                   "geo": geo_lines(f.get("geometry")), "severe": bool(re.search(r"onnettomuus|suljettu|katkaistu",
                                                                                    short_traffic(p, ann).lower()))}
-            every.append(it)
-            if why:
-                items.append(it)
-        self._publish(every, items)
+            yield it, f.get("geometry"), prov, rds
+
+    @staticmethod
+    def has_country(cc: str) -> bool:
+        """Onko maan tiedotteet saatavilla tässä ohjelmapaketissa (Matkavahti)."""
+        from .keys import trafikverket_key
+        return cc in ("FI", "LT") or (cc == "SE" and bool(trafikverket_key()))
+
+    async def nationwide(self, cc: str) -> list[dict]:
+        """Maan kaikki voimassa olevat tiedotteet ilman rajausta (Matkavahti rajaa ne itse, joten sijaintia ei lähetetä)."""
+        if cc == "FI":
+            return [it for it, *_ in self.fi_items(await self.fi_features(("TRAFFIC_ANNOUNCEMENT", "ROAD_WORK", "WEIGHT_RESTRICTION")))]
+        if cc == "SE":
+            from .keys import trafikverket_key
+            key = trafikverket_key()
+            obj = await self.trv_obj(key)
+            try:
+                data = await trv_post(trv_query(key, obj=obj, limit=5000))
+            except RuntimeError as e:                         # palvelin ei tunne jotakin kenttää: kaikki kentät
+                log.info("Trafikverket: %s", e)
+                data = await trv_post(trv_query(key, include=False, obj=obj, limit=5000))
+            return parse_trafikverket(data)
+        if cc == "LT":
+            return parse_vialietuva(await self.lt_data())
+        return []
 
     def _publish(self, every, items):
         self.all = every

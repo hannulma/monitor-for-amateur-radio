@@ -55,6 +55,7 @@ from .messaging import (ssl_context as client_ssl_context, DEFAULT_MESSAGING, Me
                         validate_passcode, ws_options)
 from .bmapi import BMApi, BMApiError
 from .quiet import DEFAULT_QUIET, QuietHours, normalize_quiet
+from .tripwatch import DEFAULT_TRIP, TripWatch, normalize_trip
 from .services import (DEFAULT_SERVICES, MA_COUNTRIES, MA_FEED, ServiceHub, apply_sources, distance_km, fetch_text, ma_areas,
                        normalize_services, parse_meteoalarm)
 from .features import (CALL_OR_ID, DEFAULT_DEVICES, DEFAULT_WATCH, Commands, DeviceMonitor, Heard, Stats,
@@ -375,6 +376,9 @@ class Monitor:
         self.roadinfo = RoadInfo(self, demo=demo)              # junat, ajokeli ja kelikamerat (Digitraffic, pyynnöstä)
         from .warnareas import WarnAreas
         self.warnareas = WarnAreas(self, cfg_path.parent, demo=demo)   # säävaroitusten alueet kartalle (pyynnöstä)
+        self.cfg["trip"] = {**DEFAULT_TRIP, **(self.cfg.get("trip") or {})}
+        self.trip = TripWatch(self, demo=demo)                 # Matkavahti: mitä edessä on, kun asema liikkuu
+        self.hub.trip = self.trip
         self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
@@ -680,6 +684,8 @@ class Monitor:
         if "quiet" in new:
             self.cfg["quiet"] = normalize_quiet(new["quiet"] or {}, self.cfg.get("quiet") or {})
             self.quiet.tick()
+        if "trip" in new:
+            self.cfg["trip"] = normalize_trip(new["trip"] or {}, self.cfg.get("trip") or {})
         if "services" in new:
             out, changed = normalize_services(new["services"], self.cfg["services"])
             if new["services"].get("auto_sources"):      # ohjattu käyttöönotto: lähteet kotisijainnin maan mukaan
@@ -695,6 +701,7 @@ class Monitor:
             set_lang(lang)
             for n in ("warnings", "traffic"):                  # tekstit uudella kielellä heti
                 self.services.services[n].wake.set()
+            self.trip.retext()
         if "car" in new:
             self.cfg["car"] = normalize_car(new["car"] or {}, self.cfg.get("car") or {})
         if "units" in new:
@@ -2346,8 +2353,16 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             return web.json_response({"ok": False, "error": "lat/lon"}, status=400)
-        mon.set_car(lat, lon, bool(b.get("planes")), bool(b.get("ships")), bool(b.get("traffic")), bool(b.get("is")))
+        if any(b.get(k) for k in ("planes", "ships", "traffic", "is")):
+            mon.set_car(lat, lon, bool(b.get("planes")), bool(b.get("ships")), bool(b.get("traffic")), bool(b.get("is")))
+        if b.get("src") == "ipad":                   # laitteen oma sijainti (ei ohjelman GPS tai koti): Matkavahti
+            def num_or_none(v, hi):
+                return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= hi else None
+            mon.trip.on_device(lat, lon, num_or_none(b.get("course"), 360), num_or_none(b.get("speed"), 400))
         return web.json_response({"ok": True})
+
+    async def trip_state(_):
+        return web.json_response({"ok": True, **mon.trip.snapshot()}, headers={"Cache-Control": "no-store"})
 
     async def traffic_map(request):
         """Tieliikennetiedotteet kartalle (sijainti viivoina ja pisteenä). car=1: autonäkymän sijainnin ympäriltä."""
@@ -3069,6 +3084,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/ais", ais_ships)
     app.router.add_post("/api/car/pos", car_pos)
     app.router.add_get("/api/traffic/map", traffic_map)
+    app.router.add_get("/api/trip", trip_state)
     app.router.add_get("/api/tools/stations", tool_stations)
     app.router.add_get("/api/tools/los", tool_los)
     app.router.add_get("/api/tools/chirp.csv", tool_chirp)
@@ -3558,6 +3574,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.lan_tls_watch()))
     tasks.append(asyncio.create_task(mon.push.run(mon.alert_text)))
     tasks.append(asyncio.create_task(mon.quiet.run()))
+    tasks.append(asyncio.create_task(mon.trip.run()))
     tasks.append(asyncio.create_task(mon.prop.run()))
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
     tasks.append(asyncio.create_task(mon.tropo.run()))

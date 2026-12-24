@@ -131,6 +131,7 @@ function renderCar() {
       if (k !== carLastTalk) { carLastTalk = k; carSay(T("{c}, puheryhmä {g}", {c: carSpell(t.call), g: t.tg})); }
     }
   } else msgs.forEach(m => carSpoken.add(m.key));
+  carTrip(pr);
   carOspRender();
   carMapUpdate(p);
   if (Date.now() - carStaAt > 30000) { carStaAt = Date.now(); carLoadStations(); }
@@ -515,7 +516,7 @@ function showTab(tab) {
   if (tab === "valvonta") { updateAlertBadge(); valvStart(); }
   if (tab === "laitteet") fillDevices();
   if (tab === "tilastot") loadStats();
-  if (tab === "palvelut") fillServices();
+  if (tab === "palvelut") { fillServices(); tripFill(); }
   if (tab === "satelliitit") satPoll();
   if (tab === "radiosaa") propShow();
   if (tab === "aktivoinnit") { fillAct(); actMarkSeen(); renderAct(); }

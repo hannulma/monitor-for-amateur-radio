@@ -570,6 +570,21 @@ and the vessels they assist. `ship_list()` adds `port` and `ice`; `/api/ais` ret
   working one; after a failure it waits 15 min. `near_country()` decides from rough boxes which services to ask; near the border both
   are asked and the nearest station wins. *Slippery* = ice or snow on the surface, grip < 0.4, or a wet road at ≤ 0 °C. Observations
   older than 3 h are ignored. Needs the build key `TRAFIKVERKET` (ready-made packages only).
+- **Lithuania (0.49):** Via Lietuva `https://eismoinfo.lt/weather-conditions-service` (about 160 stations, nationwide, cached 5 min);
+  same summary, *slippery* by the same rule. No cameras.
+
+**Trip watch** (0.49, `bmmonitor/tripwatch.py`, config `trip`, `GET /api/trip`; UI `static/js/14-matkavahti.js`, section `#tripSec` on
+the Services tab and `#carTrip` in the car view). Every 15 s `tick()` picks a position: the car view device (`POST /api/car/pos` with
+`src: "ipad"`, course and speed), the app's GPS, or APRS packets of the followed call (empty = own calls; from the radio or APRS-IS).
+`Track` keeps the course and speed from movements of at least 300 m; nothing is fetched when the station has not moved for 15 min.
+"Ahead" is a sector along the course (accidents, closures and announcements: the chosen distance, ±1.5 km + 25 %; roadworks and limits: at most 15 km,
+±1 km + 12 %), plus a corridor towards the optional destination. Traffic notices come from `Traffic.nationwide(cc)` for the countries at
+the position and at points ahead (FI 3 min, SE 5 min, LT 10 min cache), warnings from `WarnAreas` with the country's source
+(sea, coast, heat and forest fire warnings are left out), slippery roads from `RoadInfo.roadwx` a third of the way ahead. One alert per tick, most
+important first, each key once (12 h traffic, 3 h warnings, 2 h slippery); radio messages (67 characters) at the minimum interval, via
+`hub.announce(…, to=)` to the followed station or the message recipients, respecting quiet hours except for red warnings.
+Trip watch shows no repeaters: the RepeaterBook approval (app 180) rules out route, nearby, GPS-based and car view use
+(`test_trip_has_no_repeater_data`).
 
 ## Weather warning areas on the APRS map (0.48)
 
@@ -864,7 +879,7 @@ The App tab shows a red badge with the number of problems (`ok: false`). The sup
 items (`info.json` → `doctor`).
 
 **UI source layout** (0.44.0b3): the former inline main script is split along its section comments into
-`static/js/00-alku.js` … `13-signaalin-reitti.js` and the styles into `static/app.css`. `GET /static/app.js` (route
+`static/js/00-alku.js` … `14-matkavahti.js` and the styles into `static/app.css`. `GET /static/app.js` (route
 before the static handler) concatenates the parts in file-name order (`webui.app_js`, cached until a part's mtime/size
 changes, each part prefixed with `/* ---- js/<name> ---- */`), so the browser still runs one classic script: function
 hoisting and shared top-level `const`/`let` behave exactly as before and no build step is needed. New parts must keep

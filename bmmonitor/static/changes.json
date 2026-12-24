@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.49.0b3",
+      "date": "2026-12-25",
+      "new": [
+        {
+          "fi": "Matkavahti (Palvelut-välilehti): kun asemasi liikkuu, ohjelma kertoo edessä olevat tieliikennetiedotteet, liukkaan tien ja säävaroitukset autonäkymässä, puheena ja halutessasi viestinä radioon. Reittiä ei lasketa eikä sijaintiasi lähetetä reittipalveluun.",
+          "en": "Trip watch (Services tab): when your station is moving, the app tells you about road traffic notices, slippery roads and weather warnings ahead, in the car view, by speech and, if you like, as a message to your radio. No route is calculated and your position is not sent to a routing service."
+        },
+        {
+          "fi": "Ajokeli autonäkymässä myös Liettuassa.",
+          "en": "Driving conditions in the car view also in Lithuania."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.49.0b2",
       "date": "2026-12-25",
       "new": [

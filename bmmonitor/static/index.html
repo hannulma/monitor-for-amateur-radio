@@ -773,10 +773,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <label><input type="checkbox" id="carRepOn"> Lähimmät toistimet (Suomi, SRAL)</label>
             <label><input type="checkbox" id="carIsOn"> APRS-IS-asemat auton ympäriltä (30 km)</label>
             <label><input type="checkbox" id="carTrains"> Junat (Suomi)</label>
-            <label><input type="checkbox" id="carRoadWx"> Ajokeli lähimmältä tiesääasemalta (Suomi ja Ruotsi)</label>
+            <label><input type="checkbox" id="carRoadWx"> Ajokeli lähimmältä tiesääasemalta (Suomi, Ruotsi ja Liettua)</label>
             <label><input type="checkbox" id="carCams"> Kelikamerat (Suomi ja Ruotsi)</label>
             <label><input type="checkbox" id="carOspOn"> openSPOT-hotspotin tila (Työkalut → openSPOT)</label>
-            <div class="hint">Lähteet: Suomessa Fintraffic Digitraffic, Ruotsissa Trafikverket. Ajokeli näyttää lähimmän tiesääaseman ilman ja tienpinnan lämpötilan, kelin, tuulen ja näkyvyyden, ja varoittaa liukkaudesta (myös puheena, jos puhe on päällä).</div>
+            <div class="hint">Lähteet: Suomessa Fintraffic Digitraffic, Ruotsissa Trafikverket, Liettuassa Via Lietuva (ei kameroita). Ajokeli näyttää lähimmän tiesääaseman ilman ja tienpinnan lämpötilan, kelin, tuulen ja näkyvyyden, ja varoittaa liukkaudesta (myös puheena, jos puhe on päällä).</div>
             <div class="hint">Haetaan auton ympäriltä: autonäkymä kertoo laitteen sijainnin ohjelmalle (vain ohjelmalle, ei muualle).
               Tiedotteet tieliikennetiedotteiden säteeltä (Palvelut), koneet ja laivat APRS-asetusten säteeltä. Vaatii, että tieliikennetiedotteet ovat käytössä Palvelut-välilehdellä.</div>
             <div class="hint">APRS-IS-asemat vaativat APRS-IS-yhteyden (APRS → Asetukset). APRS-IS-palvelimelle kerrotaan suodattimessa auton alue noin 10 km:n tarkkuudella.</div></div>
@@ -2754,6 +2754,30 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
       <div class="svcstatus" data-st="traffic"></div>
     </section>
+    <section class="svc form wide" id="tripSec">
+      <h2>🧭 Matkavahti <label class="switch"><input type="checkbox" id="tripOn"><span class="sl"></span><span class="swtxt" id="tripOnTxt">Pois</span></label></h2>
+      <div class="svcbody inner">
+        <div class="hint">Kun asemasi liikkuu, ohjelma kertoo, mitä edessä on: tieliikennetiedotteet (Suomi, Ruotsi ja Liettua), liukas tie ja säävaroitukset. Sijainti tulee autonäkymän laitteelta, ohjelman GPS:ltä tai oman radiosi APRS-paketeista. Reittiä ei lasketa, eikä sijaintiasi lähetetä reittipalveluun.</div>
+        <div class="frow">
+          <div class="fld" style="max-width:230px"><label for="tripCall">Seurattava asema</label><input type="text" id="tripCall" placeholder="esim. OH2ABC-9" autocapitalize="characters" autocomplete="off" spellcheck="false" style="width:140px"><div class="hint">Tyhjä = kaikki omat asemasi</div></div>
+          <div class="fld"><label for="tripKm">Kuinka kauas eteenpäin (<span class="ukm">km</span>)</label><input type="number" id="tripKm" min="3" max="100" style="width:90px"></div>
+          <div class="fld" style="flex:1;min-width:230px"><label for="tripDest">Määränpää (vapaaehtoinen)</label><input type="text" id="tripDest" placeholder="61.50, 23.76 tai KP11RL" style="width:220px"><div class="hint">Rajaa tiedotteet tarkemmin. Voit asettaa sen myös autonäkymässä painamalla karttaa pitkään.</div></div>
+        </div>
+        <div class="frow">
+          <div class="fld checks tripchk">
+            <label><input type="checkbox" id="tripWorks"> Tietyöt</label>
+            <label><input type="checkbox" id="tripWeights"> Painorajoitukset</label>
+            <label><input type="checkbox" id="tripWx"> Liukas tie</label>
+            <label><input type="checkbox" id="tripWarn"> Säävaroitukset</label>
+            <label><input type="checkbox" id="tripSms"> Tekstiviesti radioon</label></div>
+          <div class="fld"><label for="tripGap">Radioviestien väli vähintään (min)</label><input type="number" id="tripGap" min="1" max="60" style="width:90px"></div>
+        </div>
+        <div class="hint">Jokaisesta asiasta kerrotaan vain kerran. Radioviesti lähtee seurattavalle asemalle, ja jos sijainti tulee muualta kuin radiosta, viestien vastaanottajille (APRS → Asetukset → Viestit). Hiljaisina tunteina radioviestejä ja ilmoituksia ei tule, paitsi punaisesta säävaroituksesta; autonäkymä näyttää ja lukee tiedot silti.</div>
+        <div class="frow svcsave"><button class="primary" id="tripSave">Tallenna</button><span class="err" id="tripErr"></span></div>
+        <div id="tripView"></div>
+      </div>
+      <div class="svcstatus" id="tripStatus"></div>
+    </section>
     <section class="svc form wide" data-svc="satellites">
       <h2>🛰 Satelliittien ylilennot <label class="switch"><input type="checkbox" data-en="satellites"><span class="sl"></span><span class="swtxt">Pois</span></label></h2>
       <div class="svcbody inner">
@@ -3915,6 +3939,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div id="carTalk"></div>
       <div class="cprev" id="carPrev"></div>
       <div class="crep" id="carRep" hidden></div>
+      <div class="crep cwx" id="carTrip" hidden></div>
       <div class="crep cwx" id="carWx" hidden></div>
       <div class="crep cosp" id="carOsp" hidden></div>
       <div class="cmsgh"><span>Viestit</span><span class="new" id="carNew" style="display:none"></span><button type="button" class="unhide" id="carUnhide" hidden></button></div>

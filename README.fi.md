@@ -141,11 +141,17 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Tieliikennehälytys viestilistassa (myös radioon tullut viesti) on linkki: napautus näyttää tapahtumapaikan kartalla.
   Viestin voi piilottaa ✕-painikkeella (muistetaan laitteessa; Palauta piilotetut tuo takaisin).
   Valinnaisesti myös kaikille osoitetut APRS-viestit (CQ, QST, ALL): Asetukset → Autonäkymä.
-  Suomessa ja Ruotsissa valinnaisesti myös kelikamerat kartalle sekä **ajokeli** lähimmältä tiesääasemalta (ilman ja tienpinnan
+  Suomessa ja Ruotsissa valinnaisesti myös kelikamerat kartalle; niissä ja Liettuassa **ajokeli** lähimmältä tiesääasemalta (ilman ja tienpinnan
   lämpötila, keli, tuuli, näkyvyys; liukkaudesta punainen varoitus ja puheena, jos *Lue ääneen* on päällä), Suomessa myös junat.
-  Fintraffic Digitraffic ja Trafikverket.
+  Fintraffic Digitraffic, Trafikverket ja Via Lietuva.
   Tekstien ja osioiden koko (Pieni, Normaali, Suuri) valitaan samassa paikassa; pienempi koko jättää kartalle enemmän tilaa.
   Valinnaisesti APRS-IS-asemat auton ympäriltä (30 km): APRS-IS-suodatin seuraa auton sijaintia.
+- **Matkavahti** (Palvelut → Matkavahti): kun asemasi liikkuu, ohjelma kertoo, mitä edessä on – tieliikennetiedotteet
+  (Suomi, Ruotsi, Liettua; maa vaihtuu sijainnin mukaan), liukkaan tien ja säävaroitukset. Tiedot näkyvät autonäkymässä, tulevat
+  puheena (*Lue ääneen*) ja halutessasi tekstiviestinä radioon. Sijainti tulee autonäkymän laitteelta, ohjelman GPS:ltä tai oman
+  radion APRS-paketeista. Määränpää on vapaaehtoinen: kirjoita se asetuksiin tai paina autonäkymän karttaa pitkään. Reittiä ei
+  lasketa: ohjelma katsoo kulkusuuntaan (onnettomuudet ja suljetut tiet valitulta matkalta, tietyöt enintään 15 km:n päästä).
+  Jokaisesta asiasta kerrotaan kerran, ja radioviestien välillä on vähimmäisväli.
 - **Tieliikennetiedotteet APRS-kartalla** (taso *Tieliikenne*): Palvelut-välilehden tieliikennetiedotteiden rajausten
   (säde, maakunnat, tiet, tiedotetyypit) mukaiset aktiiviset tiedotteet merkkeinä ja tieosuuksina; merkistä lyhyt
   kuvaus, paikka, voimassaoloaika ja lisätiedot. Suomi (Fintraffic Digitraffic), Ruotsi (Trafikverket) ja Liettua (Via Lietuva).
