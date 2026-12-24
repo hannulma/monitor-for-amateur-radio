@@ -28,6 +28,7 @@ Lataa uusin versio **[Releases](https://github.com/hannulma/monitor-for-amateur-
 | Windows 10/11 | `MonitorForBrandMeister-<versio>-windows-setup.exe` (asennusohjelma) tai `…-windows-portable.zip` (ilman asennusta) |
 | macOS 11+ (Intel ja Apple Silicon M1–M4) | `MonitorForBrandMeister-<versio>-macos-universal.dmg` |
 | Linux x86_64 | `MonitorForBrandMeister-<versio>-linux-x86_64.tar.gz` |
+| Linux arm64 (Raspberry Pi 4/5, 64-bittinen) | `MonitorForBrandMeister-<versio>-linux-arm64.tar.gz` (kokeellinen) |
 | Python 3.9+ (mikä tahansa käyttöjärjestelmä) | `monitor_for_brandmeister-<versio>-py3-none-any.whl` |
 
 Ohjelma käynnistää koneellesi pienen paikallisen palvelimen (`http://127.0.0.1:8765/`, mitään ei avata verkkoon).
@@ -250,7 +251,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **Kartan jäljet ja sujuva liike:** laivoille (Laivat ▾), lentokoneille (Lentokoneet ▾) ja APRS-asemille (otsikon valikko)
   erikseen valittava jälki 5 min – 6 h. Lentokoneet liikkuvat kartalla sujuvasti viimeisimmän nopeuden ja suunnan
   mukaan (enintään 60 s havainnosta; valinnan voi ottaa pois), ja maassa olevan koneen kuvake kääntyy nokan suunnan mukaan.
-- **Radiot ja TNC:t:** yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radio ja yhteydet): **KISS TCP** (Graywolf,
+- **Radiot ja TNC:t** ([yhteensopivuustaulukko](docs/COMPATIBILITY.fi.md), ohjeet: [FTM-310 + SCU-20 Linuxilla](docs/GUIDE-FTM310-LINUX.fi.md),
+  [Direwolf + Digirig](docs/GUIDE-DIREWOLF-DIGIRIG.fi.md)): yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radio ja yhteydet): **KISS TCP** (Graywolf,
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
   KISS-tilassa), **Kenwood TM-D710 / TH-D72** ja **Kantronics KPC-3+** (kokeellinen: TNC kytketään KISS-tilaan
   automaattisesti), **TNC-2-tekstitila** vanhemmille Kenwoodeille ilman KISS-tilaa, esim. TH-D7, TM-D700 ja TS-2000
@@ -593,7 +595,10 @@ betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset enn
   muuttaa avaimia, salasanoja, palvelin- ja syöteosoitteita tai näitä asetuksia eikä ladata palautteen lokipakettia.
   Sivulla näkyvät kaikki koneen osoitteet sovittimen nimen kanssa (virtuaali- ja VPN-sovittimet merkittyinä, myös
   *koneen-nimi.local*) ja QR-koodi kullekin. Kirjautuminen säilyy ohjelman uudelleenkäynnistyksen ja päivityksen yli
-  30 päivää; *Kirjaa etälaitteet ulos* tai salasanan vaihto mitätöi kaikki kirjautumiset. Windowsissa sivu näyttää
+  30 päivää; *Kirjaa etälaitteet ulos* tai salasanan vaihto mitätöi kaikki kirjautumiset. Salasanan sijaan laitteen
+  voi yhdistää myös hyväksymällä: kirjautumissivun *Pyydä hyväksyntä ohjelman koneelta* näyttää nelinumeroisen koodin,
+  ja ohjelman omalle koneelle tulee kysymys samalla koodilla (Salli / Hylkää). Pyyntö vanhenee kahdessa minuutissa,
+  ja yhdeltä osoitteelta voi tehdä enintään viisi pyyntöä kymmenessä minuutissa. Windowsissa sivu näyttää
   palomuurin tilan ja painikkeen *Salli palomuurissa* (pyytää järjestelmänvalvojan luvan; sääntö kattaa myös salatun
   portin). Jos portti vaihdetaan, sivu tarjoaa *Päivitä palomuurisääntö* -painiketta, joka korvaa vanhan säännön.
   Ohjelma kuuntelee myös IPv6:lla, ja koneen pysyvät IPv6-osoitteet näkyvät listassa merkinnällä IPv6. Yhteys on salaamaton
@@ -635,8 +640,8 @@ betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset enn
 Hälytykset, lähiverkkokäyttö ja gateway-valvonta toimivat parhaiten, kun ohjelma on käynnissä koko ajan. Linux-koneella
 tai Raspberry Pi:llä ohjelman voi ajaa systemd-käyttäjäpalveluna ilman näyttöä:
 
-1. Asennus: x86_64-koneelle julkaisun `MonitorForBrandMeister-<versio>-linux-x86_64.tar.gz`; Raspberry Pi:lle (arm64)
-   ja muille Python-paketti: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<versio>-py3-none-any.whl`.
+1. Asennus: x86_64-koneelle julkaisun `MonitorForBrandMeister-<versio>-linux-x86_64.tar.gz`, Raspberry Pi 4/5:lle
+   (64-bittinen Raspberry Pi OS) `…-linux-arm64.tar.gz` (mukana Direwolf); muille Python-paketti: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<versio>-py3-none-any.whl`.
 2. Palvelu `~/.config/systemd/user/bmmonitor.service`:
 
    ```ini

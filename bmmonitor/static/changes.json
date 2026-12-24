@@ -2,6 +2,29 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.46.0b1",
+      "date": "2026-12-24",
+      "new": [
+        {
+          "fi": "Linux arm64 -paketti (Raspberry Pi 4/5, 64-bittinen Raspberry Pi OS) Direwolfin kanssa; automaattinen päivitys tunnistaa sen (kokeellinen).",
+          "en": "Linux arm64 package (Raspberry Pi 4/5, 64-bit Raspberry Pi OS) with Direwolf; automatic update recognises it (experimental)."
+        },
+        {
+          "fi": "Lähiverkkolaitteen voi yhdistää ilman salasanaa: kirjautumissivun Pyydä hyväksyntä näyttää koodin, ja ohjelman koneelle tulee kysymys samalla koodilla (Salli / Hylkää).",
+          "en": "A local network device can connect without the password: Ask for approval on the sign-in page shows a code, and the app's computer gets a prompt with the same code (Allow / Deny)."
+        },
+        {
+          "fi": "Yhteensopivuustaulukko (radiot, TNC:t, muut laitteet: testattu / kokeellinen / käyttäjän ilmoittama) sekä ohjeet FTM-310 + SCU-20 Linuxilla ja Direwolf + Digirig.",
+          "en": "Compatibility table (radios, TNCs, other devices: tested / experimental / user-reported) and guides for FTM-310 + SCU-20 on Linux and Direwolf + Digirig."
+        },
+        {
+          "fi": "Julkaisun Linux-paketit testataan käännöksen jälkeen käynnistämällä ne.",
+          "en": "Release Linux packages are smoke-tested by starting them after the build."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.45.0",
       "date": "2026-12-23",
       "stable": true,

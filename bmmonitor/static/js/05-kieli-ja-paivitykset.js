@@ -134,6 +134,7 @@ function onSnapshot(text) {
     if (firstSnapshot) { firstSnapshot = false; applyTheme(S.config.theme); initLang(); seenAlerts = lastNotified = maxAlertSeq(); showTab(TAB); safe(maybeOnboard); }
     if (!window.bmmGotState) { window.bmmGotState = true; if (window.bmmSplash) bmmSplash.hide(); }
     handleAlerts();
+    safe(renderPair);                       // myös piilossa: yhdistämispyyntö ilmoitetaan heti
     render();
 }
 // Varatie: jos WebSocket ei aukea (esim. jokin selain tai verkko estää sen), tila haetaan HTTP:llä 1,5 s välein.

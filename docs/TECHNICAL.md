@@ -277,11 +277,17 @@ contact's station on the same band within ±30 min of the contact.
 
 `bmmonitor/lan.py`. When enabled (and a password is set) the same aiohttp app gets a second `TCPSite` on
 `0.0.0.0:<port>` (default 8766); the local site on `127.0.0.1` is unchanged. A middleware tells the two apart by the
-local port of the connection. On the LAN port every path except `/login`, `/api/lan/login` and `/static/*` needs a
+local port of the connection. On the LAN port every path except `/login`, `/api/lan/login`, `/api/lan/pair` and `/static/*` needs a
 session cookie (`bmm_lan`, HttpOnly, SameSite=Strict). The cookie is `expiry.nonce.HMAC-SHA256`, keyed from the
 password hash and a random generation value in the config, so it survives restarts and updates; it is renewed on page
 load once half of its 30 days have passed. *Log out remote devices* and mode changes rotate the generation; a password
-change changes the hash – both invalidate every cookie. Single logouts are revoked in memory. Login: PBKDF2-SHA256 (200 000 rounds, random salt) hash in the credential store; 5 wrong
+change changes the hash – both invalidate every cookie. Single logouts are revoked in memory. **Pairing** (`lan.PairRequests`):
+POST `/api/lan/pair` from a remote device (only when a password is set) creates a request with a random 24-byte id
+(known only to the requester) and a 4-digit code (`secrets.randbelow`); the snapshot key `lan_pair` lists pending
+requests (8-char key, IP, sanitized device name, code) and the local UI shows an Allow/Deny prompt. `POST
+/api/lan/pair/decide` is REMOTE_DENY. The requester polls `GET /api/lan/pair?id=`; on *allowed* it gets the normal
+`bmm_lan` cookie once (`LanAccess.issue`). Limits: 120 s TTL, one pending request per IP, 3 pending in total, 5
+requests per IP per 10 min. Login: PBKDF2-SHA256 (200 000 rounds, random salt) hash in the credential store; 5 wrong
 attempts per IP → 30 s block doubling up to 15 min. Non-GET requests with a foreign `Origin` are rejected. Always
 denied remotely: shutdown, update install, window show, feedback bundle/send, `/api/lan` changes, config keys `lan`
 and `ui`, any key/password field (BM API key, APRS passcode, log service keys, aisstream.io key) and connecting or

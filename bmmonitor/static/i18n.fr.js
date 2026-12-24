@@ -2940,5 +2940,13 @@ window.I18N_LANGS.fr = {
     "Yaesu FTM (receive only)": "Yaesu FTM (réception seule)",
     "Yaesu FTM packet output, {b} bit/s": "Sortie paquets Yaesu FTM, {b} bit/s",
     "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 ou FTM-500 avec un câble PC (p. ex. SCU-20 ou SCU-56) sur la prise DATA à l’arrière. Dans le menu de la radio, réglez COM PORT : SPEED 9600 et OUTPUT : PACKET. Le programme lit les paquets APRS entendus par la radio et n’envoie rien à la radio : on ne peut pas émettre par cette liaison. Quand ça marche : état Connecté, et les paquets apparaissent sur la carte quand la radio entend du trafic.",
+    "A device is asking to connect": "Un appareil demande à se connecter",
+    "{d} at {ip} is asking for access to the app over the local network.": "{d} à l’adresse {ip} demande l’accès au programme via le réseau local.",
+    "Allow only if the device shows the same code and you asked for the connection. An allowed device stays signed in for 30 days; you can sign out all devices in the local network settings.": "N’autorisez que si l’appareil affiche le même code et que c’est vous qui avez demandé la connexion. Un appareil autorisé reste connecté 30 jours ; vous pouvez déconnecter tous les appareils dans les réglages du réseau local.",
+    "Deny": "Refuser",
+    "Allow": "Autoriser",
+    "Instead of the password you can also connect a device by approving it: on the sign-in page": "Au lieu du mot de passe, vous pouvez aussi connecter un appareil en l’approuvant : sur la page de connexion",
+    "Ask for approval on the app’s computer": "Demander l’approbation sur l’ordinateur du programme",
+    ", and this computer shows a question and a four-digit code. Allow only if the device shows the same code.": ", et cet ordinateur affiche une question et un code à quatre chiffres. N’autorisez que si l’appareil affiche le même code.",
 
 };

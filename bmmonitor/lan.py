@@ -37,10 +37,10 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
                ("/api/aprsrx/audiodevices", "GET"), ("/api/aprsrx/mixer", "GET"), ("/api/aprsrx/mixer", "POST"),
                ("/api/aprsrx/txtest", "POST"), ("/api/config/export", "GET"), ("/api/config/restore", "POST"),
                ("/api/maps/refresh", "POST"), ("/api/maps/download", "POST"), ("/api/maps/cancel", "POST"),
-               ("/api/maps/delete", "POST")}
+               ("/api/maps/delete", "POST"), ("/api/lan/pair/decide", "POST")}
 # iOS hakee kotiruudun kuvakkeen myös juuresta (ilman kirjautumista) → kuvakkeet julkisia
 TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/favicon.ico")
-REMOTE_PUBLIC = {"/login", "/api/lan/login", CA_PATH, "/sw.js", *TOUCH_ICONS}
+REMOTE_PUBLIC = {"/login", "/api/lan/login", "/api/lan/pair", CA_PATH, "/sw.js", *TOUCH_ICONS}
 CONFIG_DENY = ("lan", "ui")          # asetusavaimet, joita ei voi muuttaa etänä
 SECRET_FIELDS = (("bm_api_key",), ("messaging", "passcode"), ("ais", "key"), ("activations", "wwff_key"))
 # Osoitteet, joihin ohjelma itse ottaa yhteyttä. Etälaite ei saa vaihtaa niitä, jottei lähiverkon
@@ -559,6 +559,12 @@ class LanAccess:
         if not self.secret():
             raise PermissionError(tr("Aseta salasana"))
         self.fails.pop(ip, None)
+        return self.issue()
+
+    def issue(self) -> str:
+        """Uusi istunto (salasanalla kirjautuminen tai hyväksytty yhdistämispyyntö)."""
+        if not self.secret():
+            raise PermissionError(tr("Aseta salasana"))
         nonce = secrets.token_urlsafe(18).replace(".", "_")
         self.active[nonce] = time.time()
         return self._make(nonce)
@@ -589,6 +595,66 @@ class LanAccess:
         self.revoked.clear()
 
 
+PAIR_TTL = 120              # yhdistämispyyntö vanhenee (s)
+PAIR_MAX = 3                # odottavia pyyntöjä enintään
+PAIR_RATE = (5, 600)        # samasta osoitteesta enintään 5 pyyntöä 10 minuutissa
+
+
+class PairRequests:
+    """Yhdistäminen ilman salasanaa: etälaite pyytää yhteyttä, ohjelman omalle koneelle tulee kysymys ja
+    nelinumeroinen koodi, ja käyttäjä hyväksyy, kun sama koodi näkyy laitteessa. Hyväksyntä vain omalta koneelta
+    (REMOTE_DENY). Pyynnön tunniste on satunnainen ja vain pyytäjän tiedossa; istunto annetaan sille kerran."""
+
+    def __init__(self):
+        self.reqs: dict[str, dict] = {}
+        self.rate: dict[str, list] = {}
+
+    def _prune(self):
+        now = time.time()
+        for k in [k for k, r in self.reqs.items() if now - r["t"] > PAIR_TTL + (60 if r["state"] != "pending" else 0)]:
+            self.reqs.pop(k, None)
+
+    def create(self, ip: str, name: str) -> dict:
+        self._prune()
+        now = time.time()
+        hist = [t for t in self.rate.get(ip, []) if now - t < PAIR_RATE[1]]
+        if len(hist) >= PAIR_RATE[0]:
+            raise PermissionError(tr("Liian monta yhdistämispyyntöä – yritä myöhemmin uudelleen"))
+        pend = [r for r in self.reqs.values() if r["state"] == "pending"]
+        if len(pend) >= PAIR_MAX or any(r["ip"] == ip for r in pend):
+            raise PermissionError(tr("Yhdistämispyyntö odottaa jo hyväksyntää"))
+        hist.append(now)
+        self.rate[ip] = hist
+        rid = secrets.token_urlsafe(18)
+        name = re.sub(r"[^\w .,:;()/+-]", "", str(name or ""))[:40].strip()
+        self.reqs[rid] = {"id": rid, "ip": ip, "name": name, "code": f"{secrets.randbelow(10000):04d}", "t": now,
+                          "state": "pending"}
+        return self.reqs[rid]
+
+    def pending(self) -> list[dict]:
+        """Omalle koneelle näytettävät pyynnöt (ilman pyytäjän tunnistetta)."""
+        self._prune()
+        return [{"key": r["id"][:8], "ip": r["ip"], "name": r["name"], "code": r["code"], "t": r["t"]}
+                for r in self.reqs.values() if r["state"] == "pending"]
+
+    def decide(self, key: str, allow: bool) -> bool:
+        for r in self.reqs.values():
+            if r["state"] == "pending" and r["id"][:8] == key:
+                r["state"] = "allowed" if allow else "denied"
+                return True
+        return False
+
+    def poll(self, rid: str) -> str:
+        """pending / allowed / denied / expired. 'allowed' palautetaan vain kerran (istunto annetaan kerran)."""
+        self._prune()
+        r = self.reqs.get(str(rid or ""))
+        if not r:
+            return "expired"
+        if r["state"] == "allowed":
+            self.reqs.pop(r["id"], None)
+        return r["state"]
+
+
 LOGIN_HTML = """<!DOCTYPE html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{title}</title><link rel="icon" type="image/png" href="/static/icons/favicon-32.png">
@@ -607,23 +673,50 @@ LOGIN_HTML = """<!DOCTYPE html>
  button {{ width: 100%; padding: 10px; border: 0; border-radius: 6px; background: #4dabf7; color: #04111d; font-weight: 600;
           font-size: 15px; cursor: pointer; }}
  .err {{ color: #ff8787; font-size: 13px; min-height: 18px; margin-top: 10px; }}
+ .or {{ text-align: center; color: #9fb0c0; font-size: 13px; margin: 16px 0 10px; }}
+ #pair {{ background: transparent; border: 1px solid #4dabf7; color: #4dabf7; }}
+ #code {{ font-size: 34px; letter-spacing: 8px; text-align: center; font-weight: 700; margin: 10px 0 4px; }}
 </style></head><body>
 <form id="f"><h1>{title}</h1><p>{intro}</p>
 <label for="pw">{pwlabel}</label><input type="password" id="pw" autocomplete="current-password" autofocus required>
-<button type="submit">{button}</button><div class="err" id="err"></div></form>
+<button type="submit">{button}</button><div class="err" id="err"></div>
+<div class="or">{or_}</div><button type="button" id="pair">{pairbtn}</button>
+<div id="pairst" hidden><div id="code"></div><p id="pairmsg">{pairmsg}</p></div></form>
 <script>
 document.getElementById("f").onsubmit = async e => {{
   e.preventDefault();
   const r = await fetch("/api/lan/login", {{method: "POST", headers: {{"Content-Type": "application/json"}},
     body: JSON.stringify({{password: document.getElementById("pw").value}})}});
   const j = await r.json().catch(() => ({{}}));
-  if (j.ok) location.href = /[?&]next=car(&|$)/.test(location.search) ? "/car" : "/"; else document.getElementById("err").textContent = j.error || "?";
+  if (j.ok) go(); else document.getElementById("err").textContent = j.error || "?";
+}};
+function go() {{ location.href = /[?&]next=car(&|$)/.test(location.search) ? "/car" : "/"; }}
+document.getElementById("pair").onclick = async () => {{
+  const err = document.getElementById("err"); err.textContent = "";
+  const ua = navigator.userAgent, name = /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android"
+    : /Mac/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
+  const r = await fetch("/api/lan/pair", {{method: "POST", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{name}})}});
+  const j = await r.json().catch(() => ({{}}));
+  if (!j.ok) {{ err.textContent = j.error || "?"; return; }}
+  document.getElementById("pair").hidden = true; document.getElementById("pairst").hidden = false;
+  document.getElementById("code").textContent = j.code;
+  const t = setInterval(async () => {{
+    const p = await (await fetch("/api/lan/pair?id=" + encodeURIComponent(j.id))).json().catch(() => ({{}}));
+    if (p.state === "allowed") {{ clearInterval(t); go(); }}
+    else if (p.state === "denied" || p.state === "expired") {{ clearInterval(t); document.getElementById("pairst").hidden = true;
+      document.getElementById("pair").hidden = false; err.textContent = p.state === "denied" ? {denied} : {expired}; }}
+  }}, 1500);
 }};
 </script></body></html>"""
 
 
 def login_page(lang: str, app_name: str) -> str:
     import html
+    import json as _json
     return LOGIN_HTML.format(lang=html.escape(lang), title=html.escape(app_name),
                              intro=html.escape(tr("Selainkäyttö lähiverkossa. Kirjaudu ohjelman lähiverkkosalasanalla.")),
-                             pwlabel=html.escape(tr("Salasana")), button=html.escape(tr("Kirjaudu")))
+                             pwlabel=html.escape(tr("Salasana")), button=html.escape(tr("Kirjaudu")),
+                             or_=html.escape(tr("tai")), pairbtn=html.escape(tr("Pyydä hyväksyntä ohjelman koneelta")),
+                             pairmsg=html.escape(tr("Hyväksy yhteys ohjelman koneella, kun siellä näkyy sama koodi.")),
+                             denied=_json.dumps(tr("Yhteyttä ei hyväksytty.")).replace("<", "\\u003c"),
+                             expired=_json.dumps(tr("Pyyntö vanheni – yritä uudelleen.")).replace("<", "\\u003c"))

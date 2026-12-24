@@ -2924,5 +2924,13 @@ window.I18N_LANGS.sv = {
     "Yaesu FTM (receive only)": "Yaesu FTM (endast mottagning)",
     "Yaesu FTM packet output, {b} bit/s": "Yaesu FTM-paketutskrift, {b} bit/s",
     "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 eller FTM-500 med PC-kabel (t.ex. SCU-20 eller SCU-56) till DATA-uttaget baktill. Ställ i radions meny in COM PORT: SPEED 9600 och OUTPUT: PACKET. Programmet läser APRS-paketen som radion hör och skickar inget till radion, så det går inte att sända via den här anslutningen. När det fungerar: status Ansluten, och paket syns på kartan när radion hör trafik.",
+    "A device is asking to connect": "En enhet ber om anslutning",
+    "{d} at {ip} is asking for access to the app over the local network.": "{d} på {ip} ber om åtkomst till programmet via det lokala nätverket.",
+    "Allow only if the device shows the same code and you asked for the connection. An allowed device stays signed in for 30 days; you can sign out all devices in the local network settings.": "Tillåt bara om enheten visar samma kod och det var du som bad om anslutningen. En tillåten enhet förblir inloggad i 30 dagar; du kan logga ut alla enheter i inställningarna för lokalt nätverk.",
+    "Deny": "Neka",
+    "Allow": "Tillåt",
+    "Instead of the password you can also connect a device by approving it: on the sign-in page": "I stället för lösenordet kan en enhet också anslutas genom godkännande: på inloggningssidan",
+    "Ask for approval on the app’s computer": "Be om godkännande på programmets dator",
+    ", and this computer shows a question and a four-digit code. Allow only if the device shows the same code.": ", så visar den här datorn en fråga och en fyrsiffrig kod. Tillåt bara om enheten visar samma kod.",
 
 };

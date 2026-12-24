@@ -2924,5 +2924,13 @@ window.I18N_LANGS.nb = {
     "Yaesu FTM (receive only)": "Yaesu FTM (bare mottak)",
     "Yaesu FTM packet output, {b} bit/s": "Yaesu FTM-pakkeutskrift, {b} bit/s",
     "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 eller FTM-500 med PC-kabel (f.eks. SCU-20 eller SCU-56) til DATA-kontakten bak på radioen. Sett COM PORT: SPEED 9600 og OUTPUT: PACKET i radiomenyen. Programmet leser APRS-pakkene radioen hører og sender ingenting til radioen, så du kan ikke sende via denne forbindelsen. Når det virker: status Tilkoblet, og pakker vises på kartet når radioen hører trafikk.",
+    "A device is asking to connect": "En enhet ber om tilkobling",
+    "{d} at {ip} is asking for access to the app over the local network.": "{d} på {ip} ber om tilgang til programmet via det lokale nettverket.",
+    "Allow only if the device shows the same code and you asked for the connection. An allowed device stays signed in for 30 days; you can sign out all devices in the local network settings.": "Tillat bare hvis enheten viser samme kode og det var du som ba om tilkoblingen. En tillatt enhet forblir pålogget i 30 dager; du kan logge ut alle enheter i innstillingene for lokalt nettverk.",
+    "Deny": "Avslå",
+    "Allow": "Tillat",
+    "Instead of the password you can also connect a device by approving it: on the sign-in page": "I stedet for passordet kan en enhet også kobles til ved godkjenning: på påloggingssiden",
+    "Ask for approval on the app’s computer": "Be om godkjenning på programmets datamaskin",
+    ", and this computer shows a question and a four-digit code. Allow only if the device shows the same code.": ", så viser denne datamaskinen et spørsmål og en firesifret kode. Tillat bare hvis enheten viser samme kode.",
 
 };

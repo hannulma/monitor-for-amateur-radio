@@ -18,6 +18,7 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-22.04, name: linux-x86_64}
+          - {os: ubuntu-22.04-arm, name: linux-arm64}
           - {os: macos-15-intel, name: macos-universal}
           - {os: windows-latest, name: windows-x86_64}
     runs-on: ${{ matrix.os }}

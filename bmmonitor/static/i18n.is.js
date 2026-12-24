@@ -2924,5 +2924,13 @@ window.I18N_LANGS.is = {
     "Yaesu FTM (receive only)": "Yaesu FTM (aðeins móttaka)",
     "Yaesu FTM packet output, {b} bit/s": "Pakkaúttak Yaesu FTM, {b} bit/s",
     "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 eða FTM-500 með PC-snúru (t.d. SCU-20 eða SCU-56) í DATA-tengið aftan á stöðinni. Stilltu í valmynd stöðvarinnar COM PORT: SPEED 9600 og OUTPUT: PACKET. Forritið les APRS-pakkana sem stöðin heyrir og sendir ekkert í stöðina, svo ekki er hægt að senda um þessa tengingu. Þegar það virkar: staða Tengt, og pakkar birtast á kortinu þegar stöðin heyrir umferð.",
+    "A device is asking to connect": "Tæki biður um tengingu",
+    "{d} at {ip} is asking for access to the app over the local network.": "{d} á {ip} biður um aðgang að forritinu um staðarnetið.",
+    "Allow only if the device shows the same code and you asked for the connection. An allowed device stays signed in for 30 days; you can sign out all devices in the local network settings.": "Leyfðu aðeins ef tækið sýnir sama kóða og þú baðst um tenginguna. Leyft tæki helst innskráð í 30 daga; þú getur skráð öll tæki út í stillingum staðarnets.",
+    "Deny": "Hafna",
+    "Allow": "Leyfa",
+    "Instead of the password you can also connect a device by approving it: on the sign-in page": "Í stað lykilorðs má líka tengja tæki með samþykki: á innskráningarsíðunni",
+    "Ask for approval on the app’s computer": "Biðja um samþykki á tölvu forritsins",
+    ", and this computer shows a question and a four-digit code. Allow only if the device shows the same code.": ", og þá birtist á þessari tölvu spurning og fjögurra stafa kóði. Leyfðu aðeins ef tækið sýnir sama kóða.",
 
 };

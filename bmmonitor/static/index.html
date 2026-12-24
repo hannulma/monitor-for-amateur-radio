@@ -831,6 +831,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="fld"><label for="lanPw2">Salasana uudelleen</label><input type="password" id="lanPw2" autocomplete="new-password" style="width:220px"></div>
           </div>
           <div class="hint" id="lanPwHint"></div>
+          <div class="hint">Salasanan sijaan laitteen voi yhdistää myös hyväksymällä: kirjautumissivulla <i>Pyydä hyväksyntä ohjelman koneelta</i>, jolloin tälle koneelle tulee kysymys ja nelinumeroinen koodi. Hyväksy vain, jos sama koodi näkyy laitteessa.</div>
           <div class="frow svcsave"><button class="primary" id="btnLanSave">Tallenna</button>
             <button id="btnLanLogoutAll">Kirjaa etälaitteet ulos</button><span class="err" id="lanErr"></span></div>
           <div id="lanState"></div>
@@ -2733,6 +2734,10 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </div>
 </main>
 <div class="toasts" id="toasts"></div>
+<div class="modal-bg" id="pairBg"><div class="modal" style="width:min(440px,100%)" role="alertdialog" aria-labelledby="pairTitle">
+  <div class="mh"><h2 id="pairTitle">Laite pyytää yhteyttä</h2></div>
+  <div class="mb" id="pairBody"></div>
+</div></div>
 <div class="modal-bg" id="fbBg"><div class="modal" style="width:min(560px,100%)">
   <div class="mh"><h2>Lähetä palaute / lokit</h2><span class="spacer"></span><button id="fbClose" aria-label="Sulje">✕</button></div>
   <div class="mb form fbform">

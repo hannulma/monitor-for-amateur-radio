@@ -2946,5 +2946,13 @@ window.I18N_LANGS.de = {
     "Yaesu FTM (receive only)": "Yaesu FTM (nur Empfang)",
     "Yaesu FTM packet output, {b} bit/s": "Yaesu-FTM-Paketausgabe, {b} bit/s",
     "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 oder FTM-500 mit PC-Kabel (z. B. SCU-20 oder SCU-56) an der DATA-Buchse auf der Rückseite. Im Funkgerätemenü COM PORT: SPEED 9600 und OUTPUT: PACKET einstellen. Das Programm liest die vom Funkgerät gehörten APRS-Pakete und sendet nichts an das Gerät, daher kann über diese Verbindung nicht gesendet werden. Wenn es funktioniert: Status Verbunden, und Pakete erscheinen auf der Karte, sobald das Gerät Verkehr hört.",
+    "A device is asking to connect": "Ein Gerät bittet um Verbindung",
+    "{d} at {ip} is asking for access to the app over the local network.": "{d} unter {ip} bittet um Zugriff auf das Programm über das lokale Netz.",
+    "Allow only if the device shows the same code and you asked for the connection. An allowed device stays signed in for 30 days; you can sign out all devices in the local network settings.": "Nur erlauben, wenn das Gerät denselben Code zeigt und du die Verbindung angefordert hast. Ein erlaubtes Gerät bleibt 30 Tage angemeldet; alle Geräte lassen sich in den Einstellungen für das lokale Netz abmelden.",
+    "Deny": "Ablehnen",
+    "Allow": "Erlauben",
+    "Instead of the password you can also connect a device by approving it: on the sign-in page": "Statt mit dem Passwort kann ein Gerät auch per Freigabe verbunden werden: auf der Anmeldeseite",
+    "Ask for approval on the app’s computer": "Freigabe am Computer des Programms anfordern",
+    ", and this computer shows a question and a four-digit code. Allow only if the device shows the same code.": ", dann erscheinen auf diesem Computer eine Frage und ein vierstelliger Code. Nur erlauben, wenn das Gerät denselben Code zeigt.",
 
 };

@@ -2739,6 +2739,14 @@
     "Yaesu FTM (vain vastaanotto)": "Yaesu FTM (receive only)",
     "Yaesu FTM:n pakettituloste, {b} bit/s": "Yaesu FTM packet output, {b} bit/s",
     "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 tai FTM-500 PC-kaapelilla (esim. SCU-20 tai SCU-56) radion takana olevaan DATA-liittimeen. Aseta radion valikossa COM PORT: SPEED 9600 ja OUTPUT: PACKET. Ohjelma lukee radion kuulemat APRS-paketit eikä lähetä radiolle mitään, joten radiolla ei voi lähettää tämän yhteyden kautta. Kun toimii: tila Yhdistetty ja paketit näkyvät kartalla, kun radio kuulee liikennettä.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.",
+    "Laite pyytää yhteyttä": "A device is asking to connect",
+    "{d} osoitteesta {ip} pyytää pääsyä ohjelmaan lähiverkon kautta.": "{d} at {ip} is asking for access to the app over the local network.",
+    "Hyväksy vain, jos laitteessa näkyy sama koodi ja yhteyttä pyysit sinä. Hyväksytty laite pysyy kirjautuneena 30 päivää; kaikki laitteet voi kirjata ulos lähiverkkoasetuksista.": "Allow only if the device shows the same code and you asked for the connection. An allowed device stays signed in for 30 days; you can sign out all devices in the local network settings.",
+    "Hylkää": "Deny",
+    "Salli": "Allow",
+    "Salasanan sijaan laitteen voi yhdistää myös hyväksymällä: kirjautumissivulla": "Instead of the password you can also connect a device by approving it: on the sign-in page",
+    "Pyydä hyväksyntä ohjelman koneelta": "Ask for approval on the app’s computer",
+    ", jolloin tälle koneelle tulee kysymys ja nelinumeroinen koodi. Hyväksy vain, jos sama koodi näkyy laitteessa.": ", and this computer shows a question and a four-digit code. Allow only if the device shows the same code.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

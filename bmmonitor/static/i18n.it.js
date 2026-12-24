@@ -2938,5 +2938,13 @@ window.I18N_LANGS.it = {
     "Yaesu FTM (receive only)": "Yaesu FTM (solo ricezione)",
     "Yaesu FTM packet output, {b} bit/s": "Uscita pacchetti Yaesu FTM, {b} bit/s",
     "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 or FTM-500 with a PC cable (e.g. SCU-20 or SCU-56) to the DATA jack on the back of the radio. In the radio menu set COM PORT: SPEED 9600 and OUTPUT: PACKET. The app reads the APRS packets the radio hears and sends nothing to the radio, so you cannot transmit through this connection. When it works: status Connected, and packets appear on the map when the radio hears traffic.": "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 o FTM-500 con cavo PC (es. SCU-20 o SCU-56) alla presa DATA sul retro. Nel menu della radio imposta COM PORT: SPEED 9600 e OUTPUT: PACKET. Il programma legge i pacchetti APRS ricevuti dalla radio e non invia nulla alla radio, quindi non si può trasmettere tramite questo collegamento. Quando funziona: stato Connesso e i pacchetti compaiono sulla mappa quando la radio riceve traffico.",
+    "A device is asking to connect": "Un dispositivo chiede di connettersi",
+    "{d} at {ip} is asking for access to the app over the local network.": "{d} all’indirizzo {ip} chiede l’accesso al programma tramite la rete locale.",
+    "Allow only if the device shows the same code and you asked for the connection. An allowed device stays signed in for 30 days; you can sign out all devices in the local network settings.": "Consenti solo se il dispositivo mostra lo stesso codice e la connessione l’hai chiesta tu. Un dispositivo consentito resta connesso 30 giorni; puoi disconnettere tutti i dispositivi nelle impostazioni della rete locale.",
+    "Deny": "Rifiuta",
+    "Allow": "Consenti",
+    "Instead of the password you can also connect a device by approving it: on the sign-in page": "Invece della password puoi anche collegare un dispositivo approvandolo: nella pagina di accesso",
+    "Ask for approval on the app’s computer": "Chiedi l’approvazione sul computer del programma",
+    ", and this computer shows a question and a four-digit code. Allow only if the device shows the same code.": ", e su questo computer compaiono una domanda e un codice di quattro cifre. Consenti solo se il dispositivo mostra lo stesso codice.",
 
 };

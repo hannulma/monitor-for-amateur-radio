@@ -15,7 +15,9 @@ asetukset valitsemaasi tiedostoon ilman avaimia ja salasanoja; tiedosto pysyy si
 
 Käyttöliittymä toimii paikallisen palvelimen (`127.0.0.1`) kautta, joka ei näy verkkoon. Jos otat käyttöön
 *Selainkäyttö lähiverkossa* -asetuksen (oletus pois), ohjelma kuuntelee lisäksi valitsemassasi portissa koko
-lähiverkossa; sinne kirjaudutaan asettamallasi salasanalla (vain sen tiiviste tallennetaan salasanavarastoon), ja
+lähiverkossa; sinne kirjaudutaan asettamallasi salasanalla (vain sen tiiviste tallennetaan salasanavarastoon) tai
+hyväksymällä laite ohjelman omalla koneella (pyynnön IP-osoite ja laitteen nimi näkyvät kysymyksessä ja paikallisessa
+lokissa), ja
 yhteys on salaamaton HTTP, ellei *Salattu yhteys (HTTPS)* ole päällä – älä avaa porttia internetiin. HTTPS:ää varten
 ohjelma luo oman paikallisen varmentajan; sen ja palvelinvarmenteen yksityiset avaimet ovat vain tällä koneella
 (config-kansion `tls`), eikä mitään lähetetä ulos. Ohjelma ottaa yhteyttä
@@ -88,7 +90,8 @@ choose, without keys and passwords; the file stays wherever you save it.
 
 The user interface runs through a local server (`127.0.0.1`) that is not reachable from the network. If you turn on
 *Browser access on the local network* (off by default), the program also listens on the port you choose on your
-whole local network; remote devices log in with the password you set (only its hash is kept in the credential store),
+whole local network; remote devices log in with the password you set (only its hash is kept in the credential store) or are
+approved on the program's own computer (the request's IP address and device name are shown in the prompt and the local log),
 and the connection is unencrypted HTTP unless *Encrypted connection (HTTPS)* is on – do not open the port to the
 internet. For HTTPS the program creates its own local certificate authority; its private key and the server key stay on
 this computer (the `tls` folder in the config folder), and nothing is sent out. The program

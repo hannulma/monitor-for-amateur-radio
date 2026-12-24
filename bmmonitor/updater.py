@@ -47,6 +47,7 @@ ASSET_NAMES = {
     "windows-portable": "MonitorForBrandMeister-{v}-windows-portable.zip",
     "macos": "MonitorForBrandMeister-{v}-macos-universal.dmg",
     "linux": "MonitorForBrandMeister-{v}-linux-x86_64.tar.gz",
+    "linux-arm64": "MonitorForBrandMeister-{v}-linux-arm64.tar.gz",
     "pip": "monitor_for_brandmeister-{v}-py3-none-any.whl",
 }
 ASSETS = {
@@ -54,9 +55,10 @@ ASSETS = {
     "windows-portable": r"-windows-portable\.zip$",
     "macos": r"-macos-universal\.dmg$",
     "linux": r"-linux-x86_64\.tar\.gz$",
+    "linux-arm64": r"-linux-arm64\.tar\.gz$",
     "pip": r"-py3-none-any\.whl$",
 }
-AUTO_INSTALL = {"windows-setup", "macos", "linux"}
+AUTO_INSTALL = {"windows-setup", "macos", "linux", "linux-arm64"}
 
 _VER = re.compile(r"v?(\d+)\.(\d+)(?:\.(\d+))?(?:(a|b|rc)(\d+))?")
 _STAGE = {"a": 0, "b": 1, "rc": 2, None: 3}
@@ -127,7 +129,8 @@ def install_kind() -> str:
         return "windows-setup" if (Path(sys.executable).parent / "unins000.exe").exists() else "windows-portable"
     if sys.platform == "darwin":
         return "macos"
-    return "linux"
+    import platform
+    return "linux-arm64" if platform.machine().lower() in ("aarch64", "arm64") else "linux"   # Raspberry Pi 64-bit
 
 
 def find_asset(release: dict, kind: str) -> dict | None:

@@ -194,6 +194,25 @@ function helpRenderResults() {
     li.onclick = go; li.onkeydown = e => { if (e.key === "Enter") go(); };
   });
 }
+// ---------------- lähiverkon yhdistämispyynnöt ----------------
+// Etälaite pyytää yhteyttä kirjautumissivulla; ohjelman omalle koneelle tulee kysymys ja sama nelinumeroinen koodi.
+function renderPair() {
+  const reqs = LAN_REMOTE ? [] : (S.lan_pair || []).filter(r => S.now - r.t < 120);
+  const bg = $("pairBg"), r = reqs[0];
+  if (!r) { bg.classList.remove("open"); bg.dataset.key = ""; return; }
+  if (bg.dataset.key === r.key) return;
+  bg.dataset.key = r.key;
+  $("pairBody").innerHTML = `<p>${esc(T("{d} osoitteesta {ip} pyytää pääsyä ohjelmaan lähiverkon kautta.", {d: r.name || T("Laite"), ip: r.ip}))}</p>
+    <div class="paircode">${esc(r.code)}</div>
+    <p class="hint">${esc(T("Hyväksy vain, jos laitteessa näkyy sama koodi ja yhteyttä pyysit sinä. Hyväksytty laite pysyy kirjautuneena 30 päivää; kaikki laitteet voi kirjata ulos lähiverkkoasetuksista."))}</p>
+    <div class="frow" style="gap:8px;justify-content:flex-end"><button id="pairNo">${esc(T("Hylkää"))}</button><button class="primary" id="pairYes">${esc(T("Salli"))}</button></div>`;
+  const decide = async allow => { try { await api("/api/lan/pair/decide", {key: r.key, allow}); } catch (e) { /* */ } bg.classList.remove("open"); bg.dataset.key = ""; };
+  $("pairYes").onclick = () => decide(true);
+  $("pairNo").onclick = () => decide(false);
+  bg.classList.add("open");
+  try { if (document.hidden && window.Notification && Notification.permission === "granted") new Notification(T("Laite pyytää yhteyttä"), {body: r.code}); } catch (e) { /* */ }
+}
+
 // ---------------- asennuksen tarkistus ----------------
 let DOC_SYS = null, docBusy = false, docAt = 0;
 const DOC_URL = "/api/doctor";

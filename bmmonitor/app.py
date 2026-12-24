@@ -325,6 +325,7 @@ class Monitor:
         if new_gen:                                  # istuntoevästeiden sukupolvi (ks. lan.LanAccess)
             self.cfg["lan"]["gen"] = secrets.token_hex(8)
         self.lan = LanAccess(lambda: f'{self.lan_hash}|{self.cfg["lan"].get("gen", "")}' if self.lan_hash else "")
+        self.lan_pair = lanmod.PairRequests()
         self.lan_site = self.lan_site6 = None
         self.lan_state = {"running": False, "error": None, "port": None}
         self.lan_tls_site = self.lan_tls_site6 = None
@@ -1071,6 +1072,7 @@ class Monitor:
         return {
             "type": "snapshot",
             "now": time.time(),
+            "lan_pair": self.lan_pair.pending(),       # yhdistämispyynnöt (näytetään vain ohjelman omalla koneella)
             "version": __version__, "date": __date__,
             "ui": {"window": self.ui is not None, "available": desktop.available()},
             "aprsrx": self.aprsrx.snapshot(),
@@ -3212,6 +3214,40 @@ def make_app(mon: Monitor) -> web.Application:
         log.info("Lähiverkko: kirjautuminen %s", ip)
         return resp
 
+    async def lan_pair(request):
+        """Etälaite: POST pyytää yhdistämistä (→ id, koodi), GET ?id= kysyy tilaa; hyväksytylle eväste kerran."""
+        if not request.get(REMOTE_KEY):
+            return web.json_response({"ok": False, "error": tr("Tämä toiminto on käytettävissä vain ohjelman omalla koneella.")},
+                                     status=400)
+        ip = request.remote or "?"
+        if request.method == "POST":
+            if not mon.lan_hash:
+                return web.json_response({"ok": False, "error": tr("Aseta salasana")}, status=403)
+            try:
+                body = await request.json()
+            except Exception:  # noqa: BLE001
+                body = {}
+            try:
+                r = mon.lan_pair.create(ip, str(body.get("name") or ""))
+            except PermissionError as e:
+                return web.json_response({"ok": False, "error": str(e)}, status=429)
+            log.info("Lähiverkko: yhdistämispyyntö %s (%s)", ip, r["name"] or "?")
+            mon.touch()
+            return web.json_response({"ok": True, "id": r["id"], "code": r["code"], "ttl": lanmod.PAIR_TTL})
+        state = mon.lan_pair.poll(request.query.get("id", ""))
+        resp = web.json_response({"ok": True, "state": state})
+        if state == "allowed":
+            resp.set_cookie(lanmod.COOKIE, mon.lan.issue(), max_age=lanmod.SESSION_DAYS * 86400, httponly=True,
+                            samesite="Strict", path="/", secure=request.secure)
+            log.info("Lähiverkko: yhdistäminen hyväksytty %s", ip)
+        return resp
+
+    async def lan_pair_decide(request):
+        body = await request.json()
+        ok = mon.lan_pair.decide(str(body.get("key") or ""), bool(body.get("allow")))
+        mon.touch()
+        return web.json_response({"ok": ok, "pending": mon.lan_pair.pending()})
+
     async def lan_logout(request):
         mon.lan.logout(request.cookies.get(lanmod.COOKIE))
         resp = web.json_response({"ok": True})
@@ -3305,6 +3341,9 @@ def make_app(mon: Monitor) -> web.Application:
         app.router.add_get(_p, touch_icon)
     app.router.add_get("/login", lan_login_page)
     app.router.add_post("/api/lan/login", lan_login)
+    app.router.add_post("/api/lan/pair", lan_pair)
+    app.router.add_get("/api/lan/pair", lan_pair)
+    app.router.add_post("/api/lan/pair/decide", lan_pair_decide)
     app.router.add_post("/api/lan/logout", lan_logout)
     app.router.add_get("/api/lan/me", lan_me)
     app.router.add_get("/api/lan", lan_get)

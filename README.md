@@ -134,7 +134,8 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
 - **Map trails and smooth movement** – a trail of 5 min – 6 h can be chosen separately for ships (Ships ▾), aircraft
   (Aircraft ▾) and APRS stations (menu in the title). Aircraft move smoothly on the map from their last speed and track
   (at most 60 s after the observation; can be turned off), and an aircraft on the ground is turned by its heading.
-- **Radios and TNCs** – one or more radios at the same time (APRS → Settings → Radio and connections): **KISS TCP** (Graywolf,
+- **Radios and TNCs** ([compatibility table](docs/COMPATIBILITY.md), guides: [FTM-310 + SCU-20 on Linux](docs/GUIDE-FTM310-LINUX.md),
+  [Direwolf + Digirig](docs/GUIDE-DIREWOLF-DIGIRIG.md)) – one or more radios at the same time (APRS → Settings → Radio and connections): **KISS TCP** (Graywolf,
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
   in KISS mode), **Kenwood TM-D710 / TH-D72** and **Kantronics KPC-3+** (experimental: the TNC is switched to KISS mode
   automatically), **TNC-2 text mode** for older Kenwoods without KISS mode such as the TH-D7, TM-D700 and TS-2000
@@ -475,7 +476,10 @@ and undocumented; the integration follows Pat 1.0.
   change keys, passwords, server and feed addresses or these settings, or download the feedback log bundle. The page
   lists every address of the computer with its adapter name (virtual and VPN adapters marked, plus
   *computer-name.local*) and a QR code for each. A login survives restarts and updates for 30 days; *Log out remote
-  devices* or a password change invalidates every login. On Windows the page shows the firewall status and an
+  devices* or a password change invalidates every login. Instead of the password a device can also be connected by
+  approval: *Ask for approval on the app's computer* on the sign-in page shows a four-digit code, and the app's own
+  computer gets a prompt with the same code (Allow / Deny). A request expires in two minutes, and one address can make at
+  most five requests in ten minutes. On Windows the page shows the firewall status and an
   *Allow in firewall* button (asks for administrator approval; the rule also covers the encrypted port). If the port is
   changed, the page offers *Update firewall rule*, which replaces the old rule. The program also listens on IPv6, and the
   computer's permanent IPv6 addresses are listed and marked IPv6. The connection is unencrypted HTTP – never forward the
@@ -516,8 +520,8 @@ and undocumented; the integration follows Pat 1.0.
 Alerts, LAN access and gateway monitoring work best when the program runs all the time. On a Linux computer or a
 Raspberry Pi it can run as a systemd user service without a screen:
 
-1. Install: on x86_64 the release `MonitorForBrandMeister-<version>-linux-x86_64.tar.gz`; on a Raspberry Pi (arm64) and
-   others the Python package: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<version>-py3-none-any.whl`.
+1. Install: on x86_64 the release `MonitorForBrandMeister-<version>-linux-x86_64.tar.gz`, on a Raspberry Pi 4/5
+   (64-bit Raspberry Pi OS) `…-linux-arm64.tar.gz` (Direwolf included); on others the Python package: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<version>-py3-none-any.whl`.
 2. Service `~/.config/systemd/user/bmmonitor.service`:
 
    ```ini
@@ -577,6 +581,7 @@ Get the latest version from **[Releases](https://github.com/hannulma/monitor-for
 | Windows 10/11 | `MonitorForBrandMeister-<version>-windows-setup.exe` (installer) or `…-windows-portable.zip` |
 | macOS 11+ (Intel and Apple Silicon M1–M4) | `MonitorForBrandMeister-<version>-macos-universal.dmg` |
 | Linux x86_64 | `MonitorForBrandMeister-<version>-linux-x86_64.tar.gz` |
+| Linux arm64 (Raspberry Pi 4/5, 64-bit) | `MonitorForBrandMeister-<version>-linux-arm64.tar.gz` (experimental) |
 | Any OS with Python ≥ 3.9 | `pip install monitor_for_brandmeister-<version>-py3-none-any.whl` |
 
 The app runs a small local web server (`http://127.0.0.1:8765/`, nothing is exposed to your network). On Windows
