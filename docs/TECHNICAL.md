@@ -15,6 +15,7 @@ Implementation notes for developers. The app is a Python asyncio application (`a
 | `bmmonitor/static/js/NN-*.js` | main script in parts (served as one `/static/app.js`, see `bmmonitor/webui.py`) |
 | `bmmonitor/static/player.js` | Hoseline audio player (MessagePack + G.711 μ-law) |
 | `bmmonitor/webpush.py` | Web Push: VAPID (RFC 8292), aes128gcm payload encryption (RFC 8291), subscriptions (`push_subs.json`), sending the same alerts as desktop notifications |
+| `bmmonitor/quiet.py` | quiet hours: `is_quiet`, `AlertLog` (marks alerts), `QuietHours` (summary when the period ends) |
 | `bmmonitor/static/sw.js` | Service worker (push → notification, click opens the tab); no caching |
 
 ## BrandMeister
@@ -712,6 +713,21 @@ watched talkgroups via that device (ContextID), kept in `rpt_last.json` for 30 d
   of the same source (APRS-IS, radios, PSKReporter, RBN, ADS-B, POTA/WWFF planned) to the log once and then at most
   hourly, and logs once when it recovers. APRS-IS backs off 15 s → 2 min and the BrandMeister socket 10 s → 2 min
   (`bm_retry_delay`). Help → troubleshooting has the topic *The map doesn't show without a network*.
+
+Weather warning texts: `_clock`/`_span` format times by UI language (`i18n.WEEKDAY_SHORT`, `NOW_WORD`; Finnish keeps `14.30`,
+others `14:30`). FMI alerts carry `fi-FI`, `sv-FI` and `en-GB` blocks with one identifier, so `parse_cap_feed(xml, lang)` picks
+the block by UI language (other languages → English) and the warning is not repeated when the language changes.
+
+**Sources by location:** `suggest_sources(cc)` maps the country of the home location (`act.countries.at`) to sources for
+warnings, traffic, aurora and radiation. `POST /api/config {"services": {"auto_sources": true}}` (sent by the last wizard step)
+runs `apply_sources()`, which never switches a service on. `source_by` records the origin: `auto` = suggested, `none` = no source
+for the country, `user` = changed in settings. `user`, or an enabled service without the field (older installs), is never changed.
+
+**Quiet hours (0.48):** `cfg.quiet = {enabled, from, to}`, local time of the computer, may cross midnight. During the period
+`AlertLog.appendleft` adds `quiet: true` to alerts unless they are `urgent` (red weather warnings); the UI and Web Push skip
+notifications and sound for them, and `MessagingHub.announce` logs messages as `hiljaiset tunnit` instead of sending (test
+messages pass). `QuietHours.tick()` (every 15 s) adds one summary alert (service `quiet`) when the period ends; it is not sent to
+the radio. Snapshot key `quiet` tells whether the period is on.
 
 ## Settings backup and setup wizard
 

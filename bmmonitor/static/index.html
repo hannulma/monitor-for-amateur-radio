@@ -711,6 +711,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <button type="button" data-sgo="cfg-look"><b>Ulkoasu</b><span class="gchip" data-sgchip="cfg-look"></span></button>
       <button type="button" class="localonly" data-sgo="cfg-lan"><b>Selainkäyttö lähiverkossa</b><span class="gchip" data-sgchip="cfg-lan"></span></button>
       <button type="button" data-sgo="cfg-push"><b>Ilmoitukset puhelimeen ja tablettiin</b><span class="gchip" data-sgchip="cfg-push"></span></button>
+      <button type="button" data-sgo="cfg-quiet"><b>Hiljaiset tunnit</b><span class="gchip" data-sgchip="cfg-quiet"></span></button>
       <button type="button" class="localonly" data-sgo="cfg-backup"><b>Asetusten varmuuskopio</b><span class="gchip" data-sgchip="cfg-backup"></span></button>
       <button type="button" data-sgo="cfg-update"><b>Versio ja päivitykset</b><span class="gchip" data-sgchip="cfg-update"></span></button>
       <button type="button" data-sgo="cfg-program"><b>Palaute, vikailmoitukset ja tiedot</b><span class="gchip" data-sgchip="cfg-program"></span></button>
@@ -893,6 +894,20 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <b>Laitteet, joille ilmoitukset lähetetään</b>
             <table class="tbl"><thead><tr><th>Laite</th><th>Palvelu</th><th>Hälytykset</th><th>APRS-viestit</th><th>Viimeksi perillä</th><th></th></tr></thead>
               <tbody id="pushList"></tbody></table></div>
+        </div>
+      </section>
+      <section data-sg="cfg-quiet" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-quiet">
+        <h2>Hiljaiset tunnit <span class="count" id="quietCount"></span></h2>
+        <div class="inner">
+          <div class="hint">Hiljaisina tunteina hälytyksistä ei tule ilmoituksia, ääntä eikä radioviestejä. Hälytykset näkyvät silti hälytyslistassa, ja tuntien päätyttyä tulee yksi yhteenveto.</div>
+          <div class="fld checks" style="margin-top:8px"><label><input type="checkbox" id="quietOn"> Hiljaiset tunnit käytössä</label></div>
+          <div class="frow" style="margin-top:6px">
+            <div class="fld"><label for="quietFrom">Alkaa</label><input type="time" id="quietFrom" value="22:00" style="width:130px"></div>
+            <div class="fld"><label for="quietTo">Päättyy</label><input type="time" id="quietTo" value="07:00" style="width:130px"></div>
+          </div>
+          <div class="note" style="margin-top:8px">Punaiset säävaroitukset tulevat läpi myös hiljaisina tunteina. Kaikki muut hälytykset odottavat, myös säteilyhälytys ja lentokoneiden hätäkoodit.</div>
+          <div class="hint">Sinulle osoitetut APRS-viestit ja autonäkymän puhe toimivat normaalisti. Syötteiden otsikoita ei lähetetä radioon hiljaisina tunteina. Aika on ohjelman koneen kellonaika.</div>
+          <div class="err" id="quietErr"></div>
         </div>
       </section>
       <section data-sg="cfg-backup" class="cfg form setgroup localonly" data-tab="asetukset" data-fold="cfg-backup" data-fold-default="closed">
@@ -2905,6 +2920,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <h3>Valmista!</h3>
       <p>Perusasetukset on tallennettu. Seuraavaksi kannattaa tehdä nämä – painike vie suoraan oikeaan asetukseen:</p>
       <ul class="obtodo" id="obTodo"></ul>
+      <div id="obSrcBox" style="display:none">
+        <h4>Palvelujen lähteet kotisijaintisi mukaan</h4>
+        <ul class="obtodo" id="obSrc"></ul>
+        <p class="hint">Voit vaihtaa lähteen milloin tahansa Palvelut-välilehdellä. Itse valitsemaasi lähdettä ohjattu käyttöönotto ei muuta.</p>
+      </div>
       <p class="hint">Ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta. Kaikki asetukset löytyvät kunkin välilehden alimmasta Asetukset-osiosta.</p>
     </div>
     <span class="err" id="obErr"></span>

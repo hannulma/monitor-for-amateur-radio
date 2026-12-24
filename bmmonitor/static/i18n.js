@@ -2799,6 +2799,23 @@
     "Ruotsin liikennevirasto Trafikverketin tiedotteet (ruotsiksi) säteellä oman sijainnin tai valitun pisteen ympäriltä tai valituilta teiltä. Maakuntavalinta koskee vain Suomea. Lähde: Trafikverket, CC0.": "Notices from the Swedish Transport Administration Trafikverket (in Swedish) within a radius of your location or a chosen point, or on chosen roads. The region choice applies to Finland only. Source: Trafikverket, CC0.",
     "Tieliikennetiedotteiden lähde on Suomi, mutta kotisijainti on Ruotsissa.": "The road traffic notice source is Finland, but your home location is in Sweden.",
     "Valitse maaksi Ruotsi (Trafikverket).": "Choose Sweden (Trafikverket) as the country.",
+    "Hiljaiset tunnit": "Quiet hours",
+    "Hiljaisina tunteina hälytyksistä ei tule ilmoituksia, ääntä eikä radioviestejä. Hälytykset näkyvät silti hälytyslistassa, ja tuntien päätyttyä tulee yksi yhteenveto.": "During quiet hours alerts cause no notifications, sounds or radio messages. Alerts still appear in the alert list, and one summary arrives when the hours end.",
+    "Hiljaiset tunnit käytössä": "Quiet hours in use",
+    "Päättyy": "Ends",
+    "Punaiset säävaroitukset tulevat läpi myös hiljaisina tunteina. Kaikki muut hälytykset odottavat, myös säteilyhälytys ja lentokoneiden hätäkoodit.": "Red weather warnings come through even during quiet hours. All other alerts wait, including the radiation alert and aircraft emergency codes.",
+    "Sinulle osoitetut APRS-viestit ja autonäkymän puhe toimivat normaalisti. Syötteiden otsikoita ei lähetetä radioon hiljaisina tunteina. Aika on ohjelman koneen kellonaika.": "APRS messages addressed to you and the car view’s speech work as usual. Feed headlines are not sent to the radio during quiet hours. Times follow the clock of the app’s computer.",
+    "nyt käynnissä": "active now",
+    "Hiljaiset tunnit: ei ilmoitusta": "Quiet hours: no notification",
+    "hiljaiset tunnit": "quiet hours",
+    "Palvelujen lähteet kotisijaintisi mukaan": "Service sources for your home location",
+    "Voit vaihtaa lähteen milloin tahansa Palvelut-välilehdellä. Itse valitsemaasi lähdettä ohjattu käyttöönotto ei muuta.": "You can change a source at any time on the Services tab. The setup wizard never changes a source you chose yourself.",
+    "ei vielä saatavilla alueellasi": "not yet available in your area",
+    "oma valintasi": "your own choice",
+    "Vaihda": "Change",
+    "Säteily": "Radiation",
+    "Revontulet": "Aurora",
+    "Säävaroitukset": "Weather warnings",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

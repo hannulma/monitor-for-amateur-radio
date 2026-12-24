@@ -198,13 +198,15 @@ function handleAlerts() {
     const w = S.config.watch;
     fresh.slice(-3).forEach(a => {
       toast(a);
+      if (a.quiet) return;                    // hiljaiset tunnit: vain listaan ja ruudulle, ei ilmoitusta
       const [title, body] = alertText(a);
       if ((w.desktop || a.kind === "palvelu") && desk()) desk().notify(title, body);
       else if ((w.desktop || a.kind === "palvelu") && !pushOn("alerts") && "Notification" in window && Notification.permission === "granted") {
         try { const n = new Notification(title, {body, tag: "bm-" + a.seq}); n.onclick = () => { window.focus(); openStation(a.call); }; } catch (e) { /* */ }
       }
     });
-    if (w.sound || fresh.some(a => a.kind === "palvelu")) beep(fresh.some(a => a.kind === "laite_pois" || a.level === "bad"));
+    const loud = fresh.filter(a => !a.quiet);
+    if (loud.length && (w.sound || loud.some(a => a.kind === "palvelu"))) beep(loud.some(a => a.kind === "laite_pois" || a.level === "bad"));
   }
   updateAlertBadge();
 }
@@ -235,9 +237,10 @@ function renderWatch() {
   $("alertCount").textContent = al.length ? `(${al.length})` : "";
   $("alertEmpty").style.display = al.length ? "none" : "";
   const KIND = {palvelu: "Palvelu", kaveri: "Kaveri", laite_pois: '<span class="bad">Laite pois</span>', laite_ok: '<span class="ok">Laite palasi</span>', testi: "Testi"};
+  const moon = a => a.quiet ? ` <span title="${esc(T("Hiljaiset tunnit: ei ilmoitusta"))}">🌙</span>` : "";
   $("alertBody").innerHTML = al.map(a => a.kind === "palvelu"
-    ? `<tr><td>${fmtTime(a.time)}</td><td>${esc(a.service_title)}</td><td class="wrap" colspan="2"><b class="${a.level === "bad" ? "bad" : ""}">${esc(a.title)}</b><div class="muted">${esc(a.body)}</div></td><td></td></tr>`
-    : `<tr><td>${fmtTime(a.time)}</td><td>${KIND[a.kind] || esc(a.kind)}</td>
+    ? `<tr><td>${fmtTime(a.time)}${moon(a)}</td><td>${esc(a.service_title)}</td><td class="wrap" colspan="2"><b class="${a.level === "bad" ? "bad" : ""}">${esc(a.title)}</b><div class="muted">${esc(a.body)}</div></td><td></td></tr>`
+    : `<tr><td>${fmtTime(a.time)}${moon(a)}</td><td>${KIND[a.kind] || esc(a.kind)}</td>
     <td>${who({call: a.call, name: a.name, id: a.id})}</td><td>${where(a)}</td><td class="muted">${esc(a.via || "")}</td></tr>`).join("");
 }
 $("btnWSave").onclick = async () => {
@@ -525,7 +528,7 @@ function blnNotify() {
   const fresh = (B.rx || []).filter(b => (b.first || 0) > blnNotified);
   if (!fresh.length) return;
   blnNotified = newest;
-  if (!S.config.messaging.bln_notify) return;
+  if (!S.config.messaging.bln_notify || S.quiet) return;
   fresh.slice(0, 3).forEach(b => {
     const title = T("APRS-tiedote: {c}", {c: b.from}), body = (b.group ? b.group + ": " : "") + (b.text || "");
     if (desk()) desk().notify(title, body);

@@ -10,6 +10,7 @@ from collections import deque
 from pathlib import Path
 
 from .i18n import num, tr
+from .quiet import AlertLog
 from .bmapi import BMApi, BMApiError, default_slot, parse_bm_time
 
 log = logging.getLogger("bmmonitor.features")
@@ -161,7 +162,7 @@ class Watcher:
     def __init__(self, mon):
         self.mon = mon
         self.last_activity: dict[str, float] = {}
-        self.alerts: deque[dict] = deque(maxlen=200)
+        self.alerts: deque[dict] = AlertLog(mon)
         self.last_call_start: dict[str, float] = {}
         self.seq = 0
 

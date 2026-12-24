@@ -541,6 +541,7 @@ class MessagingHub:
         self.config_version = 0
         self.log: deque[dict] = deque(maxlen=200)
         self.command_handler = None
+        self.quiet_fn = None                 # hiljaiset tunnit (quiet.QuietHours.active), asetetaan sovelluksessa
         self.cmd_route = "is"
         self.aprs_msgs: deque[dict] = deque(maxlen=300)
         self.other_msgs: deque[dict] = deque(maxlen=200)   # kuultu liikenne muille (ei omille kutsuille)
@@ -828,9 +829,13 @@ class MessagingHub:
         self.config_version += 1
         self.feeds.wake.set()
 
-    def announce(self, prefix: str, title: str, source: str = ""):
+    def announce(self, prefix: str, title: str, source: str = "", urgent: bool = False):
         text = clean_text(f"{prefix}: {title}" if prefix else title, bool(self.cfg.get("ascii")))
         recips = self.cfg.get("recipients") or []
+        if self.quiet_fn is not None and not urgent and source != "testi" and self.quiet_fn():
+            self.add_log({"time": time.time(), "dir": "out", "to": ", ".join(recips) or "-", "text": text,
+                          "source": source, "status": "hiljaiset tunnit"})
+            return
         if not recips:
             self.add_log({"time": time.time(), "dir": "out", "to": "-", "text": text, "source": source,
                           "status": "ei vastaanottajia"})

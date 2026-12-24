@@ -500,6 +500,11 @@ and undocumented; the integration follows Pat 1.0.
   and APRS messages, send a test notification and remove the device. Notifications travel end-to-end encrypted (RFC 8291)
   through the device maker's push service (Apple, Google, Mozilla); the program must be running.
 
+  **Quiet hours:** *App → Quiet hours* mutes alerts for the period you choose (e.g. 22:00–7:00): no notifications, sounds or
+  text messages to the radio. Alerts stay in the alert list with a 🌙 mark, and one summary arrives when the period ends. Red
+  weather warnings always come through. All other alerts wait, including the radiation alert and aircraft emergency codes.
+  APRS messages addressed to you and the car view's speech work as usual.
+
   **Encrypted connection (HTTPS, optional):** the program creates its own local certificate authority (the `tls` folder
   in the config folder, valid for 10 years) and a server certificate for the computer's addresses and names; the
   encrypted port is the LAN port + 1 (default 8767), and the plain address redirects to it. Download the CA on the device
@@ -623,7 +628,9 @@ On first start a **setup wizard** asks for language and units, what you use the 
 over the internet or with your own radio, in the car or on a tablet, contacts and propagation, monitoring and alerts,
 Winlink), your callsign and home location and – for DMR users – the talkgroups to monitor. The visible tabs are
 preselected from your uses, and at the end the app lists the settings your setup needs, each with a button that takes
-you there. Every step can be skipped, and the wizard can be run again from the ⋯ menu.
+you there. The app suggests the service sources (weather warnings, road traffic, aurora, radiation) by the country of your home
+location; you can change them at any time on the *Services* tab, and the wizard never changes a source you chose yourself.
+Every step can be skipped, and the wizard can be run again from the ⋯ menu.
 The steps below cover the rest.
 
 1. **Talkgroups:** *BrandMeister* tab → *Settings* (at the bottom) → enter talkgroups separated by spaces, e.g. `244* 91 3100`.

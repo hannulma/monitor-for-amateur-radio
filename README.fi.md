@@ -57,6 +57,8 @@ Ensimmäisellä käynnistyksellä **ohjattu käyttöönotto** kysyy kielen ja yk
 BrandMeister, APRS netin kautta tai omalla radiolla, autossa tai tabletilla, yhteydet ja kelit, seuranta ja hälytykset,
 Winlink), kutsutunnuksen ja kotisijainnin sekä – DMR-käyttäjältä – seurattavat puheryhmät. Näytettävät välilehdet
 valitaan käyttötapojen mukaan, ja lopuksi ohjelma listaa juuri sinun käyttöösi tarvittavat asetukset painikkeineen.
+Palvelujen lähteet (säävaroitukset, tieliikenne, revontulet, säteily) ohjelma ehdottaa kotisijaintisi maan mukaan; voit
+vaihtaa ne milloin tahansa *Palvelut*-välilehdellä, eikä käyttöönotto muuta lähdettä, jonka olet itse valinnut.
 Jokaisen vaiheen voi ohittaa, ja ohjatun käyttöönoton voi käydä uudelleen ⋯-valikosta.
 
 ### Asennus pipillä
@@ -621,6 +623,11 @@ betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset enn
   Laitekohtaisesti voi valita hälytykset ja APRS-viestit, lähettää testi-ilmoituksen ja poistaa laitteen. Ilmoitukset
   kulkevat laitteen valmistajan ilmoituspalvelun (Apple, Google, Mozilla) kautta päästä päähän salattuina (RFC 8291);
   ohjelman pitää olla käynnissä.
+
+  **Hiljaiset tunnit:** *Ohjelma → Hiljaiset tunnit* mykistää hälytykset valitsemaksesi ajaksi (esim. 22.00–7.00): ei
+  ilmoituksia, ääntä eikä tekstiviestejä radioon. Hälytykset jäävät hälytyslistaan 🌙-merkillä, ja tuntien päätyttyä tulee
+  yksi yhteenveto. Punaiset säävaroitukset tulevat läpi aina. Muut hälytykset, myös säteilyhälytys ja lentokoneiden
+  hätäkoodit, odottavat. Sinulle osoitetut APRS-viestit ja autonäkymän puhe toimivat normaalisti.
 
   **Salattu yhteys (HTTPS, valinnainen):** ohjelma luo oman paikallisen varmentajan (config-kansion `tls`, voimassa
   10 vuotta) ja palvelinvarmenteen koneen osoitteille ja nimille; salattu portti on lähiverkkoportti + 1 (oletus 8767),

@@ -56,6 +56,23 @@ def tr(text: str, **kw) -> str:
     return out.format(**kw) if kw else out
 
 
+# Viikonpäivien lyhenteet (maanantai ensin) ja sana "nyt" varoitusten aikaväleihin
+WEEKDAY_SHORT = {
+    "fi": ("ma", "ti", "ke", "to", "pe", "la", "su"),
+    "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+    "de": ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"),
+    "es": ("lun", "mar", "mié", "jue", "vie", "sáb", "dom"),
+    "fr": ("lun", "mar", "mer", "jeu", "ven", "sam", "dim"),
+    "it": ("lun", "mar", "mer", "gio", "ven", "sab", "dom"),
+    "sv": ("mån", "tis", "ons", "tor", "fre", "lör", "sön"),
+    "nb": ("man", "tir", "ons", "tor", "fre", "lør", "søn"),
+    "da": ("man", "tir", "ons", "tor", "fre", "lør", "søn"),
+    "is": ("mán", "þri", "mið", "fim", "fös", "lau", "sun"),
+}
+NOW_WORD = {"fi": "nyt", "en": "now", "de": "jetzt", "es": "ahora", "fr": "maintenant", "it": "ora", "sv": "nu", "nb": "nå",
+            "da": "nu", "is": "núna"}
+
+
 UNITS = ("metric", "imperial")
 _units = "metric"
 KM_PER_MI = 1.609344
@@ -565,6 +582,11 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Hiljaiset tunnit": "Quiet hours",
+    "Anna kellonaika muodossa 22:00": "Enter the time as 22:00",
+    "Hiljaisten tuntien alku ja loppu eivät voi olla samat": "Quiet hours cannot start and end at the same time",
+    "Hälytyksiä hiljaisten tuntien aikana: {n}": "Alerts during quiet hours: {n}",
+    "Poistettu: {x}": "Cancelled: {x}",
     "Ruotsin tiedotteet ovat käytettävissä vain valmiissa ohjelmapaketeissa (avain puuttuu)": "Swedish notices are only available in the ready-made app packages (key missing)",
     "Ruotsin tiedotteet haetaan säteellä: aseta säde ja sijainti": "Swedish notices are fetched by radius: set a radius and location",
     "Trafikverket hylkäsi avaimen": "Trafikverket rejected the key",

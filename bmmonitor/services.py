@@ -27,7 +27,7 @@ from urllib.parse import urlencode
 from datetime import datetime, timezone
 
 from . import __version__
-from .i18n import bearing, dist, get_lang, num, tr
+from .i18n import NOW_WORD, WEEKDAY_SHORT, bearing, dist, get_lang, num, tr
 from .messaging import friendly_error, http_session
 from . import satellites as sat
 
@@ -301,16 +301,20 @@ class Lightning(Service):
 CAP_NS = {"a": "http://www.w3.org/2005/Atom", "c": "urn:oasis:names:tc:emergency:cap:1.2"}
 
 
-def parse_cap_feed(xml: str) -> list[dict]:
+def parse_cap_feed(xml: str, lang: str = "fi") -> list[dict]:
+    """Ilmatieteen laitoksen CAP-syöte. Jokaisessa varoituksessa on tekstit suomeksi, ruotsiksi ja englanniksi;
+    muilla kielillä käytetään englantia. Tunniste on sama kaikilla kielillä."""
+    want = {"fi": "fi-FI", "sv": "sv-FI"}.get(lang, "en-GB")
     root = ET.fromstring(xml)
     out = []
     for entry in root.findall("a:entry", CAP_NS):
         al = entry.find(".//c:alert", CAP_NS)
         if al is None:
             continue
-        info = al.find("c:info", CAP_NS)
-        if info is None:
+        infos = al.findall("c:info", CAP_NS)
+        if not infos:
             continue
+        info = next((i for i in infos if (i.findtext("c:language", "", CAP_NS) or "").strip() == want), infos[0])
         g = lambda el, tag: (el.findtext(f"c:{tag}", default="", namespaces=CAP_NS) or "").strip()  # noqa: E731
         params = {p.findtext("c:valueName", "", CAP_NS): p.findtext("c:value", "", CAP_NS)
                   for p in info.findall("c:parameter", CAP_NS)}
@@ -352,37 +356,42 @@ EVENTS = {"Tuulivaroitus merelle": "tuuli merellä", "Tuulivaroitus maa-alueille
           "UV-varoitus": "UV", "Jäätämisvaroitus merelle": "jäätäminen merellä"}
 COLORFI = {"yellow": "Keltainen", "orange": "Oranssi", "red": "Punainen"}
 WD = ["P", "KO", "I", "KA", "E", "LO", "L", "LU"]
-WEEKDAY = ["ma", "ti", "ke", "to", "pe", "la", "su"]
 
 
-def _hm_fi(ts) -> str:
+def _clock(ts, lang: str) -> str:
+    """Suomeksi '14' tai '14.30', muilla kielillä '14:00' ja '14:30'."""
     t = time.localtime(ts)
+    if lang != "fi":
+        return f"{t.tm_hour}:{t.tm_min:02d}"
     return f"{t.tm_hour}" if t.tm_min == 0 else f"{t.tm_hour}.{t.tm_min:02d}"
 
 
-def _span_fi(a, b) -> str:
-    """'nyt–24', 'to 14–pe 12', 'la 0–24', 'pe 8–17'. Keskiyöllä päättyvä = edellisen päivän 24."""
+def _span(a, b, lang: str | None = None) -> str:
+    """'nyt–24', 'to 14–pe 12', 'la 0–24', 'pe 8–17'; englanniksi 'now–24:00', 'Thu 14:00–Fri 12:00'.
+    Keskiyöllä päättyvä = edellisen päivän 24."""
     if not a:
         return ""
+    lang = lang or get_lang()
+    wd = WEEKDAY_SHORT[lang]
     now = time.time()
     ta = time.localtime(a)
-    start = "nyt" if a <= now + 60 else f"{WEEKDAY[ta.tm_wday]} {_hm_fi(a)}"
+    start = NOW_WORD[lang] if a <= now + 60 else f"{wd[ta.tm_wday]} {_clock(a, lang)}"
     start_day = time.localtime(max(a, now)).tm_yday
     if not b:
         return start
     tb = time.localtime(b)
     if tb.tm_hour == 0 and tb.tm_min == 0:
         prev = time.localtime(b - 60)
-        end_day, end_txt, end_wd = prev.tm_yday, "24", prev.tm_wday
+        end_day, end_txt, end_wd = prev.tm_yday, "24" if lang == "fi" else "24:00", prev.tm_wday
     else:
-        end_day, end_txt, end_wd = tb.tm_yday, _hm_fi(b), tb.tm_wday
+        end_day, end_txt, end_wd = tb.tm_yday, _clock(b, lang), tb.tm_wday
     if end_day == start_day:
         return f"{start}–{end_txt}"
-    return f"{start}–{WEEKDAY[end_wd]} {end_txt}"
+    return f"{start}–{wd[end_wd]} {end_txt}"
 
 
 def short_warning(w: dict) -> str:
-    """Esim. 'Keltainen liikennesää: lumi/räntä, to 14–pe 12 (30 %)'."""
+    """Ilmatieteen laitoksen varoitus suomeksi, esim. 'Keltainen liikennesää: lumi/räntä, to 14–pe 12 (30 %)'."""
     p = w.get("params") or {}
     ev = EVENTS.get(w.get("event", ""), re.sub(r"varoitus", "", (w.get("event") or "varoitus")).strip().lower() or "varoitus")
     head = f"{COLORFI.get(w.get('color'), '')} {ev}".strip()
@@ -403,7 +412,7 @@ def short_warning(w: dict) -> str:
     for k, unit in (("temperature", "°C"), ("rainAmount", "mm"), ("snowAmount", "cm")):
         if p.get(k):
             bits.append(f"{_qty(p[k])} {unit}")
-    span = _span_fi(w.get("onset"), w.get("expires"))
+    span = _span(w.get("onset"), w.get("expires"), "fi")
     if span:
         bits.append(span)
     prob = p.get("probability")
@@ -464,10 +473,14 @@ def ma_areas(items: list[dict]) -> list[dict]:
 
 
 def short_ma(w: dict) -> str:
-    """Esim. 'Keltainen tuulivaroitus: Wind Level 1, nyt–24'."""
+    """Esim. 'Keltainen: Wind Level 1, nyt–24' tai 'Yellow: Wind warning, now–24:00'."""
     color = tr(COLORFI.get(w.get("color"), ""))
-    span = _span_fi(w.get("onset"), w.get("expires"))
-    return f"{color}: {w.get('event') or w.get('headline')}" + (f", {span}" if span else "")
+    if w.get("msgType") == "Cancel":
+        return tr("Poistettu: {x}", x=f"{color}: {w.get('event') or w.get('headline')}")
+    span = _span(w.get("onset"), w.get("expires"))
+    prob = (w.get("params") or {}).get("probability")
+    return f"{color}: {w.get('event') or w.get('headline')}" + (f", {span}" if span else "") \
+        + (f" ({prob} %)" if prob and prob not in ("90", "100") else "")
 
 
 # --------------------------------------------------------------------------
@@ -587,7 +600,7 @@ class Warnings(Service):
         else:
             if lat is None:
                 raise ValueError(tr("Aseta oma sijainti"))
-            items = parse_cap_feed(await fetch_text(self.FEED, 60))
+            items = parse_cap_feed(await fetch_text(self.FEED, 60), get_lang())
         min_level = COLORS.get(self.cfg.get("min_color", "yellow"), 1)
         now = time.time()
         mine = []
@@ -604,7 +617,7 @@ class Warnings(Service):
                 continue
             w = {k: v for k, v in w.items() if k != "areas"}
             w["here"] = hit[0]
-            w["short"] = short_ma(w) if ma else short_warning(w)
+            w["short"] = short_ma(w) if ma or get_lang() != "fi" else short_warning(w)
             mine.append(w)
         cancelled_refs = {r for w in mine if w["msgType"] == "Cancel" for r in re.findall(r"urn:oid:[\d.]+", w["references"])}
         self.active = sorted([w for w in mine if w["msgType"] != "Cancel" and w["id"] not in cancelled_refs
@@ -630,8 +643,9 @@ class Warnings(Service):
             color = {"yellow": "Keltainen", "orange": "Oranssi", "red": "Punainen"}.get(w["color"], "")
             level = "bad" if w["color"] in ("orange", "red") else "warn"
             body = f"{w['description'] or w['headline']} ({w['here']})"
+            red = w["color"] == "red" and w["msgType"] != "Cancel"      # punainen varoitus myös hiljaisina tunteina
             self.alert(f"⚠ {w['short']}", body, w["short"] + (f" ({w['here']})" if ma else ""),
-                       level if w["msgType"] != "Cancel" else "info")
+                       level if w["msgType"] != "Cancel" else "info", {"urgent": True} if red else None)
             log.info("Varoitus: %s %s", color, w["headline"])
 
 
@@ -1748,7 +1762,7 @@ class ServiceHub:
                              "service_title": tr(self.services[service].title), "title": title, "body": body,
                              "level": level, "call": "", "tg": None, "via": "", "sms": sms or "", **(extra or {})})
         if sms:
-            self.mon.hub.announce("", sms, source=service)
+            self.mon.hub.announce("", sms, source=service, urgent=bool((extra or {}).get("urgent")))
         self.touch()
 
     def reconfigure(self, changed: set[str]):
@@ -1780,6 +1794,69 @@ class ServiceHub:
 
     async def run(self):
         await asyncio.gather(*(s.run() for s in self.services.values()))
+
+
+# Maa (ISO 3166-1) → MeteoAlarmin syötteen nimi. Suomella ja Ahvenanmaalla on oma lähde (Ilmatieteen laitos).
+CC_METEOALARM = {"AT": "austria", "BE": "belgium", "BA": "bosnia-herzegovina", "BG": "bulgaria", "HR": "croatia",
+                 "CY": "cyprus", "CZ": "czechia", "DK": "denmark", "EE": "estonia", "FR": "france", "DE": "germany",
+                 "GR": "greece", "HU": "hungary", "IS": "iceland", "IE": "ireland", "IL": "israel", "IT": "italy",
+                 "LV": "latvia", "LT": "lithuania", "LU": "luxembourg", "MT": "malta", "MD": "moldova",
+                 "ME": "montenegro", "NL": "netherlands", "MK": "republic-of-north-macedonia", "NO": "norway",
+                 "PL": "poland", "PT": "portugal", "RO": "romania", "RS": "serbia", "SK": "slovakia",
+                 "SI": "slovenia", "ES": "spain", "SE": "sweden", "CH": "switzerland", "UA": "ukraine",
+                 "GB": "united-kingdom"}
+CC_NWS = ("US", "PR", "VI", "GU", "MP", "AS")        # Yhdysvallat ja alueet, joista NWS vastaa
+SOURCE_KEYS = {"warnings": ("source", "country"), "traffic": ("source",), "aurora": ("source",), "radiation": ("source",)}
+
+
+def suggest_sources(cc: str) -> dict[str, dict]:
+    """Palvelujen lähteet kotimaan mukaan. Puuttuva palvelu = maalle ei ole lähdettä."""
+    if not cc:
+        return {}
+    fi = cc in ("FI", "AX")
+    out = {"aurora": {"source": "fmi" if fi else "noaa"}, "radiation": {"source": "stuk" if fi else "safecast"}}
+    if fi:
+        out["warnings"] = {"source": "fmi", "country": ""}
+        out["traffic"] = {"source": "digitraffic"}
+    elif cc in CC_NWS:
+        out["warnings"] = {"source": "nws", "country": ""}
+    elif cc == "CA":
+        out["warnings"] = {"source": "eccc", "country": ""}
+    elif cc in CC_METEOALARM:
+        out["warnings"] = {"source": "meteoalarm", "country": CC_METEOALARM[cc]}
+    if cc == "SE":
+        from .keys import trafikverket_key
+        if trafikverket_key():
+            out["traffic"] = {"source": "trafikverket"}
+    return out
+
+
+def source_locked(sec: dict) -> bool:
+    """Onko lähde käyttäjän oma valinta: vaihdettu itse, tai palvelu otettu käyttöön ennen kuin valinta kirjattiin."""
+    by = sec.get("source_by")
+    return by == "user" or (not by and bool(sec.get("enabled")))
+
+
+def apply_sources(services: dict, cc: str) -> set[str]:
+    """Asettaa ehdotetut lähteet niihin palveluihin, joissa käyttäjä ei ole valinnut lähdettä itse. Ei kytke mitään päälle."""
+    changed = set()
+    suggested = suggest_sources(cc)
+    for name in SOURCE_KEYS if suggested else ():
+        sec, sug = services[name], suggested.get(name)
+        if source_locked(sec):
+            continue
+        if sug is None:
+            sec["source_by"] = "none"                     # maalle ei ole lähdettä: edellisen maan ehdotus ei jää näkyviin
+            continue
+        before = json.dumps(sec, sort_keys=True)
+        if name == "warnings" and sug.get("country") != sec.get("country"):
+            sec["areas"] = []                             # edellisen maan alueet eivät kelpaa
+        sec.update(sug, source_by="auto")
+        if name == "radiation" and sug["source"] == "safecast" and float(sec.get("radius_km") or 0) < 10:
+            sec["radius_km"] = 100
+        if json.dumps(sec, sort_keys=True) != before:
+            changed.add(name)
+    return changed
 
 
 def normalize_services(new: dict, old: dict) -> tuple[dict, set[str]]:
@@ -1885,6 +1962,9 @@ def normalize_services(new: dict, old: dict) -> tuple[dict, set[str]]:
             out["traffic"]["center"] = {"lat": lat, "lon": lon, "label": c}
         else:
             out["traffic"].pop("center", None)
+    for k, keys in SOURCE_KEYS.items():                  # käyttäjä vaihtoi lähteen → ohjattu käyttöönotto ei muuta sitä
+        if any(out[k].get(x) != (old.get(k) or {}).get(x) for x in keys):
+            out[k]["source_by"] = "user"
     for k in out:
         if out[k] != old.get(k):
             changed.add(k)

@@ -265,7 +265,7 @@ class PushHub:
         if self.last_seq is None:
             self.last_seq = cur
             return []
-        fresh = [a for a in w.alerts if a.get("seq", 0) > self.last_seq]
+        fresh = [a for a in w.alerts if a.get("seq", 0) > self.last_seq and not a.get("quiet")]
         self.last_seq = cur
         desktop = bool(self.mon.cfg.get("watch", {}).get("desktop"))
         return sorted([a for a in fresh if a.get("kind") == "palvelu" or desktop or a.get("kind") == "testi"],

@@ -54,7 +54,9 @@ from .webpush import PushHub, device_name
 from .messaging import (ssl_context as client_ssl_context, DEFAULT_MESSAGING, MessagingHub, friendly_error, http_session, normalize_messaging, split_message,
                         validate_passcode, ws_options)
 from .bmapi import BMApi, BMApiError
-from .services import DEFAULT_SERVICES, MA_COUNTRIES, MA_FEED, ServiceHub, distance_km, fetch_text, ma_areas, normalize_services, parse_meteoalarm
+from .quiet import DEFAULT_QUIET, QuietHours, normalize_quiet
+from .services import (DEFAULT_SERVICES, MA_COUNTRIES, MA_FEED, ServiceHub, apply_sources, distance_km, fetch_text, ma_areas,
+                       normalize_services, parse_meteoalarm)
 from .features import (CALL_OR_ID, DEFAULT_DEVICES, DEFAULT_WATCH, Commands, DeviceMonitor, Heard, Stats,
                        Watcher, bm_user_history)
 
@@ -316,6 +318,9 @@ class Monitor:
         self.hub = MessagingHub(self.cfg["messaging"], d, self.touch)
         self.hub.bln.home_fn = self._home_latlon          # tiedotteiden lähialue
         self.heard = Heard()
+        self.cfg["quiet"] = {**DEFAULT_QUIET, **(self.cfg.get("quiet") or {})}
+        self.quiet = QuietHours(self)                     # hiljaiset tunnit hälytyksille
+        self.hub.quiet_fn = self.quiet.active
         self.watcher = Watcher(self)
         self.push = PushHub(self, self.cfg_path.parent)
         # Salaisuudet käyttöjärjestelmän salasanavarastoon (vanhat asetustiedoston arvot siirretään sinne)
@@ -670,8 +675,14 @@ class Monitor:
             self.cfg["devices"] = out
             self.devmon._ids_cache = self.devmon.ids()
             self.devmon.wake.set()
+        if "quiet" in new:
+            self.cfg["quiet"] = normalize_quiet(new["quiet"] or {}, self.cfg.get("quiet") or {})
+            self.quiet.tick()
         if "services" in new:
             out, changed = normalize_services(new["services"], self.cfg["services"])
+            if new["services"].get("auto_sources"):      # ohjattu käyttöönotto: lähteet kotisijainnin maan mukaan
+                loc = out["location"]
+                changed |= apply_sources(out, self.act.countries.at(loc.get("lat"), loc.get("lon")))
             self.cfg["services"] = out
             self.services.reconfigure(changed)
         if "language" in new:
@@ -680,6 +691,7 @@ class Monitor:
                 raise ValueError(tr("Virheellinen kieli"))
             self.cfg["language"] = lang
             set_lang(lang)
+            self.services.services["warnings"].wake.set()      # varoitusten tekstit uudella kielellä heti
         if "car" in new:
             self.cfg["car"] = normalize_car(new["car"] or {}, self.cfg.get("car") or {})
         if "units" in new:
@@ -1102,6 +1114,7 @@ class Monitor:
             "talkgroups": rows,
             "messaging": self.hub.status(),
             "alerts": list(self.watcher.alerts)[:50],
+            "quiet": self.quiet.active(),
             "watch_status": self.watch_status(),
             "devices": self.devmon.snapshot(),
             "services": self.services.snapshot(),
@@ -3525,6 +3538,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.winlink.run()))
     tasks.append(asyncio.create_task(mon.lan_tls_watch()))
     tasks.append(asyncio.create_task(mon.push.run(mon.alert_text)))
+    tasks.append(asyncio.create_task(mon.quiet.run()))
     tasks.append(asyncio.create_task(mon.prop.run()))
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
     tasks.append(asyncio.create_task(mon.tropo.run()))

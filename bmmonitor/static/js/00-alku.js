@@ -244,6 +244,7 @@ function render() {
   safe(renderGate);
   safe(renderUpdate);
   safe(renderDoctor);
+  safe(renderQuiet);
   if (TAB === "checkin") safe(renderCheckin);
   if (TAB === "tyokalut") safe(ospRender);
   safe(renderQso);
@@ -411,7 +412,7 @@ function fillBmCfg() {       // BrandMeister → Asetukset
 }
 function fillSettings() {    // Ohjelma-välilehti
   $("verInfo").textContent = ""; aboutLine(); fillUi(); $("themeSel").value = S.config.theme || "dark";
-  safe(fillCarCfg);
+  safe(fillCarCfg); safe(fillQuiet);
   $("langSel").value = LANG; $("unitSel").value = S.config.units || "metric"; $("updAuto").checked = S.config.update_check !== false; $("updBeta").checked = !!S.config.update_beta;
   const p = S.paths;
   $("paths").innerHTML = [["Asetukset", p.config], ["Puheluloki", p.calls_csv], ["SMS/data-loki", p.data_csv], ["Datan raakatapahtumat", p.raw]]

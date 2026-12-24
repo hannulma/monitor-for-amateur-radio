@@ -48,20 +48,44 @@ function obRenderTodo() {
     ? `<li><span>${esc(T(t))}</span><a href="${docBase}${go.slice(4)}${LANG === "fi" ? ".fi" : ""}.md" target="_blank" rel="noopener">${esc(T("Avaa"))} ↗</a></li>`
     : `<li class="${ok ? "ok" : ""}"><span>${esc(T(t))}</span>${ok ? "" : `<button data-obgo="${i}">${esc(T("Avaa"))}</button>`}</li>`).join("");
   const list = obTodo();
-  $("obTodo").querySelectorAll("button[data-obgo]").forEach(b => b.onclick = async () => {
-    const go = list[+b.dataset.obgo][2];
-    if (go.startsWith("ob:")) return obShow(+go.slice(3));
-    await obDone(true);
-    // kohteen välilehti piilossa → näytä se, muuten asetukseen ei pääse
-    const el = go.startsWith("tab:") ? null : go.startsWith("#") ? document.querySelector(go)
-      : (document.querySelector(`main section[data-fold="${go}"]`) || document.querySelector(`.setgroup[data-sg="${go}"]`));
-    const tab = go.startsWith("tab:") ? go.slice(4) : el && el.closest("[data-tab]") && el.closest("[data-tab]").dataset.tab;
-    if (tab && hiddenTabs().has(tab)) {
-      const j = await saveCfg({hidden_tabs: [...hiddenTabs()].filter(t => t !== tab)});
-      if (j.ok) { S.config = j.config; applyHiddenTabs(); fillTabPick(); }
-    }
-    docGo(go);
+  $("obTodo").querySelectorAll("button[data-obgo]").forEach(b => b.onclick = () => obGo(list[+b.dataset.obgo][2]));
+}
+async function obGo(go) {
+  if (go.startsWith("ob:")) return obShow(+go.slice(3));
+  await obDone(true);
+  // kohteen välilehti piilossa → näytä se, muuten asetukseen ei pääse
+  const el = go.startsWith("tab:") ? null : go.startsWith("#") ? document.querySelector(go)
+    : (document.querySelector(`main section[data-fold="${go}"]`) || document.querySelector(`.setgroup[data-sg="${go}"]`));
+  const tab = go.startsWith("tab:") ? go.slice(4) : el && el.closest("[data-tab]") && el.closest("[data-tab]").dataset.tab;
+  if (tab && hiddenTabs().has(tab)) {
+    const j = await saveCfg({hidden_tabs: [...hiddenTabs()].filter(t => t !== tab)});
+    if (j.ok) { S.config = j.config; applyHiddenTabs(); fillTabPick(); }
+  }
+  docGo(go);
+}
+// Palvelujen lähteet kotisijainnin maan mukaan: palvelin valitsee, käyttäjän omaa valintaa ei muuteta
+const OB_SRC = [["warnings", "Säävaroitukset"], ["traffic", "Tieliikennetiedotteet"], ["aurora", "Revontulet"], ["radiation", "Säteily"]];
+async function obSources() {
+  const u = obUses(), box = $("obSrcBox");
+  box.style.display = "none";
+  if (((S.config.services || {}).location || {}).lat == null || (u.length && !u.includes("watch") && !u.includes("car"))) return;
+  const j = await saveCfg({services: {auto_sources: true}});
+  if (!j.ok) return;
+  S.config = j.config; fillServices();
+  $("obSrc").innerHTML = OB_SRC.map(([k, name]) => {
+    const c = S.config.services[k] || {}, own = c.source_by === "user" || (!c.source_by && c.enabled);
+    const opt = document.querySelector(`.svc[data-svc="${k}"] [data-k="source"] option[value="${c.source}"]`);
+    const land = c.source === "meteoalarm" && c.country ? ` – ${((S.services || {}).ma_countries || {})[c.country] || c.country}` : "";
+    const src = own || c.source_by === "auto" ? (opt ? opt.textContent : c.source) + land : T("ei vielä saatavilla alueellasi");
+    return `<li><span><b>${esc(T(name))}</b>: ${esc(src)}${own ? ` <span class="muted">(${esc(T("oma valintasi"))})</span>` : ""}</span>`
+      + `<button data-obsrc="${k}">${esc(T("Vaihda"))}</button></li>`;
+  }).join("");
+  $("obSrc").querySelectorAll("button[data-obsrc]").forEach(b => b.onclick = async () => {
+    await obGo("tab:palvelut");
+    const sec = svcSec(b.dataset.obsrc);
+    if (sec) { if (sec.classList.contains("folded")) setFold(sec, false); sec.scrollIntoView({block: "start"}); }
   });
+  box.style.display = "";
 }
 function obPresetTabs() {
   const u = obUses(); if (!u.length) return;
@@ -75,7 +99,7 @@ function obShow(n) {
   $("obBack").style.visibility = n > 1 && n < OB_LAST ? "" : "hidden";
   $("obSkip").style.visibility = n < OB_LAST ? "" : "hidden";
   $("obNext").textContent = T(n === OB_LAST ? "Aloita käyttö" : "Seuraava");
-  if (n === OB_LAST) obRenderTodo();
+  if (n === OB_LAST) { obRenderTodo(); safe(obSources); }
   const f = $("obBg").querySelector(`.obstep[data-ob="${n}"] input, .obstep[data-ob="${n}"] select`);
   if (f) f.focus(); else $("obNext").focus();
 }
@@ -262,6 +286,22 @@ function helpRenderResults() {
     li.onclick = go; li.onkeydown = e => { if (e.key === "Enter") go(); };
   });
 }
+// ---------------- hiljaiset tunnit ----------------
+function fillQuiet() {
+  const q = S.config.quiet || {};
+  $("quietOn").checked = !!q.enabled; $("quietFrom").value = q.from || "22:00"; $("quietTo").value = q.to || "07:00";
+}
+function renderQuiet() {
+  const q = (S.config || {}).quiet || {};
+  const t = !q.enabled ? T("Pois") : `${q.from}–${q.to}${S.quiet ? " · " + T("nyt käynnissä") : ""}`;
+  if ($("quietCount").textContent !== t) $("quietCount").textContent = t;
+}
+async function saveQuiet() {
+  const j = await saveCfg({quiet: {enabled: $("quietOn").checked, from: $("quietFrom").value, to: $("quietTo").value}});
+  if (j.ok) { S.config = j.config; $("quietErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`; renderQuiet(); setTimeout(() => { $("quietErr").textContent = ""; }, 2500); }
+  else $("quietErr").textContent = j.error;
+}
+["quietOn", "quietFrom", "quietTo"].forEach(id => { $(id).onchange = saveQuiet; });
 // ---------------- lähiverkon yhdistämispyynnöt ----------------
 // Etälaite pyytää yhteyttä kirjautumissivulla; ohjelman omalle koneelle tulee kysymys ja sama nelinumeroinen koodi.
 function renderPair() {

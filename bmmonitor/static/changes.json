@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.48.0b1",
+      "date": "2026-12-24",
+      "new": [
+        {
+          "fi": "Hiljaiset tunnit (Ohjelma → Hiljaiset tunnit): valitsemanasi aikana hälytyksistä ei tule ilmoituksia, ääntä eikä radioviestejä. Punaiset säävaroitukset tulevat aina läpi, ja lopuksi tulee yksi yhteenveto.",
+          "en": "Quiet hours (App → Quiet hours): during the period you choose, alerts cause no notifications, sounds or radio messages. Red weather warnings always come through, and one summary arrives at the end."
+        },
+        {
+          "fi": "Ohjattu käyttöönotto ehdottaa säävaroitusten, tieliikennetiedotteiden, revontulien ja säteilyn lähteet kotisijaintisi mukaan. Voit vaihtaa ne myöhemmin Palvelut-välilehdellä.",
+          "en": "The setup wizard suggests the sources for weather warnings, road traffic, aurora and radiation by your home location. You can change them later on the Services tab."
+        },
+        {
+          "fi": "Ilmatieteen laitoksen varoitukset näkyvät ruotsiksi tai englanniksi, kun ohjelman kieli ei ole suomi.",
+          "en": "Finnish Meteorological Institute warnings are shown in Swedish or English when the app language is not Finnish."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Säävaroitusten ajat (nyt, ma, ti…) näkyvät ohjelman kielellä. Aiemmin ne olivat suomeksi kaikilla kielillä.",
+          "en": "Weather warning times (now, Mon, Tue…) are shown in the app language. They used to be in Finnish in every language."
+        }
+      ]
+    },
+    {
       "v": "0.47.0",
       "date": "2026-12-24",
       "stable": true,
