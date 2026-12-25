@@ -2,6 +2,27 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.50.0",
+      "date": "2026-12-25",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.50.0: Kuulunko minä? näyttää, kuka on kuullut omat lähetyksesi. Useampi radio voi lähettää eri kaistoilla, esimerkiksi digi VHF:ltä UHF:lle, ja APRS-kartalla voit verrata radioitasi.",
+          "en": "Stable release 0.50.0: Am I heard? shows who has heard your own transmissions. Several radios can transmit on different bands, for example a digipeater from VHF to UHF, and you can compare your radios on the APRS map."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Kahden radion kuulema sama paketti lasketaan vain kerran.",
+          "en": "The same packet heard by two radios is counted only once."
+        },
+        {
+          "fi": "Digi peruu oman toistonsa myös silloin, kun toisen digin toisto kuullaan radiolla, joka antaa paketit tekstinä (Yaesu FTM, TNC-2).",
+          "en": "The digipeater now cancels its own repeat also when another digipeater's copy is heard with a radio that delivers packets as text (Yaesu FTM, TNC-2)."
+        }
+      ]
+    },
+    {
       "v": "0.50.0b3",
       "date": "2026-12-25",
       "new": [

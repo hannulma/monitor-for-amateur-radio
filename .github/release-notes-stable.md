@@ -1,5 +1,20 @@
-**Vakaa versio 0.49.0.** Matkavahti kertoo ajaessasi, mitä edessä on, ja Signaalin reitti näyttää asemasi yhteydet elävänä kaaviona. Tieliikennetiedotteet ja ajokeli tulevat nyt myös Liettuasta. Alla myös 0.46–0.48-sarjojen uudistukset.
-*Stable release 0.49.0 – Trip watch tells you what is ahead when you drive, and Signal path shows your station's connections as a live diagram. Road traffic notices and driving conditions now also cover Lithuania. The 0.46–0.48 series features are listed below.*
+**Vakaa versio 0.50.0.** Kuulunko minä? näyttää, kuka on kuullut omat lähetyksesi. Useampi radio voi nyt lähettää eri kaistoilla, ja APRS-kartalla voit verrata radioitasi. Alla myös 0.47–0.49-sarjojen uudistukset.
+*Stable release 0.50.0 – Am I heard? shows who has heard your own transmissions. Several radios can now transmit on different bands, and you can compare your radios on the APRS map. The 0.47–0.49 series features are listed below.*
+
+### Uutta 0.50.0:ssa / New in 0.50.0
+
+- **Kuulunko minä?** (Ohjelma → Kuulunko minä?): yhdestä näkymästä näet, kuka on kuullut omat lähetyksesi. APRS: mitkä digit toistivat pakettisi ja mikä iGate vei ne verkkoon, etäisyyksineen. DMR: viimeisimmät lähetyksesi BrandMeisterissä ja signaalin laatu, jos toistin tai hotspot ilmoittaa sen. HF ja digimoodit: PSK Reporterin ja RBN:n raportit bandeittain. Näkymä ei lähetä mitään.
+  *Am I heard? (App → Am I heard?): one view shows who has heard your own transmissions. APRS: which digipeaters repeated your packets and which iGate took them to the network, with distances. DMR: your latest transmissions on BrandMeister and the signal quality if the repeater or hotspot reports it. HF and digital modes: PSK Reporter and RBN reports by band. The view transmits nothing.*
+- **Lähetys usealla radiolla:** valitse radiolle käyttö VHF, UHF, HF tai satelliitti. Kun kaistoja on useita, valitset kaistoittain majakan, viestit, lähetyspolun ja sen, millä kaistoilla digi toistaa kuullut paketit, esimerkiksi VHF:ltä UHF:lle. Yhden radion asema toimii kuten ennen.
+  *Transmitting with several radios: set the use of each radio to VHF, UHF, HF or satellite. With several bands you choose per band the beacon, messages, transmit path and on which bands the digipeater repeats heard packets, for example from VHF to UHF. A station with one radio works as before.*
+- **Satelliittiradio** (145,825 MHz): kuullut paketit menevät kartalle ja verkkoon. Majakka, viestit ja satelliitista kuultujen pakettien toisto maanpäälliselle kaistalle ovat oletuksena pois. Uutta: kerro, miten se toimii.
+  *Satellite radio (145.825 MHz): heard packets go to the map and the network. The beacon, messages and repeating packets heard from a satellite on a terrestrial band are off by default. This is new: please tell us how it works.*
+- **APRS-kartta radioittain ja radioiden vertailu:** kun radioita on vähintään kaksi, näet, mitä kukin radio kuuli, mitkä asemat kuuli vain se ja kuinka kaukaa suoraan. Näin voi verrata esimerkiksi antenneja.
+  *APRS map by radio and radio comparison: with two or more radios you can see what each radio heard, which stations only it heard and how far away it heard directly. Handy for comparing antennas, for example.*
+- **Oma iGate odottaa** oman majakkasi kanssa 8 sekuntia ja vie sen verkkoon vain, jos kukaan muu ei vienyt. Näin näet, mitkä muut iGatet kuulevat sinut.
+  *Your own iGate waits 8 seconds with your own beacon and takes it to the network only if nobody else did. This way you see which other iGates hear you.*
+- **Korjattu:** kahden radion kuulema sama paketti lasketaan vain kerran, ja digi peruu oman toistonsa myös silloin, kun toisen digin toisto kuullaan radiolla, joka antaa paketit tekstinä (Yaesu FTM, TNC-2).
+  *Fixed: the same packet heard by two radios is counted only once, and the digipeater cancels its own repeat also when another digipeater's copy is heard with a radio that delivers packets as text (Yaesu FTM, TNC-2).*
 
 ### Uutta 0.49.0:ssa / New in 0.49.0
 
@@ -43,17 +58,6 @@
   *Lightning alerts across the Nordic and Baltic countries: the FMI data also covers Sweden, Norway, Denmark and the Baltic states; label corrected.*
 - **Asennuksen tarkistus** huomauttaa, jos varoitus-, salama- tai tieliikennelähde ei sovi kotisijaintiin.
   *The installation check points out when the warning, lightning or road traffic source does not fit your home location.*
-
-### Uutta 0.46.0:ssa / New in 0.46.0
-
-- **Linux arm64 (Raspberry Pi 4/5, 64-bittinen Raspberry Pi OS):** oma paketti `…-linux-arm64.tar.gz`, Direwolf mukana; automaattinen päivitys tunnistaa sen. Kokeellinen – kerro, miten se toimii.
-  *Linux arm64 (Raspberry Pi 4/5, 64-bit Raspberry Pi OS): a package of its own, `…-linux-arm64.tar.gz`, with Direwolf; automatic update recognises it. Experimental – please tell us how it works.*
-- **Laitteen yhdistäminen ilman salasanaa:** lähiverkkokäytön kirjautumissivun *Pyydä hyväksyntä ohjelman koneelta* näyttää nelinumeroisen koodin, ja ohjelman omalle koneelle tulee kysymys samalla koodilla (Salli / Hylkää). Pyyntö vanhenee kahdessa minuutissa.
-  *Connecting a device without the password: Ask for approval on the app's computer on the local network sign-in page shows a four-digit code, and the app's own computer gets a prompt with the same code (Allow / Deny). A request expires in two minutes.*
-- **Yhteensopivuustaulukko** ([COMPATIBILITY](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/docs/COMPATIBILITY.md)): radiot, TNC:t ja muut laitteet tilalla testattu / kokeellinen / käyttäjän ilmoittama, sekä ohjeet *FTM-310 + SCU-20 Linuxilla* ja *Direwolf + Digirig*.
-  *Compatibility table: radios, TNCs and other devices marked tested / experimental / user-reported, plus guides FTM-310 + SCU-20 on Linux and Direwolf + Digirig.*
-- Julkaisun Linux-paketit testataan käännöksen jälkeen käynnistämällä ne. Asennusohjelman ja Python-paketin tekijä on nyt OH2BEA.
-  *Release Linux packages are smoke-tested by starting them after the build. The installer's and Python package's publisher is now OH2BEA.*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 
