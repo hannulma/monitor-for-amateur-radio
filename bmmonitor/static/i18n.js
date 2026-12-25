@@ -416,8 +416,6 @@
     "Ei radiota, jolla voi lähettää": "No radio that can transmit", "Yhdistetty: {n}": "Connected: {n}",
     "Vastaanotto pois päältä – ota se käyttöön alla Radiot ja TNC:t -osiosta.": "Receiving is off – switch it on in the Radios and TNCs section below.",
     "APRS-viestit radiolla": "APRS messages on the radio",
-    "Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Radiolla lähetetään vain APRS-viestejä, jos se on sallittu (APRS-viestit radiolla), ja silloin käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu. Kuullut paketit tallennetaan tälle koneelle 30 vuorokaudeksi.":
-      "The program listens to the radios below at the same time. Only APRS messages are transmitted on the radio, and only if allowed (APRS messages on the radio); then the first connected radio that is allowed to transmit is used. Heard packets are stored on this computer for 30 days.",
     "Äänikortin kautta liitetylle radiolle käytä Graywolfia tai Direwolfia ja valitse tyypiksi KISS TCP tai AGWPE.":
       "For a radio connected through a sound card, use Graywolf or Direwolf and choose KISS TCP or AGWPE as the type.",
     "APRS-viestit, kuittaukset ja komentojen vastaukset voidaan lähettää myös radiolla. Lähetys käyttää ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu (Radiot ja TNC:t).":
@@ -2909,7 +2907,6 @@
     "kohtalainen": "fair",
     "heikko": "poor",
     "Majakka lähtee radion lisäksi suoraan verkkoon. Silloin APRS-IS ei näytä, mikä iGate kuuli radiolähetyksen.": "The beacon goes straight to the network as well as out by radio. APRS-IS then does not show which iGate heard the radio transmission.",
-    "Oma iGatesi vei osan paketeista verkkoon ensin, joten muut ne kuulleet iGatet eivät näy.": "Your own iGate took some of the packets to the network first, so other iGates that heard them are not shown.",
     "Majakan lähetyspolku on tyhjä, joten digit eivät toista sitä.": "The beacon's transmit path is empty, so digipeaters do not repeat it.",
     "Ohjelma ei ole yhteydessä APRS-IS-verkkoon, joten iGatet eivät näy.": "The app is not connected to APRS-IS, so iGates are not shown.",
     "Ohjelmalla ei ole käytössä radiota, joten digit näkyvät vain verkon kautta.": "The app has no radio in use, so digipeaters are shown only via the network.",
@@ -2973,6 +2970,29 @@
     "ei asemia, joita muut eivät kuulleet": "no stations the others did not hear",
     "Vertailu alkaa {t}, josta lähtien kaikilla radioilla on paketteja.": "The comparison starts at {t}, when every radio had heard packets.",
     "Sama paketti kahdella radiolla lasketaan kummallekin.": "A packet heard by two radios counts for both.",
+    "Käyttö": "Use",
+    "Satelliitti (145,825 MHz)": "Satellite (145.825 MHz)",
+    "VHF (2 m)": "VHF (2 m)",
+    "UHF (70 cm)": "UHF (70 cm)",
+    "sama kuin yhteinen": "same as the common path",
+    "Satelliitti palvelee kerralla laajaa aluetta. Lähetä automaattista majakkaa vain, jos asema on valvottu.": "A satellite serves a wide area at once. Send an automatic beacon only if the station is attended.",
+    "Tällä kaistalla vain kuunnellaan.": "Receive only on this band.",
+    "Digi toistaa satelliitista kuullut paketit:": "Digipeat packets heard from a satellite on:",
+    "Digi toistaa täällä kuullut paketit:": "Digipeat packets heard here on:",
+    "Digi on nyt pois päältä.": "The digipeater is currently off.",
+    "Pääkaista": "Main band",
+    "ensimmäinen lähettävä radio": "first transmitting radio",
+    "Viestit lähtevät kaistalla, jolla vastaanottaja kuului viimeksi. Pääkaistaa käytetään, kun vastaanottajaa ei ole kuultu.": "Messages go out on the band where the recipient was last heard. The main band is used when the recipient has not been heard.",
+    "{n} on nyt satelliittitaajuudella 145,825 MHz: majakka, digi ja iGaten lähetys odottavat. Viestit lähtevät polulla ARISS.": "{n} is now on the satellite frequency 145.825 MHz: the beacon, digipeater and iGate transmissions are waiting. Messages go out with the path ARISS.",
+    "ei toistoa": "not repeated",
+    "Osan paketeista vei verkkoon vain oma iGatesi. Se odottaa ensin muita, joten muut iGatet eivät kuulleet niitä tai olivat hitaampia.": "Some packets were taken to the network only by your own iGate. It waits for others first, so other iGates did not hear them or were slower.",
+    "Lähetys kaistoittain": "Transmission by band",
+    "Lähetys kaistoittain →": "Transmission by band →",
+    "Valitse, mitä kullakin kaistalla lähetetään. Majakka voi lähteä usealla kaistalla. Viesti lähtee kaistalla, jolla vastaanottaja kuului viimeksi.": "Choose what is transmitted on each band. The beacon can go out on several bands. A message goes out on the band where the recipient was last heard.",
+    "Digi voi toistaa paketin samalla kaistalla, toisella tai molemmilla, esimerkiksi VHF:llä kuullun UHF:lle. Jos toinen digi ehtii ensin, vain sen kaistan toisto perutaan.": "The digipeater can repeat a packet on the same band, another band or both, for example from VHF to UHF. If another digipeater gets there first, only the repeat on that band is cancelled.",
+    "Satelliitista kuullut paketit menevät kartalle ja iGaten kautta verkkoon. Niiden toisto maanpäälliselle kaistalle on oletuksena pois. Jos otat sen käyttöön, paketti toistetaan kerran omalla alueellasi. Satelliittitaajuudelle digi ei toista koskaan.": "Packets heard from a satellite go to the map and through the iGate to the network. Repeating them on a terrestrial band is off by default. If you turn it on, a packet is repeated once in your own area. The digipeater never repeats on the satellite frequency.",
+    "Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Käyttö kertoo, mitä kanavaa radio kuuntelee: saman kaistan radiot ovat samalla APRS-taajuudella, ja niistä lähettää listan ensimmäinen yhdistetty radio, jolle lähetys on sallittu. Kuullut paketit tallennetaan tälle koneelle 30 vuorokaudeksi.": "The app listens to all the radios below at the same time. Use tells which channel the radio listens to: radios on the same band are on the same APRS frequency, and the first connected radio in the list that is allowed to transmit does the transmitting. Heard packets are stored on this computer for 30 days.",
+    "Lähetyspolku": "Transmit path",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

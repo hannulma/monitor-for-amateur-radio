@@ -651,8 +651,8 @@ watched talkgroups via that device (ContextID), kept in `rpt_last.json` for 30 d
   own callsign → `MYCALL*`; max 8 digis. `Station.digi(p)` from `AprsRx.handle_frame` (after `gate`): config
   `aprsrx.digi` {enabled, delay 0/2/5/10 s, max_per_min 10/20/40}; amateur check `hamcall.check` + iGate block list
   (`_reject(..., way="digi")`); key (src, dest, info), not again within 30 s; viscous delay with `loop.call_later` —
-  a copy of the same packet with any used hop cancels it; transmitted with `AprsRx.transmit(src, dest, path, info)` on
-  the first TX radio. Status `snapshot()["digi"]`.
+  a copy of the same packet with any used hop heard on the same band cancels it; seen, waiting and rate limit are per target band.
+  Targets from `TxRoutes.for_digi(band)` (below), transmitted with `AprsRx.transmit_on`. Status `snapshot()["digi"]`.
 - `qslcard.py`: `qsos.card_sent`, `card_rcvd` (YYYYMMDD), `qsl_via`; ADIF export QSL_SENT/QSL_SDATE, QSL_RCVD/QSL_RDATE
   (export only, not to log services), QSL_VIA always; import maps them unless the record is a LoTW report (APP_LOTW_*).
   `select()` (unsent / all, time range, call prefix or `*` pattern, direct only), `group_labels()` (same call + via,
@@ -869,6 +869,22 @@ digipeaters have a different path and stay separate. A second identical frame fr
 `,id1,id2,` (NULL in older rows). `summary`, `cells` and `stations` take `radio=<id>` (`radio_cond`); unknown ids mean all. `summary.radios`
 (`_compare`, only with ≥ 2 enabled radios) gives packets, stations, farthest direct station and stations only that radio heard, counted from the
 moment every radio has heard something. Weather, object and APRS-IS layers are not filtered by radio.
+
+**Which radio transmits** (0.50.0b3, `bmmonitor/txroute.py`, `AprsRx.routes`). Each radio has `band` vhf (default) / uhf / hf / sat; no frequencies
+are hard-coded except the satellite one: `band(rid)` is `sat` while radio control reports 145.825 MHz ± 10 kHz. Radios on the same band share a channel and
+one of them transmits (`link(band)` = first connected in list order). `aprsrx.bands[band]` {beacon, msg, path, digi_to} with `null`/missing = default:
+beacon on the main band only, messages everywhere but satellite, common path (satellite `ARISS`), digipeat on the same band (satellite: none).
+`aprsrx.main_band` "" = band of the first TX radio.
+- `for_message(to)`: band where the recipient was last heard (24 h) if messages are allowed there, else the main band. `for_gate(to)` (IS→RF): the
+  same but never satellite; stations heard only via satellite are not "heard locally" for the iGate. Packets heard on the satellite band are gated
+  with `qAO`. `for_beacon()`: chosen bands; never on a terrestrial radio that is momentarily tuned to the satellite frequency.
+- Digipeating from satellite (`sat_digi_path`, only if chosen; never to satellite): `SGATE` or own call as the next hop → replaced, the rest kept;
+  otherwise a satellite-relayed packet gets `MYCALL*` appended and unused hops dropped, so it is heard only locally. A ground station heard directly
+  (unused `ARISS`) is not repeated.
+- A packet heard on two bands within 10 s is stored once, but the digipeater sees it on both (`AprsRx._heard_also`).
+- **Own packets and the iGate:** position and status packets of own stations wait `OWN_GATE_WAIT` (8 s) in `Station._hold_own`. If another iGate's copy
+  arrives from APRS-IS meanwhile (or the beacon also went straight to APRS-IS), the own copy is not sent. Messages are never delayed.
+- UI: radio field *Use* and the card `#bandCard` (*Transmission by band*), shown only with two or more bands or a satellite radio.
 
 **Am I heard?** (0.50, `bmmonitor/heardme.py`, `GET /api/heardme[?period=24h|7d]`; UI `static/js/15-kuulunko-mina.js`, section
 `cfg-heard`). Own calls = base calls of the log call, the APRS-IS login and the beacon call. Nothing is transmitted and no new

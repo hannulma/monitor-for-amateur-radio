@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.50.0b3",
+      "date": "2026-12-25",
+      "new": [
+        {
+          "fi": "Lähetys usealla radiolla: valitse radiolle käyttö VHF, UHF, HF tai satelliitti. Kun kaistoja on useita, valitset kaistoittain majakan, viestit, lähetyspolun ja sen, millä kaistoilla digi toistaa kuullut paketit, esimerkiksi VHF:ltä UHF:lle. Viesti lähtee kaistalla, jolla vastaanottaja kuului viimeksi.",
+          "en": "Transmitting with several radios: set the use of each radio to VHF, UHF, HF or satellite. With several bands you choose per band the beacon, messages, transmit path and on which bands the digipeater repeats heard packets, for example from VHF to UHF. A message goes out on the band where the recipient was last heard."
+        },
+        {
+          "fi": "Satelliittiradio (145,825 MHz): kuullut paketit menevät kartalle ja verkkoon, ja lähetyspolku on ARISS. Majakka, viestit ja satelliitista kuultujen pakettien toisto maanpäälliselle kaistalle ovat oletuksena pois. Jos radion ohjaus kertoo radion olevan satelliittitaajuudella, majakka, digi ja iGaten lähetys odottavat.",
+          "en": "Satellite radio (145.825 MHz): heard packets go to the map and the network, and the transmit path is ARISS. The beacon, messages and repeating packets heard from a satellite on a terrestrial band are off by default. If radio control reports the satellite frequency, the beacon, digipeater and iGate transmissions wait."
+        },
+        {
+          "fi": "Oma iGate odottaa oman majakkasi kanssa 8 sekuntia ja vie sen verkkoon vain, jos kukaan muu ei vienyt. Näin Kuulunko minä? näyttää, mitkä muut iGatet kuulevat sinut.",
+          "en": "Your own iGate waits 8 seconds with your own beacon and takes it to the network only if nobody else did. This way Am I heard? shows which other iGates hear you."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Digi peruu oman toistonsa myös silloin, kun toisen digin toisto kuullaan radiolla, joka antaa paketit tekstinä (Yaesu FTM, TNC-2).",
+          "en": "The digipeater now cancels its own repeat also when another digipeater's copy is heard with a radio that delivers packets as text (Yaesu FTM, TNC-2)."
+        }
+      ]
+    },
+    {
       "v": "0.50.0b2",
       "date": "2026-12-25",
       "new": [

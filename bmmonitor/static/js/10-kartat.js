@@ -942,10 +942,74 @@ async function radioSaved(res) {         // ennen Äänitasot / Testaa: tallenna
   res.innerHTML = `<span class="bad">${esc($("rxErr").textContent || T("Tallennus ei onnistunut"))}</span>`;
   return false;
 }
+// ---------- lähetys kaistoittain: näkyy vain, kun radioita on usealla kaistalla tai satelliittitaajuudella ----------
+const BANDS_TX = ["vhf", "uhf", "hf", "sat"];
+const BAND_LONG = {vhf: "VHF (2 m)", uhf: "UHF (70 cm)", hf: "HF", sat: "Satelliitti (145,825 MHz)"};
+const BAND_NAME = {vhf: "VHF", uhf: "UHF", hf: "HF", sat: "Satelliitti"};
+const BAND_PATHS = {ground: [["", "sama kuin yhteinen"], ["none", "ei polkua"], ["WIDE1-1", "WIDE1-1"], ["WIDE2-1", "WIDE2-1"], ["WIDE1-1,WIDE2-1", "WIDE1-1,WIDE2-1"]],
+  sat: [["", "ARISS"], ["APRSAT", "APRSAT"], ["RS0ISS", "RS0ISS"]]};
+let bandDraft = {bands: {}, main: ""};
+const bandDef = b => { const c = bandDraft.bands[b] || {}; return {beacon: c.beacon == null ? null : c.beacon, msg: c.msg == null ? b !== "sat" : c.msg, path: c.path || "", digi_to: c.digi_to || (b === "sat" ? [] : [b])}; };
+function bandInfo() {        // kaistat käytössä olevista radioista: {vhf: {names, tx}}, listan järjestyksessä
+  const out = {};
+  for (const r of radioDraft) {
+    if (r.enabled === false || (r.dw && r.dw.modem === "ais" && r.type === "dw_audio")) continue;
+    const o = out[r.band || "vhf"] = out[r.band || "vhf"] || {names: [], tx: false};
+    o.names.push(r.name || T(BAND_NAME[r.band || "vhf"]));
+    if (r.tx && !RX_ONLY_RTYPES.includes(r.type)) o.tx = true;
+  }
+  return out;
+}
+function bandMain(I) {
+  const ok = Object.keys(I).filter(b => I[b].tx && b !== "sat");
+  return ok.includes(bandDraft.main) ? bandDraft.main : ok[0] || "";
+}
+function renderBands() {
+  const I = bandInfo(), bs = Object.keys(I), show = bs.length > 1 || bs.includes("sat"), box = $("bandList");
+  $("bandCard").style.display = show ? "" : "none";
+  if (!show) { box.innerHTML = ""; return; }
+  const main = bandMain(I), any = bs.some(b => bandDef(b).beacon), targets = bs.filter(b => I[b].tx && b !== "sat"), dg = (S.config.aprsrx || {}).digi || {};
+  box.innerHTML = bs.map(b => {
+    const c = bandDef(b), sat = b === "sat", bc = c.beacon != null ? c.beacon : !any && b === main;
+    const paths = BAND_PATHS[sat ? "sat" : "ground"].map(([v, t]) => `<option value="${v}"${v === c.path ? " selected" : ""}>${esc(T(t))}</option>`).join("");
+    const tx = I[b].tx ? `<div class="frow"><div class="fld checks" style="align-self:end"><label><input type="checkbox" data-b="beacon"${bc ? " checked" : ""}> ${esc(T("Majakka"))}</label>
+        <label><input type="checkbox" data-b="msg"${c.msg ? " checked" : ""}> ${esc(T("Viestit"))}</label></div>
+        <div class="fld"><label>${esc(T("Lähetyspolku"))}</label><select data-b="path">${paths}</select></div></div>
+        ${sat ? `<div class="hint">${esc(T("Satelliitti palvelee kerralla laajaa aluetta. Lähetä automaattista majakkaa vain, jos asema on valvottu."))}</div>` : ""}`
+      : `<div class="hint">${esc(T("Tällä kaistalla vain kuunnellaan."))}</div>`;
+    const digi = targets.length ? `<div class="bdigi"><span>${esc(T(sat ? "Digi toistaa satelliitista kuullut paketit:" : "Digi toistaa täällä kuullut paketit:"))}</span>${targets.map(t =>
+      `<label><input type="checkbox" data-b="digi" value="${t}"${c.digi_to.includes(t) ? " checked" : ""}> ${esc(T(BAND_NAME[t]))}</label>`).join("")}</div>` : "";
+    return `<div class="bandrow" data-band="${b}"><div class="bandh"><b>${esc(T(BAND_NAME[b]))}</b> <span class="muted">${esc(I[b].names.join(", "))}</span></div>${tx}${digi}</div>`;
+  }).join("") + (targets.length ? `<div class="hint">${dg.enabled ? "" : esc(T("Digi on nyt pois päältä.")) + " "}<a href="#" data-docgo="aprs-g-igate">${esc(T("iGate ja toisto"))} →</a></div>` : "")
+    + (targets.length > 1 ? `<div class="frow"><div class="fld"><label for="bandMain">${esc(T("Pääkaista"))}</label><select id="bandMain"><option value="">${esc(T("ensimmäinen lähettävä radio"))}</option>${
+      targets.map(t => `<option value="${t}"${t === bandDraft.main ? " selected" : ""}>${esc(T(BAND_NAME[t]))}</option>`).join("")}</select>
+      <div class="hint">${esc(T("Viestit lähtevät kaistalla, jolla vastaanottaja kuului viimeksi. Pääkaistaa käytetään, kun vastaanottajaa ei ole kuultu."))}</div></div></div>` : "");
+}
+$("bandCard").addEventListener("change", e => {
+  const t = e.target, row = t.closest(".bandrow");
+  if (t.id === "bandMain") bandDraft.main = t.value;
+  else if (row && t.dataset.b) {
+    const c = b => bandDraft.bands[b] = {...(bandDraft.bands[b] || {})};
+    if (t.dataset.b === "beacon") $("bandList").querySelectorAll('[data-b="beacon"]').forEach(x => { c(x.closest(".bandrow").dataset.band).beacon = x.checked; });
+    else if (t.dataset.b === "digi") c(row.dataset.band).digi_to = [...row.querySelectorAll('[data-b="digi"]:checked')].map(x => x.value);
+    else c(row.dataset.band)[t.dataset.b] = t.type === "checkbox" ? t.checked : t.value;
+  } else return;
+  radioDirty = true; radioAutosave();
+});
+function bandState() {       // radio viritetty satelliittitaajuudelle: automaattiset lähetykset odottavat
+  const x = S.aprsrx || {}, ids = ((x.routes || {}).tuned_sat) || [], ns = (x.radios || []).filter(r => ids.includes(r.id)).map(r => r.name);
+  const t = ns.length ? T("{n} on nyt satelliittitaajuudella 145,825 MHz: majakka, digi ja iGaten lähetys odottavat. Viestit lähtevät polulla ARISS.", {n: ns.join(", ")}) : "";
+  if ($("satNote").textContent !== t) $("satNote").textContent = t;
+}
+function digiRoutes() {      // digin kortille: mihin kuullut toistetaan, kun kaistoja on useita
+  const I = bandInfo(), bs = Object.keys(I), ok = bs.filter(b => I[b].tx && b !== "sat");
+  if (bs.length < 2 || !ok.length) return "";
+  return bs.map(b => { const to = bandDef(b).digi_to.filter(t => ok.includes(t)); return `${T(BAND_NAME[b])} → ${to.map(t => T(BAND_NAME[t])).join(", ") || T("ei toistoa")}`; }).join(" · ");
+}
 function collectRadios() {
   return [...document.querySelectorAll("#radioList .radio")].map(el => {
     const g = k => el.querySelector(`[data-k="${k}"]`);
-    const r = {id: el.dataset.id, type: g("type").value, name: g("name").value, enabled: g("enabled").checked, tx: g("tx").checked};
+    const r = {id: el.dataset.id, type: g("type").value, name: g("name").value, enabled: g("enabled").checked, tx: g("tx").checked, band: g("band") ? g("band").value : "vhf"};
     if (g("host")) { r.host = g("host").value; r.port = g("port").value; }
     if (g("serial")) { r.serial = g("serial").value; r.baud = g("baud").value; }
     if (g("adev_in")) r.dw = {adev_in: g("adev_in").value, adev_out: g("adev_out").value, modem: g("modem").value === "ais" ? "ais" : +g("modem").value,
@@ -977,6 +1041,7 @@ function renderRadios() {
       <div class="frow">
         <div class="fld"><label>${esc(T("Nimi"))}</label><input type="text" data-k="name" value="${esc(r.name || "")}" maxlength="40" placeholder="${esc(T("esim. Graywolf"))}" style="width:150px"></div>
         <div class="fld"><label>${esc(T("Radion tyyppi"))}</label><select data-k="type">${opts}</select></div>
+        ${r.dw && r.dw.modem === "ais" && r.type === "dw_audio" ? "" : `<div class="fld"><label>${esc(T("Käyttö"))}</label><select data-k="band">${BANDS_TX.map(b => `<option value="${b}"${b === (r.band || "vhf") ? " selected" : ""}>${esc(T(BAND_LONG[b]))}</option>`).join("")}</select></div>`}
         ${conn}
         <div class="fld checks" style="align-self:end">
           <label><input type="checkbox" data-k="enabled"${r.enabled !== false ? " checked" : ""}> ${esc(T("Käytössä"))}</label>
@@ -990,7 +1055,7 @@ function renderRadios() {
     </div>`;
   }).join("") || `<div class="empty">${esc(T("Ei radioita. Lisää radio alta."))}</div>`;
   $("radioList").innerHTML = h;
-  radioStates();
+  radioStates(); renderBands();
   if (radioDraft.some(r => SERIAL_RTYPES.includes(r.type) || (r.type === "dw_audio" && r.dw && ["rts", "dtr"].includes(r.dw.ptt))) && serialPorts === null) loadSerialPorts();
   if (radioDraft.some(r => r.type === "dw_audio") && audioDevs === null) loadAudioDevs(false);
 }
@@ -1094,6 +1159,7 @@ function radioStates() {
 $("radioList").addEventListener("input", () => { radioDirty = true; });
 $("radioList").addEventListener("change", e => {
   radioDirty = true; radioAutosave();      // rivi voidaan piirtää uudelleen, jolloin yleinen tallennus ei näe kohdetta
+  if (["band", "tx", "enabled", "name"].includes(e.target.dataset.k)) { radioDraft = collectRadios(); renderBands(); return; }
   if (e.target.dataset.k === "ptt" || e.target.dataset.k === "modem") { radioDraft = collectRadios(); renderRadios(); return; }
   if (e.target.dataset.k === "rigkind") { radioDraft = collectRadios(); renderRadios(); if (radioDraft.some(r => r.rig && r.rig.kind === "start") && serialPorts === null) loadSerialPorts(); return; }
   if (e.target.dataset.k === "type") {
@@ -1241,7 +1307,7 @@ $("btnRadioAdd").onclick = () => {
 function fillRx() {
   const c = S.config.aprsrx || {};
   $("rxEnabled").checked = !!c.enabled; $("rxEnabledTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
-  if (!radioDirty) { radioDraft = (c.radios || []).map(r => ({...r})); renderRadios(); }
+  if (!radioDirty) { bandDraft = {bands: JSON.parse(JSON.stringify(c.bands || {})), main: c.main_band || ""}; radioDraft = (c.radios || []).map(r => ({...r})); renderRadios(); }
   $("rxAlerts").checked = !!c.alerts; $("rxAuto").checked = !!c.auto_digis; $("rxSms").checked = !!c.sms;
   $("rxSilence").value = c.silence_min; $("rxIsKm").value = c.is_km || 0; $("rxMinHeard").value = c.min_heard; $("rxWatch").value = (c.watch || []).join(" ");
   $("rxTiles").value = S.config.map_tiles || ""; $("rxTilesAttr").value = S.config.map_tiles_attr || "";
@@ -1428,7 +1494,9 @@ function renderStation() {
       + esc(T("Toistettu {n} pakettia, toinen digi ehti {c}, ohitettu {k}, hylätty {r}", {n: ds.digied || 0, c: ds.cancelled || 0, k: ds.skipped || 0, r: ds.rejected || 0})
         + (ds.at ? " · " + T("viimeisin {a}", {a: ago(ds.at)}) : "") + (st.beacon_call ? ` · ${st.beacon_call}` : ""))
       + ((ds.log || []).length ? ` <details class="igrej" data-k="dlog"><summary>${esc(T("Toistetut"))}</summary>`
-        + ds.log.map(r => `<div>${esc(ago(r.t))}: <b>${esc(r.src)}</b> ${esc(r.path)}</div>`).join("") + "</details>" : "");
+        + ds.log.map(r => `<div>${esc(ago(r.t))}: <b>${esc(r.src)}</b> ${esc(r.path)}${r.radio ? ` <span class="muted">${esc(r.radio)}</span>` : ""}</div>`).join("") + "</details>" : "");
+  const dr = digiRoutes(); if ($("dgBandsTxt").textContent !== dr) { $("dgBandsTxt").textContent = dr; $("dgBands").style.display = dr ? "" : "none"; }
+  bandState();
   if ($("dgState").dataset.h !== dh) { setHtmlKeepOpen($("dgState"), dh); $("dgState").dataset.h = dh; }
 }
 // Tilarivi päivittyy sekunnin välein ("viimeisin 3 s sitten"): avatut <details data-k> -listat pysyvät auki, ja
@@ -1534,7 +1602,7 @@ $("btnBeaconNow").onclick = async () => {
   $("stErr").innerHTML = j.ok ? `<span class="ok">${esc(T("Majakka lähetetty: {r}", {r: j.route}))}</span>` : `<span class="bad">${esc(j.error)}</span>`;
 };
 function collectRx() {
-  return {aprsrx: {enabled: $("rxEnabled").checked, radios: collectRadios(), alerts: $("rxAlerts").checked,
+  return {aprsrx: {enabled: $("rxEnabled").checked, radios: collectRadios(), bands: bandDraft.bands, main_band: bandDraft.main, alerts: $("rxAlerts").checked,
     auto_digis: $("rxAuto").checked, sms: $("rxSms").checked, silence_min: $("rxSilence").value, is_km: $("rxIsKm").value, min_heard: $("rxMinHeard").value,
     watch: $("rxWatch").value,
     kiss_server: {enabled: $("ksEnabled").checked, rx_only: $("ksRxOnly").checked, lan: $("ksLan").checked, port: +$("ksPort").value || 8002}}, map_tiles: $("rxTiles").value, map_tiles_attr: $("rxTilesAttr").value};

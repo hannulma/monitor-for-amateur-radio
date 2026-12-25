@@ -274,7 +274,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   UNPROTO- ja CONV-käskyillä), **Yaesu FTM (vain vastaanotto)** – FTM-100/300/310/400/500 PC-kaapelilla (esim. SCU-20 tai
   SCU-56) DATA-liittimeen, radion valikossa COM PORT: SPEED 9600 ja OUTPUT: PACKET; ohjelma lukee radion kuulemat
   APRS-paketit eikä kirjoita radiolle mitään –, **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
-  käy ohjelman oma Direwolf (yllä) tai erillinen Graywolf, Dire Wolf tai NeoAPRS. Lähetykseen käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
+  käy ohjelman oma Direwolf (yllä) tai erillinen Graywolf, Dire Wolf tai NeoAPRS. Saman kaistan radioista lähettää ensimmäinen yhdistetty, jolle lähetys on sallittu.
+  **Lähetys kaistoittain** (APRS → Asetukset → Radio ja yhteydet): valitse radiolle käyttö VHF, UHF, HF tai satelliitti. Kun kaistoja on useita,
+  valitset kaistoittain majakan, viestit ja lähetyspolun sekä sen, millä kaistoilla digi toistaa siellä kuullut paketit (esim. VHF:llä kuultu UHF:lle).
+  Viesti lähtee kaistalla, jolla vastaanottaja kuului viimeksi. **Satelliittiradiolla** (145,825 MHz, polku ARISS) kuullut paketit menevät kartalle
+  ja verkkoon; majakka, viestit ja paketin toisto maanpäälliselle kaistalle ovat oletuksena pois, eikä digi koskaan toista satelliittitaajuudelle.
+  Jos radion ohjaus kertoo radion olevan 145,825 MHz:llä, majakka, digi ja iGaten lähetys odottavat.
   Tyypit on ryhmitelty sen mukaan, mitä sinulla on (radio tai TNC sarjaportissa · oma ohjelma verkossa · ilman radiota),
   ja jokaisen alla on lyhyt ohje. **Etsi radioni** käy sarjaportit läpi pelkästään kuuntelemalla (ei lähetä mitään, RTS ja
   DTR alhaalla) ja kertoo, mistä portista ja millä nopeudella tulee KISS-paketteja, Yaesu FTM:n pakettitulostetta tai tekstiä; löydetyn voi lisätä radioksi.

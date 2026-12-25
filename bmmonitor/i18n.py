@@ -581,6 +581,8 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Radio on satelliittitaajuudella: automaattiset lähetykset odottavat": "The radio is on the satellite frequency: automatic transmissions are waiting",
+    "Majakalle ei ole valittu radiota (Lähetys kaistoittain)": "No radio is selected for the beacon (Transmission by band)",
     "Matkavahti": "Trip watch",
     "Anna luku väliltä {a}–{b}": "Enter a number between {a} and {b}",
     "Edessä": "Ahead",

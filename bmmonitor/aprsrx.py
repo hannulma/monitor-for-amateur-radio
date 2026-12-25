@@ -96,6 +96,7 @@ def parse_ax25(frame: bytes) -> dict | None:
             "info": frame[i + 2:]}
 
 
+SAT_DIGIS = ("RS0ISS", "NA1SS", "DP0ISS")     # avaruusaseman digin kutsuja: ei hiljaisuushälytystä ylilentojen välillä
 DUP_S = 10                # sama paketti toiselta radiolta näin monen sekunnin sisällä = sama lähetys
 
 
@@ -456,6 +457,13 @@ def normalize_aprsrx(new: dict, old: dict) -> dict:
         out["radios"] = normalize_radios(new["radios"], out.get("radios"))
     elif not isinstance(out.get("radios"), list):
         out["radios"] = default_radios(out)
+    from .txroute import BANDS, normalize_bands
+    if "bands" in new:
+        out["bands"] = normalize_bands(new["bands"], out.get("bands"))
+    if "main_band" in new:
+        if new["main_band"] not in ("", *BANDS):
+            raise ValueError(tr("Virheellinen valinta"))
+        out["main_band"] = new["main_band"]
     if "watch" in new:
         w = new["watch"]
         items = w.split() if isinstance(w, str) else list(w or [])
@@ -518,6 +526,8 @@ class AprsRx:
         self.kiss = KissServer(self)          # KISS TCP -palvelin muille ohjelmille (esim. NeoAPRS)
         self.rig_state: dict[str, dict] = {}       # radio-id → {"hz", "mode", "ok", "at"} (radion ohjaus)
         self.rig_busy: set[str] = set()
+        from .txroute import TxRoutes
+        self.routes = TxRoutes(self)               # mikä radio lähettää: kaistat, majakka, viestit ja digi
         self._load_last_heard()
 
     @property
@@ -532,26 +542,34 @@ class AprsRx:
             self.last_heard[call] = max(t, self.last_heard.get(call, 0))
         for call, t in self.db.execute("SELECT src, MAX(ts) FROM packets WHERE ts > ? GROUP BY src", (since,)):
             self.heard_src[call] = t
+        now = time.time()
+        for src, via, direct, radios, t in self.db.execute("SELECT src, via, direct, radios, MAX(ts) FROM packets WHERE ts > ? AND radios IS NOT NULL "
+                                                           "GROUP BY src, via, direct, radios ORDER BY 5", (since,)):
+            for rid in [x for x in radios.split(",") if x]:
+                self.routes.note(src, via, bool(direct), self.routes.set_band(rid), min(t, now))
 
     def heard_recently(self, call: str, secs: float) -> bool:
-        return time.time() - self.heard_src.get(call.upper(), 0) < secs
+        """Kuultu radiolla, jolla viestejä myös lähetetään (satelliitin kautta kuultu ei riitä, ellei se ole valittuna)."""
+        t = self.routes.heard_at(call, False, self.routes.msg_ok)
+        return time.time() - (self.heard_src.get(call.upper(), 0) if t is None else t) < secs
 
     def tx_link(self):
-        """Radio, jolla lähetetään: ensimmäinen yhdistetty radio, jolle lähetys on sallittu."""
-        for r in self.cfg.get("radios") or []:
-            ln = self.links.get(r["id"])
-            if ln is not None and ln.can_tx():
-                return ln
-        return None
+        """Pääradio: viestit, kun vastaanottajaa ei ole kuultu, ja muiden ohjelmien (KISS) lähetykset."""
+        x = self.routes.for_message()
+        return x[1] if x else None
 
     def can_transmit(self) -> bool:
         return self.tx_link() is not None
 
-    def transmit(self, src: str, dest: str, path: list[str], info: bytes):
-        """Lähettää APRS-paketin radiolla (vain viestien lähetys, ks. messaging)."""
-        ln = self.tx_link()
-        if ln is None:
-            raise ConnectionError(tr("Ei radiota, jolla voi lähettää"))
+    def transmit(self, src: str, dest: str, path: list[str], info: bytes, to: str | None = None):
+        """Lähettää viestin radiolla, joka kuuli vastaanottajan viimeksi, muuten pääradiolla (ks. messaging)."""
+        x = self.routes.for_message(to)
+        if x is None:
+            raise ConnectionError(self.routes.why_silent())
+        self.transmit_on(x[1], src, dest, self.routes.path(x[0], path), info)
+
+    def transmit_on(self, ln, src: str, dest: str, path: list[str], info: bytes):
+        """Lähettää paketin valitulla radiolla polkua muuttamatta."""
         frame = encode_ax25(src.upper(), dest, path, info)
         ln.transmit(frame)
         self.note_tx(frame)
@@ -626,13 +644,14 @@ class AprsRx:
             seen = self.recent.get(k)
             if seen and now - seen["t"] < DUP_S and rid not in seen["radios"]:
                 seen["radios"].add(rid)     # sama paketti kuultiin jo toisella radiolla: merkitään vain kuulija
+                self._heard_also(frame, rid, seen["bands"], now)
                 if seen["row"] is not None:
                     self.db.execute("UPDATE packets SET radios = COALESCE(radios, ',') || ? WHERE rowid = ?", (rid + ",", seen["row"]))
                     self.pending += 1
                 return
             if len(self.recent) > 500:
                 self.recent = {x: v for x, v in self.recent.items() if now - v["t"] < DUP_S}
-            seen = self.recent[k] = {"t": now, "radios": {rid}, "row": None}
+            seen = self.recent[k] = {"t": now, "radios": {rid}, "bands": {self.routes.band(rid)}, "row": None}
         self.kiss.feed(frame)
         if b"{DA!AIVD" in frame:               # Direwolf MODEM AIS: AIS>APDWxx,NOGATE:{DA!AIVDM,… → laivat
             p = parse_ax25(frame)
@@ -646,6 +665,24 @@ class AprsRx:
         row = self.handle_frame(frame, now, rid)
         if seen:
             seen["row"] = row
+
+    def _heard_also(self, frame: bytes, rid: str, bands: set, now: float):
+        """Toisen radion kuulema kopio: kuulohavainto kaistalle, ja jos kaista on eri, digi käsittelee sen omana kuulonaan
+        (sama asema lähetti molemmilla, tai kaistojen välinen digi toisti saman paketin)."""
+        band, p = self.routes.band(rid), parse_ax25(frame)
+        if not p:
+            return
+        via, direct = heard_via(p["src"], p["path"])
+        self.routes.note(p["src"], via, direct, band, now)
+        if band in bands:
+            return
+        bands.add(band)
+        st = getattr(self.mon, "station", None)
+        if st is not None:
+            try:
+                st.digi({**p, "band": band}, now)
+            except Exception:  # noqa: BLE001
+                log.exception("Digi")
 
     async def run(self):
         dec_tasks = [asyncio.create_task(self._watchdog()), asyncio.create_task(self._housekeeping()),
@@ -806,6 +843,8 @@ class AprsRx:
         if direct:
             self.last_heard[p["src"]] = now
         self.heard_src[p["src"]] = now
+        p["band"] = self.routes.band(radio) if radio else "vhf"
+        self.routes.note(p["src"], via, direct, p["band"], now)
         st = getattr(self.mon, "station", None)
         if st is not None:
             try:
@@ -876,9 +915,11 @@ class AprsRx:
         out = {c: "oma" for c in self.cfg.get("watch") or []}
         if self.cfg.get("auto_digis"):
             since = time.time() - 7 * 86400
-            for (call,) in db.execute("SELECT via FROM packets WHERE ts > ? AND direct = 0 GROUP BY via "
-                                           "HAVING COUNT(*) >= ?", (since, int(self.cfg.get("min_heard", 5)))):
-                if not is_alias(call):
+            sat = [r["id"] for r in self.cfg.get("radios") or [] if r.get("band") == "sat"]     # satelliitti kuuluu vain ylilennoilla
+            not_sat = "".join(" AND (radios IS NULL OR radios != ?)" for _ in sat)
+            for (call,) in db.execute(f"SELECT via FROM packets WHERE ts > ? AND direct = 0{not_sat} GROUP BY via "
+                                      f"HAVING COUNT(*) >= ?", (since, *[f",{x}," for x in sat], int(self.cfg.get("min_heard", 5)))):
+                if not is_alias(call) and call not in SAT_DIGIS:
                     out.setdefault(call, "digi")
         return out
 
@@ -1029,10 +1070,10 @@ class AprsRx:
             radios.append({"id": r["id"], "name": r.get("name") or describe(r), "type": r["type"],
                            "connected": bool(st.get("connected")), "error": st.get("error"),
                            "count": st.get("count", 0), "last": st.get("last"), "tx": st.get("tx", 0),
-                           "active": ln is not None, "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
+                           "active": ln is not None, "band": self.routes.band(r["id"]), "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
-                "can_tx": self.can_transmit(), "kiss": self.kiss.snapshot()}
+                "can_tx": self.can_transmit(), "routes": self.routes.snapshot(), "kiss": self.kiss.snapshot()}
 
     def _since(self, period: str) -> float:
         return time.time() - PERIODS.get(period, PERIODS["24h"])

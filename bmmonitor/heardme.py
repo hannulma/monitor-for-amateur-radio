@@ -161,8 +161,17 @@ class HeardMe:
         if not self.is_own(src):
             return
         now, text = now or time.time(), info.decode("latin-1")
-        self._new(src.upper(), packet_key(dest, text), text, now, app=True, pos=self._pos_of(dest, info))
+        key = packet_key(dest, text)
+        e = self._find(src.upper(), key, now)
+        if e and e["app"] and now - e["t"] < 2:
+            return                                        # sama majakka toisella radiolla (VHF ja UHF) on sama lähetys
+        self._new(src.upper(), key, text, now, app=True, pos=self._pos_of(dest, info))
         self._changed()
+
+    def in_network(self, p: dict, now: float | None = None) -> bool:
+        """Onko oma paketti jo verkossa: toinen iGate vei sen, tai se lähti myös suoraan verkkoon."""
+        e = self._find(p["src"].upper(), packet_key(p["dest"], p["info"].decode("latin-1")), now or time.time())
+        return bool(e and (e["gate"] or e["net"]))
 
     def on_net(self, src: str, dest: str, info: str, now: float | None = None):
         """Sama paketti lähti myös suoraan APRS-IS:ään: verkossa ei silloin näy, kuka kuuli radiolähetyksen."""

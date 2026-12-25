@@ -229,9 +229,10 @@ def test_api_and_hooks(tmp_path):
         cfg.write_text(json.dumps({"log": {"my_call": "OH2BEA"}, "messaging": {"login": "OH2BEA-3"}}), "utf-8")
         mon = Monitor(cfg)
         sent = []
-        mon.aprsrx.tx_link = lambda: NS(transmit=sent.append)
+        link = NS(transmit=sent.append)
+        mon.aprsrx.routes.for_message = lambda to=None: ("vhf", link)
         mon.aprsrx.transmit("OH2BEA-10", "APZMFA", ["WIDE2-1"], POS.encode())
-        mon.aprsrx.transmit("OH2ABC", "APZMFA", ["OH2BEA-10*"], POS.encode())              # täydentävä toisto ei ole oma lähetys
+        mon.aprsrx.transmit_on(link, "OH2ABC", "APZMFA", ["OH2BEA-10*"], POS.encode())              # täydentävä toisto ei ole oma lähetys
         assert len(sent) == 2 and [e["src"] for e in mon.heardme.tx] == ["OH2BEA-10"]
         mon.aprsrx.handle_frame(encode_ax25("OH2RCH", "APZMFA", [], b"!6024.00N/02500.00E#digi"))
         mon.aprsrx.handle_frame(encode_ax25("OH2BEA-10", "APZMFA", ["OH2RCH*"], POS.encode()))
@@ -407,3 +408,240 @@ def test_radio_query_param(tmp_path):
         mon.aprsrx.close()
         mon.qso.close()
     asyncio.run(go())
+
+
+# ---------------- lähetys usealla radiolla (0.50.0b3) ----------------
+class _Link:
+    def __init__(self, rid, name, tx=True, connected=True):
+        self.id, self.name, self.tx, self.sent = rid, name, tx, []
+        self.status = {"connected": connected}
+
+    def can_tx(self):
+        return self.tx and self.status["connected"]
+
+    def transmit(self, frame):
+        self.sent.append(parse_ax25(frame))
+
+
+def _station(tmp_path, radios, bands=None, **acfg):
+    """radios: [(id, kaista, lähettää)]. Oikeat AprsRx, Station ja HeardMe, keksityt radiot."""
+    from bmmonitor.aprsrx import AprsRx, normalize_aprsrx
+    from bmmonitor.station import Station
+    a = normalize_aprsrx({"enabled": True, "radios": [{"id": i, "name": i.upper(), "type": "kiss_tcp", "band": b, "tx": t} for i, b, t in radios],
+                          "bands": bands or {}, "beacon": {"enabled": True, "call": "OH2BEA-10", "path": "WIDE2-1"},
+                          "igate": {"enabled": True, "is_rf": True}, **acfg}, {})
+    q = asyncio.Queue()
+    m = NS(cfg={"aprsrx": a, "messaging": {"login": "OH2BEA-3"}, "services": {"location": {"lat": 60.17, "lon": 24.94}}, "propagation": {}},
+           touch=lambda: None, qso=NS(my_call=lambda: "OH2BEA"), status={"connected": True}, tg_name=lambda t: "", prop=NS(spots=[], my_call=lambda: ""),
+           hub=NS(aprs=NS(connected=True, verified=True, queue=q), watch_bases=lambda: {"OH2BEA"}, handle_message=lambda *a: None))
+    m.aprsrx = rx = AprsRx(m, tmp_path / "rx.sqlite")
+    links = {i: _Link(i, i.upper(), t) for i, b, t in radios}
+    rx.links = links
+    m.station, m.heardme = Station(m), None
+    m.heardme = HeardMe(m, None)
+    return m, rx, NS(**links)
+
+
+def _digi_on(m, delay=0):
+    m.cfg["aprsrx"]["digi"] = {"enabled": True, "delay": delay, "max_per_min": 20}
+
+
+def _paths(link):
+    return [",".join(c + ("*" if h else "") for c, h in p["path"]) for p in link.sent]
+
+
+def test_radio_band_settings():
+    from bmmonitor.aprsrx import normalize_aprsrx
+    from bmmonitor.txroute import band_cfg
+    a = normalize_aprsrx({"radios": [{"id": "a", "type": "kiss_tcp"}, {"id": "b", "type": "yaesu_rx", "band": "uhf", "tx": True}]}, {})
+    assert [r["band"] for r in a["radios"]] == ["vhf", "uhf"] and not a["radios"][1]["tx"]
+    a = normalize_aprsrx({"bands": {"uhf": {"beacon": True, "path": "none", "digi_to": ["vhf", "uhf"]}}, "main_band": "uhf"}, a)
+    a = normalize_aprsrx({"bands": {"sat": {"digi_to": ["vhf"]}}, "enabled": True}, a)                       # muut kaistat säilyvät
+    assert band_cfg(a, "uhf") == {"beacon": True, "msg": None, "path": "none", "digi_to": ["vhf", "uhf"]} and a["main_band"] == "uhf"
+    assert band_cfg(a, "vhf")["digi_to"] == ["vhf"] and band_cfg(a, "sat")["digi_to"] == ["vhf"] and band_cfg({}, "sat")["digi_to"] == []
+    assert [r["band"] for r in normalize_aprsrx({"radios": [{"id": "b", "type": "yaesu_rx"}]}, a)["radios"]] == ["uhf"]   # vanha käyttöliittymä ei nollaa
+    for bad in ({"bands": {"vhf": {"digi_to": ["sat"]}}}, {"bands": {"shf": {}}}, {"bands": {"vhf": {"path": "ARISS"}}}, {"bands": []}, {"main_band": "x"},
+                {"radios": [{"id": "a", "band": "x"}]}, {"bands": {"sat": {"path": "WIDE1-1"}}}):
+        with pytest.raises(ValueError):
+            normalize_aprsrx(bad, a)
+
+
+def test_one_transmitting_radio_works_as_before(tmp_path):
+    """Käyttäjän asema: yksi lähettävä ja yksi vain kuunteleva radio samalla kanavalla."""
+    m, rx, L = _station(tmp_path, [("a", "vhf", True), ("b", "vhf", False)])
+    _digi_on(m)
+    rx._on_frame(_air("OH3ABC-9", ["WIDE1-1", "WIDE2-1"]), L.b)                      # vain kuunteleva kuuli, lähettävä toistaa
+    assert _paths(L.a) == ["OH2BEA-10*,WIDE1*,WIDE2-1"] and not L.b.sent
+    m.station._send("OH2BEA-10", ">koe")
+    rx.transmit("OH2BEA-3", "APZMFA", ["WIDE1-1"], b":OH3ABC-9 :hei", to="OH3ABC-9")
+    assert _paths(L.a)[1:] == ["WIDE2-1", "WIDE1-1"] and rx.tx_link() is L.a and rx.can_transmit()
+    rx.close()
+
+
+def test_digi_across_bands(tmp_path):
+    m, rx, L = _station(tmp_path, [("v", "vhf", True), ("u", "uhf", True)], {"vhf": {"digi_to": ["vhf", "uhf"]}})
+    _digi_on(m)
+    rx._on_frame(_air("OH3AA", ["WIDE1-1"]), L.v)                                      # VHF → VHF ja UHF
+    assert _paths(L.v) == _paths(L.u) == ["OH2BEA-10*,WIDE1*"]
+    rx._on_frame(_air("OH3BB", ["WIDE1-1"]), L.u)                                      # UHF → vain UHF (oletus)
+    assert len(L.v.sent) == 1 and len(L.u.sent) == 2
+    # oma toisto kuuluu toisella radiolla: ei kiertoa
+    for ln in (L.v, L.u):
+        rx._on_frame(_air("OH3AA", ["OH2BEA-10*", "WIDE1*"]), ln)
+    assert len(L.v.sent) == 1 and len(L.u.sent) == 2
+    # vain ristiin
+    m.cfg["aprsrx"]["bands"] = {"vhf": {"digi_to": ["uhf"]}, "uhf": {"digi_to": ["vhf"]}}
+    rx._on_frame(_air("OH3CC", ["WIDE1-1"]), L.v)
+    rx._on_frame(_air("OH3DD", ["WIDE1-1"]), L.u)
+    assert L.u.sent[-1]["src"] == "OH3CC" and L.v.sent[-1]["src"] == "OH3DD" and len(L.v.sent) == 2 and len(L.u.sent) == 3
+    assert m.station.digi_status["log"][0]["radio"] == "V"
+    rx.close()
+
+
+def test_same_packet_heard_on_two_bands_is_digipeated_on_both(tmp_path):
+    m, rx, L = _station(tmp_path, [("v", "vhf", True), ("u", "uhf", True)])
+    _digi_on(m)
+    for ln in (L.v, L.u):                                                             # asema lähettää yhtä aikaa kummallakin kaistalla
+        rx._on_frame(_air("OH3AA", ["WIDE1-1"]), ln)
+    assert len(L.v.sent) == len(L.u.sent) == 1 and len(_rows(rx)) == 1
+    rx.close()
+
+
+def test_other_digi_cancels_only_its_own_band(tmp_path, monkeypatch):
+    m, rx, L = _station(tmp_path, [("v", "vhf", True), ("u", "uhf", True), ("r", "vhf", False)], {"vhf": {"digi_to": ["vhf", "uhf"]}})
+    _digi_on(m, delay=1)
+
+    async def go():
+        rx._on_frame(_air("OH3AA", ["WIDE1-1"]), L.v)
+        rx._on_frame(_air("OH3AA", ["OH2RCH*", "WIDE1*"], cbit=False, cr=False), L.r)     # toinen digi VHF:llä, kuultu toisella radiolla tekstinä
+        await asyncio.sleep(1.2)
+    asyncio.run(go())
+    assert not L.v.sent and _paths(L.u) == ["OH2BEA-10*,WIDE1*"] and m.station.digi_status["cancelled"] == 1
+    rx.close()
+
+
+def test_satellite_path():
+    from bmmonitor.txroute import sat_digi_path
+    y, n, me = True, False, "OH2BEA-10"
+    assert sat_digi_path([("RS0ISS", y)], me) == ["RS0ISS*", "OH2BEA-10*"]
+    assert sat_digi_path([("RS0ISS", y), ("WIDE2-1", n)], me) == ["RS0ISS*", "OH2BEA-10*"]                 # ei leviä digiverkkoon
+    assert sat_digi_path([("RS0ISS", y), ("SGATE", n), ("WIDE2-1", n)], me) == ["RS0ISS*", "OH2BEA-10*", "WIDE2-1"]   # lähettäjä pyysi
+    assert sat_digi_path([], me) == ["OH2BEA-10*"]                                                       # satelliitin oma majakka
+    assert sat_digi_path([("ARISS", n)], me) is None                                                     # maa-asema suoraan, ei satelliitista
+    assert sat_digi_path([("RS0ISS", y), (me, y)], me) is None
+
+
+def test_satellite_radio(tmp_path):
+    m, rx, L = _station(tmp_path, [("v", "vhf", True), ("s", "sat", True)])
+    _digi_on(m)
+    st = m.station
+    rx._on_frame(_air("DL1ABC", ["RS0ISS*"]), L.s)
+    rx._on_frame(_air("OH3AA", ["WIDE1-1"]), L.v)
+    st._send("OH2BEA-10", ">koe")
+    assert not L.s.sent and [p["src"] for p in L.v.sent] == ["OH3AA", "OH2BEA-10"]                        # oletus: ei toistoa kumpaankaan suuntaan
+    gated = [x for x in (m.hub.aprs.queue.get_nowait() for _ in range(m.hub.aprs.queue.qsize())) if x[0] == "gate"]
+    assert b"DL1ABC>APZMFA,RS0ISS*,qAO,OH2BEA-3:" in gated[0][1] and b",qAR,OH2BEA-3:" in gated[1][1]      # satelliittiin ei voi välittää viestejä
+    # vain satelliitista kuultu asema ei ole lähellä: viesti ei lähde radioon
+    assert not st.heard_rf("DL1ABC", time.time()) and st.heard_rf("OH3AA", time.time()) and not rx.heard_recently("DL1ABC", 600)
+    assert "DL1ABC" not in st.is_filter() and "OH3AA" in st.is_filter()
+    # viesti satelliitista kuullulle lähtee pääradiolla, ellei satelliittiviestejä ole valittu
+    rx.transmit("OH2BEA-3", "APZMFA", ["WIDE1-1"], b":DL1ABC   :73", to="DL1ABC")
+    assert not L.s.sent and _paths(L.v)[-1] == "WIDE1-1"
+    m.cfg["aprsrx"]["bands"] = {"sat": {"msg": True, "beacon": True, "digi_to": ["vhf"]}, "vhf": {"beacon": True}}
+    rx.transmit("OH2BEA-3", "APZMFA", ["WIDE1-1"], b":DL1ABC   :73", to="DL1ABC")
+    st._send("OH2BEA-10", ">koe2")
+    assert _paths(L.s) == ["ARISS", "ARISS"] and _paths(L.v)[-1] == "WIDE2-1"
+    assert len([e for e in m.heardme.tx if e["k"] == "status"]) == 2                                     # sama majakka kahdella radiolla = yksi lähetys
+    rx._on_frame(_air("DL2XYZ", ["RS0ISS*", "WIDE2-1"]), L.s)
+    assert _paths(L.v)[-1] == "RS0ISS*,OH2BEA-10*" and len(L.s.sent) == 2
+    rx.close()
+
+
+def test_radio_tuned_to_satellite_frequency(tmp_path):
+    """Yhden radion asema: radion ohjaus kertoo 145,825 MHz → majakka, digi ja iGaten lähetys odottavat, viesti polulla ARISS."""
+    m, rx, L = _station(tmp_path, [("a", "vhf", True)])
+    _digi_on(m)
+    st = m.station
+    rx.rig_state["a"] = {"ok": True, "hz": 145_825_000}
+    sent, errors = st._send("OH2BEA-10", ">koe")
+    assert sent == [] and "satelliittitaajuudella" in errors[0]
+    rx._on_frame(_air("OH3AA", ["WIDE1-1"]), L.a)
+    assert not L.a.sent and rx.routes.for_gate("OH3AA") is None and rx.snapshot()["routes"]["tuned_sat"] == ["a"]
+    rx.transmit("OH2BEA-3", "APZMFA", ["WIDE1-1", "WIDE2-1"], b":DL1ABC   :73", to="DL1ABC")
+    rx.transmit("OH2BEA-3", "APZMFA", ["RS0ISS"], b":DL1ABC   :73", to="DL1ABC")                         # käyttäjän oma satelliittipolku säilyy
+    assert _paths(L.a) == ["ARISS", "RS0ISS"]
+    rx.rig_state["a"]["hz"] = 144_800_000
+    assert st._send("OH2BEA-10", ">koe") == (["radiolla"], []) and _paths(L.a)[-1] == "WIDE2-1"
+    rx.close()
+
+
+def test_message_goes_to_band_where_recipient_was_heard(tmp_path):
+    m, rx, L = _station(tmp_path, [("v", "vhf", True), ("u", "uhf", True)], {"uhf": {"path": "none"}})
+    rx._on_frame(_air("OH3AA", []), L.u)
+    rx.transmit("OH2BEA-3", "APZMFA", ["WIDE1-1"], b":OH3AA    :hei", to="OH3AA")
+    rx.transmit("OH2BEA-3", "APZMFA", ["WIDE1-1"], b":OH9ZZ    :hei", to="OH9ZZ")
+    assert _paths(L.u) == [""] and _paths(L.v) == ["WIDE1-1"]
+    m.cfg["aprsrx"]["main_band"] = "uhf"
+    rx.transmit("OH2BEA-3", "APZMFA", ["WIDE1-1"], b":OH9ZZ    :hei", to="OH9ZZ")
+    m.station._gate_tx(rx, "OH3AA", b"}DL1ABC>APRS,TCPIP,OH2BEA-3*::OH3AA    :hei")
+    assert len(L.u.sent) == 3 and len(L.v.sent) == 1
+    L.u.status["connected"] = False                                                                     # kaistan radio poissa: toinen hoitaa
+    rx.transmit("OH2BEA-3", "APZMFA", ["WIDE1-1"], b":OH3AA    :hei", to="OH3AA")
+    assert len(L.v.sent) == 2
+    rx._commit()
+    from bmmonitor.aprsrx import AprsRx
+    rx2 = AprsRx(m, tmp_path / "rx.sqlite")                                                             # kaista muistetaan uudelleenkäynnistyksen yli
+    assert rx2.routes.heard["OH3AA"]["uhf"][0] > time.time() - 60
+    rx2.close()
+    rx.close()
+
+
+def test_beacon_on_chosen_bands(tmp_path):
+    m, rx, L = _station(tmp_path, [("v", "vhf", True), ("u", "uhf", True)])
+    st = m.station
+    assert st._send("OH2BEA-10", ">a")[0] == ["radiolla"] and len(L.v.sent) == 1 and not L.u.sent
+    m.cfg["aprsrx"]["bands"] = {"vhf": {"beacon": True}, "uhf": {"beacon": True, "path": "WIDE1-1"}}
+    assert st._send("OH2BEA-10", ">b")[0] == ["radiolla (V, U)"] and _paths(L.u) == ["WIDE1-1"]
+    L.u.status["connected"] = False
+    assert st._send("OH2BEA-10", ">c")[0] == ["radiolla"]
+    m.cfg["aprsrx"]["bands"] = {"vhf": {"beacon": False}, "uhf": {"beacon": False}}
+    sent, err = st._send("OH2BEA-10", ">d")
+    assert sent == [] and "ei ole valittu radiota" in err[0]
+    rx.close()
+
+
+def test_own_igate_waits_for_others(tmp_path, monkeypatch):
+    from bmmonitor import station as S
+    monkeypatch.setattr(S, "OWN_GATE_WAIT", 0.2)
+    m, rx, L = _station(tmp_path, [("a", "vhf", True), ("b", "vhf", False)])
+    q = m.hub.aprs.queue
+
+    async def go():
+        m.station._send("OH2BEA-10", ">eka")
+        rx._on_frame(_air("OH2BEA-10", ["WIDE2-1"], ">eka"), L.b)
+        rx._on_frame(_air("OH2BEA-10", ["OH2RCH*", "WIDE2*"], ">eka"), L.b)
+        assert q.empty()
+        m.heardme.on_is_line("OH2BEA-10>APZMFA,WIDE2-1,qAR,OH2XYZ-10:>eka")                              # toinen iGate vei
+        await asyncio.sleep(0.3)
+        assert q.empty() and m.heardme.tx[-1]["gate"] == "OH2XYZ-10" and not m.heardme.tx[-1]["own_gate"]
+        m.station._send("OH2BEA-10", ">toka")
+        rx._on_frame(_air("OH2BEA-10", ["WIDE2-1"], ">toka"), L.b)
+        assert q.empty()
+        await asyncio.sleep(0.3)                                                                        # kukaan muu ei vienyt: oma vie
+        assert q.qsize() == 1 and b">toka" in q.get_nowait()[1] and m.heardme.tx[-1]["own_gate"]
+        rx._on_frame(_air("OH2BEA-7", ["WIDE1-1"], ":OH3ABC   :hei{1"), L.b)                              # viestejä ei viivytetä
+        rx._on_frame(_air("OH3ABC", ["WIDE1-1"], ">muu"), L.b)                                           # eikä muiden paketteja
+        assert q.qsize() == 2
+    asyncio.run(go())
+    rx.close()
+
+
+def test_satellite_not_watched_for_silence(tmp_path):
+    m, rx, L = _station(tmp_path, [("v", "vhf", True), ("s", "sat", False)])
+    for i in range(6):
+        rx._on_frame(_air(f"DL{i}ABC", ["PSAT2-1*"]), L.s)
+        rx._on_frame(_air(f"OH{i}ABC", ["OH2RCH*"]), L.v)
+        rx._on_frame(_air(f"OH{i}ABD", ["RS0ISS*"]), L.v)
+    rx._commit()
+    assert set(rx.watched()) == {"OH2RCH"}
+    rx.close()

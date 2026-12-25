@@ -469,6 +469,8 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "The radio is on the satellite frequency: automatic transmissions are waiting": "Radion är på satellitfrekvensen: automatiska sändningar väntar",
+    "No radio is selected for the beacon (Transmission by band)": "Ingen radio är vald för fyren (Sändning per band)",
     "Trip watch": "Resvakt",
     "Enter a number between {a} and {b}": "Ange ett tal mellan {a} och {b}",
     "Ahead": "Framför",

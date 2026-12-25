@@ -244,6 +244,11 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
         r = new_radio(kind, **{k: v for k, v in prev.get(rid, {}).items() if k in ("host", "port", "serial", "baud")})
         r["id"] = rid
         r["name"] = str(it.get("name") or "").strip()[:NAME_MAX]
+        from .txroute import BANDS
+        band = str(it.get("band") or prev.get(rid, {}).get("band") or "vhf")
+        if band not in BANDS:
+            raise ValueError(tr("Virheellinen valinta"))
+        r["band"] = band
         r["enabled"] = bool(it.get("enabled", True))
         r["tx"] = bool(it.get("tx", kind not in ("sim", "tnc2"))) and kind not in RX_ONLY
         if kind in ("kiss_tcp", "agwpe"):

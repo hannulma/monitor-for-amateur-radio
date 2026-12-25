@@ -469,6 +469,8 @@ DA: dict[str, str] = {
     "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
     "The reference lists are already being updated": "Referencelisterne opdateres allerede",
     "The list format has changed": "Listens format er ændret",
+    "The radio is on the satellite frequency: automatic transmissions are waiting": "Radioen er på satellitfrekvensen: automatiske udsendelser venter",
+    "No radio is selected for the beacon (Transmission by band)": "Der er ikke valgt en radio til fyret (Udsendelse pr. bånd)",
     "Trip watch": "Rejsevagt",
     "Enter a number between {a} and {b}": "Angiv et tal mellem {a} og {b}",
     "Ahead": "Foran",

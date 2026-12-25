@@ -8,7 +8,7 @@ const HM_KIND = {pos: "sijainti", msg: "viesti", status: "tilaviesti", obj: "obj
 const HM_Q = {good: ["hyvä", "ok"], fair: ["kohtalainen", "warn"], poor: ["heikko", "bad"]};
 const HM_HINT = {
   both: ["Majakka lähtee radion lisäksi suoraan verkkoon. Silloin APRS-IS ei näytä, mikä iGate kuuli radiolähetyksen.", "#bcRoute"],
-  owngate: ["Oma iGatesi vei osan paketeista verkkoon ensin, joten muut ne kuulleet iGatet eivät näy.", ""],
+  owngate: ["Osan paketeista vei verkkoon vain oma iGatesi. Se odottaa ensin muita, joten muut iGatet eivät kuulleet niitä tai olivat hitaampia.", ""],
   nopath: ["Majakan lähetyspolku on tyhjä, joten digit eivät toista sitä.", "#bcPath"],
   nois: ["Ohjelma ei ole yhteydessä APRS-IS-verkkoon, joten iGatet eivät näy.", "#mLogin"],
   noradio: ["Ohjelmalla ei ole käytössä radiota, joten digit näkyvät vain verkon kautta.", "#radioList"],

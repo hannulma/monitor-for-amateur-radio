@@ -145,7 +145,12 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   UNPROTO and CONV commands), **Yaesu FTM (receive only)** – FTM-100/300/310/400/500 with a PC cable (e.g. SCU-20 or
   SCU-56) to the DATA jack, radio menu COM PORT: SPEED 9600 and OUTPUT: PACKET; the app reads the APRS packets the radio
   hears and never writes to the radio –, **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
-  the app's own Direwolf (above) or a separate Graywolf, Dire Wolf or NeoAPRS. Transmitting uses the first connected radio that is allowed to transmit. Types are
+  the app's own Direwolf (above) or a separate Graywolf, Dire Wolf or NeoAPRS. Of the radios on one band, the first connected one that is allowed to transmit does the transmitting.
+  **Transmission by band** (APRS → Settings → Radio and connections): set the use of each radio to VHF, UHF, HF or satellite. With several bands you
+  choose the beacon, messages and transmit path per band, and on which bands the digipeater repeats packets heard there (e.g. from VHF to UHF).
+  A message goes out on the band where the recipient was last heard. Packets heard by a **satellite radio** (145.825 MHz, path ARISS) go to the map
+  and the network; the beacon, messages and repeating a packet on a terrestrial band are off by default, and the digipeater never repeats on the
+  satellite frequency. If radio control reports 145.825 MHz, the beacon, digipeater and iGate transmissions wait. Types are
   grouped by what you have (radio or TNC on a serial port · your own program on the network · no radio), each with a short
   hint. **Find my radio** goes through the serial ports by listening only (sends nothing, RTS and DTR low) and tells which
   port and speed gives KISS packets, Yaesu FTM packet output or text; a found port can be added as a radio. **Radio control** (Hamlib) per radio:

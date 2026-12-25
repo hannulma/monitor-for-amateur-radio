@@ -471,6 +471,8 @@ FR: dict[str, str] = {
     "Set your own callsign in the log settings": "Indiquez votre indicatif dans les réglages du log",
     "The reference lists are already being updated": "Les listes de références sont déjà en cours de mise à jour",
     "The list format has changed": "Le format de la liste a changé",
+    "The radio is on the satellite frequency: automatic transmissions are waiting": "La radio est sur la fréquence satellite : les émissions automatiques attendent",
+    "No radio is selected for the beacon (Transmission by band)": "Aucune radio n'est choisie pour la balise (Émission par bande)",
     "Trip watch": "Veille de trajet",
     "Enter a number between {a} and {b}": "Saisissez un nombre entre {a} et {b}",
     "Ahead": "Devant",

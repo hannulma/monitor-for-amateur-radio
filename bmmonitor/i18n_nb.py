@@ -469,6 +469,8 @@ NB: dict[str, str] = {
     "Set your own callsign in the log settings": "Angi ditt eget kallesignal i logginnstillingene",
     "The reference lists are already being updated": "Referanselistene oppdateres allerede",
     "The list format has changed": "Formatet på listen er endret",
+    "The radio is on the satellite frequency: automatic transmissions are waiting": "Radioen er på satellittfrekvensen: automatiske sendinger venter",
+    "No radio is selected for the beacon (Transmission by band)": "Ingen radio er valgt for fyret (Sending per bånd)",
     "Trip watch": "Reisevakt",
     "Enter a number between {a} and {b}": "Oppgi et tall mellom {a} og {b}",
     "Ahead": "Foran",

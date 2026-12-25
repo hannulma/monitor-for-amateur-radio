@@ -669,7 +669,8 @@ class MessagingHub:
                     asyncio.get_running_loop().call_later(RF_RETRY_INTERVAL, self.aprs._retry, entry)
                 self.touch()
             try:
-                self.rf.transmit(frm, TOCALL, self.rf_path(), info.encode("utf-8"))
+                to = item[2] if item[0] == "ack" else item[1]["to"] if item[0] in ("msg", "copy") else None
+                self.rf.transmit(frm, TOCALL, self.rf_path(), info.encode("utf-8"), **({"to": to} if to and hasattr(self.rf, "routes") else {}))
                 self.rf_sent.append(time.time())
                 if item[0] == "copy" and self.heardme is not None:       # sama viesti lähti myös suoraan verkkoon
                     self.heardme.on_net(frm, TOCALL, info)

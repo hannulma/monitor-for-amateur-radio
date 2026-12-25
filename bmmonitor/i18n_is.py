@@ -469,6 +469,8 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "The radio is on the satellite frequency: automatic transmissions are waiting": "Talstöðin er á gervihnattatíðni: sjálfvirkar sendingar bíða",
+    "No radio is selected for the beacon (Transmission by band)": "Engin talstöð valin fyrir vitann (Sending eftir bandi)",
     "Trip watch": "Ferðavakt",
     "Enter a number between {a} and {b}": "Sláðu inn tölu milli {a} og {b}",
     "Ahead": "Fram undan",

@@ -58,6 +58,7 @@ DEFAULT_DIGI = {"enabled": False, "delay": 5, "max_per_min": 20}
 DIGI_DELAYS = (0, 2, 5, 10)             # s: viskoosi viive – jos toinen digi ehtii, ei toisteta
 DIGI_MAX = (10, 20, 40)
 DIGI_DUP = 30                           # s: samaa pakettia ei toisteta uudelleen
+OWN_GATE_WAIT = 8                       # s: oman paketin iGate-välitys odottaa, viekö toinen iGate sen verkkoon
 DIGI_MAX_PATH = 8                       # AX.25: enintään 8 digiä polussa
 
 
@@ -419,11 +420,14 @@ class Station:
         self.is_rf_sent: list[tuple[float, str]] = []     # (aika, vastaanottaja) rajoitusta varten
         self.is_pos: dict[str, tuple[float, str, bytes]] = {}   # APRS-IS:stä nähty viimeisin oma sijainti (aika, kohde, info)
         self.pos_want: dict[str, float] = {}             # viestin lähettäjä → milloin asti sijaintia odotetaan
+        self.pos_to: dict[str, str] = {}                 # viestin lähettäjä → vastaanottaja (sijainti samalle radiolle)
         self.pos_sent: dict[str, float] = {}             # lähettäjän sijainti radioon viimeksi
         self.sb_course: float | None = None              # SmartBeaconing: suunta edellisessä majakassa
         self.digi_seen: dict[tuple, float] = {}          # täydentävä toisto: toistetut / toistossa olevat paketit
         self.digi_wait: dict[tuple, object] = {}         # viskoosin viiveen ajastimet
-        self.digi_sent: list[float] = []
+        self.digi_sent: dict[str, list[float]] = {}      # kaista → lähetysajat (raja kaistaa kohti)
+        self.own_wait: dict[tuple, object] = {}          # omat paketit, jotka odottavat, viekö toinen iGate ne verkkoon
+        self.own_done: dict[tuple, float] = {}
         self.digi_status = {"digied": 0, "cancelled": 0, "skipped": 0, "rejected": 0, "at": None, "error": None, "log": []}
 
     @property
@@ -486,7 +490,9 @@ class Station:
             self._reject(src, why, now)
             return
         rx = getattr(self.mon, "aprsrx", None)
-        bidir = bool(self.igate.get("is_rf")) and callable(getattr(rx, "can_transmit", None)) and rx.can_transmit()
+        routes = getattr(rx, "routes", None)
+        bidir = bool(self.igate.get("is_rf")) and p.get("band") != "sat" and (routes.for_gate() is not None if routes else
+                                                                             callable(getattr(rx, "can_transmit", None)) and rx.can_transmit())
         g = gate_packet(p, login, "qAR" if bidir else "qAO")
         if g is None:
             self.status["skipped"] += 1
@@ -497,8 +503,46 @@ class Station:
                 self._reject(g[0], why, now)
                 return
         # Kaksoiskappaleita ei suodateta: APRS-IS-palvelimet hoitavat sen (aprsc IGATE-HINTS: RX-iGate ei suodata)
+        if self._hold_own(p, g[1], now):
+            return
+        self._gate_out(p, g[1], now)
+
+    def _hold_own(self, p: dict, line: bytes, now: float) -> bool:
+        """Oma sijainti- tai tilapaketti odottaa OWN_GATE_WAIT sekuntia: jos toinen iGate vie sen verkkoon, omaa ei lähetetä.
+        APRS-IS välittää vain ensimmäisen kopion, joten näin nähdään, ketkä muut kuulivat (Kuulunko minä?). Viestejä ei viivytetä."""
+        me = getattr(self.mon, "heardme", None)
+        if me is None or not me.is_own(p["src"]) or p["info"][:1] in (b":", b"}"):
+            return False
+        key = (p["src"].upper(), p["dest"], p["info"].rstrip())
+        if key in self.own_wait:
+            return True                                   # toinen kopio samasta lähetyksestä
+        if me.in_network(p):
+            self.status["skipped"] += 1
+            return True
+        if now - self.own_done.get(key, 0) < 60:
+            return False
         try:
-            a.queue.put_nowait(("gate", g[1], now))
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return False
+        self.own_wait[key] = loop.call_later(OWN_GATE_WAIT, self._release_own, key, p, line)
+        return True
+
+    def _release_own(self, key: tuple, p: dict, line: bytes):
+        self.own_wait.pop(key, None)
+        now = time.time()
+        self.own_done = {k: t for k, t in self.own_done.items() if now - t < 60} | {key: now}
+        if self.mon.heardme.in_network(p):
+            self.status["skipped"] += 1
+            log.debug("iGate: %s vietiin jo verkkoon", p["src"])
+            return
+        self._gate_out(p, line, now)
+
+    def _gate_out(self, p: dict, line: bytes, now: float):
+        """Paketti APRS-IS-jonoon."""
+        a = self.mon.hub.aprs
+        try:
+            a.queue.put_nowait(("gate", line, now))
         except Exception as e:  # noqa: BLE001
             self.status["gate_error"] = str(e)
             return
@@ -515,72 +559,102 @@ class Station:
         return self.mon.cfg["aprsrx"].get("digi") or DEFAULT_DIGI
 
     def digi(self, p: dict, now: float | None = None):
-        """Kutsutaan jokaisesta radiolla kuullusta paketista. Toistaa suoraan kuullut WIDE1-1-paketit viiveellä,
-        ellei toinen digi ehdi ensin. Vain radioamatöörikutsut (kuten iGate)."""
+        """Kutsutaan jokaisesta radiolla kuullusta paketista (p["band"] = kaista). Toistaa suoraan kuullut WIDE1-1-paketit viiveellä
+        valituilla kaistoilla, ellei toinen digi ehdi ensin samalla kaistalla. Satelliitista kuultu toistetaan vain, jos käyttäjä on
+        valinnut sille kaistan. Vain radioamatöörikutsut (kuten iGate)."""
         c = self.digi_cfg
         if not c.get("enabled"):
             return
-        now = now or time.time()
-        key = (p.get("src") or "", p.get("dest") or "", p.get("info") or b"")
+        now, band = now or time.time(), p.get("band") or "vhf"
+        info = p.get("info") or b""
+        pkt = (p.get("src") or "", p.get("dest") or "", info.rstrip(b"\r\n"))    # tekstinä tulostavalta radiolta puuttuu lopun CR
         path = p.get("path") or []
-        if any(h for _, h in path):                      # joku digi toisti → ei odotella omaa toistoa
-            t = self.digi_wait.pop(key, None)
+        if any(h for _, h in path):                      # joku digi toisti tällä kaistalla → ei odotella omaa toistoa sille
+            t = self.digi_wait.pop((pkt, band), None)
             if t is not None:
                 t.cancel()
                 self.digi_status["cancelled"] += 1
-            return
+            if band != "sat":
+                return
         me = self.beacon_call()
         st = self.digi_status
-        if not me or key[0].upper() == me:
+        if not me or pkt[0].upper() == me:
             return
-        new = digi_path(path, me)
+        from .txroute import sat_digi_path
+        new = sat_digi_path(path, me) if band == "sat" else digi_path(path, me)
         if new is None:
             return
-        if now - self.digi_seen.get(key, 0) < DIGI_DUP or key in self.digi_wait:
-            st["skipped"] += 1
+        rx = getattr(self.mon, "aprsrx", None)
+        routes = getattr(rx, "routes", None)
+        if routes is not None:
+            targets = routes.for_digi(band)
+            if not targets:
+                if not routes.tx_bands():
+                    st["error"] = tr("Ei radiota, jolla voi lähettää")
+                return
+        else:
+            targets = [(band, None)] if rx is not None and rx.can_transmit() else []
+            if not targets:
+                st["error"] = tr("Ei radiota, jolla voi lähettää")
+                return
+        todo = []
+        for to, _ in targets:
+            if now - self.digi_seen.get((pkt, to), 0) < DIGI_DUP or (pkt, to) in self.digi_wait:
+                st["skipped"] += 1
+            else:
+                todo.append(to)
+        if not todo:
             return
-        why = hamcall.check(key[0]) or self.user_block(key[0], False)
+        why = hamcall.check(pkt[0]) or self.user_block(pkt[0], False)
         if why:
             st["rejected"] += 1
-            self._reject(key[0], why, now, way="digi")
-            return
-        rx = getattr(self.mon, "aprsrx", None)
-        if rx is None or not rx.can_transmit():
-            st["error"] = tr("Ei radiota, jolla voi lähettää")
+            self._reject(pkt[0], why, now, way="digi")
             return
         if len(self.digi_seen) > 1000:
             self.digi_seen = {k: t for k, t in self.digi_seen.items() if now - t < DIGI_DUP}
         delay = int(c.get("delay", 5))
-        if delay <= 0:
-            self._digi_send(key, new, now)
-            return
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            self._digi_send(key, new, now)
-            return
-        self.digi_wait[key] = loop.call_later(delay, self._digi_send, key, new)
+        loop = None
+        if delay > 0:
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                loop = None
+        for to in todo:
+            if loop is None:
+                self._digi_send((pkt, to), info, new, now)
+            else:
+                self.digi_wait[(pkt, to)] = loop.call_later(delay, self._digi_send, (pkt, to), info, new)
 
-    def _digi_send(self, key: tuple, path: list[str], now: float | None = None):
+    def _digi_send(self, key: tuple, info: bytes, path: list[str], now: float | None = None):
         self.digi_wait.pop(key, None)
+        (src, dest, _), band = key
         now = now or time.time()
         st = self.digi_status
         self.digi_seen[key] = now
-        self.digi_sent = [t for t in self.digi_sent if now - t < 60]
-        if len(self.digi_sent) >= int(self.digi_cfg.get("max_per_min", 20)):
+        sent = self.digi_sent[band] = [t for t in self.digi_sent.get(band, []) if now - t < 60]
+        if len(sent) >= int(self.digi_cfg.get("max_per_min", 20)):
             st["skipped"] += 1
             st["error"] = tr("Toistoraja täynnä ({n} / min)", n=self.digi_cfg.get("max_per_min", 20))
             return
+        rx = self.mon.aprsrx
+        routes, name = getattr(rx, "routes", None), ""
         try:
-            self.mon.aprsrx.transmit(key[0], key[1], path, key[2])
+            if routes is None:
+                rx.transmit(src, dest, path, info)
+            else:
+                ln = routes.link(band)                   # radio on voinut vaihtua tai siirtyä taajuudelta odotuksen aikana
+                if ln is None:
+                    raise ConnectionError(routes.why_silent())
+                rx.transmit_on(ln, src, dest, path, info)
+                name = ln.name if len(routes.tx_bands()) > 1 else ""
         except (ValueError, ConnectionError, OSError) as e:
             st["error"] = str(e)
             return
-        self.digi_sent.append(now)
+        sent.append(now)
         st.update(digied=st["digied"] + 1, at=now, error=None)
         self.counts.add("digi", now)
-        st["log"] = ([{"t": now, "src": key[0], "path": ",".join(path)}] + st["log"])[:10]
-        log.info("Digi: %s>%s,%s", key[0], key[1], ",".join(path))
+        st["log"] = ([{"t": now, "src": src, "path": ",".join(path), "radio": name}] + st["log"])[:10]
+        log.info("Digi%s: %s>%s,%s", f" ({name})" if name else "", src, dest, ",".join(path))
 
     def user_block(self, call: str, allow_only: bool) -> str | None:
         g = self.igate
@@ -597,15 +671,21 @@ class Station:
         if rx is None:
             return False
         secs = int(self.igate.get("heard_min") or 30) * 60
-        m = rx.last_heard if self.igate.get("heard_via", "direct") == "direct" else rx.heard_src
-        return now - m.get(call.upper(), 0) < secs
+        return now - self._rf_time(call, self.igate.get("heard_via", "direct") == "direct") < secs
+
+    def _rf_time(self, call: str, direct: bool) -> float:
+        """Milloin asema kuultiin viimeksi maanpäällisellä radiolla (satelliitin kautta kuultu ei ole lähellä)."""
+        rx = self.mon.aprsrx
+        routes = getattr(rx, "routes", None)
+        t = routes.heard_at(call, direct, lambda b: b != "sat") if routes else None
+        return (rx.last_heard if direct else rx.heard_src).get(call.upper(), 0) if t is None else t
 
     def heard_rf_src(self, call: str, now: float) -> bool:
         """Asema kuultu itse radiolla (mitä reittiä tahansa, ei iGatejen kolmannen osapuolen paketeissa)."""
         rx = getattr(self.mon, "aprsrx", None)
         if rx is None:
             return False
-        return now - rx.heard_src.get(call.upper(), 0) < int(self.igate.get("heard_min") or 30) * 60
+        return now - self._rf_time(call, False) < int(self.igate.get("heard_min") or 30) * 60
 
     def note_rf_third_party(self, info: bytes, now: float):
         """Radiolla kuultu toisen iGaten verkosta välittämä paketti (}…,TCPIP,…): sisempi lähettäjä on APRS-IS:ssä."""
@@ -621,8 +701,9 @@ class Station:
             return ""
         now = now or time.time()
         secs = int(g.get("heard_min") or 30) * 60
-        src = rx.last_heard if g.get("heard_via", "direct") == "direct" else rx.heard_src
-        calls = sorted((c for c, t in src.items() if now - t < secs and hamcall.is_ham_call(c)
+        direct = g.get("heard_via", "direct") == "direct"
+        src = rx.last_heard if direct else rx.heard_src
+        calls = sorted((c for c, t in src.items() if now - t < secs and now - self._rf_time(c, direct) < secs and hamcall.is_ham_call(c)
                         and c != self.login()), key=lambda c: -src[c])[:IS_FILTER_MAX]
         calls.sort()
         want = sorted(c for c, t in self.pos_want.items() if t > now and c not in calls)[:10]   # lähettäjien sijainnit
@@ -719,9 +800,7 @@ class Station:
         try:
             if rx is None:
                 raise ConnectionError(tr("Ei radiota, jolla voi lähettää"))
-            path = [x for x in str(g.get("rf_path") or "").split(",") if x]
-            from .messaging import TOCALL
-            rx.transmit(self.login(), TOCALL, path, info)
+            self._gate_tx(rx, to, info)
         except Exception as e:  # noqa: BLE001
             self.status["is_rf_error"] = str(e)
             self.status["is_rf_skipped"] += 1
@@ -736,12 +815,27 @@ class Station:
         del lg[20:]
         log.info("iGate IS→RF: %s → %s", src, to)
         if g.get("sender_pos", True) and now - self.pos_sent.get(src, 0) >= POS_EVERY:
+            self.pos_to[src] = to
             self.pos_want[src] = now + POS_EVERY          # lähettäjän sijainti perään, jos tuore tai tulee 30 min sisällä
             if now - self.is_pos.get(src, (0,))[0] < POS_FRESH:
                 self._send_pos(src, now)
             if len(self.pos_want) > 200:
                 self.pos_want = {k: t for k, t in self.pos_want.items() if t > now}
+                self.pos_to = {k: v for k, v in self.pos_to.items() if k in self.pos_want}
         return None
+
+    def _gate_tx(self, rx, to: str | None, info: bytes):
+        """iGate verkosta radioon: radiolla, joka kuuli vastaanottajan viimeksi; ei koskaan satelliittitaajuudelle."""
+        from .messaging import TOCALL
+        path = [x for x in str(self.igate.get("rf_path") or "").split(",") if x]
+        routes = getattr(rx, "routes", None)
+        if routes is None:
+            rx.transmit(self.login(), TOCALL, path, info)
+            return
+        x = routes.for_gate(to)
+        if x is None:
+            raise ConnectionError(routes.why_silent())
+        rx.transmit_on(x[1], self.login(), TOCALL, routes.path(x[0], path), info)
 
     def _send_pos(self, src: str, now: float) -> str | None:
         """Viestin lähettäjän sijainti radioon kerran (iGate-ohjeen suositus): kolmannen osapuolen muodossa, sama raja."""
@@ -760,8 +854,7 @@ class Station:
         try:
             if rx is None:
                 raise ConnectionError(tr("Ei radiota, jolla voi lähettää"))
-            from .messaging import TOCALL
-            rx.transmit(login, TOCALL, [x for x in str(g.get("rf_path") or "").split(",") if x], info)
+            self._gate_tx(rx, self.pos_to.get(src), info)
         except Exception as e:  # noqa: BLE001
             self.status["is_rf_error"] = str(e)
             return "virhe"
@@ -875,12 +968,25 @@ class Station:
         route = b.get("route") or "rf"
         errors = []
         if route in ("rf", "both"):
-            try:
-                path = [x for x in (b.get("path") or "").split(",") if x]
-                self.mon.aprsrx.transmit(call, TOCALL, path, info.encode("utf-8"))
-                sent.append(tr("radiolla"))
-            except Exception as e:  # noqa: BLE001
-                errors.append(str(e))
+            path = [x for x in (b.get("path") or "").split(",") if x]
+            rx = self.mon.aprsrx
+            routes = getattr(rx, "routes", None)
+            if routes is None:
+                jobs = [("", lambda: rx.transmit(call, TOCALL, path, info.encode("utf-8")))]
+            else:
+                jobs = [(ln.name, lambda b_=b_, ln=ln: rx.transmit_on(ln, call, TOCALL, routes.path(b_, path), info.encode("utf-8")))
+                        for b_, ln in routes.for_beacon()]
+                if not jobs:
+                    errors.append(routes.why_no_beacon())
+            names = []
+            for name, job in jobs:                        # valitut radiot; yhden vika ei estä muita
+                try:
+                    job()
+                    names.append(name)
+                except Exception as e:  # noqa: BLE001
+                    errors.append(f"{name}: {e}" if len(jobs) > 1 else str(e))
+            if names:
+                sent.append(tr("radiolla") + (f" ({', '.join(names)})" if len(names) > 1 else ""))
         if route in ("is", "both"):
             a = self.mon.hub.aprs
             if a.connected and a.verified is True:

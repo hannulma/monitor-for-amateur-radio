@@ -1180,11 +1180,23 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <button id="btnRadioFind" class="localonly" title="Käy sarjaportit läpi kuuntelemalla – ei lähetä mitään">Etsi radioni</button>
           </div>
           <div id="radioFind"></div>
+          <div class="hint" id="satNote" style="color:var(--warn)"></div>
         </div>
-        <div class="hint shelp"><p>Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Radiolla lähetetään vain APRS-viestejä, jos se on sallittu
-          (APRS-viestit radiolla), ja silloin käytetään ensimmäistä yhdistettyä radiota, jolle lähetys on sallittu.
+        <div class="hint shelp"><p>Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Käyttö kertoo, mitä kanavaa radio kuuntelee: saman kaistan radiot
+          ovat samalla APRS-taajuudella, ja niistä lähettää listan ensimmäinen yhdistetty radio, jolle lähetys on sallittu.
           Kuullut paketit tallennetaan tälle koneelle 30 vuorokaudeksi.</p>
           <p>Äänikortin kautta liitetylle radiolle valitse tyypiksi Äänikortti (ohjelman oma Direwolf) – tai käytä Graywolfia, Direwolfia tai NeoAPRS:ää ryhmästä Oma ohjelma verkossa.</p></div>
+      </div>
+      <div class="gsub scard" id="bandCard" style="display:none">
+        <div class="sch"><div class="scht"><h3>Lähetys kaistoittain</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb"><div id="bandList"></div></div>
+        <div class="hint shelp"><p>Valitse, mitä kullakin kaistalla lähetetään. Majakka voi lähteä usealla kaistalla. Viesti lähtee kaistalla, jolla
+          vastaanottaja kuului viimeksi.</p>
+          <p>Digi voi toistaa paketin samalla kaistalla, toisella tai molemmilla, esimerkiksi VHF:llä kuullun UHF:lle. Jos toinen digi ehtii ensin,
+          vain sen kaistan toisto perutaan.</p>
+          <p>Satelliitista kuullut paketit menevät kartalle ja iGaten kautta verkkoon. Niiden toisto maanpäälliselle kaistalle on oletuksena pois. Jos
+          otat sen käyttöön, paketti toistetaan kerran omalla alueellasi. Satelliittitaajuudelle digi ei toista koskaan.</p></div>
       </div>
       <div class="gsub scard" data-autosave="btnAprsSave">
         <div class="sch"><div class="scht"><h3>APRS-IS-yhteys</h3><div class="cstate" id="aprsStatus"></div></div>
@@ -1395,6 +1407,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="fld"><label for="dgMax">Enintään</label><select id="dgMax">
               <option value="10">10 pakettia / min</option><option value="20">20 pakettia / min</option><option value="40">40 pakettia / min</option></select></div>
           </div>
+          <div class="hint" id="dgBands" style="display:none"><span id="dgBandsTxt"></span> <a href="#" data-docgo="#bandCard">Lähetys kaistoittain →</a></div>
         </div>
         <div class="hint shelp">Toistaa paketin, jonka polun ensimmäinen hyppy on WIDE1-1 (eli lähettäjä kuultiin suoraan), muodossa
           OMAKUTSU*,WIDE1* – sekä paketit, joiden polussa on majakan kutsu. Viive: jos toinen digi toistaa paketin sillä aikaa, ohjelma ei toista.
