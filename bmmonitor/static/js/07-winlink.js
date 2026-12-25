@@ -5,6 +5,19 @@ function wlBadge() {
   const b = $("wlBadge"); if (!b) return;
   b.style.display = n ? "" : "none"; b.textContent = n || "";
   secNew("wl-mail", secOpen("wl-mail") ? 0 : n);
+  wlGwMark();
+}
+function wlGwMark() {      // gatewayn tila osion otsikossa (myös suljettuna) ja merkki välilehdessä, kun gateway ei raportoi
+  const W = S && S.winlink, c = (S && S.config && S.config.winlink) || {}, calls = c.gw_calls || [];
+  const items = calls.length && W && W.gw && W.gw.items || [], bad = items.filter(x => x.state !== "ok").map(x => x.call);
+  const h = !calls.length ? "" : !c.enabled ? `<span class="bad">${esc(T("Winlink ei ole päällä."))}</span>`
+    : !W || (!W.running && !W.demo) ? `<span class="bad">${esc(T("Pat ei ole käynnissä."))}</span>`
+    : bad.length ? `<span class="bad">● ${esc(bad.join(", "))}: ${esc(T("ei raportoi"))}</span>`
+    : items.length ? `<span class="ok">● ${esc(T("toiminnassa"))}</span>` : esc(T("ei vielä tarkistettu"));
+  setCount("wlGwCount", h);
+  const on = !!(c.enabled && bad.length), b = $("wlGwBadge"), t = on ? T("Gateway ei raportoi: {c}", {c: bad.join(", ")}) : "";
+  b.style.display = on ? "" : "none";
+  if (b.title !== t) { b.title = t; b.setAttribute("aria-label", t); }
 }
 function fillWinlink() {
   const c = S.config.winlink || {};
@@ -129,7 +142,6 @@ $("btnWlGwCheck").onclick = async () => {
   renderWinlink();
 };
 $("wlGwToCfg").onclick = e => { e.preventDefault(); $("wlGwCalls").scrollIntoView({block: "center"}); setTimeout(() => $("wlGwCalls").focus(), 300); };
-$("wlGwMoved").onclick = e => { e.preventDefault(); showTab("laitteet"); unfold("dev-wlgw"); };
 $("btnWlGwSave").onclick = async () => {
   $("wlGwSaveErr").textContent = "";
   const j = await saveCfg({winlink: {gw_calls: $("wlGwCalls").value, gw_hours: +$("wlGwHours").value, gw_interval: +$("wlGwInterval").value,

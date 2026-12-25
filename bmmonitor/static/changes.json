@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.51.0b2",
+      "date": "2026-12-25",
+      "new": [
+        {
+          "fi": "Laitteet-välilehti poistui. Seurattavat toistimet ja hotspotit sekä kaverien tila ovat nyt BrandMeister-välilehden alaosassa ja kaverilista BrandMeister-asetuksissa. Osioiden otsikot kertovat, montako laitetta on poissa verkosta ja montako kaveria on äänessä. Laitteesi, kaverisi ja hälytyksesi säilyvät.",
+          "en": "The Devices tab is gone. Watched repeaters and hotspots and your friends' status are now at the bottom of the BrandMeister tab, and the friends list is in the BrandMeister settings. The section headings show how many devices are offline and how many friends are on the air. Your devices, friends and alerts are kept."
+        },
+        {
+          "fi": "Gateway-valvonta on nyt Winlink-välilehdellä. Gatewayn tila näkyy osion otsikossa, ja välilehteen tulee merkki, jos gateway lakkaa raportoimasta.",
+          "en": "Gateway monitoring is now on the Winlink tab. The section heading shows the gateway's state, and the tab gets a mark if the gateway stops reporting."
+        },
+        {
+          "fi": "Majakan asetukset ja Kuulunko minä? kertovat, miksi majakka odottaa, ja yksi painike palauttaa radion APRS-taajuudelle.",
+          "en": "The beacon settings and Am I heard? say why the beacon is waiting, and one button takes the radio back to the APRS frequency."
+        },
+        {
+          "fi": "Asennuksen tarkistus kattaa nyt kaikkien radioiden ohjauksen: puuttuva Hamlib tai vastaamaton radio näkyy myös APRS-radioilla ja pelkällä radion ohjauksella, ja linkki vie suoraan sen radion asetuksiin.",
+          "en": "The installation check now covers control of every radio: a missing Hamlib or a radio that does not answer is also shown for APRS radios and control-only radios, with a link straight to that radio's settings."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Odottava majakka näkyi vikana, ja radion palattua APRS-taajuudelle majakka saattoi lähteä vasta viiden minuutin kuluttua. Nyt se lähtee noin 10 sekunnissa, jos sen aika on tullut.",
+          "en": "A waiting beacon was shown as a fault, and after the radio returned to the APRS frequency it could take five minutes before the beacon went out. It now goes out in about 10 seconds if it is due."
+        }
+      ]
+    },
+    {
       "v": "0.51.0b1",
       "date": "2026-12-25",
       "new": [

@@ -129,6 +129,14 @@ def device_name(ua: str) -> str:
     return "?"
 
 
+def alert_target(a: dict) -> dict:
+    """Ilmoituksen napautus avaa välilehden ja osion, jossa asia näkyy."""
+    if a.get("service") == "winlink-gw":
+        return {"tab": "winlink", "go": "dev-wlgw"}
+    go = {"kaveri": "bm-friends", "laite_ok": "bm-devices", "laite_pois": "bm-devices"}.get(a.get("kind"))
+    return {"tab": "seuranta", "go": go} if go else {"tab": ""}
+
+
 class PushHub:
     """Tilaukset, lähetys ja uusien hälytysten/viestien seuranta."""
 
@@ -301,7 +309,7 @@ class PushHub:
                     title, body = text_of(a)
                     bad = a.get("kind") == "laite_pois" or a.get("level") == "bad"
                     await self.send({"title": title, "body": body, "tag": f"bm-{a['seq']}",
-                                     "tab": "laitteet" if a.get("kind") in ("kaveri", "laite_ok", "laite_pois") or a.get("service") == "winlink-gw" else ""},
+                                     **alert_target(a)},
                                     "alerts", urgency="high" if bad else "normal")
                 for m in msgs:
                     await self.send({"title": text_of({"kind": "aprs", "from": m.get("from")})[0],

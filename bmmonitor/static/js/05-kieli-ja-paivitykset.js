@@ -131,7 +131,7 @@ function onSnapshot(text) {
     if (bootVersion && S.version !== bootVersion) { location.reload(); return; }   // päivitetty versio -> uusi sivu
     bootVersion = bootVersion || S.version;
     $("betaPill").style.display = /(a|b|rc)\d+$/.test(S.version || "") ? "" : "none";
-    if (firstSnapshot) { firstSnapshot = false; applyTheme(S.config.theme); initLang(); seenAlerts = lastNotified = maxAlertSeq(); showTab(TAB); safe(maybeOnboard); }
+    if (firstSnapshot) { firstSnapshot = false; applyTheme(S.config.theme); initLang(); seenAlerts = lastNotified = maxAlertSeq(); showTab(TAB); if (HASH[2]) unfold(HASH[2]); safe(maybeOnboard); }
     if (!window.bmmGotState) { window.bmmGotState = true; if (window.bmmSplash) bmmSplash.hide(); }
     handleAlerts();
     safe(renderPair);                       // myös piilossa: yhdistämispyyntö ilmoitetaan heti

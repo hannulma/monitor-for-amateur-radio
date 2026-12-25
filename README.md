@@ -31,7 +31,7 @@ Every map (APRS map, Propagation, satellites, repeater map) can be shown full sc
 same button returns. Choices in the map and log drop-downs (e.g. period, packets, time window, mode) are remembered in
 this browser.
 
-The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Monitoring · Propagation · Activations · Tools │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
+The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Monitoring · Propagation · Activations · Tools │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
 
 ### BrandMeister DMR
 
@@ -45,7 +45,7 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
 - **Nets today and tomorrow** – the FinDMR round ([6kw.fi](https://6kw.fi/findmr/)), W0WC's BrandMeister net
   calendar, your own ICS calendars and a list of your own; shown in your local time, marked when the net's talkgroup
   has traffic, with listen / check-in buttons and a reminder for nets in monitored talkgroups.
-- **Friend alerts** (*Devices* tab) – desktop notification, sound and/or a text message to your radio when a station on your
+- **Friend alerts** (*BrandMeister → Settings → Friends list*) – desktop notification, sound and/or a text message to your radio when a station on your
   list keys up anywhere on the network.
 - **Station card** – click any callsign for registry data, APRS SSID, repeaters/hotspots and where and when
   the station was last heard.
@@ -165,7 +165,8 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   **APRS frequencies:** each radio has its own editable list (memory channels ticked *APRS*). Your country's 2 m frequency is
   ready, and on HF 7.0476 USB, 10.1476 USB and 14.103 LSB (outside Region 1 only the ones used there). When radio control
   says the radio is elsewhere, the beacon, digipeater, iGate transmissions and messages wait; another radio on the same band
-  carries on with them. Repeater shift and split are not available on an APRS frequency. The radio is the truth: turning the
+  carries on with them. The beacon settings and *Am I heard?* say why the beacon is waiting, and a button takes the radio back to
+  the last APRS frequency used. The beacon goes out about 10 seconds after the return if it was due. Repeater shift and split are not available on an APRS frequency. The radio is the truth: turning the
   dial by hand shows within seconds and is never undone. The frequency is not changed within 5 seconds of the app's own
   transmission or while the radio says it is transmitting. If the radio control does not allow changes
   (e.g. a bridge that only keys the transmitter and reports a fixed frequency), the frequency is just shown with the reason.
@@ -228,7 +229,8 @@ default `telnet`; next to the button you can pick any of Pat's connect aliases, 
 station set up in Pat) and optional automatic fetching (30 min – 12 h; a warning is shown if the chosen connection goes
 over radio, as it then transmits unattended). A new message can raise a desktop notification and a
 text message to your radio (`Winlink: <sender> - <subject>`). Your Winlink email address (`CALL@winlink.org`) is shown
-with a copy button. **Gateway monitoring** for your own Winlink gateway (RMS), on the *Devices* tab: BM Monitor fetches Winlink's gateway list
+with a copy button. **Gateway monitoring** for your own Winlink gateway (RMS), near the bottom of the Winlink tab (the section heading shows
+the gateway's state, and the tab gets a mark when it stops reporting): BM Monitor fetches Winlink's gateway list
 through Pat (hourly by default) and shows whether the gateway is listed, when it last reported and its channels; it alerts
 (desktop, optionally radio) when the gateway has not reported within the set time (3–24 h, default 4 h) or drops off the
 list, and tells you when it is back. The gateway itself runs on gateway software (RMS Packet, BPQ32/LinBPQ); setting up
@@ -495,7 +497,7 @@ and undocumented; the integration follows Pat 1.0.
 - **Installation check** (App → Installation check) – goes through the features in use and tells you in plain language
   what is missing and how to fix it, with a link to the right setting: your callsign and home location, the BrandMeister,
   APRS-IS and internet connections, the computer's clock (compared with GitHub's server time; FT8 needs better than one
-  second), the password store, disk space, radios (connection, packets heard, audio level), Direwolf, Pat and rigctld, log
+  second), the password store, disk space, radios (connection, packets heard, audio level), control of every radio (Hamlib), Direwolf, Pat, log
   services, WSJT-X, GPS, openSPOT, AIS/ADS-B/ACARS and errors from services and feeds. Features that are off are not
   checked. The number of problems shows as a badge on the App tab, and the result is included in the support package.
 - **Help and troubleshooting** (the **?** button at the right end of the tab bar, the ⋯ menu or the <kbd>?</kbd> key) –
@@ -530,7 +532,7 @@ and undocumented; the integration follows Pat 1.0.
 
   **Notifications to phone and tablet (Web Push):** *App → Notifications to phone and tablet → Turn on notifications on
   this device*. The program sends the same notifications as desktop notifications (service alerts; friends and devices
-  when *Devices → Friends list → Desktop notification* is selected; APRS messages when *Desktop notification for new APRS messages* is
+  when *BrandMeister → Settings → Friends list → Desktop notification* is selected; APRS messages when *Desktop notification for new APRS messages* is
   selected) even when the page or app is closed. Needs the encrypted connection (HTTPS, below); on iPad and iPhone,
   notifications work only in the app added to the Home Screen (iPadOS/iOS 16.4 or later). Per device you can choose alerts
   and APRS messages, send a test notification and remove the device. Notifications travel end-to-end encrypted (RFC 8291)
@@ -672,8 +674,8 @@ The steps below cover the rest.
 1. **Talkgroups:** *BrandMeister* tab → *Settings* (at the bottom) → enter talkgroups separated by spaces, e.g. `244* 91 3100`.
    `*` matches any digits, `?` exactly one.
 2. **Listen:** click the speaker button next to a talkgroup.
-3. **Friends:** *Devices* → Friends list → add callsigns or DMR IDs, allow desktop notifications.
-4. **Devices:** *Devices* → add your hotspot/repeater by ID or search by callsign.
+3. **Friends:** *BrandMeister* → *Settings* → *Friends list* → add callsigns or DMR IDs, allow desktop notifications.
+4. **Devices:** *BrandMeister* → *Watched repeaters and hotspots* → add your hotspot/repeater by ID or search by callsign.
 5. **Alerts on your radio (optional):** *APRS* tab → *Settings* → set an APRS-IS login (your callsign with an
    unused SSID, e.g. `OH2ABC-13`) and the recipient, e.g. `OH2ABC-7`: for a DMR radio the APRS SSID configured in
    BrandMeister SelfCare, for an FM radio with APRS messaging the callsign and SSID set in the radio. Turn on

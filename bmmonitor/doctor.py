@@ -146,6 +146,20 @@ def _rigs_need_rigctld(wl_cfg: dict) -> bool:
     return any((r or {}).get("kind") == "start" for r in rigs)
 
 
+def _no_rigctld(rx, winlink: bool) -> list[dict]:
+    """Hamlib puuttuu, vaikka ohjelman pitäisi käynnistää rigctld: APRS-radiot, pelkkä radion ohjaus ja Winlink. Yksi kohta, koska
+    asennus korjaa kaikki; linkki ensimmäiseen radioon, jota asia koskee."""
+    from . import rigctl
+    ids = [r["id"] for r in rx._rigs() if r.get("kind") == "start"] if rx is not None else []
+    if not (ids or winlink) or rigctl.find_rigctld():
+        return []
+    r = next((x for x in rx.cfg.get("radios") or [] if x.get("id") == ids[0]), {}) if ids else {}
+    return [_item("rigctld", ("dev" if r.get("type") == "rig" else "aprs") if ids else "winlink", False,
+                  "rigctld-ohjelmaa (Hamlib) ei löytynyt, joten radion ohjaus ei käynnisty.",
+                  ("Asenna Hamlib (Linux: sudo apt install libhamlib-utils, Mac: brew install hamlib, "
+                     "Windows: hamlib.github.io)."), f"radio:{ids[0]}" if ids else "wl-radiocfg")]
+
+
 def system_checks(mon, cfg_dir: Path) -> list[dict]:
     out = []
     # salasanavarasto
@@ -177,8 +191,8 @@ def system_checks(mon, cfg_dir: Path) -> list[dict]:
                    _item("direwolf", "aprs", False, "Direwolf-ohjelmaa ei löytynyt.",
                          ("Asenna Direwolf (Linux: sudo apt install direwolf, Mac: brew install direwolf); "
                             "Windowsin asennuspaketissa se on mukana."), "#radioList"))
-    # Winlink: Pat ja rigctld
-    wl = mon.cfg.get("winlink") or {}
+    # Winlink: Pat ja sen radion ohjaus
+    wl, wl_rig = mon.cfg.get("winlink") or {}, False
     W = getattr(mon, "winlink", None)
     if wl.get("enabled") and W is not None and not W.demo:
         if not W.pat_path and not W.running:
@@ -192,15 +206,11 @@ def system_checks(mon, cfg_dir: Path) -> list[dict]:
         else:
             out.append(_item("pat", "winlink", True, "Pat vastaa ({v}).", v=W.version or W.mycall or ""))
         if _rigs_need_rigctld(wl):
-            from . import rigctl
-            if not rigctl.find_rigctld():
-                out.append(_item("rigctld", "winlink", False, "rigctld-ohjelmaa (Hamlib) ei löytynyt, joten radion ohjaus ei käynnisty.",
-                                 ("Asenna Hamlib (Linux: sudo apt install libhamlib-utils, Mac: brew install hamlib, "
-                                    "Windows: hamlib.github.io)."), "wl-radiocfg"))
+            wl_rig = True
             for rid, err in (W.rigprocs.errors or {}).items():
                 if err and err != "no-rigctld":
                     out.append(_item(f"rig-{rid}", "winlink", False, "Radion ohjaus {r}: {e}", "", "wl-radiocfg", r=rid, e=err))
-    return out
+    return out + _no_rigctld(getattr(mon, "aprsrx", None), wl_rig)
 
 
 async def run(mon, cfg_dir: Path, force: bool = False) -> dict:

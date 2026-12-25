@@ -356,7 +356,8 @@ function rdEvents(d) {
     else if (go === "ecancel") { RD.edit = null; rdPopDraw(); }
     else if (go === "esave") { rdEditRead(); rdSaveMem(id, RD.edit); }
     else if (go === "ereset") rdSaveMem(id, null);
-    else if (go === "cfg" || go === "add") { rdClose(); showTab("aprs"); unfold("aprs-g-conn"); }
+    else if (go === "cfg") { rdClose(); docGo("radio:" + id); }
+    else if (go === "add") { rdClose(); showTab("aprs"); unfold("aprs-g-conn"); }
   });
   d.addEventListener("submit", e => {
     e.preventDefault();

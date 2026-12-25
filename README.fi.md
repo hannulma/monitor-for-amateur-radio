@@ -79,7 +79,7 @@ Kaikki kartat (APRS-kartta, Radiosää, satelliitit, toistinkartta) saa koko ruu
 painike palauttaa. Karttojen ja lokin valikkojen valinnat (esim. jakso, paketit, aikaikkuna, lähetysmuoto) muistetaan
 tässä selaimessa.
 
-Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Laitteet · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Valvonta · Radiosää · Aktivoinnit · Työkalut │ Ohjelma**.
+Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Valvonta · Radiosää · Aktivoinnit · Työkalut │ Ohjelma**.
 
 ### BrandMeister
 - **Puheryhmät:** lähetys juuri nyt (vihreä LÄHETYS), viimeisin yhteys, puhuja, kesto, toistin/hotspot,
@@ -294,7 +294,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   **APRS-taajuudet:** jokaisella radiolla on oma muokattava lista (muistipaikat, joissa on rasti *APRS*). Valmiina on maasi
   2 metrin taajuus ja HF:llä 7,0476 USB, 10,1476 USB ja 14,103 LSB (alueen 1 ulkopuolella vain siellä käytetyt). Kun radion
   ohjaus kertoo radion olevan muualla, majakka, digi, iGaten lähetys ja viestit odottavat; toinen saman kaistan radio jatkaa
-  niiden lähettämistä. APRS-taajuudella toistinväli ja split eivät ole käytössä. Radio on
+  niiden lähettämistä. Majakan asetukset ja *Kuulunko minä?* kertovat, miksi majakka odottaa, ja painike palauttaa radion
+  viimeksi käytetylle APRS-taajuudelle. Majakka lähtee noin 10 sekunnin kuluttua paluusta, jos sen aika oli jo tullut. APRS-taajuudella toistinväli ja split eivät ole käytössä. Radio on
   totuus: käsin käännetty taajuus näkyy parin sekunnin kuluttua, eikä ohjelma palauta vanhaa. Taajuutta ei vaihdeta, jos
   ohjelma on lähettänyt radiolla viimeisen 5 sekunnin aikana tai radio kertoo lähettävänsä. Jos radion ohjaus ei salli vaihtoa (esim. pelkkä lähettimen avaus -silta, joka ilmoittaa kiinteän
   taajuuden), taajuus vain näytetään ja valikko kertoo syyn.
@@ -346,13 +347,16 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 
 ![APRS-kartta ja laivat](docs/screenshot-aprs-fi.png)
 
-### Laitteet
-Seurattavat toistimet ja hotspotit (ID tai haku kutsulla): tila, viimeksi nähty, pysyvät ja dynaamiset
+### Omat laitteet ja kaverit
+*BrandMeister*-välilehden alaosassa, ennen asetuksia. Osiot ovat aluksi pienennettyinä, ja otsikko kertoo tilanteen:
+montako laitetta on poissa verkosta ja montako kaveria on äänessä.
+
+**Seurattavat toistimet ja hotspotit** (ID tai haku kutsulla): tila, viimeksi nähty, pysyvät ja dynaamiset
 puheryhmät, viimeisin liikenne. Hälytys, kun laite putoaa verkosta tai palaa. **BrandMeister API-avaimella**
 (BrandMeister → Asetukset) omaa laitetta voi hallita: pysyvän puheryhmän lisäys/poisto, dynaamisten tyhjennys, puhelun
 katkaisu ja yhteyden nollaus. Avain luodaan BrandMeister SelfCaressa.
 
-Samalla välilehdellä ovat **kaverit**: kaverilistan kutsut tai DMR-ID:t ja niiden tila. Hälytys (työpöytäilmoitus,
+**Kaverien tila** näkyy, kun kaverilistalla (*BrandMeister → Asetukset → Kaverilista*) on kutsuja tai DMR-ID:itä. Hälytys (työpöytäilmoitus,
 äänimerkki, halutessa tekstiviesti radioon), kun kaveri avaa missä tahansa verkossa tai vain seuratuissa ryhmissä.
 *Hiljaisuusaika* estää toistuvat hälytykset saman yhteyden aikana.
 
@@ -549,8 +553,8 @@ Winlink-sähköposti ilmaisen **Pat**-ohjelman kautta ([getpat.io](https://getpa
 - **Hälytys uudesta viestistä**: työpöytäilmoitus ja *Tekstiviesti radioon* (`Winlink: <lähettäjä> - <otsikko>`).
 - **Sähköpostiosoite** näkyy kutsun alla (`KUTSU@winlink.org`, kopiointipainike). Internetistä tuleva posti menee perille,
   jos lähettäjä on Winlink-tilin sallittujen lähettäjien listalla tai otsikko alkaa `//WL2K`.
-- **Gateway-valvonta** omalle Winlink-gatewaylle (RMS) *Laitteet*-välilehdellä: Winlinkin ohjeet edellyttävät gatewaylta jatkuvaa toimintaa ja
-  päivittäistä seurantaa. BM Monitor hakee Winlinkin gateway-listan Patin kautta (oletus tunnin välein) ja näyttää, onko
+- **Gateway-valvonta** omalle Winlink-gatewaylle (RMS) Winlink-välilehden alaosassa: Winlinkin ohjeet edellyttävät gatewaylta jatkuvaa toimintaa ja
+  päivittäistä seurantaa. Gatewayn tila näkyy osion otsikossa, ja Winlink-välilehteen tulee merkki, jos gateway lakkaa raportoimasta. BM Monitor hakee Winlinkin gateway-listan Patin kautta (oletus tunnin välein) ja näyttää, onko
   gateway listalla, milloin se on viimeksi raportoinut ja sen kanavat. Hälytys (työpöytä ja halutessa radioon), kun
   gateway ei ole raportoinut asetettuun aikaan (3–24 h, oletus 4 h) tai putoaa listalta, ja ilmoitus, kun se toimii taas.
   Kutsu SSID:n kanssa (`OH2ABC-10`) tai peruskutsu (kaikki sen gatewayt). Gateway itse ajetaan sille tehdyllä ohjelmalla
@@ -619,7 +623,7 @@ betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset enn
 - **Asennuksen tarkistus** (Ohjelma → Asennuksen tarkistus) – käy läpi käytössä olevat toiminnot ja kertoo selvällä
   kielellä, mikä puuttuu ja miten sen korjaa, sekä linkin oikeaan asetukseen: oma kutsu ja kotisijainti, BrandMeister-,
   APRS-IS- ja internetyhteys, koneen kello (ero GitHubin palvelimen aikaan; FT8 vaatii alle sekunnin), salasanavarasto,
-  levytila, radiot (yhteys, kuullut paketit, äänitaso), Direwolf, Pat ja rigctld, lokipalvelut, WSJT-X, GPS, openSPOT,
+  levytila, radiot (yhteys, kuullut paketit, äänitaso), kaikkien radioiden ohjaus (Hamlib), Direwolf, Pat, lokipalvelut, WSJT-X, GPS, openSPOT,
   AIS/ADS-B/ACARS sekä palvelujen ja syötteiden virheet. Pois päältä olevia toimintoja ei tarkisteta. Korjattavien
   määrä näkyy Ohjelma-välilehden merkissä, ja tarkistuksen tulos on mukana tukipaketissa.
 - **Ohje ja vianetsintä** (välilehtirivin oikean reunan **?**-painike, ⋯-valikko tai <kbd>?</kbd>-näppäin) – *Mistä löydän…?*
@@ -654,7 +658,7 @@ betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset enn
 
   **Ilmoitukset puhelimeen ja tablettiin (Web Push):** *Ohjelma → Ilmoitukset puhelimeen ja tablettiin → Ota ilmoitukset
   käyttöön tällä laitteella*. Ohjelma lähettää samat ilmoitukset kuin työpöytäilmoitukset (palvelujen hälytykset;
-  kaverit ja laitteet, kun *Laitteet → Kaverilista → Työpöytäilmoitus* on valittu; APRS-viestit, kun *Työpöytäilmoitus uudesta
+  kaverit ja laitteet, kun *BrandMeister → Asetukset → Kaverilista → Työpöytäilmoitus* on valittu; APRS-viestit, kun *Työpöytäilmoitus uudesta
   APRS-viestistä* on valittu) myös silloin, kun sivu tai sovellus on suljettu. Vaatii salatun yhteyden (HTTPS, alla);
   iPadilla ja iPhonella ilmoitukset toimivat vain Koti-valikkoon lisätyssä sovelluksessa (iPadOS/iOS 16.4 tai uudempi).
   Laitekohtaisesti voi valita hälytykset ja APRS-viestit, lähettää testi-ilmoituksen ja poistaa laitteen. Ilmoitukset

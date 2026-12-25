@@ -14,19 +14,20 @@ self.addEventListener("push", ev => {
     tag: d.tag || undefined,
     icon: "/static/icons/icon-192.png",
     badge: "/static/icons/icon-192.png",
-    data: {tab: d.tab || ""},
+    data: {tab: d.tab || "", go: d.go || ""},
   }));
 });
 
 self.addEventListener("notificationclick", ev => {
   ev.notification.close();
   const tab = (ev.notification.data && ev.notification.data.tab) || "";
-  const url = "/" + (tab ? "#" + tab : "");
+  const go = (ev.notification.data && ev.notification.data.go) || "";
+  const url = "/" + (tab ? "#" + tab + (go ? ":" + go : "") : "");
   ev.waitUntil((async () => {
     const list = await self.clients.matchAll({type: "window", includeUncontrolled: true});
     for (const c of list) {
       if (new URL(c.url).origin === self.location.origin) {
-        try { c.postMessage({type: "open-tab", tab}); } catch (e) { /* */ }
+        try { c.postMessage({type: "open-tab", tab, go}); } catch (e) { /* */ }
         return c.focus();
       }
     }

@@ -103,6 +103,7 @@ SB_SLOW_SPEEDS = (2, 3, 5, 8, 10, 15)        # km/h: tätä hitaammin = paikalla
 SB_TURN_ANGLE = 28              # °: pienin käännös, joka laukaisee majakan (HamHUD/TinyTrak-oletukset)
 SB_TURN_SLOPE = 26              # ° · mph: hitaammin ajaessa käännöksen pitää olla jyrkempi
 SB_TURN_TIME = 30               # s: käännösmajakoiden väli vähintään
+BACK_WAIT = 10                  # s: radion palattua APRS-taajuudelle odottanut majakka lähtee aikaisintaan näin pian
 
 
 def smart_rate(speed_kmh: float | None, b: dict, slow_secs: float) -> float:
@@ -423,6 +424,7 @@ class Station:
         self.pos_to: dict[str, str] = {}                 # viestin lähettäjä → vastaanottaja (sijainti samalle radiolle)
         self.pos_sent: dict[str, float] = {}             # lähettäjän sijainti radioon viimeksi
         self.sb_course: float | None = None              # SmartBeaconing: suunta edellisessä majakassa
+        self.held = False                                # majakka odottaa radion paluuta APRS-taajuudelle
         self.digi_seen: dict[tuple, float] = {}          # täydentävä toisto: toistetut / toistossa olevat paketit
         self.digi_wait: dict[tuple, object] = {}         # viskoosin viiveen ajastimet
         self.digi_sent: dict[str, list[float]] = {}      # kaista → lähetysajat (raja kaistaa kohti)
@@ -909,12 +911,21 @@ class Station:
         return call, position_info(float(loc["lat"]), float(loc["lon"]), b.get("symbol") or "/-",
                                    b.get("comment") or "", b.get("precision") or "exact")
 
+    def beacon_wait(self) -> list[dict]:
+        """Radiot, joiden takia majakka odottaa (ei APRS-taajuudella); tyhjä, jos majakka ei käytä radiota."""
+        routes = getattr(getattr(self.mon, "aprsrx", None), "routes", None)
+        if routes is None or not self.beacon.get("enabled") or (self.beacon.get("route") or "rf") == "is":
+            return []
+        return routes.waiting()
+
     def send_beacon(self) -> str:
         call, info = self.beacon_packet()
         sent, errors = self._send(call, info)
-        self.status["beacon_error"] = "; ".join(errors) or None
+        # radio muulla taajuudella ei ole vika: se kerrotaan erikseen (beacon_wait)
+        why = self.mon.aprsrx.routes.why_no_beacon() if errors and self.beacon_wait() else None
+        self.status["beacon_error"] = "; ".join(e for e in errors if e != why) or None
         if not sent:
-            raise ConnectionError(self.status["beacon_error"] or tr("Majakkaa ei lähetetty"))
+            raise ConnectionError("; ".join(errors) or tr("Majakkaa ei lähetetty"))
         self.status["beacon_at"] = time.time()
         pos = self.gps_pos() if self.beacon.get("pos_source") == "gps" else None
         self.sb_course = pos.get("course") if pos else None
@@ -1005,7 +1016,17 @@ class Station:
             b = self.beacon
             wait = 60.0
             if b.get("enabled"):
+                hold = bool(self.beacon_wait())
+                if self.held and not hold:                    # radio palasi APRS-taajuudelle: lähetys jatkuu hetken päästä
+                    self.status["beacon_error"] = None
+                    self.status["beacon_retry"] = time.time() + BACK_WAIT
+                self.held = hold
                 due, tick = self.beacon_due(time.time())
+                if hold:
+                    tick = min(tick, 5.0)
+                if hold and (b.get("route") or "rf") == "rf" and due is not None and time.time() >= due \
+                        and not self.mon.aprsrx.routes.for_beacon():
+                    due = None                                # odotetaan, ei yritetä turhaan
                 if due is not None and time.time() >= due:
                     try:
                         self.send_beacon()
@@ -1017,7 +1038,7 @@ class Station:
                 self.status["beacon_next"] = due
                 wait = tick if due is None else max(1.0, min(tick, due - time.time()))
             else:
-                self.status["beacon_next"] = None
+                self.status["beacon_next"], self.held = None, False
             wait = min(wait, self._status_tick())
             self.counts.save()
             self.wake.clear()
@@ -1081,5 +1102,5 @@ class Station:
         return max(5.0, min(60.0, due - time.time()))
 
     def snapshot(self) -> dict:
-        return {**self.status, "beacon_call": self.beacon_call(), "igate_login": self.login(), "digi": self.digi_status,
+        return {**self.status, "beacon_wait": self.beacon_wait(), "beacon_call": self.beacon_call(), "igate_login": self.login(), "digi": self.digi_status,
                 "c24": self.counts.totals(time.time())}

@@ -5,7 +5,7 @@
 Tämä ohje kertoo, mitä oman 2 m:n (tai 70 cm:n) packet-gatewayn perustaminen vaatii ja missä järjestyksessä asiat
 kannattaa tehdä. Gateway (RMS, Radio Mail Server) välittää lähialueen asemien Winlink-viestit radiolta internetiin
 Winlinkin palvelimille (CMS). Monitor for Amateur Radio ei itse toimi gatewayna, mutta se valvoo gatewaysi tilaa
-(Laitteet → Gateway-valvonta) ja kirjaa omat yhteytesi lokiin.
+(Winlink → Gateway-valvonta) ja kirjaa omat yhteytesi lokiin.
 
 > Gatewayn ylläpito on sitoumus: Winlink edellyttää, että gateway on käytössä ympäri vuorokauden, sen ohjelmat
 > pidetään ajan tasalla ja ylläpitäjä lukee gatewayn sähköpostia päivittäin.
@@ -72,7 +72,7 @@ soundmodemiin AGWPE-yhteydellä. Winlinkin ohje: *RMS Packet Station – Setup* 
 
 - Gateway ilmoittaa tilansa (kutsu, taajuus, ohjelmaversio, lokaattori) Winlinkiin säännöllisesti, ja se näkyy
   Winlinkin gateway-kartalla ja -listassa ([Live System Information](https://winlink.org/RMSChannels)) muutaman tunnin kuluessa.
-- Lisää gateway tähän ohjelmaan: **Laitteet → Gateway-valvonta → Valvottavat gatewayt** (`OH2ABC-10`). Ohjelma
+- Lisää gateway tähän ohjelmaan: **Winlink → Gateway-valvonta → Valvottavat gatewayt** (`OH2ABC-10`). Ohjelma
   hälyttää työpöydälle ja halutessasi radioon, jos gateway lakkaa raportoimasta tai putoaa Winlinkin listalta.
 - Seuraa gatewayn Winlink-sähköpostia ja Winlinkin ylläpitäjien tiedotteita (*Winlink_Programs_Group*).
 - Kerro gatewaysta paikalliselle kerholle ja SRALille, niin muut löytävät sen.

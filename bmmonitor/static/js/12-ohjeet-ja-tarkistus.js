@@ -1,13 +1,13 @@
 // ---------------- ohjattu käyttöönotto ----------------
-const OB_TABS = {seuranta: "DMR-puheryhmien liikenne reaaliajassa", tilastot: "Puheryhmien ja asemien tilastot",
-  laitteet: "Omat DMR-laitteet, radiot ja kaverilista", checkin: "Verkkojen (netien) check-in-listat",
+const OB_TABS = {seuranta: "DMR-puheryhmien liikenne, omat laitteet ja kaverit", tilastot: "Puheryhmien ja asemien tilastot",
+  checkin: "Verkkojen (netien) check-in-listat",
   aprs: "APRS-kartta, viestit, majakka ja iGate", viestit: "Uutis- ja tiedotesyötteet radioon",
   winlink: "Winlink-sähköposti (vaatii Pat-ohjelman)", lokit: "Yhteysloki (QSO) ja ADIF-vienti",
   palvelut: "Säävaroitukset, salamat ja muut hälytykset", satelliitit: "Satelliittien ylilennot",
   valvonta: "Laivat (AIS) ja lentokoneet (ADS-B)", radiosaa: "Kelit ja eteneminen", aktivoinnit: "SOTA-, POTA- ja WWFF-aktivoinnit",
   tyokalut: "Toistimet ja majakat, lokaattorilaskin, muuntimet"};
 // käyttötapa → näytettävät välilehdet (Ohjelma ja Työkalut näkyvät aina)
-const OB_USE = {dmr: ["seuranta", "tilastot", "laitteet", "checkin", "viestit"], aprs: ["aprs"], aprsrf: ["aprs"],
+const OB_USE = {dmr: ["seuranta", "tilastot", "checkin", "viestit"], aprs: ["aprs"], aprsrf: ["aprs"],
   car: ["aprs", "palvelut"], log: ["lokit", "radiosaa", "aktivoinnit", "satelliitit"], watch: ["valvonta", "palvelut"], winlink: ["winlink"]};
 const OB_LAST = 6;
 let obStep = 1;
@@ -20,7 +20,8 @@ function obTodo() {
   if (!call) it.push([false, "Kirjoita oma kutsutunnuksesi (vaihe 3).", "ob:3"]);
   if (loc.lat == null) it.push([false, "Aseta kotisijainti, niin kartat, sää ja hälytykset toimivat.", "#locText"]);
   if (u.has("dmr")) {
-    it.push([null, "Lisää omat DMR-radiot, hotspotit ja kaverit, niin näet niiden liikenteen.", "tab:laitteet"]);
+    it.push([((c.devices || {}).list || []).length > 0 || null, "Lisää oma hotspotisi tai paikallinen toistin, niin näet sen tilan ja liikenteen.", "bm-devices"]);
+    it.push([((c.watch || {}).list || []).length > 0 || null, "Lisää kaverit, niin saat ilmoituksen, kun he ovat äänessä.", "cfg-friends"]);
     it.push([!!c.bm_api_key, "BrandMeisterin API-avain, jos haluat valvoa omia laitteitasi (vapaaehtoinen).", "#apiKey"]);
   }
   if (u.has("aprs") || u.has("aprsrf"))
@@ -259,6 +260,7 @@ function helpGo(el) {
   $("helpBg").classList.remove("open");
   const top = el.closest("main section[data-tab]");
   if (top) showTab(top.dataset.tab);
+  if (!el.isConnected) el = radioCard(el.dataset.id) || $("radioList");       // radiolista piirrettiin uudelleen välilehteä avattaessa
   const sgc = el.closest(".scard");
   if (el.closest(".setgroup")) { sgShow(el.closest(".setgroup")); if (sgc) sgHelp(sgc); }
   if (el.closest(".shelp") && sgc) { if (window.matchMedia("(max-width: 1180px)").matches) sgc.classList.add("showhelp"); el = sgc.querySelector("h3") || sgc; }
@@ -266,7 +268,7 @@ function helpGo(el) {
   while (s) { if (s.classList.contains("folded")) setFold(s, false); s = s.parentElement && s.parentElement.closest("main section"); }
   for (const d of [el.closest("details")].filter(Boolean)) d.open = true;
   setTimeout(() => {
-    el.scrollIntoView({behavior: "smooth", block: "center"});
+    goTo(el, "center");
     const f = el.matches("input, select, textarea") ? el : (el.closest(".fld, label, .frow, h2, h3, h4") || el);
     f.classList.remove("helpflash"); void f.offsetWidth; f.classList.add("helpflash");
     if (el.matches("input, select, textarea")) setTimeout(() => el.focus({preventScroll: true}), 400);
@@ -351,8 +353,16 @@ function doctorItems() {
     else if (ma.verified === false) add("aprs", false, T("Passcode ei kelpaa – APRS-IS ei välitä lähetyksiä."), T("Jätä passcode tyhjäksi, niin se lasketaan kutsustasi, tai tarkista se."), "#mPass");
     else add("aprs", true, T("APRS-IS-yhteys auki ja passcode hyväksytty ({s}).", {s: ma.server || ""}));
   }
+  // radion ohjaus (Hamlib): kaikki radiot, myös pelkkä ohjaus; puuttuva rigctld tulee taustatarkistuksesta
+  for (const r of rx.radios || []) {
+    const g = r.rig, cr = (rxc.radios || []).find(x => x.id === r.id) || {}, area = r.type === "rig" ? "dev" : "aprs", n = r.name || r.id;
+    if (!g || cr.enabled === false || (!rxc.enabled && r.type !== "rig") || g.error === "no-rigctld") continue;
+    if (g.ok) add(area, true, T("{n}: radion ohjaus toimii ({f} MHz).", {n, f: bcnMhz(g.hz)}));
+    else if (upMin > 1) add(area, false, `${n}: ${rdRigErr(g)}`, T((cr.rig || {}).kind === "start" ? "Tarkista, että radio on päällä ja CAT-portti, malli ja nopeus ovat oikein."
+      : "Tarkista, että rigctld on käynnissä ja osoite ja portti ovat oikein."), "radio:" + r.id);
+  }
   if (rxc.enabled) {
-    const act = (rx.radios || []).filter(r => r.active);
+    const act = (rx.radios || []).filter(r => r.active && r.type !== "rig");
     if (!act.length) add("aprs", false, T("Yhtään radiota ei ole lisätty tai otettu käyttöön."), "", "#radioList");
     for (const r of act) {
       const n = r.name || r.id;
@@ -369,12 +379,13 @@ function doctorItems() {
     if (rx.kiss && rx.kiss.error) add("aprs", false, T("KISS-palvelin: {e}", {e: rx.kiss.error}), T("Portti voi olla toisen ohjelman käytössä; vaihda portti."));
   }
   if ((rxc.beacon || {}).enabled && st.beacon_error) add("aprs", false, T("Majakka: {e}", {e: st.beacon_error}), "", "#bcEnabled");
+  for (const w of st.beacon_wait || []) add("aprs", null, bcnWaitText(w), T("Majakka lähtee itsestään, kun radio on taas APRS-taajuudella."), "#bcEnabled");
   if (st.gate_error) add("aprs", false, T("iGate: {e}", {e: st.gate_error}), "", "#igEnabled");
   // Winlink (Pat ja rigctld tulevat taustatarkistuksesta)
   const wc = c.winlink || {}, W = S.winlink || {};
   if (wc.enabled && W.running) {
     if (W.radio && W.radio.msg && !W.radio.applied) add("winlink", null, T("Radioyhteydet: {e}", {e: W.radio.msg}), "", "wl-radiocfg");
-    if (W.gw && W.gw.error) add("winlink", false, T("Gateway-valvonta: {e}", {e: W.gw.error}), "", "tab:laitteet");
+    if (W.gw && W.gw.error) add("winlink", false, T("Gateway-valvonta: {e}", {e: W.gw.error}), "", "dev-wlgw");
     if (wc.log_qso !== false && W.local && W.logged && !W.logged.file) add("winlink", null, T("Patin tapahtumalokia (eventlog.json) ei löytynyt tältä koneelta."),
       T("Radioyhteyksiä ei kirjata lokiin. Kirjaus toimii, kun Pat on samalla koneella."), "wl-cfg");
   }
@@ -437,7 +448,16 @@ function radioFix(type) {      // radion yhteysvian korjausohje radion tyypin mu
     : SERIAL_RTYPES.includes(type) ? T("Tarkista, että laite on päällä, kaapeli kiinni ja sarjaportti oikea.")
     : T("Tarkista, että ohjelma (esim. Direwolf) on käynnissä ja osoite ja portti ovat oikein.");
 }
-function docGo(g) { if (!g) return; if (g.startsWith("tab:")) showTab(g.slice(4)); else helpGoTarget(g); }
+const radioCard = id => [...document.querySelectorAll("#radioList .radio")].find(x => x.dataset.id === id);
+function docGo(g) {        // "tab:välilehti", "radio:id" = radion asetukset, muuten kenttä tai osio
+  if (!g) return;
+  if (g.startsWith("tab:")) showTab(g.slice(4));
+  else if (g.startsWith("radio:")) {
+    if (!radioCard(g.slice(6))) showTab("aprs");               // lista piirretään, kun välilehti avataan ensimmäisen kerran
+    helpGo(radioCard(g.slice(6)) || $("radioList"));
+  }
+  else helpGoTarget(g);
+}
 async function doctorLoad(force) {
   if (docBusy) return; docBusy = true; $("btnDoc").disabled = true; $("docInfo").textContent = T("Tarkistetaan…");
   try { const j = await (await fetchT(DOC_URL + (force ? "?force=1" : ""), 15000)).json(); if (j.ok) { DOC_SYS = j.items; docAt = Date.now(); } }
@@ -472,7 +492,7 @@ setTimeout(() => doctorLoad(false), 20000);
 // vianetsintä: tarkistukset ohjelman tilasta. ok: true = kunnossa, false = vika, null = huomio
 function helpTopics() {
   const c = S.config || {}, m = c.messaging || {}, ma = (S.messaging || {}).aprs || {}, rx = S.aprsrx || {}, ig = (c.aprsrx || {}).igate || {};
-  const st = S.station || {}, loc = c.services && c.services.location, radios = rx.radios || [], act = radios.filter(r => r.active);
+  const st = S.station || {}, loc = c.services && c.services.location, radios = rx.radios || [], act = radios.filter(r => r.active && r.type !== "rig");
   const loginOk = !!m.login, isOk = ma.connected && ma.verified === true;
   const isItem = () => !m.enabled ? {ok: false, t: T("APRS-IS-lähetys on pois päältä."), go: "#mEnabled"}
     : !m.login ? {ok: false, t: T("APRS-IS-tunnus puuttuu."), go: "#mLogin"}
@@ -508,6 +528,7 @@ function helpTopics() {
         : {ok: false, t: T("Yhdelläkään yhdistetyllä radiolla ei ole valintaa Lähetys sallittu."), go: "#radioList"});
       out.push(m.rf_tx ? {ok: true, t: T("APRS-viestit radiolla on sallittu.")} : {ok: null, t: T("APRS-viestien lähetys radiolla on pois päältä (vain APRS-IS)."), go: "aprs-g-msg"});
       if (st.beacon_error) out.push({ok: false, t: T("Majakka: {e}", {e: st.beacon_error}), go: "#bcEnabled"});
+      for (const w of st.beacon_wait || []) out.push({ok: null, t: bcnWaitText(w), go: "#bcEnabled"});
       return out; }},
     {t: T("iGate ei välitä"), run: () => {
       const out = [];

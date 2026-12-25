@@ -237,7 +237,6 @@ function renderQso() {
   if ($("qsoBody").dataset.html !== h) { $("qsoBody").innerHTML = h; $("qsoBody").dataset.html = h; }
   if (TAB === "lokit") { renderQrzState(); renderWsjtx(); if (L.rev !== logRev) loadLog(); }
   if (TAB === "winlink") renderWinlink();
-  if (TAB === "laitteet") safe(renderWlGw);
 }
 $("qsoBody").addEventListener("click", async e => {
   const a = e.target.closest("button[data-qadd]"), k = e.target.closest("button[data-qskip]");

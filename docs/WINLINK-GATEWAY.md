@@ -5,7 +5,7 @@
 This guide explains what setting up your own 2 m (or 70 cm) packet gateway takes and in what order to do things.
 A gateway (RMS, Radio Mail Server) relays Winlink messages from nearby stations from the radio to the Winlink
 servers (CMS) over the internet. Monitor for Amateur Radio does not act as a gateway itself, but it monitors your
-gateway (Devices → Gateway monitoring) and logs your own connections.
+gateway (Winlink → Gateway monitoring) and logs your own connections.
 
 > Running a gateway is a commitment: Winlink expects the gateway to be on the air around the clock, its software
 > to be kept up to date and the sysop to read the gateway's email daily.
@@ -70,7 +70,7 @@ soundmodem over AGWPE. Winlink's guide: *RMS Packet Station – Setup* (Winlink 
 
 - The gateway reports its status (callsign, frequency, software version, locator) to Winlink regularly and appears on
   Winlink's gateway map and list ([Live System Information](https://winlink.org/RMSChannels)) within a few hours.
-- Add the gateway to this app: **Devices → Gateway monitoring → Monitored gateways** (`OH2ABC-10`). The app alerts
+- Add the gateway to this app: **Winlink → Gateway monitoring → Monitored gateways** (`OH2ABC-10`). The app alerts
   on the desktop and, if you want, on the radio when the gateway stops reporting or drops off Winlink's list.
 - Read the gateway's Winlink email and the Winlink administrators' announcements (*Winlink_Programs_Group*).
 - Tell your local club and national society about the gateway so that others can find it.

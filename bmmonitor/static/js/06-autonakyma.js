@@ -426,7 +426,9 @@ function connect() {
   };
 }
 
-let TAB = /^#[a-z]+$/.test(location.hash) && document.querySelector(`#tabs button[data-tab="${location.hash.slice(1)}"]`) ? location.hash.slice(1) : "seuranta";
+const HASH = /^#([a-z]+)(?::([a-z-]+))?$/.exec(location.hash) || [];        // "#välilehti" tai "#välilehti:osio" (ilmoituksen napautus)
+const TAB_MOVED = {laitteet: "seuranta", kaverit: "seuranta"};               // poistuneet välilehdet (vanhat linkit ja ilmoitukset)
+let TAB = TAB_MOVED[HASH[1]] || (HASH[1] && document.querySelector(`#tabs button[data-tab="${HASH[1]}"]`) ? HASH[1] : "seuranta");
 // Välilehtien piilotus (Ohjelma → Ulkoasu). Linkki piilotetulle välilehdelle näyttää sen tilapäisesti.
 let tabTemp = null;
 function hiddenTabs() { return new Set((S && S.config && S.config.hidden_tabs) || []); }
@@ -498,6 +500,7 @@ $("tabMenu").addEventListener("keydown", e => {
   else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
 });
 function showTab(tab) {
+  tab = TAB_MOVED[tab] || tab;
   // uudelleenpiirto (sama välilehti) piilotetulle välilehdelle → ensimmäinen näkyvä; linkit avaavat piilotetun tilapäisesti
   if (S && hiddenTabs().has(tab) && tab === TAB && tab !== tabTemp) tab = firstVisibleTab();
   tabTemp = S && hiddenTabs().has(tab) ? tab : null;
@@ -509,12 +512,10 @@ function showTab(tab) {
   if (tab === "asetukset") { fillSettings(); fillTabPick(); if (!LAN_REMOTE) fillLan(); renderPush(); }
   if (tab === "viestit" || tab === "aprs") fillMsg();
   if (tab === "aprs") { fillRx(); fillRf(); fillAis(); fillAdsb(); covShow(); dcShow(); }
-  if (tab === "seuranta") { netsShow(); fillBmCfg(); }
+  if (tab === "seuranta") { netsShow(); fillBmCfg(); fillWatch(); fillDevices(); }
   if (tab === "lokit") { fillLogCfg(); loadLog(); }
   if (tab === "winlink") { fillWinlink(); renderWinlink(); }
-  if (tab === "laitteet") { fillWatch(); fillWinlink(); renderWlGw(); }
   if (tab === "valvonta") { updateAlertBadge(); valvStart(); }
-  if (tab === "laitteet") fillDevices();
   if (tab === "tilastot") loadStats();
   if (tab === "palvelut") { fillServices(); tripFill(); }
   if (tab === "satelliitit") satPoll();
@@ -603,7 +604,7 @@ function foldTab(on) {
     const host = sec.closest("[data-tab]");
     if (host && host.dataset.tab === TAB && sec.querySelector(":scope > h2 > .fold")) setFold(sec, on);
   });
-  if (TAB === "laitteet") document.querySelectorAll("#devCards .devcard").forEach(c => setDevFold(c, on));
+  if (TAB === "seuranta") document.querySelectorAll("#devCards .devcard").forEach(c => setDevFold(c, on));
 }
 $("btnCmdSave").onclick = async () => {   // sama tallennus kuin yläosassa, tulos näytetään tässäkin
   $("cmdErr").textContent = "";
@@ -612,6 +613,14 @@ $("btnCmdSave").onclick = async () => {   // sama tallennus kuin yläosassa, tul
 };
 $("foldOpen").onclick = () => { tabMenu(false); foldTab(false); };
 $("foldClose").onclick = () => { tabMenu(false); foldTab(true); };
+// Vieritys kohteeseen; toisen kerran, jos sivu kasvoi välilehden tietojen latautuessa eikä käyttäjä ole itse vierittänyt
+let userScroll = 0;
+["wheel", "touchmove", "keydown"].forEach(e => addEventListener(e, () => { userScroll = Date.now(); }, {passive: true}));
+function goTo(el, block) {
+  const t = Date.now(), go = () => el.scrollIntoView({behavior: "smooth", block});
+  go();
+  setTimeout(() => { const r = el.getBoundingClientRect(); if (el.isConnected && userScroll < t && (r.bottom < 80 || r.top > innerHeight - 80)) go(); }, 1200);
+}
 function unfold(id) {     // avaa osio ja sen ympäröivät osiot (esim. Asetukset → alaosio) ja vieritä näkyviin
   id = SG_ALIAS[id] || id;
   let s = document.querySelector(`main section[data-fold="${id}"]`);
@@ -620,7 +629,7 @@ function unfold(id) {     // avaa osio ja sen ympäröivät osiot (esim. Asetuks
   if (sg) { sgShow(sg); target = sg.closest(".setlay"); s = sg.closest("main section"); }
   else if (s && s.classList.contains("setgroup")) { sgShow(s); s = s.parentElement && s.parentElement.closest("main section"); }
   while (s) { if (s.classList.contains("folded")) setFold(s, false); s = s.parentElement && s.parentElement.closest("main section"); }
-  if (target) setTimeout(() => target.scrollIntoView({behavior: "smooth", block: "start"}), 50);
+  if (target) setTimeout(() => goTo(target, "start"), 50);
 }
 $("btnSave").onclick = async () => {
   $("saveErr").textContent = "";

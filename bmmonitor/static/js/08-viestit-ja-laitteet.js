@@ -84,7 +84,7 @@ $("btnPushOff").onclick = async () => {
 });
 const pushOn = kind => { try { return localStorage.getItem("bmm.pushOn") === "1" && (!pushMine || !!pushMine[kind]); } catch (e) { return false; } };
 if (!pushBlocker()) {
-  navigator.serviceWorker.addEventListener("message", ev => { if (ev.data && ev.data.type === "open-tab" && ev.data.tab) showTab(ev.data.tab); });
+  navigator.serviceWorker.addEventListener("message", ev => { if (ev.data && ev.data.type === "open-tab" && ev.data.tab) { showTab(ev.data.tab); if (ev.data.go) unfold(ev.data.go); } });
   navigator.serviceWorker.getRegistration("/").then(r => { if (r) r.update().catch(() => { /* */ }); }).catch(() => { /* */ });
 }
 
@@ -225,9 +225,12 @@ function fillWatch() {
   $("wDesktop").checked = !!w.desktop; $("wSound").checked = !!w.sound; $("wSms").checked = !!w.sms;
   showNotifState();
 }
+function setCount(id, h) { const el = $(id); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }      // otsikon tila, myös suljetussa osiossa
 function renderWatch() {
-  const ws = S.watch_status || [];
-  $("wEmpty").style.display = ws.length ? "none" : "";
+  const ws = S.watch_status || [], nw = ((S.config.watch || {}).list || []).length, on = ws.filter(x => x.active).length;
+  $("frSec").classList.toggle("wlhide", !nw);          // kaverien tila näkyy vain, kun kaverilistalla on kutsuja
+  setCount("frCount", nw ? `(${nw})${on ? ` · <span class="ok">${esc(T("{n} äänessä", {n: on}))}</span>` : ""}` : "");
+  setCount("wCount", "· " + esc(nw ? T("{n} kutsua", {n: nw}) : T("ei kutsuja")));
   $("wBody").innerHTML = ws.map(x => `<tr class="${x.active ? "live" : ""}">
     <td>${who({call: x.call || x.key, name: x.name, id: x.id})}</td>
     <td>${x.active ? '<span class="livebadge">LÄHETYS</span>' : x.start ? '<span class="muted">kuultu</span>' : '<span class="muted">ei kuultu</span>'}</td>
@@ -290,8 +293,9 @@ function devOwn(d) {   // käsin valittu, muuten automaattisesti: laitteen kutsu
   return !!mc && (d.callsign || "").toUpperCase().split(/[-\s]/)[0] === mc;
 }
 function renderDevices() {
-  if (TAB !== "laitteet" || document.activeElement && document.activeElement.closest && document.activeElement.closest("#devCards")) return;
-  const devs = S.devices || [], hasKey = !!S.config.bm_api_key;
+  const devs = S.devices || [], hasKey = !!S.config.bm_api_key, off = devs.filter(d => d.online === false).length;
+  setCount("devCount", devs.length ? `(${devs.length})${off ? ` · <span class="bad">${esc(T("{n} ei verkossa", {n: off}))}</span>` : ""}` : "");
+  if (TAB !== "seuranta" || document.activeElement && document.activeElement.closest && document.activeElement.closest("#devCards")) return;
   $("devEmpty").style.display = devs.length ? "none" : "";
   const html = devs.map(d => {
     const status = d.error ? `<span class="bad">${esc(d.error)}</span>` : d.online == null ? '<span class="muted">tarkistetaan…</span>'

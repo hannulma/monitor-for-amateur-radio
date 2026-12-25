@@ -127,8 +127,9 @@ DEFAULT_CONFIG = {
 CALLS_LIMITS = (10, 25, 50, 100)      # 0.17: 150 poistettu (tallennettu 150 → 100)
 # välilehdet, jotka käyttäjä voi piilottaa (Ohjelma = "asetukset" on aina näkyvissä)
 USE_PROFILES = ("dmr", "aprs", "aprsrf", "car", "log", "watch", "winlink")
-HIDEABLE_TABS = ("seuranta", "tilastot", "laitteet", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
+HIDEABLE_TABS = ("seuranta", "tilastot", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
                  "satelliitit", "valvonta", "radiosaa", "aktivoinnit", "tyokalut")
+GONE_TABS = ("kaverit", "laitteet")       # 0.29 ja 0.51: osiot siirtyivät muille välilehdille (vanhat asetukset ja varmuuskopiot)
 
 
 def nearest_calls_limit(n) -> int:
@@ -244,6 +245,19 @@ class Monitor:
         if moved or prev.get("ships") != ships:
             self.ais._wake.set()
 
+    def _move_tabs(self):
+        """0.51: Laitteet-välilehti poistui. Laitteet ja kaverit ovat BrandMeister-välilehdellä, gateway-valvonta Winlink-välilehdellä.
+        Jos kohdevälilehti oli piilossa, mutta käyttäjä näki tietonsa Laitteet-välilehdellä, se tuodaan kerran näkyviin."""
+        ht = list(self.cfg.get("hidden_tabs") or [])
+        if not self.cfg.get("devices_moved"):
+            if "laitteet" not in ht:
+                show = {"seuranta"} if self.cfg["devices"].get("list") or self.cfg["watch"].get("list") else set()
+                if (self.cfg.get("winlink") or {}).get("gw_calls"):
+                    show.add("winlink")
+                ht = [t for t in ht if t not in show]
+            self.cfg["devices_moved"] = True
+        self.cfg["hidden_tabs"] = [t for t in ht if t not in GONE_TABS]
+
     def __init__(self, cfg_path: Path, demo: bool = False):
         self.cfg_path = cfg_path
         self.demo = demo
@@ -274,9 +288,7 @@ class Monitor:
         self.cfg["wsjtx"] = {**DEFAULT_WSJTX, **(self.cfg.get("wsjtx") or {})}
         self.cfg["adsb"] = {**DEFAULT_ADSB, **(self.cfg.get("adsb") or {})}
         self.cfg["acars"] = normalize_acars(None, self.cfg.get("acars") or {})
-        # 0.29.0b2: Kaverit-välilehti poistui (kaverit Laitteet-välilehdellä, hälytykset Valvonnassa)
-        if "kaverit" in (self.cfg.get("hidden_tabs") or []):
-            self.cfg["hidden_tabs"] = [t for t in self.cfg["hidden_tabs"] if t != "kaverit"]
+        self._move_tabs()
         if "winlink" not in self.cfg and not find_pat() and "winlink" not in (self.cfg.get("hidden_tabs") or []):
             # 0.21: uusi Winlink-välilehti piilossa niillä, joilla Patia ei ole (näkyviin Ohjelma → Ulkoasu)
             self.cfg["hidden_tabs"] = [*(self.cfg.get("hidden_tabs") or []), "winlink"]
@@ -807,7 +819,7 @@ class Monitor:
             self.cfg["ui"] = new["ui"]
         if "hidden_tabs" in new:
             ht = new["hidden_tabs"] or []
-            if not isinstance(ht, list) or any(t not in HIDEABLE_TABS for t in ht):
+            if not isinstance(ht, list) or any(t not in HIDEABLE_TABS + GONE_TABS for t in ht):
                 raise ValueError(tr("Virheellinen valinta"))
             self.cfg["hidden_tabs"] = [t for t in HIDEABLE_TABS if t in ht]
         if "use_profiles" in new:

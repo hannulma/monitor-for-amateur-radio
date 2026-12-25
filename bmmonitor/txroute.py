@@ -220,6 +220,26 @@ class TxRoutes:
             return tr("Majakalle ei ole valittu radiota (Lähetys kaistoittain)")
         return self.why_silent()
 
+    def waiting(self) -> list[dict]:
+        """Radiot, joiden takia majakka odottaa nyt: väärällä taajuudella, eikä mikään muu radio lähetä samalla kaistalla.
+        [{id, name, sat, hz, to: {n, hz} | None}]; to = APRS-taajuus, jolle ohjelma voi palauttaa radion."""
+        now, want = {b for b, _ in self.for_beacon()}, [b for b in BANDS if band_cfg(self.rx.cfg, b)["beacon"]]
+        out = {}
+        for r in self.rx.cfg.get("radios") or []:
+            rid, b, ln = r["id"], self.set_band(r["id"]), self.rx.links.get(r["id"])
+            if ln is None or not ln.can_tx() or b in now or b in out:
+                continue
+            sat = b != "sat" and self.tuned_sat(rid)
+            if not sat and not self.off_aprs(rid):
+                continue
+            if b in want or (not want and not now and b != "sat" and band_cfg(self.rx.cfg, b)["beacon"] is not False):
+                st = self.rx.rig_state.get(rid) or {}
+                out[b] = {"id": rid, "name": ln.name, "sat": sat, "hz": st.get("hz"), "to": self.rx.desk.back(rid)}
+        if not want and len(out) > 1:                    # majakka lähtee vain pääkaistalla
+            m = self.rx.cfg.get("main_band") or ""
+            return [out[m] if m in out else next(iter(out.values()))]
+        return list(out.values())
+
     def snapshot(self) -> dict:
         b = [x for x, _ in self.for_beacon()]
         return {"tx": self.tx_bands(), "main": self.main(lambda x: x != "sat") or self.main(), "beacon": b,

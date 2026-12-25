@@ -98,15 +98,15 @@ function hmRender() {
   if (X.dmr.rows.length) cards.push(hmDmr(X.dmr)); else rest.push(["DMR", X.dmr.st === "off" ? "ei yhteyttä BrandMeisteriin" : "omia lähetyksiä ei ole näkynyt", ""]);
   if (X.hf.st === "ok") cards.push(hmHf(X.hf));
   else rest.push(["HF ja digimoodit", X.hf.st === "off" ? "Radiosää ei ole käytössä" : "kukaan ei ole raportoinut kutsuasi viimeisen 6 tunnin aikana", X.hf.st === "off" ? "prop-cfg" : ""]);
-  const h = `<div class="hmtop s-${X.st}">${esc(T(title))}${X.st === "nocall" ? hmLink("#logMyCall", "Aseta oma kutsu") : ""}</div>` + (X.st === "nocall" ? "" : cards.join("")
+  const h = `<div class="hmtop s-${X.st}">${esc(T(title))}${X.st === "nocall" ? hmLink("#logMyCall", "Aseta oma kutsu") : ""}</div>` + bcnWait() + (X.st === "nocall" ? "" : cards.join("")
     + rest.map(([a, t, go]) => `<div class="hmrest"><span aria-hidden="true">–</span> <b>${esc(T(a))}:</b> ${esc(T(t))}${hmLink(go)}</div>`).join(""));
   const cnt = "· " + T(X.st === "nocall" ? "kutsu puuttuu" : HM_STATE[X.st]);
   if ($("hmCount").textContent !== cnt) { $("hmCount").textContent = cnt; sgChips(); }
   if (HM.h === h) return;
-  const b = $("hmBody"), f = [...b.querySelectorAll("a, summary")].indexOf(document.activeElement), sc = [...b.querySelectorAll(".hmscroll")].map(e => e.scrollLeft);
+  const b = $("hmBody"), f = [...b.querySelectorAll("a, summary, button")].indexOf(document.activeElement), sc = [...b.querySelectorAll(".hmscroll")].map(e => e.scrollLeft);
   b.innerHTML = h; HM.h = h;
   b.querySelectorAll(".hmscroll").forEach((e, i) => { if (sc[i]) e.scrollLeft = sc[i]; });
-  if (f >= 0) { const el = b.querySelectorAll("a, summary")[f]; if (el) el.focus({preventScroll: true}); }
+  if (f >= 0) { const el = b.querySelectorAll("a, summary, button")[f]; if (el) el.focus({preventScroll: true}); }
 }
 $("hmBody").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.hmk; if (k) HM.open[e.target.open ? "add" : "delete"](k); }, true);
 async function hmLoad() {

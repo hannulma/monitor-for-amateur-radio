@@ -138,7 +138,8 @@ def app_node(rx: dict, cfg: dict, st: dict, call: str) -> dict:
                  row("is_rf", ig.get("is_rf"), c24.get("is_rf"), st.get("is_rf_error"), "#igIsRf"),
                  row("digi", dg.get("enabled"), c24.get("digi"), (st.get("digi") or {}).get("error"), "#dgEnabled")]
     if (on and radio) or bc.get("enabled"):
-        rows.append(row("beacon", bc.get("enabled"), 0, st.get("beacon_error"), "#bcEnabled", at=st.get("beacon_at"), next=st.get("beacon_next")))
+        rows.append(row("beacon", bc.get("enabled"), 0, st.get("beacon_error"), "#bcEnabled", at=st.get("beacon_at"), next=st.get("beacon_next"),
+                        wait=bool(st.get("beacon_wait"))))
     return {"call": call, "rows": rows}
 
 

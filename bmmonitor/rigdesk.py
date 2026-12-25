@@ -163,6 +163,20 @@ class RigDesk:
             return None
         return any(same_channel(st["hz"], st.get("mode") or "", e) for e in chans)
 
+    def home(self, r: dict) -> int | None:
+        """Muistipaikka, jolle radio palautetaan: viimeksi käytetty APRS-taajuus, muuten saman bandin tai listan ensimmäinen."""
+        mem, st = self.mem(r), self.rx.rig_state.get(r["id"]) or {}
+        idx = [i for i, e in enumerate(mem) if e.get("aprs")]
+        last, b = self.mem_of(r["id"]).get("aprs"), band_of(st.get("hz"))
+        return next((i for i in idx if [mem[i]["hz"], mem[i]["m"]] == last),
+                    next((i for i in idx if b and band_of(mem[i]["hz"]) == b), idx[0] if idx else None))
+
+    def back(self, rid: str) -> dict | None:
+        """APRS-taajuus, jolle ohjelma voi radion nyt palauttaa ({n, hz}), tai None, jos sen voi vaihtaa vain radiosta."""
+        r, st = self.radio(rid), self.rx.rig_state.get(rid) or {}
+        i = self.home(r) if r and st.get("ok") and not st.get("no_set") and (self.caps.get(rid) or {}).get("freq") else None
+        return None if i is None else {k: self.mem(r)[i][k] for k in ("n", "hz")}
+
     # ---------------- ominaisuudet ----------------
     async def load_caps(self, rid: str, addr: str, spec: str):
         """Kysytään kerran, kun radio on vastannut (ja uudelleen, kun ohjauksen asetukset muuttuvat)."""
@@ -192,8 +206,13 @@ class RigDesk:
         if not st.get("ok") or not st.get("hz"):
             return
         hz, mode = int(st["hz"]), st.get("mode") or ""
+        mem = self.mem(self.radio(rid))
+        at = next(([e["hz"], e["m"]] for e in mem if e.get("aprs") and same_channel(hz, mode, e)), None)
+        if at and u.get("aprs") != at:
+            u["aprs"] = at
+            self.save_soon()
         if u.get("vm") == "M":
-            mem, i = self.mem(self.radio(rid)), u.get("mi") or 0
+            i = u.get("mi") or 0
             if not 0 <= i < len(mem) or abs(mem[i]["hz"] - hz) > 10:
                 u["vm"] = "V"
         b = band_of(hz)
@@ -378,6 +397,9 @@ class RigDesk:
     async def _tune(self, r: dict, addr: str, op: str, val):
         rid, u, st = r["id"], self.mem_of(r["id"]), self.rx.rig_state.get(r["id"]) or {}
         cur, mem = [int(st.get("hz") or 0), st.get("mode") or ""], self.mem(r)
+        if op == "aprs":                          # takaisin APRS-taajuudelle (majakan odotusilmoitus)
+            i = self.home(r)
+            op, val = "mem", -1 if i is None else i
         if op == "freq":
             await self._goto(rid, addr, int(float(val or 0)), "")
             u["vm"] = "V"

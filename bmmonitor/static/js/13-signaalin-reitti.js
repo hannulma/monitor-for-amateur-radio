@@ -59,9 +59,9 @@ function srCard(n) {
 }
 function srApp(a) {
   const rows = a.rows.map(r => {
-    const v = r.err ? r.err : !r.on ? T("pois") : r.id === "beacon" ? (r.at ? T("viimeisin {a}", {a: ago(r.at)}) : T("päällä")) : T("{n} / 24 h", {n: r.n});
+    const v = r.err ? r.err : !r.on ? T("pois") : r.wait ? T("odottaa") : r.id === "beacon" ? (r.at ? T("viimeisin {a}", {a: ago(r.at)}) : T("päällä")) : T("{n} / 24 h", {n: r.n});
     const nm = (r.id === "rf_is" || r.id === "is_rf" ? "iGate: " : "") + T(SR_ROWS[r.id]);
-    return `<button type="button" class="srrow ${r.err ? "bad" : r.on ? "ok" : "off"}" data-docgo="${esc(r.go)}"><span aria-hidden="true">${r.err ? "✕" : r.on ? "✓" : "–"}</span><span class="srn">${esc(nm)}</span><span class="srv">${esc(v)}</span></button>`;
+    return `<button type="button" class="srrow ${r.err ? "bad" : r.wait ? "warn" : r.on ? "ok" : "off"}" data-docgo="${esc(r.go)}"><span aria-hidden="true">${r.err ? "✕" : r.wait ? "!" : r.on ? "✓" : "–"}</span><span class="srn">${esc(nm)}</span><span class="srv">${esc(v)}</span></button>`;
   }).join("");
   return `<div class="srapp" data-srn="app"><div class="srh"><b>Monitor for Amateur Radio</b></div>${a.call ? `<div class="muted">${esc(a.call)}</div>` : ""}${rows ? `<div class="srrows">${rows}</div>` : ""}</div>`;
 }

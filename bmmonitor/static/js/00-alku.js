@@ -247,6 +247,7 @@ function render() {
   safe(renderQuiet);
   if (TAB === "checkin") safe(renderCheckin);
   if (TAB === "tyokalut") safe(ospRender);
+  if (hmVisible()) safe(hmRender);
   safe(renderQso);
   safe(renderAct);
   safe(baseCheck);
@@ -283,7 +284,7 @@ function render() {
   safe(renderWatch);
   safe(renderDevices);
   if (TAB === "palvelut") safe(renderServices);
-  if (["palvelut", "laitteet", "valvonta", "radiosaa", "aprs", "winlink"].includes(TAB)) safe(smsHints);
+  if (["palvelut", "seuranta", "valvonta", "radiosaa", "aprs", "winlink"].includes(TAB)) safe(smsHints);
   if (TAB === "valvonta") safe(renderValv);
 
   // Puhelusuodatin

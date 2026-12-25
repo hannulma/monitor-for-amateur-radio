@@ -458,8 +458,9 @@ const covColors = () => isLight() ? COV_LIGHT : COV_DARK;
 let covLand = null;
 function covHome() { const l = S.config.services && S.config.services.location; return l && l.lat != null ? [l.lat, l.lon] : null; }
 function covResFor(z) { return z >= 12 ? 1 : z >= 11 ? 2 : z >= 10 ? 3 : z >= 9 ? 5 : z >= 8 ? 8 : z >= 7 ? 15 : z >= 6 ? 30 : 60; }
-async function covInit() {
-  if (covMap || !window.L) return;
+let covReady = null;       // yksi alustus: välilehti voi avautua uudelleen ennen kuin pohjakartta on ladattu
+function covInit() { return covReady || (window.L ? (covReady = covBuild()) : Promise.resolve()); }
+async function covBuild() {
   symLoad();     // nimet ponnahdusikkunoihin
   covMap = L.map("covMap", {zoomControl: true, worldCopyJump: true, attributionControl: true, trackResize: false}).setView(covHome() || [60.2, 24.9], 8);
   fsControl(covMap); watchMapSize(covMap); covTools(covMap);
@@ -1412,6 +1413,32 @@ function fillStation() {
   $("bcStatusOn").checked = $("bcStatus").value !== "off"; scardSync();
   $("bcCall").placeholder = (S.config.messaging && S.config.messaging.login) || "OH2ABC-10";
 }
+// Majakka odottaa, kun radio ei ole APRS-taajuudella. Sama ilmoitus majakan kortissa ja Kuulunko minä? -osiossa.
+const BW = {busy: "", err: {}};
+const bcnMhz = hz => dec((hz / 1e6).toFixed(Math.round(hz) % 1000 ? 4 : 3));
+const bcnWaitText = w => T(w.sat ? "Majakka odottaa: {n} on satelliittitaajuudella {f} MHz." : "Majakka odottaa: {n} on taajuudella {f} MHz, joka ei ole sen APRS-taajuus.", {n: w.name, f: bcnMhz(w.hz)});
+function bcnWait() {
+  const ws = (S.station || {}).beacon_wait || [];
+  for (const id of Object.keys(BW.err)) if (!ws.some(w => w.id === id)) delete BW.err[id];
+  return ws.map(w => `<div class="bwait"><div><b>${esc(bcnWaitText(w))}</b> ${esc(T(w.to ? "Majakka lähtee itsestään, kun radio on taas APRS-taajuudella." : "Vaihda taajuus radiosta. Majakka lähtee itsestään, kun radio on taas APRS-taajuudella."))}</div>
+    ${w.to && !document.body.classList.contains("viewonly") ? `<button type="button" data-aprsback="${esc(w.id)}"${BW.busy === w.id ? " disabled" : ""}>${esc(T("Palauta APRS-taajuudelle ({f} MHz)", {f: bcnMhz(w.to.hz)}))}</button>` : ""}
+    ${BW.err[w.id] ? `<span class="bad" role="alert">${esc(BW.err[w.id])}</span>` : ""}</div>`).join("");
+}
+function bcnWaitDraw() {
+  const h = bcnWait(), el = $("bcWait");
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+  hmRender();
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-aprsback]"); if (!b || BW.busy) return;
+  const id = b.dataset.aprsback;
+  BW.busy = id; delete BW.err[id]; bcnWaitDraw();
+  const j = await api("/api/rig/set", {id, op: "aprs"});
+  BW.busy = "";
+  if (!j.ok) BW.err[id] = j.error || T("Radio ei vastannut");
+  else if (S.station) S.station.beacon_wait = (S.station.beacon_wait || []).filter(w => w.id !== id);      // seuraava tilaviesti vahvistaa
+  bcnWaitDraw();
+});
 function renderStation() {
   const st = S.station; if (!st) return;
   const b = (S.config.aprsrx || {}).beacon || {}, g = (S.config.aprsrx || {}).igate || {};
@@ -1421,6 +1448,7 @@ function renderStation() {
   const bhtml = esc(bh) + (b.enabled && st.smart_rate ? " · " + esc(T("SmartBeaconing: väli nyt {t}", {t: dur(st.smart_rate)})) : "")
     + (st.beacon_error ? ` <span class="bad">${esc(st.beacon_error)}</span>` : "");
   if ($("bcState").dataset.h !== bhtml) { $("bcState").innerHTML = bhtml; $("bcState").dataset.h = bhtml; }
+  const wh = bcnWait(); if ($("bcWait").dataset.h !== wh) { $("bcWait").innerHTML = wh; $("bcWait").dataset.h = wh; }
   const sk = b.status || "off";
   const sh = sk === "off" ? esc(T("Tilaviesti pois päältä"))
     : [st.status_at ? esc(T("Viimeksi lähetetty {a}", {a: ago(st.status_at)})) + (st.status_sent ? `: <code>&gt;${esc(st.status_sent)}</code>` : "") : esc(T("Ei vielä lähetetty")),
