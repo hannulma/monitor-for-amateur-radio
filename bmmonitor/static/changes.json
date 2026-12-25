@@ -2,6 +2,43 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.51.1",
+      "date": "2026-12-25",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.51.1: APRS-kartta on paljon nopeampi, kun kartalla on satoja asemia, laivoja tai APRS-IS-asemia, eikä enää jumita zoomatessa tai minuutin välein. Lisäksi korjauksia radiopaneeliin.",
+          "en": "Stable release 0.51.1: the APRS map is much faster when it shows hundreds of stations, ships or APRS-IS stations, and it no longer freezes when you zoom or once a minute. Fixes for the radio panel as well."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Tärkeä, jos ohjaat radiota Kenwood-tyyppisellä CAT-ohjauksella (mm. Kenwood, Elecraft, FlexRadio, QRPLabs): radiopaneelin avaaminen saattoi jättää radion pienimmälle lähetysteholle. Nyt paneeli ei muuta tehoa. Tarkista teho radiosta.",
+          "en": "Important if you control a radio with Kenwood-type CAT control (Kenwood, Elecraft, FlexRadio, QRPLabs and others): opening the radio panel could leave the radio at its lowest transmit power. The panel no longer changes the power. Please check the power on your radio."
+        },
+        {
+          "fi": "Radiot-ikkuna saattoi jäädä tilaan ”Ladataan…”. Nyt se avautuu heti, vaikka radio vastaisi hitaasti, ja kertoo syyn, jos tietoja ei saada.",
+          "en": "The Radios window could get stuck at “Loading…”. It now opens at once even if a radio answers slowly, and tells the reason if the data cannot be read."
+        },
+        {
+          "fi": "Paneelista jäävät pois painikkeet, joita radio ei todellisuudessa tue.",
+          "en": "The panel leaves out keys that the radio does not actually support."
+        },
+        {
+          "fi": "Kartan avoin kortti (asema, laiva, sääasema) pysyy auki ja sen tiedot päivittyvät, vaikka kartta päivittyy.",
+          "en": "An open card on the map (station, ship, weather station) stays open and its details are updated when the map refreshes."
+        },
+        {
+          "fi": "Autonäkymän kartta piirtää vain näkyvän alueen asemat, joten se kuormittaa puhelinta ja tablettia vähemmän.",
+          "en": "The car view map draws only the stations in the visible area, so it loads your phone or tablet less."
+        },
+        {
+          "fi": "Autonäkymän kartalla näkyvät viimeisen tunnin asemat, ei koko vuorokauden.",
+          "en": "The car view map shows the stations of the last hour, not of the whole day."
+        }
+      ]
+    },
+    {
       "v": "0.51.0",
       "date": "2026-12-25",
       "stable": true,

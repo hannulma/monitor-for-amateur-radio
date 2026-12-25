@@ -14,7 +14,7 @@ from bmmonitor.txroute import TxRoutes
 
 CAPS = """dump_caps:
 Caps dump for model: 1
-Model name:	Testi
+Model name:	Dummy
 Mfg name:	Hamlib
 PTT type:	Rig capable
 CTCSS: 67.0 88.5 118.8 Hz, 3 tones
@@ -107,7 +107,7 @@ def _link(rid, tx=True, tx_at=0):
 
 def test_caps_from_hamlib():
     c = rigctl.parse_caps(CAPS.splitlines()[1:])
-    assert c["model"] == "Hamlib Testi" and c["known"] and c["freq"] and c["mode"] and c["ptt"]
+    assert c["model"] == "Hamlib Dummy" and c["known"] and c["freq"] and c["mode"] and c["ptt"]
     assert c["modes"] == ["CW", "USB", "LSB", "FM", "PKTUSB"] and c["tones"] == [670, 885, 1188] and c["tone"]
     assert c["set"] == ["RFPOWER", "SQL"] and "STRENGTH" in c["get"] and c["steps"]["RFPOWER"] == 0.05
     assert c["shift"] and not c["offs"] and c["split"]                      # E = Hamlib tekee sen VFO:ta vaihtamalla

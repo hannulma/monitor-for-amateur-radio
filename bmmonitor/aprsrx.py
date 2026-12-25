@@ -39,7 +39,7 @@ DEFAULT_APRSRX = {
 }
 DEFAULT_TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 DEFAULT_TILES_ATTR = "© OpenStreetMap contributors"
-PERIODS = {"24h": 86400, "7d": 7 * 86400, "30d": 30 * 86400}
+PERIODS = {"1h": 3600, "24h": 86400, "7d": 7 * 86400, "30d": 30 * 86400}
 KEEP_DAYS = 31
 # Digipiitterien yleisnimet: jos vain tällainen on merkitty käytetyksi, välittäjän kutsu ei ole tiedossa.
 ALIASES = re.compile(r"^(WIDE\d?|TRACE\d?|RELAY|ECHO|GATE|TEMP\d?|NCA|NOGATE|RFONLY|TCPIP|TCPXX|qA.|[A-Z]{2}\d?)$")
@@ -516,6 +516,7 @@ class AprsRx:
             self.db.execute("ALTER TABLE packets ADD COLUMN radios TEXT")  # paketin kuulleet radiot ",id1,id2," (0.50; vanhoissa NULL)
         if "obj" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
             self.db.execute("ALTER TABLE packets ADD COLUMN obj TEXT")     # paketin objekti tai item: suodatin myös objekteille (0.51)
+        self.db.execute("CREATE INDEX IF NOT EXISTS packets_pos ON packets(src, ts) WHERE lat IS NOT NULL")      # aseman viimeisin sijainti
         # 0.45: rikkinäisen iGaten paketeista syntyneet "asemat", joiden kutsu on polun yleisnimi (esim. WIDE2-1)
         bad = [(k, n) for k, n in self.db.execute("SELECT DISTINCT kind, name FROM extra WHERE kind IN ('sta', 'wx')")
                if not valid_source(n)]
@@ -1081,15 +1082,19 @@ class AprsRx:
         return time.time() - PERIODS.get(period, PERIODS["24h"])
 
     def _reader(self):
-        """Raportit lasketaan taustasäikeessä omalla lukuyhteydellä."""
+        """Raportit lasketaan taustasäikeessä omalla lukuyhteydellä. Jaksoa koskevissa kyselyissä on "+lat": plus estää
+        aseman mukaan järjestetyn hakemiston (packets_pos), joka olisi niissä aikahakemistoa hitaampi."""
         return sqlite3.connect(str(self.db_path))
 
-    def positions(self, db=None) -> dict[str, tuple[float, float]]:
-        """Asemien viimeisin oma sijainti (30 vrk)."""
-        # SQLite: MAX()-koosteen kanssa muut sarakkeet tulevat samalta (uusimmalta) riviltä
-        return {src: (lat, lon) for src, lat, lon, _ in (db or self.db).execute(
-            "SELECT src, lat, lon, MAX(ts) FROM packets WHERE lat IS NOT NULL AND ts > ? GROUP BY src",
-            (time.time() - KEEP_DAYS * 86400,))}
+    def positions(self, db, calls) -> dict[str, tuple[float, float]]:
+        """Annettujen asemien viimeisin oma sijainti (30 vrk). Hakemisto packets_pos: ei lueta koko taulua."""
+        since, out = time.time() - KEEP_DAYS * 86400, {}
+        for call in calls:
+            r = db.execute("SELECT lat, lon FROM packets WHERE src = ? AND lat IS NOT NULL AND ts > ? ORDER BY ts DESC LIMIT 1",
+                           (call, since)).fetchone()
+            if r:
+                out[call] = (r[0], r[1])
+        return out
 
     def tropo_meter(self, home) -> dict:
         """Kauimmainen suoraan kuultu asema viimeisen tunnin aikana verrattuna edellisten 14 vrk:n päivittäisten
@@ -1099,7 +1104,7 @@ class AprsRx:
         db = self._reader()
         try:
             now = time.time()
-            rows = db.execute("SELECT ts, src, lat, lon FROM packets WHERE direct = 1 AND lat IS NOT NULL AND ts > ?",
+            rows = db.execute("SELECT ts, src, lat, lon FROM packets WHERE direct = 1 AND +lat IS NOT NULL AND ts > ?",
                               (now - 15 * 86400,)).fetchall()
         finally:
             db.close()
@@ -1171,7 +1176,7 @@ class AprsRx:
                     o["only"] += n
         if home:
             for src, la, lo, radios in db.execute("SELECT src, lat, lon, radios FROM packets WHERE ts >= ? AND radios IS NOT NULL AND direct = 1 "
-                                                  "AND lat IS NOT NULL GROUP BY src, radios, lat, lon", (start,)):
+                                                  "AND +lat IS NOT NULL GROUP BY src, radios, lat, lon", (start,)):
                 k = km(home[0], home[1], la, lo)
                 for rid in {x for x in radios.split(",") if x in out}:
                     if k < 1000 and (not out[rid]["far"] or k > out[rid]["far"]["km"]):         # yli 1000 km = virheellinen sijainti
@@ -1189,7 +1194,6 @@ class AprsRx:
         total, direct, stations, with_pos = q(
             f"SELECT COUNT(*), SUM(direct), COUNT(DISTINCT src), SUM(lat IS NOT NULL) FROM packets WHERE ts > ?{rc}",
             (since, *ra)).fetchone()
-        pos = self.positions(db)
         watched = self.watched(db)
         now = time.time()
         lim = int(self.cfg.get("silence_min", 60)) * 60
@@ -1200,8 +1204,10 @@ class AprsRx:
                 return None, None, None
             return p[0], p[1], (round(km(home[0], home[1], p[0], p[1]), 1) if home else None)
         digis = []
-        for call, n, st, last in q(f"SELECT via, COUNT(*), COUNT(DISTINCT src), MAX(ts) FROM packets "
-                                   f"WHERE ts > ? AND direct = 0{rc} GROUP BY via ORDER BY COUNT(*) DESC LIMIT 60", (since, *ra)):
+        heard = q(f"SELECT via, COUNT(*), COUNT(DISTINCT src), MAX(ts) FROM packets "
+                  f"WHERE ts > ? AND direct = 0{rc} GROUP BY via ORDER BY COUNT(*) DESC LIMIT 60", (since, *ra)).fetchall()
+        pos = self.positions(db, {r[0] for r in heard} | set(watched))
+        for call, n, st, last in heard:
             lat, lon, d = where(call)
             lh = last if radio else max(self.last_heard.get(call, last) or 0, self._last_activity(call) or 0) or None
             digis.append({"call": call, "packets": n, "stations": st, "last": lh, "lat": lat, "lon": lon, "km": d,
@@ -1225,7 +1231,7 @@ class AprsRx:
         if home:
             seen = {}
             for src, lat, lon, ts in q(f"SELECT src, lat, lon, MAX(ts) FROM packets WHERE ts > ? AND direct = 1 "
-                                       f"AND lat IS NOT NULL{rc} GROUP BY src", (since, *ra)):
+                                       f"AND +lat IS NOT NULL{rc} GROUP BY src", (since, *ra)):
                 seen[src] = (round(km(home[0], home[1], lat, lon), 1), lat, lon, ts)
             far = [{"call": c, "km": v[0], "lat": v[1], "lon": v[2], "last": v[3]}
                    for c, v in sorted(seen.items(), key=lambda kv: -kv[1][0])[:10]]
@@ -1240,7 +1246,7 @@ class AprsRx:
         dlat = res_km / 111.0
         dlon = res_km / (111.0 * max(0.2, math.cos(math.radians(lat0))))
         sql = "SELECT CAST(lat / ? AS INTEGER) - (lat < 0), CAST(lon / ? AS INTEGER) - (lon < 0), COUNT(*), " \
-              "COUNT(DISTINCT src), SUM(direct) FROM packets WHERE ts > ? AND lat IS NOT NULL"
+              "COUNT(DISTINCT src), SUM(direct) FROM packets WHERE ts > ? AND +lat IS NOT NULL"
         args: list = [dlat, dlon, since]
         hc, ha = heard_cond(mode, via, radio)
         sql += hc + " GROUP BY 1, 2"
@@ -1259,13 +1265,14 @@ class AprsRx:
             stats = {src: (n, d or 0, last) for src, n, d, last in db.execute(
                 f"SELECT src, COUNT(*), SUM(direct), MAX(ts) FROM packets WHERE {cond} GROUP BY src", args)}
             rows = db.execute(f"SELECT src, lat, lon, sym, via, direct, path, MAX(ts) FROM packets "
-                              f"WHERE {cond} AND lat IS NOT NULL GROUP BY src", args).fetchall()
+                              f"WHERE {cond} AND +lat IS NOT NULL GROUP BY src", args).fetchall()
             # symboli voi puuttua uusimmasta paketista (vanhat rivit): viimeisin tunnettu symboli
             syms = {src: sym for src, sym, _ in db.execute(
-                "SELECT src, sym, MAX(ts) FROM packets WHERE ts > ? AND sym IS NOT NULL GROUP BY src", (since,))}
+                "SELECT src, sym, MAX(ts) FROM packets WHERE ts > ? AND sym IS NOT NULL GROUP BY src", (since,))} \
+                if any(not r[3] for r in rows) else {}
             trails: dict[str, list] = {}
             if trail_min:                       # jälki: aseman omat sijainnit valitulta ajalta (aikajärjestyksessä)
-                for src, lat, lon in db.execute(f"SELECT src, lat, lon FROM packets WHERE ts > ? AND lat IS NOT NULL{hc} "
+                for src, lat, lon in db.execute(f"SELECT src, lat, lon FROM packets WHERE ts > ? AND +lat IS NOT NULL{hc} "
                                                 f"ORDER BY ts LIMIT 100000", (time.time() - trail_min * 60, *ha)):
                     t = trails.setdefault(src, [])
                     if not t or t[-1] != [lat, lon]:
@@ -1302,7 +1309,7 @@ class AprsRx:
                 args += list(sources)
             rows = db.execute(f"SELECT name, source, ts, lat, lon, sym, reporter, via, direct, data, alive FROM extra "
                               f"WHERE {cond} ORDER BY ts DESC LIMIT 3000", args).fetchall()
-            pos = self.positions(db) if layer == "wx" else {}
+            pos = self.positions(db, {r[0] for r in rows if r[3] is None}) if layer == "wx" else {}
             if hc:                                # kuullut asemat ja objektit suodattimen mukaan
                 heard = {c for (c,) in db.execute(f"SELECT DISTINCT src FROM packets WHERE ts > ?{hc}", (since, *ha))}
                 objs = {c for (c,) in db.execute(f"SELECT DISTINCT obj FROM packets WHERE ts > ? AND obj IS NOT NULL{hc}", (since, *ha))}

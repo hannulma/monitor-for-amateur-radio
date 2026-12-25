@@ -1,5 +1,18 @@
-**Vakaa versio 0.51.0.** Yläpalkin Radiot-valikko näyttää kaikki radiosi, ja CAT-ohjattavalle radiolle avautuu radiopaneeli. Laitteet-välilehden osiot ovat nyt BrandMeister- ja Winlink-välilehdillä. Alla myös 0.48–0.50-sarjojen uudistukset.
-*Stable release 0.51.0 – the Radios menu in the top bar shows all your radios, and a CAT-controlled radio opens a radio panel. The sections of the Devices tab are now on the BrandMeister and Winlink tabs. The 0.48–0.50 series features are listed below.*
+**Vakaa versio 0.51.1.** APRS-kartta on paljon nopeampi, kun kartalla on satoja asemia, laivoja tai APRS-IS-asemia, ja radiopaneeli on korjattu. Alla myös 0.49–0.51-sarjojen uudistukset.
+*Stable release 0.51.1 – the APRS map is much faster when it shows hundreds of stations, ships or APRS-IS stations, and the radio panel has been fixed. The 0.49–0.51 series features are listed below.*
+
+### Korjattu 0.51.1:ssä / Fixed in 0.51.1
+
+- **Tärkeä: tarkista radiosi lähetysteho,** jos ohjaat radiota Kenwood-tyyppisellä CAT-ohjauksella (mm. Kenwood, Elecraft, FlexRadio, QRPLabs). Versioissa 0.51.0b1–0.51.0 radiopaneelin avaaminen saattoi jättää radion pienimmälle teholle. Nyt paneeli ei muuta tehoa.
+  *Important: check your radio's transmit power if you control it with Kenwood-type CAT control (Kenwood, Elecraft, FlexRadio, QRPLabs and others). In versions 0.51.0b1–0.51.0, opening the radio panel could leave the radio at its lowest power. The panel no longer changes the power.*
+- **Radiot-ikkuna avautuu heti,** vaikka radio vastaisi hitaasti, eikä jää enää tilaan ”Ladataan…”. Jos tietoja ei saada, ikkuna kertoo syyn. Painikkeet, joita radio ei todellisuudessa tue, jäävät pois.
+  *The Radios window opens at once even if a radio answers slowly, and no longer gets stuck at "Loading…". If the data cannot be read, the window tells the reason. Keys that the radio does not actually support are left out.*
+- **APRS-kartta ei enää jumita,** kun zoomaat lähelle tai kun kartta päivittyy minuutin välein. Kartta piirtää vain näkyvän alueen asemat ja muuttaa vain sitä, mikä on muuttunut. Kun siirrät karttaa nopeasti, reunoille tulevat asemat ilmestyvät siirron päätyttyä.
+  *The APRS map no longer freezes when you zoom in or when it refreshes once a minute. It draws only the stations in the visible area and changes only what has changed. When you move the map quickly, stations at the edges appear when the movement ends.*
+- **Avoin kortti pysyy auki** ja sen tiedot päivittyvät, vaikka kartta päivittyy.
+  *An open card stays open and its details are updated when the map refreshes.*
+- **Autonäkymän kartta** näyttää viimeisen tunnin asemat eikä koko vuorokautta, ja se kuormittaa puhelinta ja tablettia vähemmän.
+  *The car view map shows the stations of the last hour instead of the whole day, and it loads your phone or tablet less.*
 
 ### Uutta 0.51.0:ssa / New in 0.51.0
 
@@ -45,23 +58,6 @@
   *The installation check tells you if the road traffic notice country does not match your home location, and gives a fitting fix for a radio on a serial port.*
 - **Korjattu:** Ruotsin tieliikennetiedotteiden lähteenä näkyi kartalla Fintraffic, nyt Trafikverket.
   *Fixed: on the map, Swedish road traffic notices showed Fintraffic as their source. It now says Trafikverket.*
-
-### Uutta 0.48.0:ssa / New in 0.48.0
-
-- **Säävaroitukset APRS-kartalla:** uusi taso *Säävaroitukset* näyttää voimassa olevien varoitusten alueet keltaisella, oranssilla ja punaisella (katkoviiva = alkaa myöhemmin). Aluetta klikkaamalla näkyvät kaikki paikkaa koskevat varoitukset. Suomi, MeteoAlarm-maat, Yhdysvallat ja Kanada.
-  *Weather warnings on the APRS map: the new Weather warnings layer shows the areas of warnings in force in yellow, orange and red (dashed line = starts later). Click an area to see every warning for that place. Finland, the MeteoAlarm countries, the United States and Canada.*
-- **MeteoAlarm kotisijainnin mukaan kaikissa maissa,** esimerkiksi Saksassa, Espanjassa ja Italiassa. Alueen voi halutessaan valita itse. Osassa maista ohjelma lataa aluerajat kerran (noin 31 Mt). **Korjaus:** Ranskassa, Islannissa ja Alankomaissa osa varoituksista jäi aiemmin huomaamatta pois.
-  *MeteoAlarm by home location in every country, for example Germany, Spain and Italy. You can still choose a region yourself. For some countries the app downloads the area boundaries once (about 31 MB). Fix: in France, Iceland and the Netherlands some warnings were silently missed before.*
-- **Hiljaiset tunnit** (Ohjelma → Hiljaiset tunnit): valitsemanasi aikana hälytyksistä ei tule ilmoituksia, ääntä eikä radioviestejä, ja lopuksi tulee yksi yhteenveto. Punaiset säävaroitukset tulevat aina läpi. Oletuksena pois.
-  *Quiet hours (App → Quiet hours): during the period you choose, alerts cause no notifications, sounds or radio messages, and one summary arrives at the end. Red weather warnings always come through. Off by default.*
-- **Ruotsin kelikamerat ja ajokeli** (Trafikverket): kamerat APRS-kartalla ja autonäkymässä, ajokeli lähimmältä tiesääasemalta autonäkymässä. Sijaintiasi ei lähetetä.
-  *Swedish road cameras and driving conditions (Trafikverket): cameras on the APRS map and in the car view, driving conditions from the nearest road weather station in the car view. Your location is not sent.*
-- **Ohjattu käyttöönotto** ehdottaa säävaroitusten, tieliikennetiedotteiden, revontulien ja säteilyn lähteet kotisijaintisi mukaan. Itse valittua lähdettä se ei muuta.
-  *The setup wizard suggests the sources for weather warnings, road traffic, aurora and radiation by your home location. It never changes a source you chose yourself.*
-- **Säävaroitusten kieli:** ajat (nyt, ma, ti…) näkyvät ohjelman kielellä, ja Ilmatieteen laitoksen varoitukset tulevat ruotsiksi tai englanniksi, kun ohjelman kieli ei ole suomi.
-  *Weather warning language: times (now, Mon, Tue…) are shown in the app language, and Finnish Meteorological Institute warnings come in Swedish or English when the app language is not Finnish.*
-- **Ohjeet:** viestit radioon ja komennot toimivat DMR-radioiden lisäksi FM-radioilla, joissa on APRS-viestit.
-  *Help texts: messages to the radio and commands work with FM radios that have APRS messaging as well as with DMR radios.*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 

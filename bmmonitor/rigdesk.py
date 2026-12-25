@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import re
 import time
 from pathlib import Path
@@ -26,6 +27,8 @@ MEM_NAME = 20
 MODE_RE = re.compile(r"^[A-Z0-9-]{1,10}$")
 CAPS_TRIES, CAPS_RETRY = 3, 60    # ominaisuuksien kysely enintään kolmesti, jos ohjaus ei osaa vastata (esim. pelkkä PTT-silta); väli s
 LIVE_MIN = 0.7                    # paneelin kyselyjen väli radiota kohti; useampi selain käyttää samaa vastausta
+LIVE_WAIT = 0.5                   # paneelin vastaus lähtee viimeistään näin pian tunnetuilla tiedoilla; radio luetaan taustalla loppuun
+BAD_TRIES, BAD_RETRY = 2, 600     # radio ei osaa vastata kyselyyn: kahden yrityksen jälkeen kysytään uudelleen vasta näin pitkän ajan päästä (s)
 SLOW_EVERY = 5.0                  # hitaasti muuttuvat (teho, kohinasalpa, ääni, toistinväli, split)
 LOST_KEEP = 600                   # radio lakkasi vastaamasta: viimeisin taajuus ratkaisee vielä näin kauan
 TX_GUARD = 5                      # ohjelman omasta lähetyksestä vähintään näin kauan ennen taajuuden vaihtoa (s)
@@ -123,6 +126,8 @@ class RigDesk:
         self.caps: dict[str, dict] = {}          # radio-id → parse_caps + "spec", "at"
         self.vals: dict[str, dict] = {}          # radio-id → {"s", "pwr", "sql", "tone", "sh", "of", "split", "tx_hz", "t", "slow"}
         self.locks: dict[str, asyncio.Lock] = {}
+        self.bad: dict[str, dict] = {}           # radio-id → {komento: [epäonnistumisia peräkkäin, seuraava yritys]}
+        self.reads: dict[str, asyncio.Task] = {}
         self.last: dict[str, dict] = {}          # radio-id → {"bands": {bandi: [hz, moodi]}, "ab": {...}, "vm", "mi"}
         self._save_task = None
         try:
@@ -189,8 +194,19 @@ class RigDesk:
         if not c["known"]:        # muu rigctld-palvelin: taajuutta ja moodia voi yrittää, muita säätöjä ei näytetä
             c.update(freq=True, mode=True, modes=["LSB", "USB", "CW", "AM", "FM"])
         self.caps[rid] = {**c, "spec": spec, "at": time.time(), "n": n + 1}
+        self.bad.pop(rid, None)
         log.info("Radion %s ohjaus: %s", rid, c["model"] or "ei ominaisuuslistaa")
         self.rx.mon.touch()
+
+    def _bad(self, rid: str, *cmds: str) -> bool:
+        b = self.bad.get(rid) or {}
+        return any(b.get(x, (0,))[0] >= BAD_TRIES for x in cmds)
+
+    def can(self, rid: str, k: str) -> bool:
+        """Osaako radio säädön: Hamlibin luettelon mukaan ja niin, ettei radio ole hylännyt sitä koskevia kyselyjä."""
+        c = self.caps.get(rid) or {}
+        have = {"s": "STRENGTH" in (c.get("get") or []), "pwr": "RFPOWER" in (c.get("set") or []), "sql": "SQL" in (c.get("set") or [])}.get(k, bool(c.get(k)))
+        return have and not self._bad(rid, *{"tone": ("u TONE", "c"), "shift": ("r",), "split": ("s",), "sql": ("l SQL",), "pwr": ("L RFPOWER",)}.get(k, ()))
 
     def bands(self, r: dict) -> list[str]:
         """Bandit, jotka radio kattaa; jos kattavuutta ei tiedetä, radion käytön mukaan."""
@@ -236,8 +252,7 @@ class RigDesk:
         ab = u.get("ab") or {}
         o["rig"] = {"ok": bool(st.get("ok")), "error": st.get("error") or "", "hz": st.get("hz"), "mode": st.get("mode") or "", "no_set": bool(st.get("no_set")),
                     "model": c.get("model", ""), "band": band_of(st.get("hz")), "bands": self.bands(r), "modes": c.get("modes") or [],
-                    "can": {k: bool(c.get(k)) for k in ("freq", "mode", "tone", "shift", "split")}
-                    | {"s": "STRENGTH" in (c.get("get") or []), "pwr": "RFPOWER" in (c.get("set") or []), "sql": "SQL" in (c.get("set") or [])},
+                    "can": {k: self.can(rid, k) for k in ("freq", "mode", "tone", "shift", "split", "s", "pwr", "sql")},
                     "min": c.get("steps") or {}, "tones": c.get("tones") or [], **{k: v.get(k) for k in ("s", "pwr", "sql", "tone", "sh", "of", "split", "tx_hz")},
                     "vm": u.get("vm") or "V", "mi": u.get("mi") or 0, "mem": mem, "mem_own": isinstance(r.get("mem"), list),
                     "act": ab.get("act") or "A", "other": self.other(r), "aprs": self.aprs(rid), "sat": self.rx.routes.tuned_sat(rid)}
@@ -261,9 +276,20 @@ class RigDesk:
         return self.locks.setdefault(rid, asyncio.Lock())
 
     async def live(self, only: str = ""):
-        """Avoimen paneelin kysely: taajuus, moodi ja signaali; hitaasti muuttuvat harvemmin."""
+        """Avoimen paneelin kysely: taajuus, moodi ja signaali; hitaasti muuttuvat harvemmin. Hidas tai vastaamaton radio ei
+        viivytä paneelia: lukeminen jatkuu taustalla ja näkyy seuraavassa kyselyssä."""
         ids = [r["id"] for r in self.rx._rigs() if not only or r["id"] == only]
-        await asyncio.gather(*(self._read(rid) for rid in ids))
+        for rid in ids:
+            if not (rid in self.reads and not self.reads[rid].done()):
+                self.reads[rid] = asyncio.get_running_loop().create_task(self._read_safe(rid))
+        if ids:
+            await asyncio.wait([self.reads[rid] for rid in ids], timeout=LIVE_WAIT)
+
+    async def _read_safe(self, rid: str):
+        try:
+            await self._read(rid)
+        except Exception:  # noqa: BLE001
+            log.exception("Radion %s lukeminen", rid)
 
     async def _read(self, rid: str, force: bool = False):
         lk, v, c = self.lock(rid), self.vals.setdefault(rid, {}), self.caps.get(rid)
@@ -282,9 +308,20 @@ class RigDesk:
         cmds = ["f", "m"] + (["l STRENGTH"] if "STRENGTH" in c["get"] else [])
         slow = force or now - v.get("slow", 0) > SLOW_EVERY
         if slow:
-            cmds += [f"l {k}" for k in ("RFPOWER", "SQL") if k in c["set"] and k in c["get"]]
-            cmds += (["u TONE", "c"] if c["tone"] else []) + (["r"] if c["shift"] else []) + (["o"] if c["shift"] and c["offs"] else []) + (["s", "i"] if c["split"] else [])
+            cmds += [f"l {k}" for k in ("RFPOWER", "SQL") if k in c["set"] and k in c["get"] and (k != "RFPOWER" or c.get("pwr_read"))]
+            cmds += (["u TONE", "c"] if c["tone"] else []) + (["r"] if c["shift"] else []) + (["o"] if c["shift"] and c["offs"] else []) + (["s"] if c["split"] else [])
+        bad = self.bad.setdefault(rid, {})
+        cmds = cmds[:2] + [x for x in cmds[2:] if not self._bad(rid, x) or now > bad[x][1]]
         res = dict(zip(cmds, await rigctl.ext(addr, cmds, 2.5)))
+        for x in cmds[2:] if res["f"][0] == 0 else []:
+            if res[x][0] == 0:
+                bad.pop(x, None)
+                continue
+            bad[x] = [bad.get(x, (0,))[0] + 1, now + BAD_RETRY]
+            if bad[x][0] == BAD_TRIES:
+                log.info("Radio %s ei vastaa kyselyyn %s (%s): sitä ei kysytä jatkuvasti", rid, x, res[x][0])
+            if res[x][0] is None:                 # yhteys katkesi tähän kyselyyn: loput jäivät kysymättä
+                break
         hz = _num(rigctl.ext_value(res["f"], "Frequency"))
         self._freq(rid, hz, rigctl.ext_value(res["m"], "Mode") or "")
         val = lambda k, lab="": rigctl.ext_value(res[k], lab) if k in res else None     # noqa: E731
@@ -303,7 +340,8 @@ class RigDesk:
                 v["of"] = int(_num(val("o", "Rptr Offset")) or 0)
             if "s" in res:
                 v["split"] = val("s", "Split") == "1"
-                v["tx_hz"] = _num(val("i", "TX Frequency")) if v["split"] else None
+                # lähetystaajuus vain splitillä: osa radioista käy kyselyn ajaksi toisella VFO:lla
+                v["tx_hz"] = _num(rigctl.ext_value((await rigctl.ext(addr, ["i"], 2.5))[0], "TX Frequency")) if v["split"] else None
             v["slow"] = now
         v["t"] = time.time()
 
@@ -378,17 +416,26 @@ class RigDesk:
         if op == "level":
             k, x = str((val or {}).get("k") or ""), float((val or {}).get("v") or 0)
             name = {"pwr": "RFPOWER", "sql": "SQL"}.get(k)
-            if name not in (c.get("set") or []):
+            if name not in (c.get("set") or []) or not self.can(rid, k):
                 raise ValueError(tr("Radio ei tue tätä säätöä"))
-            lo = (c.get("steps") or {}).get(name) or 0
-            await self._do(rid, addr, [f"L {name} {max(lo, min(1.0, x)):.3f}"])
+            x = max((c.get("steps") or {}).get(name) or 0, min(1.0, x))
+            try:
+                await self._do(rid, addr, [f"L {name} {x:.3f}"])
+            except ValueError:
+                if k != "pwr" or c.get("pwr_read"):
+                    raise
+                self.bad.setdefault(rid, {})["L RFPOWER"] = [BAD_TRIES, math.inf]          # ei tarjota enää: ks. rigctl.SAFE_POWER_READ
+                self.vals.setdefault(rid, {})["pwr"] = None
+                raise ValueError(tr("Tehon säätö ei onnistunut, ja radio voi olla nyt pienimmällä teholla. Tarkista teho radiosta.")) from None
+            if k == "pwr" and not c.get("pwr_read"):
+                self.vals.setdefault(rid, {})["pwr"] = round(x, 3)          # tehoa ei voi lukea: näytetään ohjelmasta asetettu
         elif op == "tone":
             t = int(val or 0)
-            if not c.get("tone") or (t and t not in c["tones"]):
+            if not self.can(rid, "tone") or (t and t not in c["tones"]):
                 raise ValueError(tr("Radio ei tue tätä säätöä"))
             await self._do(rid, addr, [f"C {t}", "U TONE 1"] if t else ["U TONE 0"])
         else:
-            if not c.get("shift") or val not in ("", "+", "-"):
+            if not self.can(rid, "shift") or val not in ("", "+", "-"):
                 raise ValueError(tr("Radio ei tue tätä säätöä"))
             if val and self.aprs(rid):            # majakka lähtisi toistinvälin verran sivuun
                 raise ValueError(tr("APRS-taajuudella lähetetään samalla taajuudella: toistinväli ja split eivät ole käytössä"))
@@ -431,7 +478,7 @@ class RigDesk:
         elif op == "aeqb":
             u["ab"] = {"act": (u.get("ab") or {}).get("act") or "A", "other": cur}
         elif op == "split":
-            if not (self.caps.get(rid) or {}).get("split"):
+            if not self.can(rid, "split"):
                 raise ValueError(tr("Radio ei tue tätä säätöä"))
             if val and self.aprs(rid):
                 raise ValueError(tr("APRS-taajuudella lähetetään samalla taajuudella: toistinväli ja split eivät ole käytössä"))
@@ -455,13 +502,13 @@ class RigDesk:
             cmds.append(f"M {mode} -1")
             opt += 1
         if e and hz >= 28_000_000 and (mode or e["m"]).startswith(("FM", "PKTFM")):    # toistinväli ja ääni vain FM:llä
-            if c.get("shift"):
+            if self.can(rid, "shift"):
                 cmds.append(f"R {e['sh'] or 'None'}")
                 opt += 1
                 if e["sh"] and e["of"] and c.get("offs"):
                     cmds.append(f"O {e['of']}")
                     opt += 1
-            if c.get("tone"):
+            if self.can(rid, "tone"):
                 x = [f"C {e['tone']}", "U TONE 1"] if e["tone"] in c["tones"] else ["U TONE 0"]
                 cmds += x
                 opt += len(x)
@@ -509,8 +556,4 @@ class RigDesk:
             log.warning("rigdesk.json: %s", e)
 
 
-def _num(x: str | None) -> float | None:
-    try:
-        return float(x) if x is not None else None
-    except ValueError:
-        return None
+_num = rigctl.number

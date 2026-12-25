@@ -3056,6 +3056,7 @@
     "Suodatin on päällä: asemista, sääasemista ja objekteista näkyvät vain ne, jotka radiosi on kuullut.": "The filter is on: only stations, weather stations and objects heard by your radio are shown.",
     "Kuultu myös radiolla {a} ({h})": "Also heard by radio {a} ({h})",
     "Verkosta uudempi sijainti {a}: {d} tästä": "Newer position from the network {a}: {d} from here",
+    "Radioiden tietoja ei saatu: {e}": "Could not get the radio data: {e}",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -43,8 +43,14 @@ function rdOpen(view) {
   }
   $("rigDesk").firstElementChild.setAttribute("aria-label", T("Radiot"));
   document.body.classList.add("rd-on");
-  $("rigDesk").firstElementChild.innerHTML = `<div class="rd-wait">${esc(T("Ladataan…"))}</div>`;
+  RD.fails = 0; rdWait(T("Ladataan…"));
   rdPoll();
+}
+function rdWait(t, bad) {                 // ennen ensimmäistä vastausta: aina suljettava ikkuna, ja virhe näkyviin
+  const w = $("rigDesk") && $("rigDesk").firstElementChild; if (!w || w.dataset.sig === "wait:" + t) return;
+  w.dataset.sig = "wait:" + t; w.className = "rd-win";
+  w.innerHTML = `<div class="rd-head"><b>${esc(T("Radiot"))}</b><span class="sp"></span><button type="button" class="rd-x" data-go="close" aria-label="${esc(T("Sulje"))}">✕</button></div>
+    <div class="rd-wait${bad ? " bad" : ""}" aria-live="polite">${esc(t)}</div>`;
 }
 function rdClose() {
   clearTimeout(RD.timer); RD.timer = null; RD.view = null; RD.pop = null;
@@ -56,17 +62,28 @@ async function rdPoll() {
   clearTimeout(RD.timer);
   if (!RD.view) return;
   if (!RD.busy && !document.hidden) {
-    let j = null;
-    try { j = await (await fetchT("/api/rig" + (RD.view !== "rack" ? "?id=" + encodeURIComponent(RD.view) : ""), 9000)).json(); } catch (e) { /* seuraava kysely yrittää */ }
-    if (j && j.ok && RD.view) {
-      if (!RD.busy) RD.list = j.radios;
-      if (RD.view === "rack" && rdPhone() && RD.list.length) RD.view = (RD.list.find(r => r.rig) || RD.list[0]).id;
-      rdDraw();
-    }
+    let j = null, err = "";
+    try {
+      const r = await fetchT("/api/rig" + (RD.view !== "rack" ? "?id=" + encodeURIComponent(RD.view) : ""), 9000);
+      if (r.ok) j = await r.json(); else err = "HTTP " + r.status;
+    } catch (e) { err = e.name === "AbortError" ? T("Ohjelma ei vastannut ajoissa – yritetään uudelleen…") : e.message || String(e); }
+    if (!RD.view) return;
+    try {
+      if (j && j.ok) {
+        RD.fails = 0;
+        if (!RD.busy) RD.list = j.radios;
+        if (RD.view === "rack" && rdPhone() && RD.list.length) RD.view = (RD.list.find(r => r.rig) || RD.list[0]).id;
+        rdDraw();
+      } else if (++RD.fails >= 2) {         // yksi katko ohi näyttämättä; sen jälkeen syy näkyviin ja yritetään yhä
+        const t = T("Radioiden tietoja ei saatu: {e}", {e: (j && j.error) || err || "?"});
+        if ($("rigDesk").querySelector(".rd-msg")) { RD.msg = t; rdDraw(); RD.msg = ""; } else rdWait(t, true);
+      }
+    } catch (e) { console.error(e); rdErrOnce("Radiopaneeli " + (e && e.message) + " " + String(e && e.stack || "").slice(0, 200)); }
   }
   clearTimeout(RD.timer);
   RD.timer = setTimeout(rdPoll, 1000);
 }
+function rdErrOnce(t) { if (RD.logged !== t) { RD.logged = t; clientLog(t); } }       // piirtovirhe lokiin kerran; kysely jatkuu
 async function rdSend(id, op, v) {       // yksi komento kerrallaan; nupin nopeassa käännössä vain viimeisin taajuus lähtee
   if (rdView()) { RD.msg = T("Vain katselu"); rdDraw(); return false; }
   if (RD.busy) { RD.want = [id, op, v]; return false; }
@@ -175,7 +192,7 @@ function rdKey(id, k) {
   else if (k === "A=B") rdSend(id, "aeqb");
   else if (k === "MODE") rdSend(id, "mode", next(rdModes(g), g.mode));
   else if (k === "▲" || k === "▼") rdTune(id, k === "▲" ? 1 : -1);
-  else if (k === "LOW") { const lo = (g.min.RFPOWER || 0), low = g.pwr <= lo + 0.11; if (!low) RD["pwr:" + id] = g.pwr; rdSend(id, "level", {k: "pwr", v: low ? RD["pwr:" + id] || 0.5 : Math.max(lo, 0.1)}); }
+  else if (k === "LOW") { const lo = (g.min.RFPOWER || 0), low = g.pwr != null && g.pwr <= lo + 0.11; if (!low) RD["pwr:" + id] = g.pwr; rdSend(id, "level", {k: "pwr", v: low ? RD["pwr:" + id] || 0.5 : Math.max(lo, 0.1)}); }
   else if (k === "SQL" || k === "PWR" || k === "TONE" || k === "MEM") rdPop(k.toLowerCase(), id);
   else if (k === "RPT") rdSend(id, "shift", next(["", "-", "+"], g.sh || ""));
   else if (k === "SPLIT") rdSend(id, "split", !g.split);
@@ -252,10 +269,10 @@ function rdDials(r) {
   const D = $("rigDesk"), g = r.rig, d = D.querySelector(".rd-dial");
   if (d) { d.setAttribute("aria-label", T("Säätönuppi: vedä, rullaa tai käytä nuolinäppäimiä")); d.querySelector(".dr").setAttribute("transform", `rotate(${RD.rot[r.id] || 0} 135 135)`); d.classList.toggle("locked", !!RD.lock[r.id]); }
   D.querySelectorAll(".rd-knob").forEach(k => {
-    const v = (RD.hold && RD.hold[0] === k.dataset.knob ? RD.hold[1] : g[k.dataset.knob]) || 0;
+    const val = RD.hold && RD.hold[0] === k.dataset.knob ? RD.hold[1] : g[k.dataset.knob], v = val || 0;
     k.querySelector(".kr").setAttribute("transform", `rotate(${Math.round(v * 270 - 135)} 46 46)`);
     k.querySelector(".kb").setAttribute("aria-valuenow", Math.round(v * 100));
-    k.querySelector(".kv").textContent = rdPct(v);
+    k.querySelector(".kv").textContent = rdPct(val);
   });
 }
 const rdFreqBtn = (g, big, small) => RD.pop && RD.pop[0] === "freq" ? `<input type="text" class="rd-fin" inputmode="decimal" placeholder="${rdHz(g.hz)}" aria-label="${esc(T("Taajuus megahertseinä"))}">`

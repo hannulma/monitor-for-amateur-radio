@@ -3239,5 +3239,6 @@ window.I18N_LANGS.is = {
     "The filter is on: only stations, weather stations and objects heard by your radio are shown.": "Sían er virk: aðeins sjást stöðvar, veðurstöðvar og hlutir sem talstöðin þín hefur heyrt.",
     "Also heard by radio {a} ({h})": "Einnig heyrð í talstöð {a} ({h})",
     "Newer position from the network {a}: {d} from here": "Nýrri staðsetning af netinu {a}: {d} héðan",
+    "Could not get the radio data: {e}": "Ekki tókst að sækja gögn talstöðvanna: {e}",
 
 };

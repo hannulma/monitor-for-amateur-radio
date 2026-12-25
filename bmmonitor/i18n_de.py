@@ -471,6 +471,7 @@ DE: dict[str, str] = {
     "Set your own callsign in the log settings": "Eigenes Rufzeichen in den Log-Einstellungen eintragen",
     "The reference lists are already being updated": "Die Referenzlisten werden bereits aktualisiert",
     "The list format has changed": "Das Format der Liste hat sich geändert",
+    "Setting the power failed, and the radio may now be at its lowest power. Check the power on the radio.": "Die Leistung konnte nicht eingestellt werden, und das Funkgerät steht jetzt möglicherweise auf der kleinsten Leistung. Prüfe die Leistung am Gerät.",
     "radio control only": "nur Gerätesteuerung",
     "Radio {n} is not on an APRS frequency: transmissions are waiting": "Funkgerät {n} ist nicht auf einer APRS-Frequenz: Aussendungen warten",
     "APRS transmits on the same frequency: repeater shift and split are not available on an APRS frequency": "APRS sendet auf derselben Frequenz: Relaisablage und Split sind auf einer APRS-Frequenz nicht verfügbar",

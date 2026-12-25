@@ -290,14 +290,13 @@ async function carLoadStations() {
   if (!carMap) return;
   const get = async u => { try { return await (await fetchT(u, 30000)).json(); } catch (e) { return null; } };
   const [rf, is] = await Promise.all([get("/api/aprsrx/stations?period=1h&mode=all&via=&trail=0"), get("/api/aprsrx/extra?layer=is&period=1h")]);
-  carSta.clearLayers();
-  const seen = new Set();
+  const seen = new Set(), items = [];
   [...((rf && rf.stations) || []), ...((is && is.items) || []).map(x => ({...x, call: x.call || x.name}))].forEach(st => {
     if (st.lat == null || seen.has(st.call) || st.kind === "wx") return;
     seen.add(st.call);
-    L.marker([st.lat, st.lon], {icon: staIcon(st.kind, false, false, st.sym), keyboard: false})
-      .bindTooltip(esc(st.call), {permanent: true, direction: "right", offset: [8, 0], className: "covlbl"}).addTo(carSta);
+    items.push({id: st.call, at: [st.lat, st.lon], icon: () => staIcon(st.kind, false, false, st.sym), label: esc(st.call), perm: true, off: 8, cls: "covlbl"});
   });
+  markSync(carMap, carSta, items);
 }
 function carGeoStart() {
   if (!navigator.geolocation) { carGeoErr = T("selain ei tue sijaintia"); return; }
@@ -345,6 +344,7 @@ function carSetup() {
   carMap = L.map("carMap", {zoomControl: false, worldCopyJump: true, zoomSnap: 0.5}).setView(carPos() ? carPos().slice(0, 2) : [60.2, 24.9], +carPrefs().zoom || 12);
   baseRegister("car", carMap, {minZoom: 3, maxZoom: 18});
   carSta = L.layerGroup().addTo(carMap);
+  carMap.on("moveend resize", () => markDraw(carMap, carSta));
   carMap.on("dragstart", () => { carFollow = false; $("carFollow").classList.remove("on"); });
   carMap.on("zoomend", () => carSet("zoom", carMap.getZoom()));
   watchMapSize(carMap);

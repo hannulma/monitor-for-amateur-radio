@@ -3239,5 +3239,6 @@ window.I18N_LANGS.da = {
     "The filter is on: only stations, weather stations and objects heard by your radio are shown.": "Filteret er slået til: kun stationer, vejrstationer og objekter, som din radio har hørt, vises.",
     "Also heard by radio {a} ({h})": "Også hørt på radio {a} ({h})",
     "Newer position from the network {a}: {d} from here": "Nyere position fra nettet {a}: {d} herfra",
+    "Could not get the radio data: {e}": "Radiodataene kunne ikke hentes: {e}",
 
 };

@@ -471,6 +471,7 @@ IT: dict[str, str] = {
     "Set your own callsign in the log settings": "Imposta il tuo nominativo nelle impostazioni del log",
     "The reference lists are already being updated": "Gli elenchi delle referenze sono già in aggiornamento",
     "The list format has changed": "Il formato dell'elenco è cambiato",
+    "Setting the power failed, and the radio may now be at its lowest power. Check the power on the radio.": "Regolazione della potenza non riuscita: la radio potrebbe ora essere alla potenza minima. Controlla la potenza sulla radio.",
     "radio control only": "solo controllo radio",
     "Radio {n} is not on an APRS frequency: transmissions are waiting": "La radio {n} non è su una frequenza APRS: le trasmissioni attendono",
     "APRS transmits on the same frequency: repeater shift and split are not available on an APRS frequency": "L'APRS trasmette sulla stessa frequenza: shift e split non sono disponibili su una frequenza APRS",

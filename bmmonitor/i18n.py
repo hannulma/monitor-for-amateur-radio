@@ -581,6 +581,7 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Tehon säätö ei onnistunut, ja radio voi olla nyt pienimmällä teholla. Tarkista teho radiosta.": "Setting the power failed, and the radio may now be at its lowest power. Check the power on the radio.",
     "vain radion ohjaus": "radio control only",
     "Radio {n} ei ole APRS-taajuudella: lähetykset odottavat": "Radio {n} is not on an APRS frequency: transmissions are waiting",
     "APRS-taajuudella lähetetään samalla taajuudella: toistinväli ja split eivät ole käytössä": "APRS transmits on the same frequency: repeater shift and split are not available on an APRS frequency",

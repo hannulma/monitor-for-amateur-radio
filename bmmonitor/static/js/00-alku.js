@@ -84,7 +84,11 @@ function fetchT(url, ms, opts) {   // fetch aikakatkaisulla, ettei jumittunut py
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms || 15000);
   return fetch(url, {...(opts || {}), signal: c.signal}).finally(() => clearTimeout(t));
 }
-const col = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COLS = {};      // teeman värit muistissa: kysyminen laskee sivun tyylit uudelleen, ja kartta kysyy niitä joka merkille
+const col = n => {
+  const k = (document.documentElement.dataset.theme || "") + n;
+  return COLS[k] || (COLS[k] = getComputedStyle(document.documentElement).getPropertyValue(n).trim());
+};
 // Välilehtirivi tarttuu heti yläpalkin alle: yläpalkin korkeus vaihtelee (fontit, beta-merkki, ikkunan leveys)
 (function () {
   const h = document.querySelector("body > header");
@@ -119,10 +123,12 @@ themeMQ.addEventListener("change", () => { if (THEME === "auto") applyTheme("aut
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const now = () => Date.now() / 1000 + offset;
 
+const HM_FMT = {};
 function fmtTime(ts) {
   if (!ts) return "";
-  const d = new Date(ts * 1000), t = new Date();
-  const hm = d.toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit", second: "2-digit"});
+  const d = new Date(ts * 1000), t = new Date(), k = LOC() + t.getTimezoneOffset();      // muotoilija muistissa: listoissa on satoja aikoja
+  if (HM_FMT.k !== k) { HM_FMT.k = k; HM_FMT.f = new Intl.DateTimeFormat(LOC(), {hour: "2-digit", minute: "2-digit", second: "2-digit"}); }
+  const hm = HM_FMT.f.format(d);
   return d.toDateString() === t.toDateString() ? hm : d.toLocaleDateString(LOC()) + " " + hm;
 }
 function ago(ts) {
@@ -188,6 +194,7 @@ function aprsMsgBadge() {
 }
 // ---------- "Tekstiviesti radioon": vastaanottajan ohje ja linkki asetuksiin ----------
 const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, #wlSms, #wlGwSms, #actSms, [data-tab='palvelut'] input[data-k='sms']";
+let smsBoxes = null;       // ruudut ovat sivulla valmiina: haetaan kerran, ei joka sekunti
 function smsHints() {
   if (!S || !S.config) return;
   const m = S.config.messaging || {}, rc = (m.recipients || []).filter(Boolean);
@@ -196,7 +203,7 @@ function smsHints() {
   else if (!m.login) { state = "bad"; txt = T("Oma APRS-IS-tunnus puuttuu, joten viestiä ei lähetetä."); }
   else if (!rc.length) { state = "bad"; txt = T("Vastaanottajaa ei ole asetettu: kirjoita radiosi kutsu ja SSID (esim. OH2ABC-7)."); }
   else { state = "ok"; txt = T("Lähetetään APRS-viestinä radioon: {r}.", {r: rc.join(", ")}); }
-  document.querySelectorAll(SMS_BOXES).forEach(cb => {
+  (smsBoxes = smsBoxes || [...document.querySelectorAll(SMS_BOXES)]).forEach(cb => {
     const lab = cb.closest("label"); if (!lab) return;
     let h = lab.nextElementSibling;
     if (!h || !h.classList.contains("smshint")) {

@@ -688,7 +688,7 @@
   #covMap .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
   html[data-theme="light"] .darktiles { filter: saturate(.85); }
   .darktiles { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6); }
-  .leaflet-tooltip.covlbl { background: var(--overlay); color: var(--text); border: 1px solid var(--line); box-shadow: none; font-size: 11px; padding: 1px 5px; }
+  .leaflet-tooltip.covlbl { background: var(--overlay); color: var(--text); border: 1px solid var(--line); box-shadow: none; font-size: 11px; line-height: 16px; padding: 1px 5px; }
   .leaflet-tooltip.covlbl::before { display: none; }
   .leaflet-container.measuring, .leaflet-container.measuring .leaflet-interactive { cursor: crosshair; }
   .fsbtn a.on { background: var(--accent, #3b82f6); color: #fff; }
@@ -725,7 +725,7 @@
     border-radius: 8px; padding: 8px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.35); min-width: 290px; font-size: 13px; color: var(--text); }
   .aispanel label { display: flex; align-items: center; gap: 8px; padding: 3px 0; white-space: nowrap; cursor: pointer; }
   .aispanel hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
-  .leaflet-tooltip.aclbl { background: var(--overlay); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 11px; white-space: nowrap; box-shadow: none; }
+  .leaflet-tooltip.aclbl { background: var(--overlay); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font-size: 11px; line-height: 16px; white-space: nowrap; box-shadow: none; }
   .leaflet-tooltip.aclbl.emg { background: #c62828; border-color: #c62828; color: #fff; font-weight: 600; }
   .leaflet-tooltip.aclbl::before { display: none; }
   .accard { width: 300px; font-size: 13px; }

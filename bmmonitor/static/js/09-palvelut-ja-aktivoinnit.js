@@ -1052,36 +1052,35 @@ function covActDraw() {
   const key = L2.map(a => [a.call, a.lat, a.lon, a.ts, a.ref, a.at_ref].join(",")).join("|")
     + "#" + R.map(x => [x.call, x.ref, x.planned, x.start || x.time].join(",")).join("|") + IMPERIAL() + LANG + covLabels;
   if (key === covActKey) return; covActKey = key;
-  covAct.clearLayers();
-  R.forEach(x => {
-    const c = x.prog === "pota" ? "#1d9e75" : "#ef9f27";
-    const what = x.planned ? T("Suunniteltu aktivointi {t}", {t: actWhen(x.start)}) + (x.freqs ? " · " + x.freqs : "")
-      : [x.khz ? (x.khz / 1000).toFixed(3) + " MHz" : "", x.mode || "", T("ilmoitettu {a}", {a: ago(x.time)})].filter(Boolean).join(" · ");
-    const html = `<b>${esc(x.call)}</b>${x.friend ? " ★" : ""} <span class="prog ${esc(x.prog)}">${esc(x.prog.toUpperCase())}</span><br>`
-      + `<b>${esc(x.ref)}</b> ${esc(x.name || "")}<br>${esc(what)}<br><span class="muted">${esc(T("Merkki kohteen kohdalla – aktivoijan omaa APRS-sijaintia ei ole kuultu."))}</span>`;
-    L.marker([x.lat, x.lon], {icon: L.divIcon({className: "stamark", iconSize: [16, 16], iconAnchor: [8, 8],
-      html: covActRefSvg(c, x.friend, x.planned)}), keyboard: false, zIndexOffset: 400})
-      .bindTooltip(`${esc(x.call)} · ${esc(x.ref)}${x.planned ? " · " + esc(actWhen(x.start)) : ""}`, {permanent: covLabels, direction: "right", offset: [8, 0], className: "covlbl"})
-      .bindPopup(html).addTo(covAct);
-  });
+  const items = [], lines = [], color = p => p === "pota" ? "#1d9e75" : "#ef9f27";
+  R.forEach(x => items.push({id: ["ref", x.prog, x.ref, x.call].join("|"), at: [x.lat, x.lon], z: 400, off: 8, cls: "covlbl", perm: covLabels,
+    icon: () => L.divIcon({className: "stamark", iconSize: [16, 16], iconAnchor: [8, 8], html: covActRefSvg(color(x.prog), x.friend, x.planned)}),
+    label: `${esc(x.call)} · ${esc(x.ref)}${x.planned ? " · " + esc(actWhen(x.start)) : ""}`,
+    popup: () => {
+      const what = x.planned ? T("Suunniteltu aktivointi {t}", {t: actWhen(x.start)}) + (x.freqs ? " · " + x.freqs : "")
+        : [x.khz ? (x.khz / 1000).toFixed(3) + " MHz" : "", x.mode || "", T("ilmoitettu {a}", {a: ago(x.time)})].filter(Boolean).join(" · ");
+      return `<b>${esc(x.call)}</b>${x.friend ? " ★" : ""} <span class="prog ${esc(x.prog)}">${esc(x.prog.toUpperCase())}</span><br>`
+        + `<b>${esc(x.ref)}</b> ${esc(x.name || "")}<br>${esc(what)}<br><span class="muted">${esc(T("Merkki kohteen kohdalla – aktivoijan omaa APRS-sijaintia ei ole kuultu."))}</span>`;
+    }}));
   L2.forEach(a => {
-    const c = a.prog === "pota" ? "#1d9e75" : "#ef9f27";
+    const c = color(a.prog), id = ["act", a.prog, a.ref, a.call].join("|");
     if (a.rlat != null && a.rlon != null && !a.at_ref) {
-      L.polyline([[a.lat, a.lon], [a.rlat, a.rlon]], {color: c, weight: 2, dashArray: "4 5", opacity: 0.8, interactive: false}).addTo(covAct);
-      L.circleMarker([a.rlat, a.rlon], {radius: 5, color: c, weight: 2, fill: false}).bindTooltip(`${esc(a.ref)} ${esc(a.name || "")}`).addTo(covAct);
+      const sig = [a.lat, a.lon, a.rlat, a.rlon, c, a.name].join("|");
+      lines.push({id: id + "l", sig, make: () => L.polyline([[a.lat, a.lon], [a.rlat, a.rlon]], {color: c, weight: 2, dashArray: "4 5", opacity: 0.8, interactive: false})},
+        {id: id + "r", sig, make: () => L.circleMarker([a.rlat, a.rlon], {radius: 5, color: c, weight: 2, fill: false}).bindTooltip(`${esc(a.ref)} ${esc(a.name || "")}`)});
     }
-    const what = a.planned ? T("Suunniteltu aktivointi {t}", {t: actWhen(a.start)}) + (a.freqs ? " · " + a.freqs : "")
-      : [a.khz ? (a.khz / 1000).toFixed(3) + " MHz" : "", a.mode || ""].filter(Boolean).join(" ");
-    const where = a.at_ref ? T("Kohteessa") : a.ref_km != null ? T("{d} kohteesta", {d: D(a.ref_km, a.ref_km < 10 ? 1 : 0)}) : "";
-    const html = `<b>${esc(a.call)}</b>${a.friend ? " ★" : ""} <span class="prog ${esc(a.prog)}">${esc(a.prog.toUpperCase())}</span><br>`
-      + `<b>${esc(a.ref)}</b> ${esc(a.name || "")}<br>${esc(what)}<br><span class="muted">${esc(where)}${where ? " · " : ""}`
-      + `${esc(T("APRS-sijainti {a}", {a: ago(a.ts)}))} · ${esc(a.source === "rf" ? T("radiolla") : "APRS-IS")}</span>`;
-    L.marker([a.lat, a.lon], {icon: L.divIcon({className: "stamark", iconSize: [18, 18], iconAnchor: [9, 9],
-      html: covActSvg(c, a.friend)}),
-      keyboard: false, zIndexOffset: 500})
-      .bindTooltip(`${esc(a.call)} · ${esc(a.ref)}`, {permanent: covLabels, direction: "right", offset: [9, 0], className: "covlbl"})
-      .bindPopup(html).addTo(covAct);
+    items.push({id, at: [a.lat, a.lon], z: 500, off: 9, cls: "covlbl", perm: covLabels, label: `${esc(a.call)} · ${esc(a.ref)}`,
+      icon: () => L.divIcon({className: "stamark", iconSize: [18, 18], iconAnchor: [9, 9], html: covActSvg(c, a.friend)}),
+      popup: () => {
+        const what = a.planned ? T("Suunniteltu aktivointi {t}", {t: actWhen(a.start)}) + (a.freqs ? " · " + a.freqs : "")
+          : [a.khz ? (a.khz / 1000).toFixed(3) + " MHz" : "", a.mode || ""].filter(Boolean).join(" ");
+        const where = a.at_ref ? T("Kohteessa") : a.ref_km != null ? T("{d} kohteesta", {d: D(a.ref_km, a.ref_km < 10 ? 1 : 0)}) : "";
+        return `<b>${esc(a.call)}</b>${a.friend ? " ★" : ""} <span class="prog ${esc(a.prog)}">${esc(a.prog.toUpperCase())}</span><br>`
+          + `<b>${esc(a.ref)}</b> ${esc(a.name || "")}<br>${esc(what)}<br><span class="muted">${esc(where)}${where ? " · " : ""}`
+          + `${esc(T("APRS-sijainti {a}", {a: ago(a.ts)}))} · ${esc(a.source === "rf" ? T("radiolla") : "APRS-IS")}</span>`;
+      }});
   });
+  markSync(covMap, covAct, items, lines);
 }
 function propActDraw() {
   if (!propAct) return;

@@ -469,6 +469,7 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "Setting the power failed, and the radio may now be at its lowest power. Check the power on the radio.": "Effekten kunde inte ställas in, och radion kan nu stå på lägsta effekt. Kontrollera effekten på radion.",
     "radio control only": "endast radiostyrning",
     "Radio {n} is not on an APRS frequency: transmissions are waiting": "Radion {n} är inte på en APRS-frekvens: sändningarna väntar",
     "APRS transmits on the same frequency: repeater shift and split are not available on an APRS frequency": "APRS sänder på samma frekvens: repeateravstånd och split kan inte användas på en APRS-frekvens",

@@ -3239,5 +3239,6 @@ window.I18N_LANGS.sv = {
     "The filter is on: only stations, weather stations and objects heard by your radio are shown.": "Filtret är på: bara stationer, väderstationer och objekt som din radio har hört visas.",
     "Also heard by radio {a} ({h})": "Även hörd via radio {a} ({h})",
     "Newer position from the network {a}: {d} from here": "Nyare position från nätet {a}: {d} härifrån",
+    "Could not get the radio data: {e}": "Radiouppgifterna kunde inte hämtas: {e}",
 
 };

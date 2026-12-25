@@ -3253,5 +3253,6 @@ window.I18N_LANGS.it = {
     "The filter is on: only stations, weather stations and objects heard by your radio are shown.": "Il filtro è attivo: sono mostrati solo stazioni, stazioni meteo e oggetti ascoltati dalla tua radio.",
     "Also heard by radio {a} ({h})": "Ascoltata anche via radio {a} ({h})",
     "Newer position from the network {a}: {d} from here": "Posizione più recente dalla rete {a}: a {d} da qui",
+    "Could not get the radio data: {e}": "Impossibile ottenere i dati delle radio: {e}",
 
 };

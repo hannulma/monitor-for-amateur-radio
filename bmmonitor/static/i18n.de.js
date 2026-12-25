@@ -3261,5 +3261,6 @@ window.I18N_LANGS.de = {
     "The filter is on: only stations, weather stations and objects heard by your radio are shown.": "Der Filter ist aktiv: Es werden nur Stationen, Wetterstationen und Objekte angezeigt, die dein Funkgerät gehört hat.",
     "Also heard by radio {a} ({h})": "Auch über Funk gehört {a} ({h})",
     "Newer position from the network {a}: {d} from here": "Neuere Position aus dem Netz {a}: {d} von hier",
+    "Could not get the radio data: {e}": "Funkgerätedaten nicht abrufbar: {e}",
 
 };

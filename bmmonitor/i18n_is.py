@@ -469,6 +469,7 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "Setting the power failed, and the radio may now be at its lowest power. Check the power on the radio.": "Ekki tókst að stilla aflið og talstöðin gæti nú verið á lægsta afli. Athugaðu aflið á talstöðinni.",
     "radio control only": "aðeins stýring talstöðvar",
     "Radio {n} is not on an APRS frequency: transmissions are waiting": "Talstöðin {n} er ekki á APRS-tíðni: sendingar bíða",
     "APRS transmits on the same frequency: repeater shift and split are not available on an APRS frequency": "APRS sendir á sömu tíðni: endurvarpsmunur og split eru ekki í boði á APRS-tíðni",

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import os
 import re
 import shutil
@@ -104,7 +105,7 @@ async def query(addr: str, timeout: float = 4.0) -> dict:
             lines.append(ln.decode("ascii", "replace").strip())
         if not lines or lines[0].startswith("RPRT"):
             return {"ok": False, "error": "rig"}
-        hz = int(float(lines[0]))
+        hz = int(number(lines[0]) or 0)
         mode = lines[1] if len(lines) > 1 and not lines[1].startswith("RPRT") else ""
         return {"ok": hz > 0, "hz": hz, "mode": mode, "error": "" if hz > 0 else "rig"}
     except (OSError, asyncio.TimeoutError, ValueError):
@@ -161,6 +162,20 @@ def ext_value(res: tuple[int | None, list[str]], label: str = "") -> str | None:
     return None
 
 
+# Merkit, joiden lähetystehon Hamlib vain lukee. Muilla (mm. Kenwood, Elecraft, FlexRadio, QRPLabs) Hamlib etsii tehon rajat asettamalla
+# teho ensin pienimmäksi ja suurimmaksi ja jättää sen pienimmäksi (kenwood_get_power_minmax): niiltä tehoa ei kysytä.
+SAFE_POWER_READ = ("Icom", "Yaesu", "Vertex Standard", "Xiegu")
+
+
+def number(x) -> float | None:
+    """Radion ilmoittama luku; "inf" ja "nan" (Hamlibin jakolasku nollalla) eivät ole arvoja."""
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
 def parse_caps(lines: list[str]) -> dict:
     """`dump_caps` → mitä radio osaa. Vain radiopaneelin tarvitsemat tiedot; tuntematon rivi ohitetaan."""
     c = {"model": "", "freq": False, "mode": False, "modes": [], "get": [], "set": [], "func": [], "tones": [], "tone": False,
@@ -195,6 +210,7 @@ def parse_caps(lines: list[str]) -> dict:
             m = re.match(r"(\d+) Hz - (\d+) Hz", t.strip())
             if m and [int(m[1]), int(m[2])] not in c["ranges"]:
                 c["ranges"].append([int(m[1]), int(m[2])])
+    c["pwr_read"] = mfg in SAFE_POWER_READ or (mfg == "Hamlib" and c["model"].startswith("Dummy"))
     c["model"] = f"{mfg} {c['model']}".strip()
     c["freq"], c["mode"] = can.get("set Frequency", False), can.get("set Mode", False)
     c["tone"] = can.get("set CTCSS", False) and "TONE" in c["func"] and bool(c["tones"])
