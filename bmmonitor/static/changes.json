@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.52.0b2",
+      "date": "2026-12-26",
+      "new": [
+        {
+          "fi": "Omat objektit: merkitse muille APRS-käyttäjille paikka, esimerkiksi tapahtuma tai este. Paina APRS-karttaa pitkään tai napsauta hiiren oikealla painikkeella. Objekti lähtee radiolla, APRS-IS:ään tai molempiin, ja se poistuu muiden kartoilta, kun poistat sen tai sen aika päättyy.",
+          "en": "My objects: mark a place for other APRS users, for example an event or an obstacle. Press and hold the APRS map or right-click it. The object is sent by radio, to APRS-IS or both, and it disappears from others' maps when you remove it or its time ends."
+        },
+        {
+          "fi": "LoRa-APRS (kokeellinen): lisää LoRa-laite, jossa on KISS-portti, ja valitse radion käytöksi LoRa-APRS. LoRalla kuullut asemat merkitään kartalla, ja LoRalla on omat lähetysasetukset.",
+          "en": "LoRa APRS (experimental): add a LoRa device with a KISS port and set the radio's use to LoRa APRS. Stations heard by LoRa are marked on the map, and LoRa has its own transmit settings."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Tropokelin mittari laskee mukaan vain VHF- ja UHF-radioilla kuullut asemat, ei HF- eikä satelliittiradiolla kuultuja.",
+          "en": "The tropo meter counts only stations heard by VHF and UHF radios, not those heard by an HF or satellite radio."
+        },
+        {
+          "fi": "Asetusten ohjepalsta vaihtuu heti valittuun kieleen.",
+          "en": "The help column in the settings switches to the chosen language at once."
+        },
+        {
+          "fi": "Huomautus satelliittitaajuudelle viritetystä radiosta näkyy taas radioasetuksissa.",
+          "en": "The note about a radio tuned to the satellite frequency is shown again in the radio settings."
+        }
+      ]
+    },
+    {
       "v": "0.52.0b1",
       "date": "2026-12-26",
       "new": [

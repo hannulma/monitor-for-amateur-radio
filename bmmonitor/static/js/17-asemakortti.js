@@ -7,9 +7,9 @@ const emgGet = call => emgList().find(e => e.call === call);
 const cardBtn = call => `<div class="popbtns"><button type="button" class="linkbtn" data-stacard="${esc(call)}">${esc(T("Asemakortti"))}</button></div>`;
 const emgLine = call => emgGet(call) ? `<b class="bad">⚠ ${esc(T("Lähettää hätätilaa"))}</b><br>` : "";
 // kartan nimilappu: seurattava tähdellä ja aina näkyvissä, hätätila punaisella
-function staMark(call, cls, z) {
+function staMark(call, cls, z, lora) {
   const e = emgGet(call), f = folGet(call);
-  return {label: (e ? "⚠ " : f ? "★ " : "") + esc(call), perm: covLabels || !!e || !!f, cls: cls + (e ? " emg" : ""), z: e ? 1500 : f ? 600 : z};
+  return {label: (e ? "⚠ " : f ? "★ " : "") + esc(call) + (lora ? ` <small class="lorab">LoRa</small>` : ""), perm: covLabels || !!e || !!f, cls: cls + (e ? " emg" : ""), z: e ? 1500 : f ? 600 : z};
 }
 let covFol = null;          // seurattavat ja hätätilassa olevat, joita mikään muu taso ei nyt näytä
 function renderFolMarks(shown) {

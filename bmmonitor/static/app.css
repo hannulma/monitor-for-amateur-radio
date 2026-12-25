@@ -465,7 +465,7 @@
   .chglink { margin-left: 8px; } .chgnew { margin-left: 6px; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: var(--accent); color: #fff; }
   .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; width: min(720px, 100%); box-shadow: 0 20px 60px var(--shadow); }
   .modal .mh { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-  .modal .mh h2 { margin: 0; font-size: 20px; } #scTitle { margin: 0; padding: 0; border: 0; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text); }
+  .modal .mh h2 { margin: 0; font-size: 20px; } #scTitle { white-space: nowrap; margin: 0; padding: 0; border: 0; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text); }
   .modal .mb { padding: 6px 16px 16px; }
   .obstep h3 { margin: 10px 0 6px; font-size: 16px; } .obstep p { margin: 6px 0; line-height: 1.5; }
   .obstep .fld { margin: 10px 0; } .obstep .fld > label { display: block; margin-bottom: 4px; } .obstep input[type=text] { width: min(320px, 100%); }
@@ -684,14 +684,14 @@
   .covside .maplegs { display: block; padding: 0; } .covside .maplegs .covleg { margin: 6px 0; }
   #covFarAll { font-size: 12px; margin: 4px 0 0 6px; }
   #covMap { height: 540px; border-radius: 8px; background: var(--covmap); border: 1px solid var(--line); }
-  #covMap .leaflet-control-attribution { background: var(--overlay); color: var(--muted); }
+  #covMap .leaflet-control-attribution, #scMap .leaflet-control-attribution, #ownMap .leaflet-control-attribution { background: var(--overlay); color: var(--muted); }
   #omList details { border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; }
   #omList summary { cursor: pointer; padding: 6px 10px; font-weight: 600; }
   #omList summary .muted { font-weight: 400; }
   #omList table { margin: 0; table-layout: fixed; width: 100%; }
   #omList td:nth-child(1) { width: 46%; } #omList td:nth-child(2) { width: 12%; } #omList td:nth-child(3) { width: 18%; }
   #omList .omrow td:last-child { white-space: nowrap; text-align: right; }
-  #covMap .leaflet-control-attribution a { color: var(--accent); }
+  #covMap .leaflet-control-attribution a, #scMap .leaflet-control-attribution a, #ownMap .leaflet-control-attribution a { color: var(--accent); }
   #covMap .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
   html[data-theme="light"] .darktiles { filter: saturate(.85); }
   .darktiles { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6); }
@@ -810,10 +810,10 @@
     display: flex; flex-direction: column; background: var(--bg); overflow: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   main section.fs > h2 { flex: none; }
-  main section.fs > :not(h2):not(#emgBar):not(#scBg):not(.covwrap):not(.satwrap):not(#rptPane) { display: none !important; }
+  main section.fs > :not(h2):not(#emgBar):not(.modal-bg):not(.covwrap):not(.satwrap):not(#rptPane) { display: none !important; }
   main section.fs .covwrap, main section.fs .satwrap, main section.fs #rptPane { flex: 1; min-height: 0; display: block !important; position: relative; padding: 8px; }
   main section.fs .mapcol > #covMap, main section.fs .mapcol > #propMap, main section.fs #rptMap { flex: 1 1 auto; height: 100%; max-height: none; min-height: 0; margin: 0; }
-  main section.fs > #scBg { z-index: 4000; } main section.fs #emgBar { flex: none; margin: 8px 8px 0; } main section.fs .mapcol { height: 100%; } main section.fs .mapcol > .maplegs { display: none; }
+  main section.fs > .modal-bg { z-index: 4000; } main section.fs > #symBg { z-index: 4100; } main section.fs #emgBar { flex: none; margin: 8px 8px 0; } main section.fs .mapcol { height: 100%; } main section.fs .mapcol > .maplegs { display: none; }
   main section.fs #rptPane > :not(#rptMap) { display: none; }
   main section.fs .satmapbox { height: 100%; }
   main section.fs .covside, main section.fs .satside { position: absolute; right: 20px; bottom: 32px; width: 310px; max-width: calc(100% - 60px);
@@ -997,6 +997,11 @@
   #emgBar .emgh, #scEmg { font-size: 13px; } #scEmg { margin: 10px 0 0; padding: 9px 12px; border: 2px solid #c62828; border-radius: 8px; background: rgba(198,40,40,.16); line-height: 1.6; }
   .leaflet-tooltip.covlbl.emg { background: #c62828; border-color: #c62828; color: #fff; font-weight: 700; z-index: 700; }
   #carEmg { background: #c62828; color: #fff; border-radius: 10px; padding: 10px 14px; margin: 8px 12px; font-size: 18px; line-height: 1.5; }
+  .lorab { background: #7b3fb3; color: #fff; border-radius: 4px; padding: 0 4px; font-size: 10px; font-weight: 600; line-height: 14px; display: inline-block; }
+  .ownmodal { width: min(720px, 100%); } .ownmodal h3 { font-size: 13px; margin: 14px 0 6px; } #ownTitle { margin: 0; padding: 0; border: 0; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text); }
+  #ownMap { height: 300px; border-radius: 8px; border: 1px solid var(--line); background: var(--covmap); cursor: crosshair; } #ownMap .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
+  .owncom { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 240px; } .owncom input { flex: 1; min-width: 0; } #ownSymBtn { display: inline-flex; align-items: center; gap: 6px; } .ownend { justify-content: flex-end; }
+  .ownbtns { white-space: nowrap; } #ownNew { margin-left: auto; } .covlbl.own { border-color: var(--accent); } #ownBody .aprssym { vertical-align: middle; }
   .popbtns { margin-top: 5px; } .popbtns .linkbtn { padding: 2px 0; font-weight: 600; } .linkbtn.call { padding: 0; font: inherit; font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
   .follist { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .folchip { border: 1px solid var(--line); border-radius: 16px; padding: 3px 4px 3px 12px; font-size: 13px; } .folchip > button:last-child { border: 0; background: none; padding: 2px 8px; }
   .scmodal { width: min(860px, 100%); outline: none; } .scmodal h3 { font-size: 13px; margin: 16px 0 6px; } #scSym:empty { display: none; }

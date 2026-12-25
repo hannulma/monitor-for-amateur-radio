@@ -401,7 +401,7 @@ class AprsFollow:
             return {"call": call, "last": s.get("last"), "src": s.get("src"), "lat": s.get("lat"), "lon": s.get("lon"), "sym": s.get("sym"),
                     "km": round(km(*home, *p), 1) if p and home else None}
         now = time.time()
-        states = [(f, self._state(c, now)) for c, f in self.items().items()]
+        states = [(f, self._state(c, now + 1)) for c, f in self.items().items()]
 
         def inside(f, s):
             a, p = self.area(f) if "area" in f["on"] else None, self._pos(s)

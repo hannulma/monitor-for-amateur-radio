@@ -482,7 +482,7 @@ function renderAprs() {
   $("rViaFld").style.display = vias.length ? "" : "none";
   $("rFrom").parentElement.style.display = $("rVia").value ? "none" : "";
   fillSvc();
-  safe(renderFollow);
+  safe(renderFollow); safe(renderObjects);
   if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderGps(); safe(renderGpsMark); renderKissState(); renderAprsGroups(); safe(renderBln); }
   safe(blnNotify);
   const rf = M.rf || {};

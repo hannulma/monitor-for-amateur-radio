@@ -391,6 +391,16 @@ mode only (`rigctl.plain`). `POST /api/rig/set {id, op, v}`: `freq`, `mode`, `ba
 `level {k: pwr|sql, v}`, `tone`, `shift`; tuning is refused within 5 s of the link's own `tx_at` or when `t` says the radio
 transmits. There is no PTT operation. `POST /api/rig/mem {id, mem | null}` stores `aprsrx.radios[].mem` (kept by
 `normalize_radios`); null = `default_mem(use, country)`. A/B, band stack and V/M live in `rigdesk.json`.
+**LoRa APRS** is the band `lora` in `txroute.BANDS`: default path at most `WIDE1-1`, `digi_to` empty unless the user chooses; no memory
+channels or rig control. `stations()` adds `lora: true` when the shown position came through a LoRa radio. The tropo meter leaves out
+HF, satellite and LoRa radios. CA2RXU's firmware (`tnc_utils.cpp`, `kiss_utils.cpp`): TCP 8001 as `igate-CALL.local`, KISS only when
+enabled in its TNC settings, frames whose source equals the device's own callsign are dropped, letters in an SSID are lost over KISS.
+**Own objects** (`bmmonitor/aprsobj.py`, `Station.objects`, `objects.json`, `static/js/18-objektit.js`): `POST /api/station/object
+{action: save | send | remove}`; sent with `Station._send` (same radios and path as the beacon), second radio transmission after 2 min, then
+every `every` minutes; three kill packets (0, 1 and 5 min) on removal or expiry. A name already used by another station within 24 h is refused.
+**Station card and following** (`bmmonitor/aprsfollow.py`, `AprsRx.follow`, `follow.json`, `static/js/17-asemakortti.js`): `GET
+/api/aprsrx/station?call=&period=`; tables `track` (network positions of followed stations) and `sta_info`; events in `watcher.alerts`
+(`service` `aprsfollow` / `aprsemg`); emergencies: Mic-E message bits 000 or `!EMERGENCY!`.
 **Beacon guard:** entries with `aprs: true` are the radio's APRS channels. `RigDesk.aprs(id)` is None without radio control,
 without such entries or without a home country (defaults only); False makes `TxRoutes.link()` and `tx_bands()` skip the radio.
 HF channels are compared by tone centre (dial ±1700 Hz by sideband, ±1 kHz), VHF/UHF by ±5 kHz. Going to an APRS channel clears

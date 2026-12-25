@@ -4,7 +4,7 @@ let fsSec = null;
 const fsApi = el => el.requestFullscreen || el.webkitRequestFullscreen;
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 function fsAfter() {
-  legsPlace(); scPlace();
+  legsPlace(); scPlace(); ownPlace();
   [covMap, propMap, rptMap].forEach(m => { if (m) setTimeout(() => m.invalidateSize(), 60); });
   if (typeof satRedraw === "function") setTimeout(satRedraw, 60);
   document.querySelectorAll(".fsbtn a, button.fsbtn").forEach(b => { const on = !!fsSec; b.title = T(on ? "Pienennä" : "Koko ruutu"); b.setAttribute("aria-pressed", String(on)); });
@@ -528,7 +528,7 @@ function popupRefresh(m) {         // avoimen kortin tiedot ajan tasalle siirtä
   p.options.autoPan = false; p.update(); p.options.autoPan = pan;
 }
 const markTrail = (id, pts, color) => ({id, sig: [pts.length, pts[0], pts[pts.length - 1], color].join("|"), make: () => trailPoly(pts, color)});
-const covMarkGroups = () => [covStations, covWx, covObj, covIs, covAis, covAct, covFol];
+const covMarkGroups = () => [covStations, covWx, covObj, covIs, covAis, covAct, covFol, covOwn];
 function covLayersSaved() { try { return JSON.parse(localStorage.getItem(COV_LAYERS_KEY) || "null") || {}; } catch (e) { return {}; } }
 function covLayerOn(name) { const v = covLayersSaved()[name]; return ["is", "trf", "rep", "trains", "cams", "warn"].includes(name) ? v === true : v !== false; }
 const COV_DARK = ["#16405a", "#1f5f86", "#2c82b6", "#4fb3ff", "#b3e0ff"];    // vähän → paljon (yksi sävy, tumma pohja)
@@ -542,7 +542,7 @@ function covInit() { return covReady || (window.L ? (covReady = covBuild()) : Pr
 async function covBuild() {
   symLoad();     // nimet ponnahdusikkunoihin
   covMap = L.map("covMap", {zoomControl: true, worldCopyJump: true, attributionControl: true, trackResize: false}).setView(covHome() || [60.2, 24.9], 8);
-  fsControl(covMap); watchMapSize(covMap); covTools(covMap);
+  fsControl(covMap); watchMapSize(covMap); covTools(covMap); covMap.on("contextmenu", ownMapMenu);
   try {   // ilman verkkoa näkyy ainakin maailmankartta
     const w = await (await fetchT("/static/world.json", 20000)).json();
     const polys = w.land.map(r => { const ll = []; for (let i = 0; i + 1 < r.length; i += 2) ll.push([r[i + 1], r[i]]); return ll; });
@@ -854,7 +854,7 @@ function renderExtra() {
         + `<span class="muted">${esc(T("Havainto {a}", {a: ago(w.time)}))} · ${esc(extraHow(w))}${w.km != null && !myPos() ? " · " + esc(D(w.km)) : ""}</span>`
         + (w.rf ? `<br><span class="muted">${esc(T("Kuultu myös radiolla {a} ({h})", {a: ago(w.rf.time), h: extraHow(w.rf)}))}</span>` : "") + cardBtn(w.name)};
   }));
-  markSync(covMap, covObj, covObjData.map(o => ({id: o.name, at: [o.lat, o.lon], icon: () => staIcon("obj", false, false, o.sym),
+  markSync(covMap, covObj, covObjData.filter(o => !ownHas(o.name)).map(o => ({id: o.name, at: [o.lat, o.lon], icon: () => staIcon("obj", false, false, o.sym),
     label: esc(o.name), perm: covLabels, cls: "covlbl",
     popup: () => `<b>${esc(o.name)}</b> <span class="muted">${esc(T(o.data && o.data.type === "item" ? "Item" : "Objekti"))}${o.sym ? " · " + esc(o.sym) : ""}</span><br>`
       + (o.data && o.data.comment ? esc(o.data.comment) + "<br>" : "")
@@ -879,7 +879,7 @@ function staPopup(st) {
   const k = STA_KIND[st.kind] || STA_KIND.fixed;
   const how = st.via_direct ? T("suoraan") : T("digin {d} kautta", {d: st.via});
   return `<b>${esc(st.call)}</b> <span class="muted">${esc(T(k[0]))}${st.sym ? " · " + esc(symName(st.sym) || st.sym) : ""}</span><br>` + emgLine(st.call)
-    + `${esc(T("Viimeksi kuultu"))}: ${esc(ago(st.last))} (${esc(how)})<br>`
+    + `${esc(T("Viimeksi kuultu"))}: ${esc(ago(st.last))} (${esc(how)})${st.lora ? ` <small class="lorab">LoRa</small>` : ""}<br>`
     + `${esc(T("Paketteja"))}: ${esc(st.packets)}${st.direct ? " · " + esc(T("suoraan {n}", {n: st.direct})) : ""}<br>`
     + (st.km != null && !myPos() ? `${esc(T("Etäisyys"))}: ${esc(D(st.km))}<br>` : "")
     + (st.path ? `${esc(T("Polku"))}: <code>${esc(st.path)}</code><br>` : "")
@@ -898,14 +898,14 @@ function renderStations() {
   const rf = new Set(shown.map(st => st.call));
   const gate = covGateData.filter(g => !rf.has(g.name) && g.kind !== "wx");
   markSync(covMap, covStations, shown.map(st => ({id: st.call, at: [st.lat, st.lon], icon: () => staIcon(st.kind, false, false, st.sym),
-    ...staMark(st.call, "covlbl", 0), popup: () => staPopup(st)}))
+    ...staMark(st.call, "covlbl", 0, st.lora), popup: () => staPopup(st)}))
     .concat(gate.map(g => ({id: "gate:" + g.name, at: [g.lat, g.lon], icon: () => staIcon(g.kind, false, true, g.sym),      // iGaten radioon välittämä: ontto merkki
       ...staMark(g.name, "covlbl", 0),
       popup: () => `<b>${esc(g.name)}</b> <span class="muted">${esc(T((STA_KIND[g.kind] || STA_KIND.fixed)[0]))}${g.sym ? " · " + esc(g.sym) : ""}</span><br>`
         + `${esc(extraHow(g))}<br>${g.km != null && !myPos() ? esc(T("Etäisyys")) + ": " + esc(D(g.km)) + "<br>" : ""}`
         + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(g.time)}))} · ${esc(T("ei mukana RF-kuuluvuudessa"))}</span>` + cardBtn(g.name)}))),
     shown.filter(st => st.trail && st.trail.length > 1).map(st => markTrail(st.call, st.trail, "#7e57c2")));
-  covNum.sta = covMap.hasLayer(covStations) ? shown.length + gate.length : 0;
+  covNum.sta = covMap.hasLayer(covStations) ? shown.length + gate.length : 0; covNum.lora = covNum.sta ? shown.filter(st => st.lora).length : 0;
   covStaLegend();
 }
 function covLayerNote() {      // tasoluettelo kertoo, kun suodatin piilottaa APRS-IS-tason; valinta säilyy
@@ -926,7 +926,7 @@ function covStaLegend() {
     : ["fixed", "mobile", "igate", "wx", "obj"].map(k =>
     `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND[k][2]}" fill="${col(STA_KIND[k][1])}"/></svg>${esc(T(STA_KIND[k][0]))}</span>`).join("")
     + (filt ? "" : `<span><svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND.fixed[2]}" fill="none" stroke="${col("--sta-fixed")}" stroke-width="1.8"/></svg>${esc(T("iGaten kautta"))}</span>`))
-    + (covNum.net ? `<span>${covSymOn() ? dim("net", "/-") : `<svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND.is[2]}" fill="none" stroke="${col("--sta-is")}" stroke-width="1.8"/></svg>`}${esc(T("Verkosta (APRS-IS)"))}</span>` : "")
+    + (covNum.lora ? `<span><small class="lorab">LoRa</small>${esc(T("kuultu LoRa-radiolla"))}</span>` : "") + (covNum.net ? `<span>${covSymOn() ? dim("net", "/-") : `<svg width="10" height="10" viewBox="0 0 12 12"><path d="${STA_KIND.is[2]}" fill="none" stroke="${col("--sta-is")}" stroke-width="1.8"/></svg>`}${esc(T("Verkosta (APRS-IS)"))}</span>` : "")
     + (covMap && covMap.hasLayer(covAct) && (((S.act && S.act.aprs) || []).length || covActRefs().length)
       ? `<span>${covActSvg("#1d9e75").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (POTA)"))}</span>`
         + `<span>${covActSvg("#ef9f27").replace('width="18" height="18"', 'width="12" height="12"')}${esc(T("Aktivoija (WWFF)"))}</span>`
@@ -1053,6 +1053,8 @@ const RADIO_HELP = {
   kpc3: "Kantronics KPC-3+: ohjelma kytkee sen KISS-tilaan ja takaisin suljettaessa.",
   tnc2: "Vanhempi Kenwood tai muu TNC, jossa ei ole KISS-tilaa: kytke radion TNC packet-tilaan (1200 bd); ohjelma kytkee monitoroinnin päälle ja lukee kuullut paketit tekstiriveinä. Lähetys (valinnainen) tehdään TNC:n UNPROTO- ja CONV-käskyillä, ja TNC:n kutsuksi (MYCALL) asetetaan lähettäjä. Kokeellinen: kerro palautteella, toimiiko radiollasi.",
   yaesu_rx: "Yaesu FTM-100, FTM-300, FTM-310, FTM-400 tai FTM-500 PC-kaapelilla (esim. SCU-20 tai SCU-56) radion takana olevaan DATA-liittimeen. Aseta radion valikossa COM PORT: SPEED 9600 ja OUTPUT: PACKET. Ohjelma lukee radion kuulemat APRS-paketit eikä lähetä radiolle mitään, joten radiolla ei voi lähettää tämän yhteyden kautta. Kun toimii: tila Yhdistetty ja paketit näkyvät kartalla, kun radio kuulee liikennettä.",
+  lora_kiss_tcp: "LoRa-APRS-laite verkossa, esim. ESP32-levy, jossa on CA2RXU:n iGate-ohjelma: kytke laitteen asetuksissa (TNC) päälle palvelin ja KISS. Palvelin on laitteen IP-osoite tai igate-KUTSU.local, portti 8001. Laite ohittaa paketit, joissa on sen oma kutsu: anna laitteelle eri SSID kuin ohjelmalle.",
+  lora_kiss_serial: "LoRa-APRS-laite USB-kaapelilla, esim. ESP32-levy, jossa on CA2RXU:n iGate-ohjelma: kytke laitteen asetuksissa (TNC) päälle sarjaportti ja KISS, nopeus 115200. Laite ohittaa paketit, joissa on sen oma kutsu: anna laitteelle eri SSID kuin ohjelmalle.",
   kiss_tcp: "Ohjelma, joka tekee äänikortista TNC:n ja tarjoaa KISS-portin: Direwolf (8001), Graywolf, NeoAPRS tai soundmodem (8100). Kun toimii: tila Yhdistetty heti, kun ohjelma vastaa.",
   agwpe: "Direwolfin tai soundmodemin AGWPE-portti (8000).",
   rig: "Radio, jota ohjataan tietokoneelta CAT-kaapelilla tai verkon kautta, mutta jota ei käytetä APRS:ään. Radio näkyy yläpalkin Radiot-valikossa. Kun toimii: Testaa kertoo radion taajuuden.",
@@ -1073,13 +1075,14 @@ async function radioSaved(res) {         // ennen Äänitasot / Testaa: tallenna
   return false;
 }
 // ---------- lähetys kaistoittain: näkyy vain, kun radioita on usealla kaistalla tai satelliittitaajuudella ----------
-const BANDS_TX = ["vhf", "uhf", "hf", "sat"];
-const BAND_LONG = {vhf: "VHF (2 m)", uhf: "UHF (70 cm)", hf: "HF", sat: "Satelliitti (145,825 MHz)"};
-const BAND_NAME = {vhf: "VHF", uhf: "UHF", hf: "HF", sat: "Satelliitti"};
+const BANDS_TX = ["vhf", "uhf", "lora", "hf", "sat"];
+const BAND_LONG = {vhf: "VHF (2 m)", uhf: "UHF (70 cm)", lora: "LoRa-APRS (433 MHz)", hf: "HF", sat: "Satelliitti (145,825 MHz)"};
+const BAND_NAME = {vhf: "VHF", uhf: "UHF", lora: "LoRa", hf: "HF", sat: "Satelliitti"};
 const BAND_PATHS = {ground: [["", "sama kuin yhteinen"], ["none", "ei polkua"], ["WIDE1-1", "WIDE1-1"], ["WIDE2-1", "WIDE2-1"], ["WIDE1-1,WIDE2-1", "WIDE1-1,WIDE2-1"]],
+  lora: [["", "enintään WIDE1-1"], ["none", "ei polkua"], ["WIDE2-1", "WIDE2-1"], ["WIDE1-1,WIDE2-1", "WIDE1-1,WIDE2-1"]],
   sat: [["", "ARISS"], ["APRSAT", "APRSAT"], ["RS0ISS", "RS0ISS"]]};
 let bandDraft = {bands: {}, main: ""};
-const bandDef = b => { const c = bandDraft.bands[b] || {}; return {beacon: c.beacon == null ? null : c.beacon, msg: c.msg == null ? b !== "sat" : c.msg, path: c.path || "", digi_to: c.digi_to || (b === "sat" ? [] : [b])}; };
+const bandDef = b => { const c = bandDraft.bands[b] || {}; return {beacon: c.beacon == null ? null : c.beacon, msg: c.msg == null ? b !== "sat" : c.msg, path: c.path || "", digi_to: c.digi_to || (b === "sat" || b === "lora" ? [] : [b])}; };
 function bandInfo() {        // kaistat käytössä olevista radioista: {vhf: {names, tx}}, listan järjestyksessä
   const out = {};
   for (const r of radioDraft) {
@@ -1101,11 +1104,12 @@ function renderBands() {
   const main = bandMain(I), any = bs.some(b => bandDef(b).beacon), targets = bs.filter(b => I[b].tx && b !== "sat"), dg = (S.config.aprsrx || {}).digi || {};
   box.innerHTML = bs.map(b => {
     const c = bandDef(b), sat = b === "sat", bc = c.beacon != null ? c.beacon : !any && b === main;
-    const paths = BAND_PATHS[sat ? "sat" : "ground"].map(([v, t]) => `<option value="${v}"${v === c.path ? " selected" : ""}>${esc(T(t))}</option>`).join("");
+    const paths = BAND_PATHS[BAND_PATHS[b] ? b : "ground"].map(([v, t]) => `<option value="${v}"${v === c.path ? " selected" : ""}>${esc(T(t))}</option>`).join("");
     const tx = I[b].tx ? `<div class="frow"><div class="fld checks" style="align-self:end"><label><input type="checkbox" data-b="beacon"${bc ? " checked" : ""}> ${esc(T("Majakka"))}</label>
         <label><input type="checkbox" data-b="msg"${c.msg ? " checked" : ""}> ${esc(T("Viestit"))}</label></div>
         <div class="fld"><label>${esc(T("Lähetyspolku"))}</label><select data-b="path">${paths}</select></div></div>
-        ${sat ? `<div class="hint">${esc(T("Satelliitti palvelee kerralla laajaa aluetta. Lähetä automaattista majakkaa vain, jos asema on valvottu."))}</div>` : ""}`
+        ${sat ? `<div class="hint">${esc(T("Satelliitti palvelee kerralla laajaa aluetta. Lähetä automaattista majakkaa vain, jos asema on valvottu."))}</div>` : ""}
+        ${b === "lora" ? `<div class="hint">${esc(T("LoRa-paketti kestää ilmassa useita sekunteja, ja moni LoRa-laite toistaa paketit itse. Siksi polku on lyhyt eikä digi toista, ellet valitse niin."))}</div>` : ""}`
       : `<div class="hint">${esc(T("Tällä kaistalla vain kuunnellaan."))}</div>`;
     const digi = targets.length ? `<div class="bdigi"><span>${esc(T(sat ? "Digi toistaa satelliitista kuullut paketit:" : "Digi toistaa täällä kuullut paketit:"))}</span>${targets.map(t =>
       `<label><input type="checkbox" data-b="digi" value="${t}"${c.digi_to.includes(t) ? " checked" : ""}> ${esc(T(BAND_NAME[t]))}</label>`).join("")}</div>` : "";
@@ -1129,7 +1133,7 @@ $("bandCard").addEventListener("change", e => {
 function bandState() {       // radio viritetty satelliittitaajuudelle: automaattiset lähetykset odottavat
   const x = S.aprsrx || {}, ids = ((x.routes || {}).tuned_sat) || [], ns = (x.radios || []).filter(r => ids.includes(r.id)).map(r => r.name);
   const t = ns.length ? T("{n} on nyt satelliittitaajuudella 145,825 MHz: majakka, digi ja iGaten lähetys odottavat. Viestit lähtevät polulla ARISS.", {n: ns.join(", ")}) : "";
-  if ($("satNote").textContent !== t) $("satNote").textContent = t;
+  if ($("bandNote").textContent !== t) $("bandNote").textContent = t;
 }
 function digiRoutes() {      // digin kortille: mihin kuullut toistetaan, kun kaistoja on useita
   const I = bandInfo(), bs = Object.keys(I), ok = bs.filter(b => I[b].tx && b !== "sat");
@@ -1181,8 +1185,8 @@ function renderRadios() {
         <div class="fld" style="align-self:end;margin-left:auto"><button data-act="del" title="${esc(T("Poista radio"))}">✕</button></div>
       </div>
       ${r.type === "dw_audio" ? dwPttFields(r) : ""}
-      ${r.type !== "sim" ? rigFields(r) : ""}
-      <div class="hint" style="margin:4px 0 0">${esc(T(RADIO_HELP[r.type] || ""))}</div>
+      ${r.type !== "sim" && r.band !== "lora" ? rigFields(r) : ""}
+      <div class="hint" style="margin:4px 0 0">${esc(T(r.band === "lora" && RADIO_HELP["lora_" + r.type] ? RADIO_HELP["lora_" + r.type] : RADIO_HELP[r.type] || ""))}</div>
       <div class="radiostate" data-st="${esc(r.id || "")}"></div>
     </div>`;
   }).join("") || `<div class="empty">${esc(T("Ei radioita. Lisää radio alta."))}</div>`;
@@ -1293,7 +1297,11 @@ function radioStates() {
 $("radioList").addEventListener("input", () => { radioDirty = true; });
 $("radioList").addEventListener("change", e => {
   radioDirty = true; radioAutosave();      // rivi voidaan piirtää uudelleen, jolloin yleinen tallennus ei näe kohdetta
-  if (["band", "tx", "enabled", "name"].includes(e.target.dataset.k)) { radioDraft = collectRadios(); renderBands(); return; }
+  if (["band", "tx", "enabled", "name"].includes(e.target.dataset.k)) {
+    const was = JSON.stringify(radioDraft.map(r => r.band === "lora")); radioDraft = collectRadios();
+    if (JSON.stringify(radioDraft.map(r => r.band === "lora")) !== was) renderRadios(); else renderBands();      // LoRa-laitteella oma ohje
+    return;
+  }
   if (e.target.dataset.k === "ptt" || e.target.dataset.k === "modem") { radioDraft = collectRadios(); renderRadios(); return; }
   if (e.target.dataset.k === "rigkind") { radioDraft = collectRadios(); renderRadios(); if (radioDraft.some(r => r.rig && r.rig.kind === "start") && serialPorts === null) loadSerialPorts(); return; }
   if (e.target.dataset.k === "type") {
@@ -1473,9 +1481,9 @@ $("bcOverlay").addEventListener("input", () => {
   symFieldShow();
 });
 // --- valintaikkuna ---
-let symTab = "/";
+let symTab = "/", symTo = null;          // symTo: {get, set} = valinta muualle kuin oman aseman symboliksi
 function symBtn(code, named) {
-  const sel = ($("bcSymbol").dataset.base || "/-") === code ? " sel" : "", nm = symName(code);
+  const sel = (symTo ? symTo.get() : $("bcSymbol").dataset.base || "/-") === code ? " sel" : "", nm = symName(code);
   return `<button type="button" class="${sel.trim()}" data-sym="${esc(code)}" title="${esc(nm + " (" + code + ")")}">${symHtml(code, named ? 32 : 28)}${named ? `<span>${esc(nm)}</span>` : ""}</button>`;
 }
 function symRender() {
@@ -1490,9 +1498,10 @@ function symRender() {
   $("symAll").innerHTML = list.map(c => symBtn(c, !!q)).join("") || `<div class="muted">${esc(T("Ei osumia."))}</div>`;
   document.querySelectorAll("[data-symtab]").forEach(b => { b.classList.toggle("on", b.dataset.symtab === symTab); b.disabled = !!q; });
 }
-async function symOpen() {
+async function symOpen(to) {
+  symTo = to && to.set ? to : null;
   await symLoad();
-  const base = $("bcSymbol").dataset.base || "/-"; symTab = base[0] === "\\" ? "\\" : "/";
+  const base = symTo ? symTo.get() : $("bcSymbol").dataset.base || "/-"; (fsSec || document.body).append($("symBg")); symTab = base[0] === "\\" ? "\\" : "/";
   $("symSearch").value = ""; symRender();
   $("symBg").classList.add("open"); $("symBg").scrollTop = 0;
   setTimeout(() => $("symSearch").focus(), 50);
@@ -1504,6 +1513,7 @@ $("symBg").addEventListener("click", e => {
   if (e.target === $("symBg")) { symClose(); return; }
   const t = e.target.closest("[data-symtab]"); if (t) { symTab = t.dataset.symtab; symRender(); return; }
   const b = e.target.closest("[data-sym]"); if (!b) return;
+  if (symTo) { symTo.set(b.dataset.sym); symClose(); return; }
   const keepOvl = b.dataset.sym[0] === "\\" ? $("bcOverlay").value : "";
   $("bcSymbol").dataset.base = b.dataset.sym; $("bcOverlay").value = keepOvl;
   symFieldShow(); symClose();

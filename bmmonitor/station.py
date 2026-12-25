@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from . import hamcall
+from .aprsobj import OwnObjects
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.station")
@@ -410,6 +411,7 @@ class Station:
         self.mon = mon
         cp = getattr(mon, "cfg_path", None)
         self.counts = Counts24(Path(cp).parent / "station_counts.json" if cp else None)
+        self.objects = OwnObjects(self, Path(cp).parent / "objects.json" if cp else None)       # omat objektit kartalle
         self.recent: dict[tuple, float] = {}
         self.status = {"beacon_at": None, "beacon_error": None, "beacon_next": None, "beacon_retry": 0, "smart_rate": None,
                        "status_at": None, "status_error": None, "status_next": None, "status_sent": "",
@@ -973,10 +975,10 @@ class Station:
         self.mon.touch()
         return ", ".join(sent)
 
-    def _send(self, call: str, info: str) -> tuple[list[str], list[str]]:
+    def _send(self, call: str, info: str, route: str = "") -> tuple[list[str], list[str]]:
         from .messaging import TOCALL
         b, sent = self.beacon, []
-        route = b.get("route") or "rf"
+        route = route or b.get("route") or "rf"
         errors = []
         if route in ("rf", "both"):
             path = [x for x in (b.get("path") or "").split(",") if x]
@@ -1039,7 +1041,7 @@ class Station:
                 wait = tick if due is None else max(1.0, min(tick, due - time.time()))
             else:
                 self.status["beacon_next"], self.held = None, False
-            wait = min(wait, self._status_tick())
+            wait = min(wait, self._status_tick(), self.objects.tick())
             self.counts.save()
             self.wake.clear()
             try:
@@ -1102,5 +1104,5 @@ class Station:
         return max(5.0, min(60.0, due - time.time()))
 
     def snapshot(self) -> dict:
-        return {**self.status, "beacon_wait": self.beacon_wait(), "beacon_call": self.beacon_call(), "igate_login": self.login(), "digi": self.digi_status,
+        return {**self.status, "beacon_wait": self.beacon_wait(), "beacon_call": self.beacon_call(), "igate_login": self.login(), "digi": self.digi_status, "objects": self.objects.snapshot(),
                 "c24": self.counts.totals(time.time())}

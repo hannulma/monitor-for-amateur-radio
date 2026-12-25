@@ -6154,3 +6154,15 @@ def test_ais_port_calls_and_winter_navigation():
     assert f.extras_for({"mmsi": 230111000})["port"]["status"] == "in"
     assert f.extras_for({"mmsi": 1, "imo": 9179361})["port"]["port"] == "Helsinki"
     assert f.extras_for({"mmsi": 244150212})["ice"]["by"] == "URHO" and f.extras_for({"mmsi": 2}) == {}
+
+
+def test_page_has_no_duplicate_ids_or_functions():
+    """Skriptin osat liitetään yhdeksi: sama funktion nimi kahdessa osassa korvaisi hiljaa aiemman."""
+    import re
+    from collections import Counter
+    from pathlib import Path
+    static = Path(__file__).parent.parent / "bmmonitor" / "static"
+    ids = Counter(re.findall(r'\sid="([^"$]+)"', (static / "index.html").read_text("utf-8")))
+    assert [k for k, n in ids.items() if n > 1] == []
+    names = Counter(m for f in sorted((static / "js").glob("*.js")) for m in re.findall(r"^(?:async )?function (\w+)", f.read_text("utf-8"), re.M))
+    assert [k for k, n in names.items() if n > 1] == []

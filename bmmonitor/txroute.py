@@ -1,14 +1,14 @@
 """Mikä radio lähettää: majakka, viestit, digi ja iGate, kun radioita on useita (0.50.0b3).
 
-Jokaisella radiolla on käyttötarkoitus (kaista): VHF, UHF, HF tai satelliitti. Taajuuksia ei kovakoodata, koska APRS-taajuudet
+Jokaisella radiolla on käyttötarkoitus (kaista): VHF, UHF, LoRa, HF tai satelliitti. Taajuuksia ei kovakoodata, koska APRS-taajuudet
 vaihtelevat maittain; saman kaistan radiot kuuntelevat samaa kanavaa. Kaistaa kohti lähettää yksi radio, listan ensimmäinen
-yhdistetty. Jos radion ohjaus ilmoittaa satelliittien APRS-taajuuden, radio on satelliittiradio niin kauan kuin se on sillä.
+yhdistetty. LoRa-APRS (433,775 MHz, joissakin maissa muu) on oma kaistansa: modulaatio on eri kuin 70 cm:n FM-APRS:ssä. Jos radion ohjaus ilmoittaa satelliittien APRS-taajuuden, radio on satelliittiradio niin kauan kuin se on sillä.
 
 Asetus aprsrx.bands[kaista] (puuttuva = oletus):
   beacon   None = vain pääkaista, True/False = käyttäjän valinta (satelliitti: aina pois, ellei valita)
   msg      None = kyllä, satelliitille ei (paitsi jos käyttäjä itse viritti radion satelliittitaajuudelle)
-  path     "" = yhteinen polku (satelliitti: ARISS), "none" = ei polkua
-  digi_to  None = sama kaista (satelliitti: ei mihinkään); lista kaistoja, joilla täällä kuultu toistetaan. Ei koskaan satelliitille.
+  path     "" = yhteinen polku (satelliitti: ARISS, LoRa: enintään WIDE1-1, koska paketti kestää ilmassa sekunteja), "none" = ei polkua
+  digi_to  None = sama kaista (satelliitti ja LoRa: ei mihinkään; LoRa-laite toistaa usein itse); lista kaistoja, joilla täällä kuultu toistetaan. Ei koskaan satelliitille.
 aprsrx.main_band: "" = ensimmäisen lähettävän radion kaista.
 """
 from __future__ import annotations
@@ -17,8 +17,9 @@ import time
 
 from .i18n import tr
 
-BANDS = ("vhf", "uhf", "hf", "sat")
-GROUND = ("vhf", "uhf", "hf")
+BANDS = ("vhf", "uhf", "lora", "hf", "sat")
+GROUND = ("vhf", "uhf", "lora", "hf")
+NO_DIGI = ("sat", "lora")                         # toistoa vain käyttäjän valinnasta
 SAT_HZ, SAT_TOL = 145_825_000, 10_000             # satelliittien APRS on kaikkialla 145,825 MHz
 SAT_ALIASES = ("ARISS", "APRSAT", "RS0ISS")
 GROUND_PATHS = ("", "none", "WIDE1-1", "WIDE2-1", "WIDE1-1,WIDE2-1")
@@ -57,7 +58,7 @@ def band_cfg(cfg: dict, band: str) -> dict:
     c = (cfg.get("bands") or {}).get(band) or {}
     to = c.get("digi_to")
     return {"beacon": c.get("beacon"), "msg": c.get("msg"), "path": c.get("path") or "",
-            "digi_to": list(to) if to is not None else [] if band == "sat" else [band]}
+            "digi_to": list(to) if to is not None else [] if band in NO_DIGI else [band]}
 
 
 def sat_digi_path(path: list[tuple[str, bool]], mycall: str) -> list[str] | None:
@@ -147,6 +148,8 @@ class TxRoutes:
             if not own and any(p.split("-")[0].upper() in SAT_ALIASES for p in path):
                 return path
             return [own or "ARISS"]
+        if band == "lora" and not own:
+            return ["WIDE1-1"] if path else []
         return path if not own else [] if own == "none" else own.split(",")
 
     # ---------------- kuka kuului millä kaistalla ----------------

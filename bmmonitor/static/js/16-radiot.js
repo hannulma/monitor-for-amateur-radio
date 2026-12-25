@@ -10,7 +10,7 @@ const rdMode = m => RD_MODE[m] || m || "";
 const rdView = () => document.body.classList.contains("viewonly");
 const rdPhone = () => window.matchMedia("(max-width: 760px)").matches;
 const rdGet = id => RD.list.find(r => r.id === id);
-const rdIsHf = r => r.use === "hf" || (r.use !== "vhf" && r.use !== "uhf" && r.use !== "sat" && r.rig.bands.includes("20m")) || (r.rig.hz && r.rig.hz < 60e6);
+const rdIsHf = r => r.use === "hf" || (r.use !== "vhf" && r.use !== "uhf" && r.use !== "sat" && r.use !== "lora" && r.rig.bands.includes("20m")) || (r.rig.hz && r.rig.hz < 60e6);
 
 // ---------- yläpalkki ----------
 function rdConf() {          // käytössä olevat radiot tilaviestistä: {id, name, st: ok | wait | bad, hz}
@@ -252,7 +252,7 @@ function rdPlainText(r) {                 // radio ilman ohjausta tai ohjaus ei 
     <span>${r.type === "rig" ? "" : esc(T("{n} pakettia", {n: r.count})) + ". "}${bad ? esc(T(g.error === "no-rigctld" ? "Asenna Hamlib, niin ohjaus alkaa toimia." : "Tarkista, että radio on päällä ja CAT-portti, malli ja nopeus ovat oikein.")) : esc(T("Radiolla ei ole tässä ohjelmassa CAT-ohjausta."))}</span>`;
 }
 function rdUnit(r) {
-  const u = `.rd-unit[data-u="${CSS.escape(r.id)}"] `, g = r.rig, [cl, t] = rdState(r), use = r.use === "sat" ? "Satelliitti" : r.use.toUpperCase();
+  const u = `.rd-unit[data-u="${CSS.escape(r.id)}"] `, g = r.rig, [cl, t] = rdState(r), use = BAND_NAME[r.use] || r.use.toUpperCase();
   rdPut(u + ".un", `<b>${esc(r.name)}</b><span>${esc(T(use))}${g && g.model ? " · " + esc(g.model) : ""}</span><span class="sp"></span><span class="st"><span class="rdot ${cl}"></span>${esc(t)}</span>`);
   const live = g && g.hz;
   rdPut(u + ".ul", live ? `<span class="lt"><span>${esc(rdVm(g))}</span><span>${esc(rdLabel(r))}</span><span>${esc(rdMode(g.mode))}</span></span>${rdLcd(rdDigits(g.hz), rdHz(g.hz) + " MHz")}
@@ -263,7 +263,7 @@ function rdUnit(r) {
 }
 function rdSub(r) {
   const g = r.rig, [, t] = rdState(r);
-  return [g && g.model, r.type === "rig" ? "" : T(r.use === "sat" ? "Satelliitti" : r.use.toUpperCase()), t].filter(Boolean).map(esc).join(" · ");
+  return [g && g.model, r.type === "rig" ? "" : T(BAND_NAME[r.use] || r.use.toUpperCase()), t].filter(Boolean).map(esc).join(" · ");
 }
 function rdDials(r) {
   const D = $("rigDesk"), g = r.rig, d = D.querySelector(".rd-dial");

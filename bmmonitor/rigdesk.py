@@ -70,6 +70,8 @@ def default_mem(use: str, cc: str) -> list[dict]:
     rg, iss = region(cc), entry("ISS", SAT_HZ, "FM")
     if use == "sat":
         return [{**iss, "aprs": True}]
+    if use == "lora":             # LoRa-laitteen taajuus asetetaan laitteessa
+        return []
     if use == "hf":
         out = [entry("APRS 30 m", 10_147_600, "USB", True)]
         if rg in (0, 1):

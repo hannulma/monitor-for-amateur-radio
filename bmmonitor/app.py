@@ -3142,6 +3142,29 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/aprsrx/mixer", aprsrx_mixer)
     app.router.add_post("/api/aprsrx/mixer", aprsrx_mixer)
     app.router.add_post("/api/aprsrx/txtest", aprsrx_txtest)
+    async def station_object(request):
+        """Omat objektit: save (uusi tai muutos, old = muokattava), send (lähetä nyt), remove."""
+        try:
+            body = await request.json()
+            ob, what = mon.station.objects, body.get("action")
+            if what == "save":
+                o = ob.put(body, str(body.get("old") or ""))
+                err = o["error"] if not o["ok"] else None
+            elif what == "send":
+                ob.send_now(str(body.get("name") or ""))
+                err = None
+            elif what == "remove":
+                ob.remove(str(body.get("name") or ""))
+                err = None
+            else:
+                raise ValueError(tr("Virheellinen valinta"))
+            mon.station.wake.set()
+            mon.touch()
+            return web.json_response({"ok": True, "warn": err, "objects": ob.snapshot()})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
+    app.router.add_post("/api/station/object", station_object)
     app.router.add_post("/api/station/beacon", station_beacon_now)
     app.router.add_post("/api/aprsrx/rig/freq", aprsrx_rig_freq)
     app.router.add_post("/api/aprsrx/rig/test", aprsrx_rig_test)

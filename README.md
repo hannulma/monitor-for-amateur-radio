@@ -105,6 +105,12 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   map, speed, altitude, comment, how your own radio heard it, the latest packets and your messages. *Follow* a station to be
   notified when it is heard again, starts moving, arrives in or leaves an area you choose, or goes quiet. Followed stations
   have a star on the map and a table of their own.
+- **My objects** (APRS → My objects, or press and hold / right-click the APRS map) – mark a place for others, for example an
+  event, a meeting or an obstacle. You choose the name, symbol, comment, how long it is valid, the repeat interval and whether it
+  is sent by radio, to APRS-IS or both. When you remove the object or its time ends, the app sends a removal packet.
+- **LoRa APRS** (433 MHz, experimental) – a LoRa device that offers a KISS port on the network or over USB (e.g. an ESP32 board
+  with CA2RXU's iGate firmware) is added as a radio whose use is *LoRa APRS*. Stations heard by it carry a LoRa tag on the map.
+  LoRa is a band of its own: the transmit path is short, and the digipeater does not repeat LoRa packets unless you choose so.
 - **APRS emergency alerts** (APRS → Settings → Alerts) – the app alerts you when a station sends its position in an emergency
   state (Emergency in the radio's menu, or `!EMERGENCY!` in the comment), by default during quiet hours too. The app does
   not contact the authorities: if the emergency is real, call the emergency number.
@@ -153,7 +159,7 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   SCU-56) to the DATA jack, radio menu COM PORT: SPEED 9600 and OUTPUT: PACKET; the app reads the APRS packets the radio
   hears and never writes to the radio –, **AGWPE** (Dire Wolf, soundmodem) and a **simulated radio** for testing. For a radio on a sound card use
   the app's own Direwolf (above) or a separate Graywolf, Dire Wolf or NeoAPRS. Of the radios on one band, the first connected one that is allowed to transmit does the transmitting.
-  **Transmission by band** (APRS → Settings → Radio and connections): set the use of each radio to VHF, UHF, HF or satellite. With several bands you
+  **Transmission by band** (APRS → Settings → Radio and connections): set the use of each radio to VHF, UHF, LoRa, HF or satellite. With several bands you
   choose the beacon, messages and transmit path per band, and on which bands the digipeater repeats packets heard there (e.g. from VHF to UHF).
   A message goes out on the band where the recipient was last heard. Packets heard by a **satellite radio** (145.825 MHz, path ARISS) go to the map
   and the network; the beacon, messages and repeating a packet on a terrestrial band are off by default, and the digipeater never repeats on the

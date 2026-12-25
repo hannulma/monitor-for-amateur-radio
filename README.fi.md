@@ -233,6 +233,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   kartalla, nopeus, korkeus, kommentti, mitä kautta oma radiosi on sen kuullut, viimeisimmät paketit ja viestinne. *Seuraa*
   ottaa aseman seurantaan: ilmoitus tulee, kun asema alkaa taas kuulua, lähtee liikkeelle, saapuu valitsemallesi alueelle
   tai poistuu sieltä tai hiljenee. Seurattavat näkyvät kartalla tähdellä ja omassa taulukossaan.
+- **Omat objektit** (APRS → Omat objektit, tai pitkä painallus tai hiiren oikea painike APRS-kartalla): merkitse muille paikka,
+  esimerkiksi tapahtuma, kokoontuminen tai este. Valitset nimen, symbolin, kommentin, voimassaolon ja toistovälin sekä sen,
+  lähteekö objekti radiolla, APRS-IS:ään vai molempiin. Kun poistat objektin tai sen aika päättyy, ohjelma lähettää poistoviestin.
+- **LoRa-APRS** (433 MHz, kokeellinen): LoRa-laite, joka tarjoaa KISS-portin verkossa tai USB:llä (esim. ESP32-levy ja CA2RXU:n
+  iGate-ohjelma), lisätään radioksi, jonka käyttö on *LoRa-APRS*. Sillä kuullut asemat merkitään kartalla tunnuksella LoRa.
+  LoRa on oma kaistansa: lähetyspolku on lyhyt, eikä digi toista LoRa-paketteja, ellet valitse niin.
 - **APRS-hätäviestien hälytys** (APRS → Asetukset → Hälytykset): ohjelma hälyttää, kun asema lähettää sijaintinsa hätätilassa
   (radion valikon Emergency tai kommentin `!EMERGENCY!`). Hälytys tulee oletuksena myös hiljaisina tunteina. Ohjelma ei
   ilmoita viranomaisille: jos hätä on todellinen, soita hätänumeroon.
@@ -282,7 +288,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   SCU-56) DATA-liittimeen, radion valikossa COM PORT: SPEED 9600 ja OUTPUT: PACKET; ohjelma lukee radion kuulemat
   APRS-paketit eikä kirjoita radiolle mitään –, **AGWPE** (Dire Wolf, soundmodem) ja **simuloitu radio** testaukseen. Äänikortin kautta liitetylle radiolle
   käy ohjelman oma Direwolf (yllä) tai erillinen Graywolf, Dire Wolf tai NeoAPRS. Saman kaistan radioista lähettää ensimmäinen yhdistetty, jolle lähetys on sallittu.
-  **Lähetys kaistoittain** (APRS → Asetukset → Radio ja yhteydet): valitse radiolle käyttö VHF, UHF, HF tai satelliitti. Kun kaistoja on useita,
+  **Lähetys kaistoittain** (APRS → Asetukset → Radio ja yhteydet): valitse radiolle käyttö VHF, UHF, LoRa, HF tai satelliitti. Kun kaistoja on useita,
   valitset kaistoittain majakan, viestit ja lähetyspolun sekä sen, millä kaistoilla digi toistaa siellä kuullut paketit (esim. VHF:llä kuultu UHF:lle).
   Viesti lähtee kaistalla, jolla vastaanottaja kuului viimeksi. **Satelliittiradiolla** (145,825 MHz, polku ARISS) kuullut paketit menevät kartalle
   ja verkkoon; majakka, viestit ja paketin toisto maanpäälliselle kaistalle ovat oletuksena pois, eikä digi koskaan toista satelliittitaajuudelle.

@@ -64,6 +64,8 @@ function scardSync() {      // kortin kytkin pois → vain otsikko ja tila näky
     if (c.classList.contains("off") === cb.checked) c.classList.toggle("off", !cb.checked);
   });
 }
+const setLangBase = window.setLang;       // ohjepalstan teksti on kopio: kielen vaihtuessa se tehdään uudelleen
+window.setLang = l => { setLangBase(l); document.querySelectorAll(".setlay > .setmain > .setgroup.on").forEach(g => sgShow(g)); };
 function sgLay(el) { return el && el.closest(".setlay"); }
 function sgShow(g, focus = false) {
   if (typeof g === "string") g = document.querySelector(`.setgroup[data-sg="${SG_ALIAS[g] || g}"]`);

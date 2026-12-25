@@ -1128,8 +1128,9 @@ class AprsRx:
         db = self._reader()
         try:
             now = time.time()
-            rows = db.execute("SELECT ts, src, lat, lon FROM packets WHERE direct = 1 AND +lat IS NOT NULL AND ts > ?",
-                              (now - 15 * 86400,)).fetchall()
+            other = [f",{r['id']}," for r in self.cfg.get("radios") or [] if r.get("band") in ("hf", "sat", "lora")]     # kantama ei kerro VHF-kelistä
+            rows = db.execute("SELECT ts, src, lat, lon FROM packets WHERE direct = 1 AND +lat IS NOT NULL AND ts > ?"
+                              + "".join(" AND (radios IS NULL OR radios != ?)" for _ in other), (now - 15 * 86400, *other)).fetchall()
         finally:
             db.close()
         cur, cur_call, days = 0.0, "", {}
@@ -1279,6 +1280,9 @@ class AprsRx:
                  for i, j, n, st, d in self._query(sql, args)]
         return {"dlat": dlat, "dlon": dlon, "cells": cells}
 
+    def lora_radios(self) -> list[str]:
+        return [r["id"] for r in self.cfg.get("radios") or [] if r.get("band") == "lora"]
+
     def stations(self, period: str, mode: str, via: str | None, home, trail_min: int = 0, radio: str | None = None) -> dict:
         """APRS-asemat-taso: radiolla kuultujen asemien viimeisin oma sijainti jaksolla."""
         since = self._since(period)
@@ -1288,7 +1292,7 @@ class AprsRx:
         try:
             stats = {src: (n, d or 0, last) for src, n, d, last in db.execute(
                 f"SELECT src, COUNT(*), SUM(direct), MAX(ts) FROM packets WHERE {cond} GROUP BY src", args)}
-            rows = db.execute(f"SELECT src, lat, lon, sym, via, direct, path, MAX(ts) FROM packets "
+            rows = db.execute(f"SELECT src, lat, lon, sym, via, direct, path, radios, MAX(ts) FROM packets "
                               f"WHERE {cond} AND +lat IS NOT NULL GROUP BY src", args).fetchall()
             # symboli voi puuttua uusimmasta paketista (vanhat rivit): viimeisin tunnettu symboli
             syms = {src: sym for src, sym, _ in db.execute(
@@ -1304,12 +1308,14 @@ class AprsRx:
         finally:
             db.close()
         out = []
-        for src, lat, lon, sym, v, direct, path, ts in rows:
+        lora = self.lora_radios()
+        for src, lat, lon, sym, v, direct, path, radios, ts in rows:
             n, nd, last = stats.get(src, (0, 0, ts))
             sym = sym or syms.get(src)
             out.append({"call": src, "lat": lat, "lon": lon, "sym": sym, "kind": symbol_kind(sym), "pos_time": ts,
                         "last": last, "packets": n, "direct": nd, "via": v, "via_direct": bool(direct), "path": path or "",
                         "km": round(km(home[0], home[1], lat, lon), 1) if home else None,
+                        **({"lora": True} if lora and any(f",{i}," in (radios or "") for i in lora) else {}),
                         **({"trail": trails[src][-500:]} if trail_min and len(trails.get(src, [])) > 1 else {})})
         out.sort(key=lambda x: -x["last"])
         return {"stations": out[:2000]}

@@ -1130,6 +1130,13 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
       <div class="hint" style="margin:6px 14px 10px">Kaikki ohjelman lähettämät ja vastaanottamat APRS-viestit: syötteiden uutiset ja hälytykset radioon, botin vastaukset, palveluiden viestit ja omat viestit.</div>
   </section>
+  <section class="wide" data-tab="aprs" data-fold="aprs-own">
+    <h2>Omat objektit <span class="count" id="ownCount"></span><button type="button" id="ownNew">＋ Uusi objekti</button></h2>
+    <div class="scroll" id="ownTable" style="max-height:440px" hidden>
+      <table><thead><tr><th>Nimi</th><th>Kommentti</th><th>Etäisyys ja suunta</th><th>Lähetys</th><th>Tila</th><th></th></tr></thead><tbody id="ownBody"></tbody></table>
+    </div>
+    <div class="hint" id="ownHint" style="margin:10px 14px 12px">Merkitse muille APRS-käyttäjille paikka, esimerkiksi tapahtuma, kokoontuminen tai este. Paina APRS-karttaa pitkään tai napsauta sitä hiiren oikealla painikkeella.</div>
+  </section>
   <section class="wide" data-tab="aprs" data-fold="aprs-follow" id="folSec" style="display:none">
     <h2>Seurattavat asemat <span class="count" id="folCount"></span></h2>
     <div class="scroll" style="max-height:440px">
@@ -1195,7 +1202,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <button id="btnRadioFind" class="localonly" title="Käy sarjaportit läpi kuuntelemalla – ei lähetä mitään">Etsi radioni</button>
           </div>
           <div id="radioFind"></div>
-          <div class="hint" id="satNote" style="color:var(--warn)"></div>
+          <div class="hint" id="bandNote" style="color:var(--warn)"></div>
         </div>
         <div class="hint shelp"><p>Ohjelma kuuntelee alla olevia radioita yhtä aikaa. Käyttö kertoo, mitä kanavaa radio kuuntelee: saman kaistan radiot
           ovat samalla APRS-taajuudella, ja niistä lähettää listan ensimmäinen yhdistetty radio, jolle lähetys on sallittu.
@@ -3981,6 +3988,25 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="sccols"><div><h3>Miten kuultu</h3><div id="scHow"></div></div><div><h3>Viestit</h3><div id="scMsgs"></div></div></div>
     <h3>Viimeisimmät paketit radiolla</h3><div class="scroll" style="max-height:260px" id="scHeard"></div>
     <div class="sclinks" id="scLinks"></div>
+  </div>
+</div></div>
+<div class="modal-bg" id="ownBg"><div class="modal ownmodal" role="dialog" aria-modal="true" aria-labelledby="ownTitle">
+  <div class="mh"><h2 id="ownTitle"></h2><span class="spacer"></span><button type="button" id="ownCancel">Peruuta</button></div>
+  <div class="mb">
+    <div class="scon">
+      <label>Nimi <input type="text" id="ownName" maxlength="9" autocomplete="off" style="width:120px"></label>
+      <button type="button" id="ownSymBtn"><span id="ownSymIco"></span> <span id="ownSymName"></span></button>
+      <label class="owncom">Kommentti <input type="text" id="ownComment" maxlength="43" autocomplete="off"></label><span class="muted" id="ownLeft"></span>
+    </div>
+    <div class="scon">
+      <label>Voimassa <select id="ownHours"></select></label>
+      <label>Toisto <select id="ownEvery"><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
+      <label>Lähetys <select id="ownRoute"><option value="rf">Radio</option><option value="is">APRS-IS</option><option value="both">Radio ja APRS-IS</option></select></label>
+    </div>
+    <div class="scmaph"><h3>Paikka</h3><span class="muted" id="ownPos"></span></div>
+    <div id="ownMap"></div>
+    <div class="hint" style="margin-top:8px">Objekti näkyy kutsullasi kaikille APRS-käyttäjille, myös aprs.fi:ssä. Radiolla se lähtee samoilla radioilla ja samalla polulla kuin majakka. Kun poistat objektin tai sen aika päättyy, ohjelma lähettää poistoviestin.</div>
+    <div class="scon ownend"><span class="err" id="ownErr"></span><button type="button" class="primary" id="ownGo"></button></div>
   </div>
 </div></div>
 <div class="modal-bg" id="modalBg"><div class="modal">

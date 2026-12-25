@@ -28,6 +28,7 @@ GitHubin issueissa, niin taulukko täydentyy. Mainitse radion malli, kaapeli tai
 | Digirig Mobile | Äänikortti, packet 1200, avaus sarjaportin RTS-linjalla; CAT samasta portista | ✔ | ✔ | kaikki | 🧪 – ohje: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.fi.md) |
 | Digirig Lite / CM108-äänikortti | Äänikortti, packet 1200, avaus äänikortin GPIO:lla | ✔ | ✔ | kaikki | 🧪 – ohje: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.fi.md) |
 | SignaLink USB | Äänikortti, packet 1200, VOX | ✔ | ✔ | kaikki | 🧪 |
+| LoRa-APRS-laite: ESP32-levy ja CA2RXU:n iGate-ohjelma (TNC-asetuksissa KISS päälle) | KISS TCP (portti 8001) tai KISS TNC sarjaportissa (115200), käyttö LoRa-APRS | ✔ | ✔ | kaikki | 🧪 |
 | Mobilinkd TNC (USB tai Bluetooth) | KISS TNC sarjaportissa | ✔ | ✔ | kaikki | 🧪 |
 | Kenwood TH-D74 / TH-D75 (KISS-tila) | KISS TNC sarjaportissa | ✔ | ✔ | kaikki | 🧪 |
 | Kenwood TM-D710 / TH-D72 | Kenwood TM-D710 / TH-D72 (KISS kytketään automaattisesti) | ✔ | ✔ | kaikki | 🧪 |
