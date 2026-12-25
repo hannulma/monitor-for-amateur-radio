@@ -861,6 +861,15 @@ paths drawn between the cards, one shared bus on the left edge below 700 px. A d
 per poll and direction); with `prefers-reduced-motion` the link is only highlighted. New connections get 60 s after start-up
 before they count as broken; a radio without packets for 15 min becomes a warning.
 
+**Several radios** (0.50.0b2, `AprsRx._on_frame`, `dup_key`). With two or more links the same packet from another radio within 10 s
+(`DUP_S`) is stored, gated, digipeated and fed to KISS clients once. The key is source, destination, path with used flags (everything
+up to the last used hop counts as used) and the first line of the content in printable ASCII, because the bytes differ: over the air the
+destination's C bit and a trailing CR are set, while a radio that prints text (`yaesu_rx`, `tnc2`) loses them. Copies via different
+digipeaters have a different path and stay separate. A second identical frame from the *same* radio is a new transmission. `packets.radios` holds the radios that heard the packet as
+`,id1,id2,` (NULL in older rows). `summary`, `cells` and `stations` take `radio=<id>` (`radio_cond`); unknown ids mean all. `summary.radios`
+(`_compare`, only with ≥ 2 enabled radios) gives packets, stations, farthest direct station and stations only that radio heard, counted from the
+moment every radio has heard something. Weather, object and APRS-IS layers are not filtered by radio.
+
 **Am I heard?** (0.50, `bmmonitor/heardme.py`, `GET /api/heardme[?period=24h|7d]`; UI `static/js/15-kuulunko-mina.js`, section
 `cfg-heard`). Own calls = base calls of the log call, the APRS-IS login and the beacon call. Nothing is transmitted and no new
 service is used. One APRS transmission is one event: copies with the same destination and printable ASCII content within 120 s are merged.

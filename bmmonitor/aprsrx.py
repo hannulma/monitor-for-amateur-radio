@@ -96,6 +96,26 @@ def parse_ax25(frame: bytes) -> dict | None:
             "info": frame[i + 2:]}
 
 
+DUP_S = 10                # sama paketti toiselta radiolta näin monen sekunnin sisällä = sama lähetys
+
+
+def dup_key(frame: bytes):
+    """Tunniste samalle paketille eri radioista. Tavut eivät kelpaa: Direwolfin kehyksessä osoitteiden C-bitit ja lopun CR ovat
+    kuten ilmassa, tekstinä tulostavan radion (Yaesu, TNC-2) riveistä ne puuttuvat. Polku on mukana, joten eri digien toistot
+    säilyvät omina paketteinaan."""
+    p = parse_ax25(frame)
+    if not p:
+        return frame
+    last = max((i for i, (_, h) in enumerate(p["path"]) if h), default=-1)
+    line = re.split(rb"[\r\n]", p["info"], maxsplit=1)[0]
+    return p["src"], p["dest"], tuple((c, i <= last) for i, (c, _) in enumerate(p["path"])), re.sub(rb"[^\x20-\x7e]", b"", line).rstrip()
+
+
+def radio_cond(radio: str | None) -> tuple[str, list]:
+    """SQL-ehto: vain tämän radion kuulemat paketit (packets.radios = ",id1,id2,")."""
+    return (" AND instr(radios, ?) > 0", [f",{radio},"]) if radio else ("", [])
+
+
 def heard_via(src: str, path: list[tuple[str, bool]]) -> tuple[str, bool]:
     """Keneltä paketti kuultiin radiotiellä: (kutsu, suoraan). Viimeinen käytetyksi merkitty digi välitti sen.
     Jäljittävä digi lisää kutsunsa loppuun kuluttamansa yleisnimen eteen: "OH2RDK-7*,WIDE2*" (WIDE2-1 → WIDE2) –
@@ -473,6 +493,8 @@ class AprsRx:
                            PRIMARY KEY (kind, name, source))""")
         if "sym" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
             self.db.execute("ALTER TABLE packets ADD COLUMN sym TEXT")     # APRS-symboli (0.14.0b14 alkaen)
+        if "radios" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
+            self.db.execute("ALTER TABLE packets ADD COLUMN radios TEXT")  # paketin kuulleet radiot ",id1,id2," (0.50; vanhoissa NULL)
         # 0.45: rikkinäisen iGaten paketeista syntyneet "asemat", joiden kutsu on polun yleisnimi (esim. WIDE2-1)
         bad = [(k, n) for k, n in self.db.execute("SELECT DISTINCT kind, name FROM extra WHERE kind IN ('sta', 'wx')")
                if not valid_source(n)]
@@ -488,7 +510,7 @@ class AprsRx:
         self.heard_src: dict[str, float] = {}      # kutsu → viimeksi kuultu sen oma paketti (mitä reittiä tahansa)
         self.links: dict = {}                     # radio-id → RadioLink
         self.tasks: dict[str, asyncio.Task] = {}
-        self.recent: dict[bytes, float] = {}       # sama kehys toiselta radiolta → ei tallenneta kahdesti
+        self.recent: dict = {}                     # dup_key → {"t", "radios", "row"}: sama paketti toiselta radiolta
         self.silent: set[str] = set()              # hälytetty hiljaisuudesta, odottaa paluuta
         from .rigctl import APRS_RIG_PORT_BASE, RigProcesses
         self.rigprocs = RigProcesses(db_path.parent, APRS_RIG_PORT_BASE)
@@ -598,14 +620,19 @@ class AprsRx:
         self._set_status(connected=bool(on), since=since if on else None, error="; ".join(errs) or None)
 
     def _on_frame(self, frame: bytes, link):
-        now = time.time()
+        now, rid, seen = time.time(), str(getattr(link, "id", "") or ""), None
         if len(self.links) > 1:
-            t = self.recent.get(frame)
-            self.recent[frame] = now
+            k = dup_key(frame)
+            seen = self.recent.get(k)
+            if seen and now - seen["t"] < DUP_S and rid not in seen["radios"]:
+                seen["radios"].add(rid)     # sama paketti kuultiin jo toisella radiolla: merkitään vain kuulija
+                if seen["row"] is not None:
+                    self.db.execute("UPDATE packets SET radios = COALESCE(radios, ',') || ? WHERE rowid = ?", (rid + ",", seen["row"]))
+                    self.pending += 1
+                return
             if len(self.recent) > 500:
-                self.recent = {k: v for k, v in self.recent.items() if now - v < 10}
-            if t is not None and now - t < 10:
-                return                      # sama kehys kuultiin jo toisella radiolla
+                self.recent = {x: v for x, v in self.recent.items() if now - v["t"] < DUP_S}
+            seen = self.recent[k] = {"t": now, "radios": {rid}, "row": None}
         self.kiss.feed(frame)
         if b"{DA!AIVD" in frame:               # Direwolf MODEM AIS: AIS>APDWxx,NOGATE:{DA!AIVDM,… → laivat
             p = parse_ax25(frame)
@@ -616,7 +643,9 @@ class AprsRx:
                 except Exception:  # noqa: BLE001
                     log.exception("AIS-lause")
                 return
-        self.handle_frame(frame, now)
+        row = self.handle_frame(frame, now, rid)
+        if seen:
+            seen["row"] = row
 
     async def run(self):
         dec_tasks = [asyncio.create_task(self._watchdog()), asyncio.create_task(self._housekeeping()),
@@ -741,10 +770,11 @@ class AprsRx:
         except sqlite3.Error as e:
             log.debug("APRS-IS-tallennus: %s", e)
 
-    def handle_frame(self, frame: bytes, now: float | None = None):
+    def handle_frame(self, frame: bytes, now: float | None = None, radio: str = "") -> int | None:
+        """Radiolla kuultu paketti. Palauttaa rivin packets-taulussa."""
         p = parse_ax25(frame)
         if not p:
-            return
+            return None
         now = now or time.time()
         if p["info"][:1] == b"}":               # kolmannen osapuolen paketti: iGate lähetti, sijainti ei ole sen
             pos = None
@@ -753,8 +783,9 @@ class AprsRx:
         via, direct = heard_via(p["src"], p["path"])
         path = ",".join(c + ("*" if h else "") for c, h in p["path"])
         sym = parse_symbol(p["dest"], p["info"]) if pos else None
-        self.db.execute("INSERT INTO packets (ts, src, via, direct, path, lat, lon, sym) VALUES (?,?,?,?,?,?,?,?)",
-                        (now, p["src"], via, 1 if direct else 0, path, pos[0] if pos else None, pos[1] if pos else None, sym))
+        row = self.db.execute("INSERT INTO packets (ts, src, via, direct, path, lat, lon, sym, radios) VALUES (?,?,?,?,?,?,?,?,?)",
+                              (now, p["src"], via, 1 if direct else 0, path, pos[0] if pos else None, pos[1] if pos else None, sym,
+                               f",{radio}," if radio else None)).lastrowid
         self.pending += 1
         act = getattr(self.mon, "act", None)
         if pos and act is not None and act.aprs_watch:
@@ -817,6 +848,7 @@ class AprsRx:
             self.silent.discard(via)
             self._alert(tr("{call} kuuluu taas", call=via), tr("APRS-asema kuultiin uudelleen radiotiellä."), "ok")
         self.mon.touch()
+        return row
 
     def _commit(self):
         if self.pending:
@@ -1057,19 +1089,62 @@ class AprsRx:
         finally:
             db.close()
 
-    def summary(self, period: str, home: tuple[float, float] | None) -> dict:
+    def summary(self, period: str, home: tuple[float, float] | None, radio: str | None = None) -> dict:
         db = self._reader()
         try:
-            return self._summary(db, period, home)
+            return {**self._summary(db, period, home, radio), "radios": self._compare(db, period, home)}
         finally:
             db.close()
 
-    def _summary(self, db, period: str, home) -> dict:
+    def _compare(self, db, period: str, home) -> dict | None:
+        """Radioiden vertailu: mitä kukin radio kuuli ja mitä kuuli vain se. Vertailu alkaa hetkestä, jolloin viimeisinkin radio
+        kuuli ensimmäisen pakettinsa (30 vrk:n tiedoista), jotta myöhemmin lisätty radio ei näytä huonommalta."""
+        conf = [(r["id"], r.get("name") or describe(r)) for r in self.cfg.get("radios") or [] if r.get("enabled")]
+        if len(conf) < 2:
+            return None
+        since, first = self._since(period), {}
+        for rid, _ in conf:
+            r = db.execute("SELECT ts FROM packets WHERE instr(radios, ?) > 0 ORDER BY ts LIMIT 1", (f",{rid},",)).fetchone()
+            first[rid] = r[0] if r else None
+        start = max([since, *(t for t in first.values() if t)])
+        out = {rid: {"id": rid, "name": nm, "packets": 0, "direct": 0, "only": 0, "calls": set(), "far": None, "heard": first[rid] is not None}
+               for rid, nm in conf}
+        by_src: dict[str, set] = {}
+        total = 0
+        for src, radios, n, d in db.execute("SELECT src, radios, COUNT(*), SUM(direct) FROM packets WHERE ts >= ? AND radios IS NOT NULL "
+                                            "GROUP BY src, radios", (start,)):
+            ids = {x for x in radios.split(",") if x in out}
+            if not ids:
+                continue
+            total += n
+            by_src.setdefault(src, set()).update(ids)
+            for rid in ids:
+                o = out[rid]
+                o["packets"] += n
+                o["direct"] += d or 0
+                o["calls"].add(src)
+                if len(ids) == 1:
+                    o["only"] += n
+        if home:
+            for src, la, lo, radios in db.execute("SELECT src, lat, lon, radios FROM packets WHERE ts >= ? AND radios IS NOT NULL AND direct = 1 "
+                                                  "AND lat IS NOT NULL GROUP BY src, radios, lat, lon", (start,)):
+                k = km(home[0], home[1], la, lo)
+                for rid in {x for x in radios.split(",") if x in out}:
+                    if k < 1000 and (not out[rid]["far"] or k > out[rid]["far"]["km"]):         # yli 1000 km = virheellinen sijainti
+                        out[rid]["far"] = {"call": src, "km": round(k, 1)}
+        rows = []
+        for o in out.values():
+            mine = sorted(c for c in o.pop("calls") if by_src[c] == {o["id"]})
+            rows.append({**o, "stations": sum(1 for ids in by_src.values() if o["id"] in ids), "only_calls": mine[:30], "only_n": len(mine)})
+        return {"since": start if start > since + 60 else None, "packets": total, "rows": rows}
+
+    def _summary(self, db, period: str, home, radio: str | None = None) -> dict:
         since = self._since(period)
         q = db.execute
+        rc, ra = radio_cond(radio)
         total, direct, stations, with_pos = q(
-            "SELECT COUNT(*), SUM(direct), COUNT(DISTINCT src), SUM(lat IS NOT NULL) FROM packets WHERE ts > ?",
-            (since,)).fetchone()
+            f"SELECT COUNT(*), SUM(direct), COUNT(DISTINCT src), SUM(lat IS NOT NULL) FROM packets WHERE ts > ?{rc}",
+            (since, *ra)).fetchone()
         pos = self.positions(db)
         watched = self.watched(db)
         now = time.time()
@@ -1081,30 +1156,32 @@ class AprsRx:
                 return None, None, None
             return p[0], p[1], (round(km(home[0], home[1], p[0], p[1]), 1) if home else None)
         digis = []
-        for call, n, st, last in q("SELECT via, COUNT(*), COUNT(DISTINCT src), MAX(ts) FROM packets "
-                                   "WHERE ts > ? AND direct = 0 GROUP BY via ORDER BY COUNT(*) DESC LIMIT 60", (since,)):
+        for call, n, st, last in q(f"SELECT via, COUNT(*), COUNT(DISTINCT src), MAX(ts) FROM packets "
+                                   f"WHERE ts > ? AND direct = 0{rc} GROUP BY via ORDER BY COUNT(*) DESC LIMIT 60", (since, *ra)):
             lat, lon, d = where(call)
-            lh = max(self.last_heard.get(call, last) or 0, self._last_activity(call) or 0) or None
+            lh = last if radio else max(self.last_heard.get(call, last) or 0, self._last_activity(call) or 0) or None
             digis.append({"call": call, "packets": n, "stations": st, "last": lh, "lat": lat, "lon": lon, "km": d,
                           "alias": is_alias(call), "watched": call in watched, "self": self._own(call),
-                          "silent": call in self.silent or (call in watched and now - lh > lim)})
+                          "silent": call in self.silent or (not radio and call in watched and now - lh > lim)})
         listed = {d["call"] for d in digis}
         for call, why in watched.items():          # seuratut, joita ei kuultu tällä jaksolla
             if call in listed:
                 continue
             lat, lon, d = where(call)
             lh = self._last_activity(call)
+            silent = lh is None or now - lh > lim          # hiljaisuus koskee kaikkia radioita, "viimeksi" valittua radiota
+            if radio:
+                lh = q(f"SELECT MAX(ts) FROM packets WHERE (via = ? OR src = ? AND direct = 1){rc}", (call, call, *ra)).fetchone()[0]
             digis.append({"call": call, "packets": 0, "stations": 0, "last": lh, "lat": lat, "lon": lon, "km": d,
-                          "alias": False, "watched": True, "own": why == "oma", "self": self._own(call),
-                          "silent": lh is None or now - lh > lim})
+                          "alias": False, "watched": True, "own": why == "oma", "self": self._own(call), "silent": silent})
         paths = [{"path": p or "", "count": n} for p, n in
-                 q("SELECT path, COUNT(*) FROM packets WHERE ts > ? GROUP BY path ORDER BY COUNT(*) DESC LIMIT 25",
-                   (since,))]
+                 q(f"SELECT path, COUNT(*) FROM packets WHERE ts > ?{rc} GROUP BY path ORDER BY COUNT(*) DESC LIMIT 25",
+                   (since, *ra))]
         far = []
         if home:
             seen = {}
-            for src, lat, lon, ts in q("SELECT src, lat, lon, MAX(ts) FROM packets WHERE ts > ? AND direct = 1 "
-                                       "AND lat IS NOT NULL GROUP BY src", (since,)):
+            for src, lat, lon, ts in q(f"SELECT src, lat, lon, MAX(ts) FROM packets WHERE ts > ? AND direct = 1 "
+                                       f"AND lat IS NOT NULL{rc} GROUP BY src", (since, *ra)):
                 seen[src] = (round(km(home[0], home[1], lat, lon), 1), lat, lon, ts)
             far = [{"call": c, "km": v[0], "lat": v[1], "lon": v[2], "last": v[3]}
                    for c, v in sorted(seen.items(), key=lambda kv: -kv[1][0])[:10]]
@@ -1113,7 +1190,7 @@ class AprsRx:
                            "stations": stations or 0, "with_pos": with_pos or 0},
                 "digis": digis, "paths": paths, "far": far}
 
-    def cells(self, period: str, mode: str, via: str | None, res_km: float, home) -> dict:
+    def cells(self, period: str, mode: str, via: str | None, res_km: float, home, radio: str | None = None) -> dict:
         since = self._since(period)
         lat0 = home[0] if home else 60.0
         dlat = res_km / 111.0
@@ -1128,12 +1205,14 @@ class AprsRx:
         if via:
             sql += " AND via = ?"
             args.append(via)
-        sql += " GROUP BY 1, 2"
+        rc, ra = radio_cond(radio)
+        sql += rc + " GROUP BY 1, 2"
+        args += ra
         cells = [[round(i * dlat, 5), round(j * dlon, 5), n, st, d or 0]
                  for i, j, n, st, d in self._query(sql, args)]
         return {"dlat": dlat, "dlon": dlon, "cells": cells}
 
-    def stations(self, period: str, mode: str, via: str | None, home, trail_min: int = 0) -> dict:
+    def stations(self, period: str, mode: str, via: str | None, home, trail_min: int = 0, radio: str | None = None) -> dict:
         """APRS-asemat-taso: radiolla kuultujen asemien viimeisin oma sijainti jaksolla."""
         since = self._since(period)
         cond, args = "ts > ?", [since]
@@ -1144,6 +1223,8 @@ class AprsRx:
         if via:
             cond += " AND via = ?"
             args.append(via)
+        rc, ra = radio_cond(radio)
+        cond, args = cond + rc, args + ra
         db = self._reader()
         try:
             stats = {src: (n, d or 0, last) for src, n, d, last in db.execute(
@@ -1155,8 +1236,8 @@ class AprsRx:
                 "SELECT src, sym, MAX(ts) FROM packets WHERE ts > ? AND sym IS NOT NULL GROUP BY src", (since,))}
             trails: dict[str, list] = {}
             if trail_min:                       # jälki: aseman omat sijainnit valitulta ajalta (aikajärjestyksessä)
-                for src, lat, lon in db.execute("SELECT src, lat, lon FROM packets WHERE ts > ? AND lat IS NOT NULL "
-                                                "ORDER BY ts LIMIT 100000", (time.time() - trail_min * 60,)):
+                for src, lat, lon in db.execute(f"SELECT src, lat, lon FROM packets WHERE ts > ? AND lat IS NOT NULL{rc} "
+                                                f"ORDER BY ts LIMIT 100000", (time.time() - trail_min * 60, *ra)):
                     t = trails.setdefault(src, [])
                     if not t or t[-1] != [lat, lon]:
                         t.append([lat, lon])

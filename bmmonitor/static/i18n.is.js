@@ -3142,5 +3142,17 @@ window.I18N_LANGS.is = {
     "Propagation is not in use": "Útbreiðsla er ekki í notkun",
     "nobody has reported your callsign in the last 6 hours": "enginn hefur tilkynnt kallmerkið þitt síðustu 6 klukkustundir",
     "Set your callsign": "Settu inn kallmerkið þitt",
+    "All radios": "Allar talstöðvar",
+    "Packets heard by which radio": "Pakkar sem hvaða talstöð heyrði",
+    "Radio comparison": "Samanburður talstöðva",
+    "The comparison fills in as the radios hear packets.": "Samanburðurinn fyllist þegar talstöðvarnar heyra pakka.",
+    "Stations heard only by this radio": "Stöðvar sem aðeins þessi talstöð heyrði",
+    "Only this": "Aðeins þessi",
+    "no packets yet": "engir pakkar enn",
+    "farthest direct {c}, {km}": "lengst í burtu beint {c}, {km}",
+    "only this heard {c}": "aðeins þessi heyrði {c}",
+    "no stations the others did not hear": "engar stöðvar sem hinar heyrðu ekki",
+    "The comparison starts at {t}, when every radio had heard packets.": "Samanburðurinn hefst {t}, þegar allar talstöðvar höfðu heyrt pakka.",
+    "A packet heard by two radios counts for both.": "Pakki sem tvær talstöðvar heyrðu telst hjá báðum.",
 
 };

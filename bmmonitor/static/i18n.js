@@ -2961,6 +2961,18 @@
     "Radiosää ei ole käytössä": "Propagation is not in use",
     "kukaan ei ole raportoinut kutsuasi viimeisen 6 tunnin aikana": "nobody has reported your callsign in the last 6 hours",
     "Aseta oma kutsu": "Set your callsign",
+    "Kaikki radiot": "All radios",
+    "Minkä radion kuulemat paketit": "Packets heard by which radio",
+    "Radioiden vertailu": "Radio comparison",
+    "Vertailu täyttyy, kun radiot kuulevat paketteja.": "The comparison fills in as the radios hear packets.",
+    "Asemat, jotka vain tämä radio kuuli": "Stations heard only by this radio",
+    "Vain tämä": "Only this",
+    "ei paketteja vielä": "no packets yet",
+    "kauimmas suoraan {c}, {km}": "farthest direct {c}, {km}",
+    "vain tämä kuuli {c}": "only this heard {c}",
+    "ei asemia, joita muut eivät kuulleet": "no stations the others did not hear",
+    "Vertailu alkaa {t}, josta lähtien kaikilla radioilla on paketteja.": "The comparison starts at {t}, when every radio had heard packets.",
+    "Sama paketti kahdella radiolla lasketaan kummallekin.": "A packet heard by two radios counts for both.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -2744,10 +2744,15 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": tr("rigctld ei vastaa – onko se käynnissä ja osoite oikein?")})
         return web.json_response({"ok": False, "error": tr("Radio ei vastaa – onko radio päällä ja CAT-portti ja nopeus oikein?")})
 
+    def radio_q(request) -> str | None:
+        """APRS-kartan radiovalinta: vain asetuksissa oleva radio, muuten kaikki."""
+        r = request.query.get("radio") or ""
+        return r if r and any(x.get("id") == r for x in mon.cfg["aprsrx"].get("radios") or []) else None
+
     async def aprsrx_summary(request):
         period = request.query.get("period", "24h")
         mon.aprsrx._commit()
-        return web.json_response(await in_thread(mon.aprsrx.summary, period, home()))
+        return web.json_response(await in_thread(mon.aprsrx.summary, period, home(), radio_q(request)))
 
     async def aprsrx_cells(request):
         q = request.query
@@ -2758,7 +2763,7 @@ def make_app(mon: Monitor) -> web.Application:
         mode = q.get("mode", "all")
         via = (q.get("via") or "").upper() or None
         mon.aprsrx._commit()
-        return web.json_response(await in_thread(mon.aprsrx.cells, q.get("period", "24h"), mode, via, res, home()))
+        return web.json_response(await in_thread(mon.aprsrx.cells, q.get("period", "24h"), mode, via, res, home(), radio_q(request)))
 
     # ---------------- loki ----------------
     async def log_list(request):
@@ -2963,7 +2968,7 @@ def make_app(mon: Monitor) -> web.Application:
         via = (q.get("via") or "").upper() or None
         mon.aprsrx._commit()
         return web.json_response(await in_thread(mon.aprsrx.stations, q.get("period", "24h"), q.get("mode", "all"),
-                                                 via, home(), trail_q(request)))
+                                                 via, home(), trail_q(request), radio_q(request)))
 
     async def tile(request):
         try:

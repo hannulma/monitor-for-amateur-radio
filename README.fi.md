@@ -297,6 +297,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Kartan tasot (24 h / 7 vrk / 30 vrk): **RF-kuuluvuus** – lämpökartta siitä, mistä asemasi kuulee paketteja
   suoraan ja mistä digipiitterien kautta; **APRS-asemat** – radiolla kuultujen asemien viimeisin sijainti (iGaten radioon välittämät asemat näkyvät onttoina
   eivätkä ole mukana RF-kuuluvuudessa); **Digipiitterit** – digiä klikkaamalla näkyy sen kautta kuultu alue;
+  jos radioita on käytössä vähintään kaksi, kartan voi rajata yhden radion kuulemiin paketteihin, ja *Radioiden vertailu* näyttää,
+  mitä kukin radio kuuli ja mitkä asemat kuuli vain se (hyvä antennien vertailuun; sama paketti kahdella radiolla tallennetaan kerran);
   **Sääasemat** – lämpötila, tuuli, kosteus, ilmanpaine ja sade; **Objektit** – objektit ja itemit (esim. toistimet);
   **APRS-IS-asemat** – valinnainen, APRS-IS:n asemat kotisijaintisi ympäriltä (säde asetuksissa). **Laivat (AIS)** – valinnainen,
   laivat kotisijaintisi ympäriltä Fintrafficin Digitrafficista (Suomi ja Itämeri, ei avainta) tai aisstream.io:sta (koko maailma, ilmainen avain);

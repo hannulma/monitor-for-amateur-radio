@@ -1058,6 +1058,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <select class="filter" id="covPeriod" title="Tarkastelujakso"><option value="24h">24 h</option><option value="7d">7 vrk</option><option value="30d">30 vrk</option></select>
       <select class="filter" id="covMode" style="margin-left:6px" title="Mitkä paketit kartalla">
         <option value="all">Kaikki paketit</option><option value="direct">Suoraan kuullut</option><option value="digi">Digin kautta kuullut</option></select>
+      <select class="filter" id="covRadio" style="margin-left:6px;display:none" title="Minkä radion kuulemat paketit"><option value="">Kaikki radiot</option></select>
       <select class="filter" data-trail="stations" style="margin-left:6px" title="APRS-asemien jälki (liikkuvat asemat)" autocomplete="off"><option value="0">asemat: ei jälkeä</option><option value="5">asemat: 5 min</option><option value="15">asemat: 15 min</option><option value="30">asemat: 30 min</option><option value="60">asemat: 1 h</option><option value="180">asemat: 3 h</option><option value="360">asemat: 6 h</option></select>
       <span class="aisfilt" id="aisFilt" style="display:none"><button class="filter" id="aisFiltBtn" aria-expanded="false">Laivat ▾</button>
         <div class="aispanel" id="aisPanel" hidden>
@@ -1095,6 +1096,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div id="covChip"></div>
         <h3>Jakso</h3>
         <div class="covtot" id="covTotals"></div>
+        <div id="covRadios"></div>
         <div class="covleg" id="covLegend"></div>
         <div class="covleg" id="covStaLegend"></div>
         <div class="covleg" id="covAisLegend"></div>

@@ -3164,5 +3164,17 @@ window.I18N_LANGS.de = {
     "Propagation is not in use": "Ausbreitung ist nicht aktiviert",
     "nobody has reported your callsign in the last 6 hours": "niemand hat dein Rufzeichen in den letzten 6 Stunden gemeldet",
     "Set your callsign": "Eigenes Rufzeichen eingeben",
+    "All radios": "Alle Funkgeräte",
+    "Packets heard by which radio": "Von welchem Funkgerät gehörte Pakete",
+    "Radio comparison": "Vergleich der Funkgeräte",
+    "The comparison fills in as the radios hear packets.": "Der Vergleich füllt sich, sobald die Funkgeräte Pakete hören.",
+    "Stations heard only by this radio": "Stationen, die nur dieses Funkgerät gehört hat",
+    "Only this": "Nur dieses",
+    "no packets yet": "noch keine Pakete",
+    "farthest direct {c}, {km}": "am weitesten direkt {c}, {km}",
+    "only this heard {c}": "nur dieses hörte {c}",
+    "no stations the others did not hear": "keine Stationen, die die anderen nicht hörten",
+    "The comparison starts at {t}, when every radio had heard packets.": "Der Vergleich beginnt {t}, ab dann hatten alle Funkgeräte Pakete gehört.",
+    "A packet heard by two radios counts for both.": "Ein von zwei Funkgeräten gehörtes Paket zählt für beide.",
 
 };

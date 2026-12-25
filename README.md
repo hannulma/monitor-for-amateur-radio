@@ -167,6 +167,8 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   Map layers (24 h / 7 days / 30 days): **RF coverage** – a heat map of where your station hears packets
   directly and via digipeaters; **APRS stations** – the latest position of stations heard on the radio (stations an iGate relays to RF are shown
   hollow and not counted in RF coverage); **Digipeaters** – click one to see the area heard through it;
+  with two or more radios in use, the map can be limited to the packets one radio heard, and *Radio comparison* shows what each radio
+  heard and which stations only it heard (handy for comparing antennas; a packet heard by two radios is stored once);
   **Weather stations** – temperature, wind, humidity, pressure and rain; **Objects** – objects and items (e.g. repeaters);
   **APRS-IS stations** – optional, stations from APRS-IS around your home (radius in the settings). **Ships (AIS)** – optional,
   ships around your home from Fintraffic Digitraffic (Finland and the Baltic Sea, no key) or aisstream.io (worldwide, free key);

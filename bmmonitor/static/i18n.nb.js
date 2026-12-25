@@ -3142,5 +3142,17 @@ window.I18N_LANGS.nb = {
     "Propagation is not in use": "Utbredelse er ikke i bruk",
     "nobody has reported your callsign in the last 6 hours": "ingen har rapportert kallesignalet ditt de siste 6 timene",
     "Set your callsign": "Angi kallesignalet ditt",
+    "All radios": "Alle radioer",
+    "Packets heard by which radio": "Pakker hørt av hvilken radio",
+    "Radio comparison": "Sammenligning av radioer",
+    "The comparison fills in as the radios hear packets.": "Sammenligningen fylles når radioene hører pakker.",
+    "Stations heard only by this radio": "Stasjoner som bare denne radioen hørte",
+    "Only this": "Bare denne",
+    "no packets yet": "ingen pakker ennå",
+    "farthest direct {c}, {km}": "lengst unna direkte {c}, {km}",
+    "only this heard {c}": "bare denne hørte {c}",
+    "no stations the others did not hear": "ingen stasjoner de andre ikke hørte",
+    "The comparison starts at {t}, when every radio had heard packets.": "Sammenligningen starter {t}, da alle radioene hadde hørt pakker.",
+    "A packet heard by two radios counts for both.": "En pakke som to radioer hørte, teller for begge.",
 
 };

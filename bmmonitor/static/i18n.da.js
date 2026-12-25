@@ -3142,5 +3142,17 @@ window.I18N_LANGS.da = {
     "Propagation is not in use": "Udbredelse er ikke i brug",
     "nobody has reported your callsign in the last 6 hours": "ingen har rapporteret dit kaldesignal i de seneste 6 timer",
     "Set your callsign": "Angiv dit kaldesignal",
+    "All radios": "Alle radioer",
+    "Packets heard by which radio": "Pakker hørt af hvilken radio",
+    "Radio comparison": "Sammenligning af radioer",
+    "The comparison fills in as the radios hear packets.": "Sammenligningen udfyldes, når radioerne hører pakker.",
+    "Stations heard only by this radio": "Stationer, som kun denne radio hørte",
+    "Only this": "Kun denne",
+    "no packets yet": "ingen pakker endnu",
+    "farthest direct {c}, {km}": "længst væk direkte {c}, {km}",
+    "only this heard {c}": "kun denne hørte {c}",
+    "no stations the others did not hear": "ingen stationer, de andre ikke hørte",
+    "The comparison starts at {t}, when every radio had heard packets.": "Sammenligningen begynder {t}, hvor alle radioer havde hørt pakker.",
+    "A packet heard by two radios counts for both.": "En pakke, som to radioer hørte, tæller for begge.",
 
 };

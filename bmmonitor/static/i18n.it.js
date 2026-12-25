@@ -3156,5 +3156,17 @@ window.I18N_LANGS.it = {
     "Propagation is not in use": "Propagazione non è attiva",
     "nobody has reported your callsign in the last 6 hours": "nessuno ha segnalato il tuo nominativo nelle ultime 6 ore",
     "Set your callsign": "Imposta il tuo nominativo",
+    "All radios": "Tutte le radio",
+    "Packets heard by which radio": "Pacchetti sentiti da quale radio",
+    "Radio comparison": "Confronto delle radio",
+    "The comparison fills in as the radios hear packets.": "Il confronto si riempie man mano che le radio sentono pacchetti.",
+    "Stations heard only by this radio": "Stazioni sentite solo da questa radio",
+    "Only this": "Solo questa",
+    "no packets yet": "ancora nessun pacchetto",
+    "farthest direct {c}, {km}": "la più lontana diretta {c}, {km}",
+    "only this heard {c}": "solo questa ha sentito {c}",
+    "no stations the others did not hear": "nessuna stazione che le altre non abbiano sentito",
+    "The comparison starts at {t}, when every radio had heard packets.": "Il confronto inizia alle {t}, quando tutte le radio avevano sentito pacchetti.",
+    "A packet heard by two radios counts for both.": "Un pacchetto sentito da due radio conta per entrambe.",
 
 };

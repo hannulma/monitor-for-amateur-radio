@@ -684,7 +684,18 @@ function covShow() {
   covInit().then(() => { setTimeout(() => covMap && covMap.invalidateSize(), 50); covRefresh(); });
   clearInterval(covTimer); covTimer = setInterval(() => { if (TAB === "aprs") covRefresh(); }, 60000);
 }
-async function covRefresh() { await Promise.all([covLoadSummary(), covLoadCells(), covLoadStations(), covLoadExtra()]); }
+// radiovalinta: näkyy vain, kun radioita on käytössä vähintään kaksi; valinta muistetaan
+function covRadioOpts() {
+  const el = $("covRadio"), rs = ((S && S.aprsrx && S.aprsrx.radios) || []).filter(r => r.active), two = rs.length > 1;
+  const h = `<option value="">${esc(T("Kaikki radiot"))}</option>` + (two ? rs.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("") : "");
+  if (el.dataset.h !== h) {
+    const v = el.dataset.want || el.value; el.innerHTML = h; el.dataset.h = h;
+    el.value = rs.some(r => two && r.id === v) ? v : ""; if (v && !el.value) el.dataset.want = v; else delete el.dataset.want;
+  }
+  el.style.display = two ? "" : "none";
+}
+const covRadioId = () => $("covRadio").value;
+async function covRefresh() { covRadioOpts(); await Promise.all([covLoadSummary(), covLoadCells(), covLoadStations(), covLoadExtra()]); }
 async function covExtra(layer) {
   try { return (await (await fetchT(`/api/aprsrx/extra?layer=${layer}&period=${$("covPeriod").value}`, 30000)).json()).items || []; }
   catch (e) { return null; }
@@ -703,11 +714,11 @@ const trailLine = (pts, color, layer) => pts && pts.length > 1
   ? L.polyline(pts, {color, weight: 2, opacity: 0.55, interactive: false}).addTo(layer) : null;
 async function covLoadStations() {
   if (!covMap || !(covMap.hasLayer(covStations) || covMap.hasLayer(covWx))) return;
-  const q = new URLSearchParams({period: $("covPeriod").value, mode: $("covMode").value, via: covVia || "", trail: trailMin("stations")});
+  const q = new URLSearchParams({period: $("covPeriod").value, mode: $("covMode").value, via: covVia || "", trail: trailMin("stations"), radio: covRadioId()});
   let j; try { j = await (await fetchT("/api/aprsrx/stations?" + q, 30000)).json(); } catch (e) { return; }
   covStaData = j.stations || [];
-  // iGaten radioon välittämät asemat vain, kun suodattimena on "Kaikki paketit" eikä digiä ole valittu
-  covGateData = $("covMode").value === "all" && !covVia ? (await covExtra("gate")) || [] : [];
+  // iGaten radioon välittämät asemat vain, kun suodattimena on "Kaikki paketit" eikä digiä tai radiota ole valittu
+  covGateData = $("covMode").value === "all" && !covVia && !covRadioId() ? (await covExtra("gate")) || [] : [];
   renderStations(); renderExtra();
 }
 async function covLoadExtra() {
@@ -811,14 +822,14 @@ function renderStations() {
     + `</span><span class="muted">${esc(T("{n} asemaa kartalla", {n: shown.length + gate.length}))}</span>`;
 }
 async function covLoadSummary() {
-  let j; try { j = await (await fetchT(`/api/aprsrx/summary?period=${$("covPeriod").value}`, 30000)).json(); } catch (e) { return; }
+  let j; try { j = await (await fetchT(`/api/aprsrx/summary?period=${$("covPeriod").value}&radio=${encodeURIComponent(covRadioId())}`, 30000)).json(); } catch (e) { return; }
   covSum = j; renderCov();
 }
 async function covLoadCells() {
   if (!covMap) return;
   if (!covMap.hasLayer(covCells)) { $("covLegend").innerHTML = ""; return; }
   covRes = covResFor(covMap.getZoom());
-  const q = new URLSearchParams({period: $("covPeriod").value, mode: $("covMode").value, res: covRes, via: covVia || ""});
+  const q = new URLSearchParams({period: $("covPeriod").value, mode: $("covMode").value, res: covRes, via: covVia || "", radio: covRadioId()});
   let j; try { j = await (await fetchT("/api/aprsrx/cells?" + q, 30000)).json(); } catch (e) { return; }
   covCells.clearLayers();
   const max = Math.max(1, ...j.cells.map(c => c[2]));
@@ -831,6 +842,21 @@ async function covLoadCells() {
     + `<span>${esc(T("paljon"))} (${max})</span><span style="margin-left:auto">${esc(T("ruutu {r}", {r: D(covRes)}))}</span>` : "";
 }
 function covPick(call) { covVia = covVia === call ? null : call; covLoadCells(); covLoadStations(); renderCov(); }
+// radioiden vertailu sivupalkissa: mitä kukin kuuli ja mitkä asemat kuuli vain se. Rivi valitsee radion kartalle.
+function renderCovRadios(c) {
+  const box = $("covRadios"); if (!c) { box.innerHTML = ""; return; }
+  const sel = covRadioId(), any = c.rows.some(r => r.heard);
+  box.innerHTML = `<h3>${esc(T("Radioiden vertailu"))}</h3>` + (!any ? `<div class="muted">${esc(T("Vertailu täyttyy, kun radiot kuulevat paketteja."))}</div>`
+    : `<table><thead><tr><th>${esc(T("Radio"))}</th><th class="num">${esc(T("Paketit"))}</th><th class="num">${esc(T("Asemat"))}</th><th class="num" title="${esc(T("Asemat, jotka vain tämä radio kuuli"))}">${esc(T("Vain tämä"))}</th></tr></thead><tbody>`
+    + c.rows.map(r => `<tr class="clkrow${sel === r.id ? " sel" : ""}" data-covrad="${esc(r.id)}"><td><button type="button" class="covrad" aria-pressed="${sel === r.id}">${esc(r.name)}</button></td><td class="num">${r.packets}</td><td class="num">${r.stations}</td><td class="num">${r.only_n}</td></tr>`).join("")
+    + `</tbody></table>` + c.rows.map(r => `<div class="covradt"><b>${esc(r.name)}</b>: ` + esc(!r.heard ? T("ei paketteja vielä") : [r.far ? T("kauimmas suoraan {c}, {km}", {c: r.far.call, km: D(r.far.km, r.far.km < 10 ? 1 : 0)}) : "",
+      r.only_n ? T("vain tämä kuuli {c}", {c: r.only_calls.slice(0, 8).join(", ") + (r.only_n > 8 ? " +" + (r.only_n - 8) : "")}) : T("ei asemia, joita muut eivät kuulleet")].filter(Boolean).join(" · ")) + `</div>`).join("")
+    + `<div class="muted covradt">${esc(c.since ? T("Vertailu alkaa {t}, josta lähtien kaikilla radioilla on paketteja.", {t: fmtShort(c.since)}) : T("Sama paketti kahdella radiolla lasketaan kummallekin."))}</div>`);
+}
+$("covRadios").addEventListener("click", e => {
+  const b = e.target.closest("[data-covrad]"); if (!b) return;
+  const el = $("covRadio"); el.value = el.value === b.dataset.covrad ? "" : b.dataset.covrad; el.dispatchEvent(new Event("change"));
+});
 function renderCov() {
   const j = covSum; if (!j) return;
   const st = j.status, t = j.totals;
@@ -842,6 +868,7 @@ function renderCov() {
   $("covTotals").innerHTML = [["Paketit", t.packets], ["Eri asemia", t.stations], ["Suoraan kuullut", `${t.direct} (${pct(t.direct)})`],
     ["Digin kautta", `${t.via_digi} (${pct(t.via_digi)})`], ["Sijainnillisia", t.with_pos]]
     .map(([k, v]) => `<span>${esc(T(k))}</span><b>${esc(v)}</b>`).join("");
+  renderCovRadios(j.radios);
   $("covChip").innerHTML = covVia ? `<span class="covchip">${esc(T("Vain {c} kautta", {c: covVia}))}<button id="covClear" title="${esc(T("Näytä kaikki"))}">✕</button></span>` : "";
   if (covVia) $("covClear").onclick = () => covPick(covVia);
   $("covFar").innerHTML = j.far.length ? j.far.map(f => `<tr><td><span class="call clk" data-q="${esc(f.call)}">${esc(f.call)}</span></td><td class="num">${esc(D(f.km))}</td><td class="muted">${esc(ago(f.last))}</td></tr>`).join("")
@@ -875,7 +902,8 @@ function renderCov() {
 }
 $("covPeriod").onchange = covRefresh;
 $("covMode").onchange = () => { covLoadCells(); covLoadStations(); };
-rememberSel("covPeriod", "bmm.covPeriod"); rememberSel("covMode", "bmm.covMode");
+$("covRadio").onchange = () => { covLoadSummary(); covLoadCells(); covLoadStations(); };
+rememberSel("covRadio", "bmm.covRadio"); rememberSel("covPeriod", "bmm.covPeriod"); rememberSel("covMode", "bmm.covMode");
 $("digiBody").addEventListener("click", e => { const r = e.target.closest("tr[data-via]"); if (r) covPick(r.dataset.via); });
 // Radiolista (KISS TCP, KISS sarjaportti, AGWPE, simuloitu). Luonnos säilyy, kunnes tallennetaan.
 const RADIO_TYPES = [["dw_audio", "Äänikortti, packet 1200 (ohjelman oma Direwolf)"], ["kiss_tcp", "KISS TCP (Graywolf, Direwolf)"], ["kiss_serial", "KISS TNC sarjaportissa (USB, Bluetooth)"],

@@ -2,6 +2,22 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.50.0b2",
+      "date": "2026-12-25",
+      "new": [
+        {
+          "fi": "APRS-kartta radioittain: kun radioita on käytössä vähintään kaksi, kartan otsikosta voi valita, minkä radion kuulemat paketit näkyvät. Radioiden vertailu kertoo, mitä kukin radio kuuli, mitkä asemat kuuli vain se ja kuinka kaukaa suoraan. Näin voi verrata esimerkiksi antenneja.",
+          "en": "APRS map by radio: with two or more radios in use, the map header lets you choose which radio's packets are shown. The radio comparison tells what each radio heard, which stations only it heard and how far away it heard directly. Handy for comparing antennas, for example."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Sama paketti kahdella radiolla lasketaan nyt vain kerran myös silloin, kun radiot antavat sen eri muodossa (esimerkiksi oma Direwolf ja Yaesu FTM). Aiemmin pakettimäärät, digitilastot ja iGaten laskuri saattoivat näyttää liikaa.",
+          "en": "A packet heard by two radios is now counted only once even when the radios deliver it in different forms (for example the built-in Direwolf and a Yaesu FTM). Earlier the packet counts, digipeater statistics and the iGate counter could be too high."
+        }
+      ]
+    },
+    {
       "v": "0.50.0b1",
       "date": "2026-12-25",
       "new": [
