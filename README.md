@@ -464,6 +464,12 @@ and undocumented; the integration follows Pat 1.0.
 - **Signal path** (App → Signal path) – a live diagram of your station: radios and devices, the app, and networks and
   services. A moving dot is a packet, and a broken connection is shown as a red dashed line and a ✕ with the reason.
   Click a part to open its settings. Only the parts in use are shown.
+- **Am I heard?** (App → Am I heard?) – who has heard your own transmissions in the last day or week.
+  *APRS:* which digipeaters repeated your packets and which iGate took them to the network, with distances and the share of
+  transmissions heard for each of your stations. *DMR:* your latest transmissions on BrandMeister and the signal quality (RSSI, BER)
+  if the repeater or hotspot reports it; otherwise it is taken from your own openSPOT if you use one. *HF and digital modes:* PSK
+  Reporter and RBN reports by band for the last 6 hours (needs Propagation). The view transmits nothing. APRS-IS forwards only the
+  first copy of a packet, so not every iGate that heard you is shown, and a transmission may have been heard even if nothing is known about it.
 - **Trip watch** (Services → Trip watch) – when your station is moving, the app tells you what is ahead: road traffic notices
   (Finland, Sweden, Lithuania; the country follows your position), slippery roads and weather warnings. Shown in the car view, spoken
   (*Read aloud*) and, if you like, sent as a text message to your radio. The position comes from the car view device, the app's GPS or

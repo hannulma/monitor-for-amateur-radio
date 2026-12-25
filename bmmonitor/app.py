@@ -379,6 +379,9 @@ class Monitor:
         self.cfg["trip"] = {**DEFAULT_TRIP, **(self.cfg.get("trip") or {})}
         self.trip = TripWatch(self, demo=demo)                 # Matkavahti: mitä edessä on, kun asema liikkuu
         self.hub.trip = self.trip
+        from .heardme import HeardMe
+        self.heardme = HeardMe(self, cfg_path.parent / "heardme.json", demo=demo)   # Kuulunko minä?: kuka kuuli omat lähetykset
+        self.hub.heardme = self.heardme
         self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
@@ -895,7 +898,9 @@ class Monitor:
                 pass
         self.status["events"] += 1
         self.status["last_event"] = time.time()
-        if is_data_session(p):
+        data = is_data_session(p)
+        self.heardme.on_dmr(p, data)
+        if data:
             self._handle_data(p)
             return
         self.heard.update(p, self.tg_name)
@@ -1065,6 +1070,7 @@ class Monitor:
     def housekeeping(self):
         self.qso.housekeeping()
         self.rptmap.housekeeping()
+        self.heardme.save()
         now = time.time()
         for sid, info in list(self.sessions.items()):
             if now - float(info.get("start", now)) > STALE_ACTIVE_SEC:
@@ -1411,9 +1417,11 @@ async def demo_loop(mon: Monitor):
         mon.handle_payload({"SessionID": "dqp", "SourceCall": "OH6QQ", "SourceName": "Liisa", "SourceID": 2440003,
                             "DestinationID": 2440999, "DestinationCall": me, "CallTypes": ["Voice", "Private"],
                             "Start": int(time.time() - 120), "Stop": int(time.time() - 90), "Event": "Session-Stop"})
+    mon.heardme.demo_seed()
     n = 0
     while True:
         n += 1
+        mon.heardme.demo_tick()
         call, name, uid = random.choice(users)
         start = time.time()
         sid = f"demo-{n}"
@@ -2268,6 +2276,10 @@ def make_app(mon: Monitor) -> web.Application:
         from . import signalpath
         return web.json_response({"ok": True, **signalpath.build(mon)}, headers={"Cache-Control": "no-store"})
 
+    async def heard_me_view(request):
+        await mon.heardme.fill_positions()
+        return web.json_response({"ok": True, **mon.heardme.build(request.query.get("period") or "24h")}, headers={"Cache-Control": "no-store"})
+
     async def wl_detect(_):
         await in_thread(mon.winlink.detect, True)
         mon.winlink.cfg_at = 0
@@ -3061,6 +3073,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/ping", ping)
     app.router.add_get("/api/doctor", doctor_check)
     app.router.add_get("/api/signal", signal_path)
+    app.router.add_get("/api/heardme", heard_me_view)
     app.router.add_post("/api/update/check", update_check)
     app.router.add_post("/api/checkin", checkin_action)
     app.router.add_get("/api/checkin/export", checkin_export)
@@ -3575,6 +3588,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.push.run(mon.alert_text)))
     tasks.append(asyncio.create_task(mon.quiet.run()))
     tasks.append(asyncio.create_task(mon.trip.run()))
+    tasks.append(asyncio.create_task(mon.heardme.run()))
     tasks.append(asyncio.create_task(mon.prop.run()))
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
     tasks.append(asyncio.create_task(mon.tropo.run()))
@@ -3598,6 +3612,7 @@ async def _run(args, mon, cfg_path, ui):
                 pass
         await runner.cleanup()
         mon.station.counts.save(force=True)
+        mon.heardme.save(force=True)
         mon.rptmap.save_last()
         mon.aprsrx.close()
         mon.qso.close()

@@ -129,6 +129,9 @@ class KissServer:
             log.info("KISS-asiakkaan kehys: %s", e)
             return
         self.status["tx"] += 1
+        note = getattr(self.rx, "note_tx", None)
+        if note:
+            note(frame)
         self.feed(frame, exclude=origin)            # muut asiakkaat näkevät lähetyksen kuten Direwolfin KISS:ssä
 
     def feed(self, frame: bytes, exclude=None):

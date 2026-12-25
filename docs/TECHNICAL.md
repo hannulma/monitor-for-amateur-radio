@@ -861,6 +861,25 @@ paths drawn between the cards, one shared bus on the left edge below 700 px. A d
 per poll and direction); with `prefers-reduced-motion` the link is only highlighted. New connections get 60 s after start-up
 before they count as broken; a radio without packets for 15 min becomes a warning.
 
+**Am I heard?** (0.50, `bmmonitor/heardme.py`, `GET /api/heardme[?period=24h|7d]`; UI `static/js/15-kuulunko-mina.js`, section
+`cfg-heard`). Own calls = base calls of the log call, the APRS-IS login and the beacon call. Nothing is transmitted and no new
+service is used. One APRS transmission is one event: copies with the same destination and printable ASCII content within 120 s are merged.
+- Sources: `AprsRx.note_tx` (sent by the app, or by a KISS client through it), `handle_frame` (own packet repeated by a digipeater or heard
+  directly), `Station.gate` (own iGate; the server does not echo it back), `Station._send` and the message copy (`on_net`: also sent straight
+  to APRS-IS) and `AprsClient._handle_line` (own packet with `qAR`, `qAr`, `qAO`, `qAo` or `qAS`; the call after it is the iGate). Packets with
+  `TCPIP*`/`TCPXX*` say nothing about radio. `APBM*` destinations and `DMR*` in the path are DMR positions gated by BrandMeister and go to the
+  DMR part.
+- `digis_of(path)`: digipeater calls in order without the aliases they consumed; a first `?` = the first digipeater did not insert its call. The
+  first one (or an iGate with no digipeater before it) heard the station *directly*. Own calls never count as proof of being heard.
+- Per station: `ok` (heard in one of the last 3), `lately` (heard earlier, last 3 unknown), `none`, `self` (only own receiver/iGate), `wait`
+  (transmitted < 60 s ago). `hints` explain why information may be missing (`both`, `owngate`, `nopath`, `nois`, `noradio`, `anon`).
+- Positions of digipeaters and iGates: from the app's own APRS database, then `b/CALL/…` in the APRS-IS filter for at most 8 calls heard
+  in the last 24 h whose position is unknown.
+- DMR: BrandMeister sessions whose `SourceCall` is own; RSSI/BER/loss as in `signal_info`, missing values from a connected openSPOT (call from
+  the modem within 10 s). Quality: poor = BER > 5 % or loss > 10 %, fair = BER > 2 % or loss > 3 %.
+- HF: `PropFeed.spots` with own call as sender (6 h, in memory).
+- Kept 7 days in `heardme.json` in the settings folder (written at most once a minute). The browser polls every 5 s only while the section is visible.
+
 **Installation check** (`bmmonitor/doctor.py`, `GET /api/doctor[?force=1]`; UI `doctorItems()`/`renderDoctor()` in the App
 tab, section `cfg-doctor`). The backend covers what the browser cannot see: OS password store (`secret_store.available`),
 settings folder writable, free disk (< 500 MB note, < 100 MB problem), Direwolf binary when a `dw_audio` radio is enabled,

@@ -281,6 +281,21 @@
   .srleg b.ok { color: var(--live); } .srleg b.warn { color: var(--warn); } .srleg b.bad { color: var(--bad); }
   #srUnused { font-size: 13px; margin-top: 6px; }
   #srBox.narrow #srCols { grid-template-columns: minmax(0, 1fr); row-gap: 16px; padding-left: 28px; } #srBox.narrow .srcol.mid .srcolh { text-align: left; }
+  /* Kuulunko minä? */
+  .hmbar { align-items: center; margin: 10px 0; } .hmtop { font-size: 18px; font-weight: 700; margin: 4px 0 12px; }
+  .hmtop.s-ok { color: var(--live); } .hmtop.s-warn, .hmtop.s-nocall { color: var(--warn); } .hmtop a { font-size: 14px; font-weight: 400; }
+  .hmcard { border: 1px solid var(--line); border-left: 4px solid var(--muted); border-radius: 10px; padding: 11px 14px 12px; margin-bottom: 12px; }
+  .hmcard.s-ok { border-left-color: var(--live); } .hmcard.s-warn { border-left-color: var(--warn); }
+  .hmh { display: flex; gap: 8px; align-items: baseline; margin-bottom: 5px; } .hmh h3 { margin: 0; font-size: 15px; }
+  .hmi { font-weight: 700; color: var(--muted); } .hmcard.s-ok .hmi { color: var(--live); } .hmcard.s-warn .hmi, .hml.lead.s-warn { color: var(--warn); }
+  .hml { margin: 3px 0; overflow-wrap: anywhere; } .hml.lead { font-weight: 600; margin-top: 7px; } .hml.muted { font-size: 12.5px; margin: 7px 0; }
+  .hml.hmhint { font-size: 13px; border-left: 3px solid var(--line); padding: 2px 0 2px 9px; margin: 7px 0; }
+  .hmscroll { overflow-x: auto; margin: 8px 0; } #hmBody th, #hmBody td { padding: 5px 12px 5px 0; font-size: 13px; } #hmBody th.num, #hmBody td.num { padding-right: 18px; text-align: right; } #hmBody th:last-child, #hmBody td:last-child { padding-right: 0; }
+  #hmBody details td { vertical-align: top; } #hmBody details td:last-child { white-space: normal; min-width: 110px; }
+  @media (max-width: 560px) { #hmBody .hmscroll th, #hmBody .hmscroll td { padding-right: 8px; font-size: 12.5px; white-space: normal; } #hmBody .hmscroll td.hmc { white-space: nowrap; } #hmBody .hmscroll .hmopt { display: none; } }
+  #hmBody details { margin-top: 6px; } #hmBody summary { cursor: pointer; padding: 3px 0; }
+  .hmq { font-size: 12px; font-weight: 600; white-space: nowrap; } .hmq.ok { color: var(--live); } .hmq.warn { color: var(--warn); } .hmq.bad { color: var(--bad); }
+  .hmrest { padding: 7px 0; font-size: 13.5px; color: var(--muted); } .hmrest b { color: var(--text); }
   nav.tabs .badge { background: var(--bad); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; margin-left: 5px; }
   nav.tabs .newdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: 2px; }
   .clk { cursor: pointer; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }

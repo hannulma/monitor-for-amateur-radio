@@ -595,6 +595,12 @@ betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset enn
 - **Signaalin reitti** (Ohjelma → Signaalin reitti) – elävä kaavio omasta asemasta: radiot ja laitteet, ohjelma sekä verkot
   ja palvelut. Liikkuva piste on paketti, ja katkennut yhteys näkyy punaisena katkoviivana ja ✕-merkkinä syyn kanssa.
   Osaa klikkaamalla pääset sen asetuksiin. Vain käytössä olevat osat näkyvät.
+- **Kuulunko minä?** (Ohjelma → Kuulunko minä?) – kuka on kuullut omat lähetyksesi viimeisen vuorokauden tai viikon aikana.
+  *APRS:* mitkä digit toistivat pakettisi ja mikä iGate vei ne verkkoon, etäisyydet ja osuus kuulluista lähetyksistä asemittain.
+  *DMR:* viimeisimmät omat lähetykset BrandMeisterissä ja signaalin laatu (RSSI, BER), jos toistin tai hotspot ilmoittaa sen; muuten
+  tieto otetaan omalta openSPOTilta, jos sellainen on käytössä. *HF ja digimoodit:* PSK Reporterin ja RBN:n raportit bandeittain
+  viimeisen 6 tunnin ajalta (vaatii Radiosään). Näkymä ei lähetä mitään. APRS-IS välittää samasta paketista vain ensimmäisen kopion,
+  joten kaikkia kuulleita iGateja ei näe, ja lähetys on voinut kuulua, vaikka siitä ei ole tietoa.
 - **Asennuksen tarkistus** (Ohjelma → Asennuksen tarkistus) – käy läpi käytössä olevat toiminnot ja kertoo selvällä
   kielellä, mikä puuttuu ja miten sen korjaa, sekä linkin oikeaan asetukseen: oma kutsu ja kotisijainti, BrandMeister-,
   APRS-IS- ja internetyhteys, koneen kello (ero GitHubin palvelimen aikaan; FT8 vaatii alle sekunnin), salasanavarasto,

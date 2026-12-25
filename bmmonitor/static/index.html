@@ -706,6 +706,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <nav class="setnav" aria-label="Ohjelman asetukset">
       <div class="setnavh">Ohjelman asetukset</div>
       <button type="button" data-sgo="cfg-signal"><b>Signaalin reitti</b><span class="gchip" data-sgchip="cfg-signal"></span></button>
+      <button type="button" data-sgo="cfg-heard"><b>Kuulunko minä?</b><span class="gchip" data-sgchip="cfg-heard"></span></button>
       <button type="button" data-sgo="cfg-doctor"><b>Asennuksen tarkistus</b><span class="gchip" data-sgchip="cfg-doctor"></span></button>
       <button type="button" data-sgo="cfg-lang"><b>Kieli ja yksiköt</b><span class="gchip" data-sgchip="cfg-lang"></span></button>
       <button type="button" data-sgo="cfg-car"><b>Autonäkymä</b><span class="gchip" data-sgchip="cfg-car"></span></button>
@@ -728,6 +729,16 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <span><b class="srin">●</b> <span>ohjelmaan</span></span><span><b class="srout">●</b> <span>ohjelmasta</span></span></div>
         <div id="srUnused" class="muted"></div>
         <div id="srErr" class="bad" role="status"></div>
+      </div>
+    </section>
+    <section data-sg="cfg-heard" id="hmSec" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-heard">
+      <h2>Kuulunko minä? <span class="count" id="hmCount"></span></h2>
+      <div class="inner">
+        <div class="hint">Kuka on kuullut omat lähetyksesi. Tiedot kerätään paketeista ja raporteista, jotka ohjelma saa muutenkin: mitään ei lähetetä. Lähetys on voinut kuulua, vaikka siitä ei näy tietoa tässä.</div>
+        <div class="frow hmbar"><select id="hmPeriod" aria-label="Jakso"><option value="24h">24 h</option><option value="7d">7 vrk</option></select>
+          <a href="#" data-docgo="cfg-signal">Katso signaalin reitti kaaviona →</a></div>
+        <div id="hmBody"></div>
+        <div id="hmErr" class="bad" role="status"></div>
       </div>
     </section>
     <section data-sg="cfg-doctor" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-doctor">
@@ -1222,7 +1233,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <!-- ======== Sijainti ja majakka ======== -->
     <div class="setgroup agroup form msgform" data-tab="aprs" data-sg="aprs-g-pos" id="sgPos">
       <h2>Sijainti ja majakka <span class="gsaved" data-gsaved></span></h2>
-      <div class="setlead">Mistä oma sijainti tulee ja miten asemasi näkyy muille. Majakka lähtee Radio ja yhteydet -ryhmän radiolla ja APRS-IS-yhteydellä.</div>
+      <div class="setlead">Mistä oma sijainti tulee ja miten asemasi näkyy muille. Majakka lähtee Radio ja yhteydet -ryhmän radiolla ja APRS-IS-yhteydellä.
+        <a href="#" data-docgo="cfg-heard">Katso, kuka sinut on kuullut →</a></div>
       <div class="gsub scard" data-autosave="btnStationSave" data-sw="gpsEnabled">
         <div class="sch"><div class="scht"><h3>GPS-vastaanotin</h3><div class="cstate" id="gpsState"></div></div>
           <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>

@@ -532,7 +532,18 @@ class AprsRx:
             raise ConnectionError(tr("Ei radiota, jolla voi lähettää"))
         frame = encode_ax25(src.upper(), dest, path, info)
         ln.transmit(frame)
+        self.note_tx(frame)
         self.kiss.feed(frame)
+
+    def note_tx(self, frame: bytes):
+        """Kuulunko minä?: oman kutsun lähetys muistiin (myös KISS-asiakkaan lähettämä)."""
+        me = getattr(self.mon, "heardme", None)
+        p = parse_ax25(frame) if me is not None else None
+        if p and not any(h for _, h in p["path"]):          # täydentävä toisto ei ole oma lähetys
+            try:
+                me.on_tx(p["src"], p["dest"], p["info"])
+            except Exception:  # noqa: BLE001
+                log.exception("Kuulunko minä")
 
     def reconfigure(self):
         self.wake.set()
@@ -754,6 +765,12 @@ class AprsRx:
         trip = getattr(self.mon, "trip", None)
         if pos and trip is not None:                 # Matkavahti: oman aseman sijainti radiolta
             trip.on_aprs(p["src"], pos, now)
+        me = getattr(self.mon, "heardme", None)
+        if me is not None:                           # Kuulunko minä?: digin toistama oma paketti
+            try:
+                me.on_rf(p, pos, now)
+            except Exception:  # noqa: BLE001
+                log.exception("Kuulunko minä")
         self.last_heard[via] = now
         if direct:
             self.last_heard[p["src"]] = now

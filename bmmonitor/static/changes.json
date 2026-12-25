@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.50.0b1",
+      "date": "2026-12-25",
+      "new": [
+        {
+          "fi": "Kuulunko minä? (Ohjelma-välilehti): yhdestä näkymästä näet, kuka on kuullut omat lähetyksesi. APRS: mitkä digit toistivat pakettisi ja mikä iGate vei ne verkkoon, etäisyyksineen. DMR: viimeisimmät lähetyksesi BrandMeisterissä ja signaalin laatu, jos toistin tai hotspot ilmoittaa sen. HF ja digimoodit: PSK Reporterin ja RBN:n raportit bandeittain.",
+          "en": "Am I heard? (App tab): one view shows who has heard your own transmissions. APRS: which digipeaters repeated your packets and which iGate took them to the network, with distances. DMR: your latest transmissions on BrandMeister and the signal quality if the repeater or hotspot reports it. HF and digital modes: PSK Reporter and RBN reports by band."
+        },
+        {
+          "fi": "Jos tietoa kuulijoista puuttuu, näkymä kertoo mahdollisen syyn, esimerkiksi tyhjän lähetyspolun tai sen, että majakka lähtee myös suoraan verkkoon. Näkymä ei lähetä mitään.",
+          "en": "If information about who heard you is missing, the view tells a possible reason, such as an empty transmit path or the beacon also going straight to the network. The view transmits nothing."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.49.0",
       "date": "2026-12-25",
       "stable": true,

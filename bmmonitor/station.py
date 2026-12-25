@@ -503,6 +503,9 @@ class Station:
             self.status["gate_error"] = str(e)
             return
         self.status["gated"] += 1
+        me = getattr(self.mon, "heardme", None)
+        if me is not None:                                # oma paketti: palvelin ei palauta oman iGaten viemää
+            me.on_own_gate(p, now)
         self.counts.add("rf_is", now)
         self.status["gate_at"] = now
 
@@ -882,6 +885,9 @@ class Station:
             a = self.mon.hub.aprs
             if a.connected and a.verified is True:
                 a.queue.put_nowait(("raw", f"{call}>{TOCALL},TCPIP*:{info}"))
+                me = getattr(self.mon, "heardme", None)
+                if me is not None:
+                    me.on_net(call, TOCALL, info)
                 sent.append("APRS-IS")
             else:
                 errors.append(tr("APRS-IS-yhteys ei ole auki (tunnus ja passcode)"))

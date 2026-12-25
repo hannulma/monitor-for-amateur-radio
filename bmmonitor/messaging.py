@@ -280,7 +280,8 @@ class AprsClient:
         act = self.hub.act.is_filter() if self.hub.act is not None else ""    # aktivoijat APRS-kartalle
         st = self.hub.station.is_filter() if self.hub.station is not None else ""   # iGate: viestit radioon
         trip = self.hub.trip.is_filter() if self.hub.trip is not None else ""      # Matkavahti: seurattava asema
-        return " ".join(x for x in (f, area, act, st, trip) if x)
+        me = self.hub.heardme.is_filter() if self.hub.heardme is not None else ""   # Kuulunko minä?: kuulijoiden sijainnit
+        return " ".join(x for x in (f, area, act, st, trip, me) if x)
 
     async def _session(self, ver: int):
         login = self.cfg["login"].upper()
@@ -337,6 +338,11 @@ class AprsClient:
                 self.hub.trip.on_is_line(line)
             except Exception:  # noqa: BLE001
                 log.debug("Matkavahti", exc_info=True)
+        if self.hub.heardme is not None:
+            try:
+                self.hub.heardme.on_is_line(line)
+            except Exception:  # noqa: BLE001
+                log.debug("Kuulunko minä", exc_info=True)
         if self.hub.act is not None and self.hub.act.aprs_watch and ":" in line:
             try:
                 self._act_line(line)
@@ -566,6 +572,7 @@ class MessagingHub:
         self.feeds = FeedWatcher(self)
         self.rf = None                       # AprsRx (radioyhteydet), asetetaan sovelluksessa
         self.trip = None                     # TripWatch (Matkavahti), asetetaan sovelluksessa
+        self.heardme = None                  # HeardMe (Kuulunko minä?), asetetaan sovelluksessa
         self.act = None                      # Activations (aktivoijat APRS-kartalle), asetetaan sovelluksessa
         self.station = None                  # Station (iGate APRS-IS → radio), asetetaan sovelluksessa
         self.rf_queue: asyncio.Queue = asyncio.Queue()
@@ -664,6 +671,8 @@ class MessagingHub:
             try:
                 self.rf.transmit(frm, TOCALL, self.rf_path(), info.encode("utf-8"))
                 self.rf_sent.append(time.time())
+                if item[0] == "copy" and self.heardme is not None:       # sama viesti lähti myös suoraan verkkoon
+                    self.heardme.on_net(frm, TOCALL, info)
                 log.info("APRS RF > %s>%s,%s:%s", frm, TOCALL, ",".join(self.rf_path()), info)
             except Exception as e:  # noqa: BLE001
                 log.warning("APRS RF -lähetys: %s", e)
