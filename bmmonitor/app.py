@@ -2203,7 +2203,8 @@ def make_app(mon: Monitor) -> web.Application:
     async def aprsrx_extra(request):
         q = request.query
         mon.aprsrx._commit()
-        return web.json_response(await in_thread(mon.aprsrx.extra, q.get("layer", ""), q.get("period", "24h"), home()))
+        return web.json_response(await in_thread(mon.aprsrx.extra, q.get("layer", ""), q.get("period", "24h"), home(),
+                                                 q.get("mode", "all"), (q.get("via") or "").upper() or None, radio_q(request)))
 
     # ---------------- Winlink (Pat) ----------------
     def wl_err(e: Exception, status: int = 502):

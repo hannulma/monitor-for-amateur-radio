@@ -3247,5 +3247,11 @@ window.I18N_LANGS.it = {
     "Friends list and alerts": "Elenco amici e avvisi",
     "Create a key: brandmeister.network → SelfCare → Security / API Keys. The key is only needed for the management buttons of the monitored repeaters and hotspots, and BrandMeister only allows them for your own devices. The key is stored in the operating system's password store.": "Crea una chiave: brandmeister.network → SelfCare → Security / API Keys. La chiave serve solo per i pulsanti di gestione dei ripetitori e hotspot sorvegliati, e BrandMeister li consente solo per i tuoi dispositivi. La chiave viene salvata nell'archivio password del sistema operativo.",
     "The same notifications as desktop notifications: service alerts always; friends and devices when BrandMeister → Settings → Friends list → Desktop notification is selected; APRS messages when APRS → Settings → Messages → Desktop notification for new APRS messages is selected.": "Le stesse notifiche delle notifiche desktop: avvisi dei servizi sempre; amici e dispositivi quando BrandMeister → Impostazioni → Elenco amici → Notifica desktop è selezionata; messaggi APRS quando APRS → Impostazioni → Messaggi → Notifica desktop per nuovo messaggio APRS è selezionata.",
+    "hidden by the filter": "nascosto dal filtro",
+    "From the network (APRS-IS)": "Dalla rete (APRS-IS)",
+    "{n} from the network": "{n} dalla rete",
+    "The filter is on: only stations, weather stations and objects heard by your radio are shown.": "Il filtro è attivo: sono mostrati solo stazioni, stazioni meteo e oggetti ascoltati dalla tua radio.",
+    "Also heard by radio {a} ({h})": "Ascoltata anche via radio {a} ({h})",
+    "Newer position from the network {a}: {d} from here": "Posizione più recente dalla rete {a}: a {d} da qui",
 
 };

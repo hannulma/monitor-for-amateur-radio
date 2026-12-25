@@ -118,6 +118,16 @@ def radio_cond(radio: str | None) -> tuple[str, list]:
     return (" AND instr(radios, ?) > 0", [f",{radio},"]) if radio else ("", [])
 
 
+def heard_cond(mode: str, via: str | None, radio: str | None) -> tuple[str, list]:
+    """Kartan suodatin packets-taululle: suoraan / digin kautta, yksi digi, yksi radio. Tyhjä = kaikki paketit."""
+    cond, args = {"direct": " AND direct = 1", "digi": " AND direct = 0"}.get(mode, ""), []
+    if via:
+        cond += " AND via = ?"
+        args.append(via)
+    rc, ra = radio_cond(radio)
+    return cond + rc, args + ra
+
+
 def heard_via(src: str, path: list[tuple[str, bool]]) -> tuple[str, bool]:
     """Keneltä paketti kuultiin radiotiellä: (kutsu, suoraan). Viimeinen käytetyksi merkitty digi välitti sen.
     Jäljittävä digi lisää kutsunsa loppuun kuluttamansa yleisnimen eteen: "OH2RDK-7*,WIDE2*" (WIDE2-1 → WIDE2) –
@@ -504,6 +514,8 @@ class AprsRx:
             self.db.execute("ALTER TABLE packets ADD COLUMN sym TEXT")     # APRS-symboli (0.14.0b14 alkaen)
         if "radios" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
             self.db.execute("ALTER TABLE packets ADD COLUMN radios TEXT")  # paketin kuulleet radiot ",id1,id2," (0.50; vanhoissa NULL)
+        if "obj" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
+            self.db.execute("ALTER TABLE packets ADD COLUMN obj TEXT")     # paketin objekti tai item: suodatin myös objekteille (0.51)
         # 0.45: rikkinäisen iGaten paketeista syntyneet "asemat", joiden kutsu on polun yleisnimi (esim. WIDE2-1)
         bad = [(k, n) for k, n in self.db.execute("SELECT DISTINCT kind, name FROM extra WHERE kind IN ('sta', 'wx')")
                if not valid_source(n)]
@@ -752,17 +764,17 @@ class AprsRx:
                          json.dumps(data) if data is not None else None, 1 if alive else 0))
         self.pending += 1
 
-    def _extras(self, src: str, dest: str, info: bytes, source: str, now: float, via="", direct=False, reporter=""):
-        """Objektit, sääasemat ja (iGaten / APRS-IS:n) asemat yhdestä APRS-sisällöstä."""
+    def _extras(self, src: str, dest: str, info: bytes, source: str, now: float, via="", direct=False, reporter="") -> str | None:
+        """Objektit, sääasemat ja (iGaten / APRS-IS:n) asemat yhdestä APRS-sisällöstä. Palauttaa objektin nimen."""
         if not valid_source(src):
-            return                               # esim. "WIDE2-1" rikkinäisen iGaten paketissa
+            return None                          # esim. "WIDE2-1" rikkinäisen iGaten paketissa
         ob = parse_object(info)
         if ob:
             self._extra("obj", ob["name"], source, now, ob["lat"], ob["lon"], ob["sym"], reporter or src, via, direct,
                         {"comment": ob["comment"], "type": ob["kind"]}, ob["alive"])
             if ob["wx"]:
                 self._extra("wx", ob["name"], source, now, ob["lat"], ob["lon"], ob["sym"], reporter or src, via, direct, ob["wx"])
-            return
+            return ob["name"]
         wx = station_weather(dest, info)
         pos = parse_position(dest, info)
         if wx:
@@ -770,6 +782,7 @@ class AprsRx:
                         parse_symbol(dest, info) if pos else None, reporter, via, direct, wx)
         if source != "rf" and pos:
             self._extra("sta", src, source, now, pos[0], pos[1], parse_symbol(dest, info), reporter, via, direct)
+        return None
 
     def is_filter(self) -> str:
         """APRS-IS-aluesuodatin (r/lat/lon/km) kartan APRS-IS-tasolle, jos käytössä, ja autonäkymän sijainnin ympärille.
@@ -865,7 +878,9 @@ class AprsRx:
             if tp:          # iGaten radioon välittämä: alkuperäinen asema ei kuulunut radiotiellä
                 self._extras(tp["src"], tp["dest"], tp["info"], "gate", now, via, direct, reporter=p["src"])
             else:
-                self._extras(p["src"], p["dest"], info, "rf", now, via, direct)
+                name = self._extras(p["src"], p["dest"], info, "rf", now, via, direct)
+                if name:
+                    self.db.execute("UPDATE packets SET obj = ? WHERE rowid = ?", (name, row))
         except Exception:  # noqa: BLE001
             log.exception("APRS-kohteen jäsennys")
         if st is not None:          # viesti radiolla (myös toisen iGaten radioon välittämä) → ei välitetä samaa uudelleen
@@ -1227,16 +1242,9 @@ class AprsRx:
         sql = "SELECT CAST(lat / ? AS INTEGER) - (lat < 0), CAST(lon / ? AS INTEGER) - (lon < 0), COUNT(*), " \
               "COUNT(DISTINCT src), SUM(direct) FROM packets WHERE ts > ? AND lat IS NOT NULL"
         args: list = [dlat, dlon, since]
-        if mode == "direct":
-            sql += " AND direct = 1"
-        elif mode == "digi":
-            sql += " AND direct = 0"
-        if via:
-            sql += " AND via = ?"
-            args.append(via)
-        rc, ra = radio_cond(radio)
-        sql += rc + " GROUP BY 1, 2"
-        args += ra
+        hc, ha = heard_cond(mode, via, radio)
+        sql += hc + " GROUP BY 1, 2"
+        args += ha
         cells = [[round(i * dlat, 5), round(j * dlon, 5), n, st, d or 0]
                  for i, j, n, st, d in self._query(sql, args)]
         return {"dlat": dlat, "dlon": dlon, "cells": cells}
@@ -1244,16 +1252,8 @@ class AprsRx:
     def stations(self, period: str, mode: str, via: str | None, home, trail_min: int = 0, radio: str | None = None) -> dict:
         """APRS-asemat-taso: radiolla kuultujen asemien viimeisin oma sijainti jaksolla."""
         since = self._since(period)
-        cond, args = "ts > ?", [since]
-        if mode == "direct":
-            cond += " AND direct = 1"
-        elif mode == "digi":
-            cond += " AND direct = 0"
-        if via:
-            cond += " AND via = ?"
-            args.append(via)
-        rc, ra = radio_cond(radio)
-        cond, args = cond + rc, args + ra
+        hc, ha = heard_cond(mode, via, radio)
+        cond, args = "ts > ?" + hc, [since, *ha]
         db = self._reader()
         try:
             stats = {src: (n, d or 0, last) for src, n, d, last in db.execute(
@@ -1265,8 +1265,8 @@ class AprsRx:
                 "SELECT src, sym, MAX(ts) FROM packets WHERE ts > ? AND sym IS NOT NULL GROUP BY src", (since,))}
             trails: dict[str, list] = {}
             if trail_min:                       # jälki: aseman omat sijainnit valitulta ajalta (aikajärjestyksessä)
-                for src, lat, lon in db.execute(f"SELECT src, lat, lon FROM packets WHERE ts > ? AND lat IS NOT NULL{rc} "
-                                                f"ORDER BY ts LIMIT 100000", (time.time() - trail_min * 60, *ra)):
+                for src, lat, lon in db.execute(f"SELECT src, lat, lon FROM packets WHERE ts > ? AND lat IS NOT NULL{hc} "
+                                                f"ORDER BY ts LIMIT 100000", (time.time() - trail_min * 60, *ha)):
                     t = trails.setdefault(src, [])
                     if not t or t[-1] != [lat, lon]:
                         t.append([lat, lon])
@@ -1283,9 +1283,13 @@ class AprsRx:
         out.sort(key=lambda x: -x["last"])
         return {"stations": out[:2000]}
 
-    def extra(self, layer: str, period: str, home) -> dict:
-        """Kartan lisätasot: wx (sääasemat), obj (objektit ja itemit), gate (iGaten välittämät), is (APRS-IS)."""
+    def extra(self, layer: str, period: str, home, mode: str = "all", via: str | None = None, radio: str | None = None) -> dict:
+        """Kartan lisätasot: wx (sääasemat), obj (objektit ja itemit), gate (iGaten välittämät), is (APRS-IS).
+        Kun kartta on rajattu (suoraan / digin kautta / yksi digi / yksi radio), mukana on vain se, minkä oma radio on kuullut niin."""
         since = self._since(period)
+        hc, ha = heard_cond(mode, via, radio)
+        if hc and layer in ("gate", "is"):
+            return {"items": []}
         kind, sources = {"wx": ("wx", None), "obj": ("obj", ("rf", "gate")), "gate": ("sta", ("gate",)),
                          "is": ("sta", ("is",))}.get(layer, (None, None))
         if not kind:
@@ -1299,8 +1303,24 @@ class AprsRx:
             rows = db.execute(f"SELECT name, source, ts, lat, lon, sym, reporter, via, direct, data, alive FROM extra "
                               f"WHERE {cond} ORDER BY ts DESC LIMIT 3000", args).fetchall()
             pos = self.positions(db) if layer == "wx" else {}
+            if hc:                                # kuullut asemat ja objektit suodattimen mukaan
+                heard = {c for (c,) in db.execute(f"SELECT DISTINCT src FROM packets WHERE ts > ?{hc}", (since, *ha))}
+                objs = {c for (c,) in db.execute(f"SELECT DISTINCT obj FROM packets WHERE ts > ? AND obj IS NOT NULL{hc}", (since, *ha))}
+                known = {c for (c,) in db.execute("SELECT DISTINCT obj FROM packets WHERE ts > ? AND obj IS NOT NULL", (since,))}
         finally:
             db.close()
+        if hc:
+            def passes(name, source, reporter, v, direct):
+                if source != "rf":
+                    return False
+                if layer == "wx" and not reporter:                  # sääasema itse; muuten sääobjekti
+                    return name in heard
+                if name in known:
+                    return name in objs
+                # ennen 0.51:tä kuultu objekti: viimeisimmän kuulemisen tapa
+                return reporter in heard and not (mode == "direct" and not direct or mode == "digi" and direct or via and v != via)
+            rows = [r for r in rows if passes(r[0], r[1], r[6], r[7], r[8])]
+        rf = {r[0]: {"time": r[2], "via": r[7] or "", "direct": bool(r[8])} for r in rows if r[1] == "rf"}
         out, seen = [], set()
         for name, source, ts, lat, lon, sym, rep_, via, direct, data, alive in rows:
             if layer == "obj" and not alive:
@@ -1316,7 +1336,8 @@ class AprsRx:
             out.append({"name": name, "source": source, "time": ts, "lat": lat, "lon": lon, "sym": sym,
                         "kind": symbol_kind(sym), "reporter": rep_ or "", "via": via or "", "direct": bool(direct),
                         "data": json.loads(data) if data else None,
-                        "km": round(km(home[0], home[1], lat, lon), 1) if home else None})
+                        "km": round(km(home[0], home[1], lat, lon), 1) if home else None,
+                        **({"rf": rf[name]} if source != "rf" and name in rf else {})})      # uusin tieto verkosta, mutta kuultu myös radiolla
         return {"items": out}
 
     def _query(self, sql, args):

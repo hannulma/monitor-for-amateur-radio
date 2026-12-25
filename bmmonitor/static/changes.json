@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.51.0b3",
+      "date": "2026-12-25",
+      "new": [
+        {
+          "fi": "APRS-kartalla verkosta (APRS-IS) saadut asemat näkyvät himmeinä, ja selite kertoo eron. Jos verkko tietää radiolla kuulemasi aseman uudemman sijainnin, se lukee aseman tiedoissa.",
+          "en": "On the APRS map, stations from the network (APRS-IS) are dimmed and the legend explains the difference. If the network knows a newer position for a station your radio has heard, the station's details say so."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "APRS-kartan suodatin koskee nyt kaikkia APRS-tasoja. Kun valitset Suoraan kuullut, Digin kautta kuullut, yhden radion tai yhden digin, kartalla on vain se, minkä oma radiosi on kuullut niin, myös sääasemista, objekteista ja asemien jäljistä. APRS-IS-taso on silloin piilossa ja palaa, kun valitset Kaikki paketit.",
+          "en": "The APRS map filter now applies to every APRS layer. When you choose Heard directly, Heard via digipeater, one radio or one digipeater, the map shows only what your own radio has heard that way, including weather stations, objects and station trails. The APRS-IS layer is then hidden and returns when you choose All packets."
+        },
+        {
+          "fi": "Sama asema näkyy APRS-kartalla vain kerran. Aiemmin verkosta saatu merkki saattoi peittää aseman, jonka oma radiosi oli kuullut.",
+          "en": "A station is shown only once on the APRS map. Previously a marker from the network could cover a station your own radio had heard."
+        },
+        {
+          "fi": "Radiolla kuultu digi näkyy asemana, kun Digipiitterit-taso on pois päältä. Aiemmin se puuttui kartalta kokonaan.",
+          "en": "A digipeater heard by radio is shown as a station when the Digipeaters layer is off. Previously it was missing from the map."
+        }
+      ]
+    },
+    {
       "v": "0.51.0b2",
       "date": "2026-12-25",
       "new": [

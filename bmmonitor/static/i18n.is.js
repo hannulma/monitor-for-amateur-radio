@@ -3233,5 +3233,11 @@ window.I18N_LANGS.is = {
     "Friends list and alerts": "Vinalisti og viðvaranir",
     "Create a key: brandmeister.network → SelfCare → Security / API Keys. The key is only needed for the management buttons of the monitored repeaters and hotspots, and BrandMeister only allows them for your own devices. The key is stored in the operating system's password store.": "Búðu til lykil: brandmeister.network → SelfCare → Security / API Keys. Lykillinn þarf aðeins fyrir stjórnhnappa vaktaðra endurvarpa og tengipunkta, og BrandMeister leyfir þá aðeins fyrir þín eigin tæki. Lykillinn er geymdur í lykilorðageymslu stýrikerfisins.",
     "The same notifications as desktop notifications: service alerts always; friends and devices when BrandMeister → Settings → Friends list → Desktop notification is selected; APRS messages when APRS → Settings → Messages → Desktop notification for new APRS messages is selected.": "Sömu tilkynningar og á skjáborði: viðvaranir þjónusta alltaf; vinir og tæki þegar BrandMeister → Stillingar → Vinalisti → Tilkynning á skjáborði er valið; APRS-skilaboð þegar APRS → Stillingar → Skilaboð → Tilkynning á skjáborði um ný APRS-skilaboð er valið.",
+    "hidden by the filter": "falið vegna síunnar",
+    "From the network (APRS-IS)": "Af netinu (APRS-IS)",
+    "{n} from the network": "{n} af netinu",
+    "The filter is on: only stations, weather stations and objects heard by your radio are shown.": "Sían er virk: aðeins sjást stöðvar, veðurstöðvar og hlutir sem talstöðin þín hefur heyrt.",
+    "Also heard by radio {a} ({h})": "Einnig heyrð í talstöð {a} ({h})",
+    "Newer position from the network {a}: {d} from here": "Nýrri staðsetning af netinu {a}: {d} héðan",
 
 };

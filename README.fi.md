@@ -314,7 +314,10 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   jos radioita on käytössä vähintään kaksi, kartan voi rajata yhden radion kuulemiin paketteihin, ja *Radioiden vertailu* näyttää,
   mitä kukin radio kuuli ja mitkä asemat kuuli vain se (hyvä antennien vertailuun; sama paketti kahdella radiolla tallennetaan kerran);
   **Sääasemat** – lämpötila, tuuli, kosteus, ilmanpaine ja sade; **Objektit** – objektit ja itemit (esim. toistimet);
-  **APRS-IS-asemat** – valinnainen, APRS-IS:n asemat kotisijaintisi ympäriltä (säde asetuksissa). **Laivat (AIS)** – valinnainen,
+  **APRS-IS-asemat** – valinnainen, APRS-IS:n asemat kotisijaintisi ympäriltä (säde asetuksissa). Verkosta saadut asemat näkyvät
+  himmeinä, ja asema, jonka oma radiosi on kuullut, näkyy vain kerran radion kuulemassa paikassa. **Suodatin** (*Kaikki paketit*,
+  *Suoraan kuullut*, *Digin kautta kuullut*, yksi radio tai yksi digi) koskee kaikkia APRS-tasoja: rajattuna kartalla on vain se, minkä oma
+  radiosi on kuullut niin, myös sääasemista ja objekteista, ja APRS-IS-taso on piilossa. **Laivat (AIS)** – valinnainen,
   laivat kotisijaintisi ympäriltä Fintrafficin Digitrafficista (Suomi ja Itämeri, ei avainta) tai aisstream.io:sta (koko maailma, ilmainen avain);
   näytettävät alustyypit valitaan kartan yläpuolelta *Laivat*-valikosta, ja laiturissa tai ankkurissa olevat voi piilottaa.
   Laivan tiedoissa näkyy myös satamakäynti (Suomen satamat: satamassa nyt ja lähtöaika tai seuraava satama ja arvioitu saapumisaika)

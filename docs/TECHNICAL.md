@@ -888,9 +888,13 @@ before they count as broken; a radio without packets for 15 min becomes a warnin
 up to the last used hop counts as used) and the first line of the content in printable ASCII, because the bytes differ: over the air the
 destination's C bit and a trailing CR are set, while a radio that prints text (`yaesu_rx`, `tnc2`) loses them. Copies via different
 digipeaters have a different path and stay separate. A second identical frame from the *same* radio is a new transmission. `packets.radios` holds the radios that heard the packet as
-`,id1,id2,` (NULL in older rows). `summary`, `cells` and `stations` take `radio=<id>` (`radio_cond`); unknown ids mean all. `summary.radios`
+`,id1,id2,` (NULL in older rows). `summary`, `cells` and `stations` take `radio=<id>` (`radio_cond`); unknown ids mean all. The map filter (`mode`, `via`,
+`radio` → `heard_cond`) also applies to station trails and, since 0.51.0b3, to `/api/aprsrx/extra`: with a filter `gate` and `is` are empty, `wx`
+and `obj` keep only what was received by radio that way (`packets.obj` = object name; older rows fall back to the object's last reception), and
+without one a weather item whose newest report came from the network carries `rf` when the radio heard the station too. The browser hides an
+APRS-IS station that another visible layer already shows (`renderExtra`), so own reception wins; network markers use the class `net`. `summary.radios`
 (`_compare`, only with ≥ 2 enabled radios) gives packets, stations, farthest direct station and stations only that radio heard, counted from the
-moment every radio has heard something. Weather, object and APRS-IS layers are not filtered by radio.
+moment every radio has heard something.
 
 **Which radio transmits** (0.50.0b3, `bmmonitor/txroute.py`, `AprsRx.routes`). Each radio has `band` vhf (default) / uhf / hf / sat; no frequencies
 are hard-coded except the satellite one: `band(rid)` is `sat` while radio control reports 145.825 MHz ± 10 kHz. Radios on the same band share a channel and

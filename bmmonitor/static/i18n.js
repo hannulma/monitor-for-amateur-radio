@@ -3050,6 +3050,12 @@
     "Kaverilista ja hälytykset": "Friends list and alerts",
     "Luo avain: brandmeister.network → SelfCare → Security / API Keys. Avainta tarvitaan vain seurattavien toistimien ja hotspottien hallintapainikkeisiin, ja Brandmeister sallii ne vain omille laitteillesi. Avain tallentuu käyttöjärjestelmän salasanavarastoon.": "Create a key: brandmeister.network → SelfCare → Security / API Keys. The key is only needed for the management buttons of the monitored repeaters and hotspots, and BrandMeister only allows them for your own devices. The key is stored in the operating system's password store.",
     "Samat ilmoitukset kuin työpöytäilmoitukset: palvelujen hälytykset aina; kaverit ja laitteet, kun BrandMeister → Asetukset → Kaverilista → Työpöytäilmoitus on valittu; APRS-viestit, kun APRS → Asetukset → Viestit → Työpöytäilmoitus uudesta APRS-viestistä on valittu.": "The same notifications as desktop notifications: service alerts always; friends and devices when BrandMeister → Settings → Friends list → Desktop notification is selected; APRS messages when APRS → Settings → Messages → Desktop notification for new APRS messages is selected.",
+    "piilossa suodattimen takia": "hidden by the filter",
+    "Verkosta (APRS-IS)": "From the network (APRS-IS)",
+    "verkosta {n}": "{n} from the network",
+    "Suodatin on päällä: asemista, sääasemista ja objekteista näkyvät vain ne, jotka radiosi on kuullut.": "The filter is on: only stations, weather stations and objects heard by your radio are shown.",
+    "Kuultu myös radiolla {a} ({h})": "Also heard by radio {a} ({h})",
+    "Verkosta uudempi sijainti {a}: {d} tästä": "Newer position from the network {a}: {d} from here",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

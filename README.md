@@ -185,7 +185,10 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   with two or more radios in use, the map can be limited to the packets one radio heard, and *Radio comparison* shows what each radio
   heard and which stations only it heard (handy for comparing antennas; a packet heard by two radios is stored once);
   **Weather stations** – temperature, wind, humidity, pressure and rain; **Objects** – objects and items (e.g. repeaters);
-  **APRS-IS stations** – optional, stations from APRS-IS around your home (radius in the settings). **Ships (AIS)** – optional,
+  **APRS-IS stations** – optional, stations from APRS-IS around your home (radius in the settings). Stations from the network are
+  dimmed, and a station your own radio has heard is shown only once, where the radio heard it. **The filter** (*All packets*, *Heard
+  directly*, *Heard via digipeater*, one radio or one digipeater) applies to every APRS layer: when it is on, the map shows only what your
+  own radio has heard that way, weather stations and objects included, and the APRS-IS layer is hidden. **Ships (AIS)** – optional,
   ships around your home from Fintraffic Digitraffic (Finland and the Baltic Sea, no key) or aisstream.io (worldwide, free key);
   the ship types are chosen from the *Ships* menu above the map, and moored/anchored ships can be hidden.
   A ship's details also show its port call (Finnish ports: in port now with departure time, or next port and ETA) and in
