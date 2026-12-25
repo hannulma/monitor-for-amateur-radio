@@ -19,7 +19,8 @@ import time
 from pathlib import Path
 
 from .i18n import tr
-from .radios import FEND, FESC, TFEND, TFESC, LINKS, KissDecoder, default_radios, describe, kiss_frame, normalize_radios  # noqa: F401
+from .radios import (CONTROL_ONLY, FEND, FESC, TFEND, TFESC, LINKS, KissDecoder, default_radios, describe, kiss_frame, normalize_radios,  # noqa: F401
+                     rts_shared)
 
 log = logging.getLogger("bmmonitor.aprsrx")
 
@@ -526,6 +527,8 @@ class AprsRx:
         self.kiss = KissServer(self)          # KISS TCP -palvelin muille ohjelmille (esim. NeoAPRS)
         self.rig_state: dict[str, dict] = {}       # radio-id → {"hz", "mode", "ok", "at"} (radion ohjaus)
         self.rig_busy: set[str] = set()
+        from .rigdesk import RigDesk
+        self.desk = RigDesk(self, db_path.parent / "rigdesk.json")      # radiopaneeli: bandit, muistipaikat ja säädöt
         from .txroute import TxRoutes
         self.routes = TxRoutes(self)               # mikä radio lähettää: kaistat, majakka, viestit ja digi
         self._load_last_heard()
@@ -608,7 +611,7 @@ class AprsRx:
         """Käynnistää, pysäyttää ja päivittää radioyhteydet asetusten mukaan."""
         want = {}
         if self.cfg.get("enabled"):
-            want = {r["id"]: r for r in self.cfg.get("radios") or [] if r.get("enabled")}
+            want = {r["id"]: r for r in self.cfg.get("radios") or [] if r.get("enabled") and r["type"] not in CONTROL_ONLY}
         for rid in list(self.links):
             ln = self.links[rid]
             r = want.get(rid)
@@ -983,11 +986,10 @@ class AprsRx:
     # ---------------- raportit ----------------
     # ---------------- radion ohjaus (Hamlib rigctld) ----------------
     def _rigs(self) -> list[dict]:
-        """Ohjattavat radiot: käytössä olevat radiot, joilla on radion ohjaus (vastaanotto päällä)."""
-        if not self.cfg.get("enabled"):
-            return []
-        return [{"id": r["id"], **r["rig"]} for r in self.cfg.get("radios") or []
-                if r.get("enabled") and (r.get("rig") or {}).get("kind", "none") != "none"]
+        """Ohjattavat radiot: käytössä olevat radiot, joilla on radion ohjaus. Pelkkä ohjattava radio ei vaadi APRS-vastaanottoa."""
+        on = bool(self.cfg.get("enabled"))
+        return [{"id": r["id"], **r["rig"], **({"rts": True} if rts_shared(r) else {})} for r in self.cfg.get("radios") or []
+                if r.get("enabled") and (on or r["type"] in CONTROL_ONLY) and (r.get("rig") or {}).get("kind", "none") != "none"]
 
     def rig_addr(self, rid: str) -> str:
         rigs = self._rigs()
@@ -1009,9 +1011,14 @@ class AprsRx:
                 for r in rigs:
                     if r["id"] in self.rig_busy:
                         continue
+                    old, t0 = self.rig_state.get(r["id"]) or {}, time.time()
+                    spec = json.dumps({k: v for k, v in r.items() if k != "id"}, sort_keys=True)
+                    if old.get("spec") == spec and old.get("ok") and t0 - (old.get("at") or 0) < 1.5:
+                        continue                         # avoin radiopaneeli luki juuri
                     q = await rigctl.query(self.rig_addr(r["id"]), timeout=2.5)
                     old = self.rig_state.get(r["id"]) or {}
-                    spec = json.dumps({k: v for k, v in r.items() if k != "id"}, sort_keys=True)
+                    if r["id"] in self.rig_busy or (old.get("at") or 0) > t0:
+                        continue                         # taajuutta vaihdettiin kyselyn aikana: vanhaa tulosta ei kirjata
                     if old.get("spec") != spec:          # asetukset muuttuivat: vaihtokielto unohdetaan
                         old = {"spec": spec}
                     st = {**old, "ok": bool(q.get("ok")), "at": time.time() if q.get("ok") else old.get("at")}
@@ -1021,6 +1028,9 @@ class AprsRx:
                     if {k: st.get(k) for k in ("ok", "hz", "mode", "error", "spec")} != {k: (self.rig_state.get(r["id"]) or {}).get(k) for k in ("ok", "hz", "mode", "error", "spec")}:
                         changed = True
                     self.rig_state[r["id"]] = st
+                    if st["ok"]:
+                        self.desk.note(r["id"])
+                        await self.desk.load_caps(r["id"], self.rig_addr(r["id"]), spec)
                 for rid in [k for k in self.rig_state if k not in {r["id"] for r in rigs}]:
                     del self.rig_state[rid]
                     changed = True
@@ -1031,34 +1041,11 @@ class AprsRx:
             await asyncio.sleep(2)
 
     async def set_freq(self, rid: str, mhz: float) -> dict:
-        """Vaihtaa radion taajuuden (yläpalkin valikko). Ei koskaan lähetyksen aikana: viimeisimmästä omasta
-        lähetyksestä pitää olla vähintään 5 s. Radio on totuus: palauttaa radion ilmoittaman taajuuden."""
-        from . import rigctl
-        addr = self.rig_addr(rid)
-        if not addr:
-            raise ValueError(tr("Radiolla ei ole radion ohjausta"))
-        if not 0.1 <= mhz <= 1300:
+        """Vaihtaa radion taajuuden (ks. rigdesk). Radio on totuus: palauttaa radion ilmoittaman taajuuden."""
+        if self.rig_addr(rid) and not 0.1 <= mhz <= 1300:
             raise ValueError(tr("Virheellinen taajuus: {x}", x=mhz))
-        ln = self.links.get(rid)
-        if ln is not None and time.time() - (ln.status.get("tx_at") or 0) < 5:
-            raise ValueError(tr("Radio lähettää – yritä hetken päästä"))
-        self.rig_busy.add(rid)
-        try:
-            ok = await rigctl.set_freq(addr, round(mhz * 1e6))
-            q = await rigctl.query(addr)
-        finally:
-            self.rig_busy.discard(rid)
-        if q.get("ok"):
-            self.rig_state[rid] = {**(self.rig_state.get(rid) or {}), "ok": True, "hz": q["hz"], "mode": q.get("mode", ""),
-                                   "at": time.time(), "error": ""}
-            self.mon.touch()
-        if not ok:
-            # ohjaus hylkäsi vaihdon (esim. pelkkä lähettimen avaus -silta, joka ilmoittaa kiinteän taajuuden):
-            # yläpalkin valikko näyttää jatkossa vain taajuuden ja syyn, kunnes radion ohjauksen asetuksia muutetaan
-            self.rig_state[rid] = {**(self.rig_state.get(rid) or {}), "no_set": True}
-            self.mon.touch()
-            raise ValueError(tr("Radion ohjaus ei salli taajuuden vaihtoa (esim. pelkkä lähettimen avaus -silta)"))
-        log.info("Radion %s taajuus: %.4f MHz", rid, (q.get("hz") or 0) / 1e6)
+        await self.desk.set(rid, "freq", round(mhz * 1e6))
+        log.info("Radion %s taajuus: %.4f MHz", rid, ((self.rig_state.get(rid) or {}).get("hz") or 0) / 1e6)
         return self.rig_state.get(rid) or {}
 
     def snapshot(self) -> dict:
@@ -1070,7 +1057,7 @@ class AprsRx:
             radios.append({"id": r["id"], "name": r.get("name") or describe(r), "type": r["type"],
                            "connected": bool(st.get("connected")), "error": st.get("error"),
                            "count": st.get("count", 0), "last": st.get("last"), "tx": st.get("tx", 0),
-                           "active": ln is not None, "band": self.routes.band(r["id"]), "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
+                           "active": ln is not None, "band": self.routes.band(r["id"]), "aprs": self.desk.aprs(r["id"]), "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
                 "can_tx": self.can_transmit(), "routes": self.routes.snapshot(), "kiss": self.kiss.snapshot()}
@@ -1140,7 +1127,8 @@ class AprsRx:
     def _compare(self, db, period: str, home) -> dict | None:
         """Radioiden vertailu: mitä kukin radio kuuli ja mitä kuuli vain se. Vertailu alkaa hetkestä, jolloin viimeisinkin radio
         kuuli ensimmäisen pakettinsa (30 vrk:n tiedoista), jotta myöhemmin lisätty radio ei näytä huonommalta."""
-        conf = [(r["id"], r.get("name") or describe(r)) for r in self.cfg.get("radios") or [] if r.get("enabled")]
+        conf = [(r["id"], r.get("name") or describe(r)) for r in self.cfg.get("radios") or []
+                if r.get("enabled") and r["type"] not in CONTROL_ONLY]
         if len(conf) < 2:
             return None
         since, first = self._since(period), {}
@@ -1339,6 +1327,7 @@ class AprsRx:
             db.close()
 
     def close(self):
+        self.desk.save()
         self.rigprocs.stop_all()
         self._commit()
         try:

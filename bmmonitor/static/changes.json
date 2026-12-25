@@ -2,6 +2,38 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.51.0b1",
+      "date": "2026-12-25",
+      "new": [
+        {
+          "fi": "Radiot-valikko yläpalkissa näyttää kaikki käytössä olevat radiot, myös ne, joita voi vain kuunnella. Radion näyttöä klikkaamalla avautuu radiopaneeli: HF-radiolle viisarimittari, säätönuppi ja bandipainikkeet, FM-radiolle etupaneeli ja puhelimella käsiradio.",
+          "en": "The Radios menu in the top bar shows every radio in use, including receive-only ones. Click a radio's display to open its panel: an S-meter, tuning knob and band keys for an HF radio, a front panel for an FM radio and a handheld on a phone."
+        },
+        {
+          "fi": "Radiopaneelin painikkeet tulevat siitä, mitä Hamlib kertoo radiosi osaavan: BAND, V/M, A/B, MODE, SPLIT, CTCSS, toistinväli, teho ja kohinasalpa. Muistipaikat ovat ohjelman omia, joten ne toimivat kaikilla CAT-radioilla. Paneeli ei avaa lähetintä.",
+          "en": "The panel's keys come from what Hamlib says your radio can do: BAND, V/M, A/B, MODE, SPLIT, CTCSS, repeater shift, power and squelch. Memory channels are stored in the app, so they work with every CAT radio. The panel never keys the transmitter."
+        },
+        {
+          "fi": "Majakka, digi, iGaten lähetys ja viestit odottavat, kun radion ohjaus kertoo radion olevan muualla kuin APRS-taajuudella. Jokaisella radiolla on oma muokattava lista APRS-taajuuksista, ja valmiina ovat maasi 2 metrin taajuus sekä HF-APRS 40, 30 ja 20 metrillä. APRS-painike palauttaa radion sinne.",
+          "en": "The beacon, digipeater, iGate transmissions and messages wait when radio control says the radio is not on an APRS frequency. Each radio has its own editable list of APRS frequencies, with your country's 2 m frequency and HF APRS on 40, 30 and 20 m ready. The APRS key takes the radio back there."
+        },
+        {
+          "fi": "Uusi radiotyyppi Vain radion ohjaus (CAT) esimerkiksi HF-radiolle, jota ei käytetä APRS:ään.",
+          "en": "New radio type Radio control only (CAT), for example for an HF radio not used for APRS."
+        },
+        {
+          "fi": "Digirig Mobile: CAT-ohjaus ja lähettimen avaus toimivat samasta sarjaportista, ja uusi valinta estää lähettimen jäämisen päälle, kun ohjaus käynnistyy.",
+          "en": "Digirig Mobile: CAT control and PTT work through the same serial port, and a new option keeps the transmitter from staying on when radio control starts."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Digirig-ohje: Digirig Mobile avaa lähettimen sarjaportin RTS-linjalla, ei äänikortin GPIO:lla. Äänikortin GPIO koskee Digirig Liteä.",
+          "en": "Digirig guide: Digirig Mobile keys the transmitter with the serial port's RTS line, not the sound card GPIO. The sound card GPIO applies to Digirig Lite."
+        }
+      ]
+    },
+    {
       "v": "0.50.0",
       "date": "2026-12-25",
       "stable": true,

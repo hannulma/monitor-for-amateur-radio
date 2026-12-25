@@ -2732,6 +2732,31 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": str(e)}, status=400)
         return web.json_response({"ok": True, "rig": st})
 
+    async def rig_get(request):
+        """Radiopaneeli: kaikki käytössä olevat radiot; ohjattavista luetaan samalla taajuus, moodi, signaali ja säädöt."""
+        desk = mon.aprsrx.desk
+        await desk.live(str(request.query.get("id") or ""))
+        return web.json_response({"ok": True, "radios": desk.all()})
+
+    async def rig_set(request):
+        """Yksi säätö: taajuus, moodi, bandi, muistipaikka, A/B, split, teho, kohinasalpa, ääni tai toistinväli. Ei avaa lähetintä."""
+        b = await request.json()
+        try:
+            st = await mon.aprsrx.desk.set(str(b.get("id") or ""), str(b.get("op") or ""), b.get("v"))
+        except (TypeError, ValueError) as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+        return web.json_response({"ok": True, "radio": st})
+
+    async def rig_mem(request):
+        """Radion muistipaikat (null = takaisin valmiisiin)."""
+        b = await request.json()
+        try:
+            st = mon.aprsrx.desk.set_mem(str(b.get("id") or ""), b.get("mem"))
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+        mon.save_config()
+        return web.json_response({"ok": True, "radio": st})
+
     async def aprsrx_rig_test(request):
         b = await request.json()
         addr = mon.aprsrx.rig_addr(str(b.get("id") or ""))
@@ -3098,6 +3123,9 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/station/beacon", station_beacon_now)
     app.router.add_post("/api/aprsrx/rig/freq", aprsrx_rig_freq)
     app.router.add_post("/api/aprsrx/rig/test", aprsrx_rig_test)
+    app.router.add_get("/api/rig", rig_get)
+    app.router.add_post("/api/rig/set", rig_set)
+    app.router.add_post("/api/rig/mem", rig_mem)
     app.router.add_get("/api/aprsrx/extra", aprsrx_extra)
     app.router.add_get("/api/ais", ais_ships)
     app.router.add_post("/api/car/pos", car_pos)

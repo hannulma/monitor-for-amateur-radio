@@ -24,7 +24,8 @@ issues, and the table will grow. Please mention the radio model, cable or TNC, o
 | NeoAPRS (radio behind NeoAPRS) | KISS TCP | ✔ | ✔ | Linux, Windows, macOS | ✅ |
 | Graywolf | KISS TCP | ✔ | ✔ | Windows | ✅ |
 | Dire Wolf (separate) | KISS TCP or AGWPE | ✔ | ✔ | all | ✅ (the same Direwolf ships with the app) |
-| Digirig Mobile / CM108 sound card | Sound card, packet 1200, PTT via sound-card GPIO | ✔ | ✔ | all | 🧪 – guide: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.md) |
+| Digirig Mobile | Sound card, packet 1200, PTT via the serial RTS line; CAT on the same port | ✔ | ✔ | all | 🧪 – guide: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.md) |
+| Digirig Lite / CM108 sound card | Sound card, packet 1200, PTT via sound-card GPIO | ✔ | ✔ | all | 🧪 – guide: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.md) |
 | SignaLink USB | Sound card, packet 1200, VOX | ✔ | ✔ | all | 🧪 |
 | Mobilinkd TNC (USB or Bluetooth) | KISS TNC on a serial port | ✔ | ✔ | all | 🧪 |
 | Kenwood TH-D74 / TH-D75 (KISS mode) | KISS TNC on a serial port | ✔ | ✔ | all | 🧪 |

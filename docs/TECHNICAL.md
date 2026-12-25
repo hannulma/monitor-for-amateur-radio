@@ -377,7 +377,21 @@ precision `exact` / `loc6` / `loc4` = centre of the locator square; `pos_auto` o
 **APRS radio control** (`aprsrx.radios[].rig`, `rigctl.rig_spec`): `none` / `rigctld` (address) / `start` (model, CAT port,
 speed → own `RigProcesses` with ports 4551+n). `AprsRx._rig_loop` polls every 2 s (`f`, `m`) and keeps `rig_state`
 (last frequency stays, greyed, when the rig is silent); snapshot `radios[].rig`. `POST /api/aprsrx/rig/freq {id, mhz}` →
-`set_freq`: refused within 5 s of the link's own `tx_at`, then `F <hz>` and a re-read (the radio's answer is shown).
+`RigDesk.set(id, "freq", hz)`.
+**Radio panel** (`bmmonitor/rigdesk.py`, `AprsRx.desk`, `static/js/16-radiot.js`): `GET /api/rig[?id=]` reads the open panel's
+radios (`RigDesk.live`: `f`, `m`, `l STRENGTH` at most every 0.7 s; power, squelch, tone, shift and split every 5 s) with
+rigctld's extended protocol (`rigctl.ext`, one command at a time, `+cmd` … `RPRT n`). `load_caps` reads `\dump_caps` once per rig
+setting (`parse_caps`: modes, levels, CTCSS list, repeater shift, split, RX ranges); a server without it gets frequency and
+mode only (`rigctl.plain`). `POST /api/rig/set {id, op, v}`: `freq`, `mode`, `band`, `mem`, `vfo`, `ab`, `aeqb`, `split`,
+`level {k: pwr|sql, v}`, `tone`, `shift`; tuning is refused within 5 s of the link's own `tx_at` or when `t` says the radio
+transmits. There is no PTT operation. `POST /api/rig/mem {id, mem | null}` stores `aprsrx.radios[].mem` (kept by
+`normalize_radios`); null = `default_mem(use, country)`. A/B, band stack and V/M live in `rigdesk.json`.
+**Beacon guard:** entries with `aprs: true` are the radio's APRS channels. `RigDesk.aprs(id)` is None without radio control,
+without such entries or without a home country (defaults only); False makes `TxRoutes.link()` and `tx_bands()` skip the radio.
+HF channels are compared by tone centre (dial ±1700 Hz by sideband, ±1 kHz), VHF/UHF by ±5 kHz. Going to an APRS channel clears
+shift, tone and split. Radio type `rig` has no link and works with APRS reception off.
+**CAT and PTT on one port** (Digirig Mobile): `radios.rts_shared` or `rig.rts` → `rigctld -P RTS -p <CAT port>`, and Direwolf keys
+through the rig (`PTT RIG 2`), because rigctld holds the port and an open port would otherwise keep RTS up.
 Rig settings are an address list for the LAN rules (`lan._rig`); `rig/test` and `findradio` are REMOTE_DENY.
 **TNC-2 text mode** (`tnc2`, receive only): on connect the program sends `^C`, `ECHO OFF`, `MONITOR ON`, `MRPT ON`,
 `HEADERLN OFF`, `MCOM OFF`, `MSTAMP OFF` (unknown commands are ignored by the TNC) and `Tnc2Decoder` turns monitor lines

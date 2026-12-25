@@ -7,7 +7,7 @@ is connected to the computer through a sound card, the app starts Direwolf itsel
 else to install. This guide uses the [Digirig Mobile](https://digirig.net/) interface, but the same works with other
 CM108/CM119-based sound cards (e.g. AllScan) and – apart from PTT – with any sound card.
 
-> Status: 🧪 experimental. Direwolf's CM108 PTT is a well-established feature, but this combination has not yet been
+> Status: 🧪 experimental. Direwolf's RTS and CM108 PTT are well-established features, but this combination has not yet been
 > tested with the app on a real Digirig. Please report your result with *Send feedback / logs*.
 
 ## 1. Wiring
@@ -15,12 +15,14 @@ CM108/CM119-based sound cards (e.g. AllScan) and – apart from PTT – with any
 - Digirig USB-C → computer. It appears as two devices: a **USB sound card** (CM108) and a **serial port** (CP2102).
 - Radio data or microphone port → Digirig AUDIO jack with a radio-specific cable (the Digirig site has wiring diagrams
   for most radios).
-- PTT is keyed by default with the sound card's GPIO pin (CM108). Alternatively with the Digirig serial port's RTS line
-  if your cable is wired that way.
+- PTT depends on the model: **Digirig Mobile** keys the transmitter with the **serial port's RTS line**, **Digirig Lite**
+  with the sound card's GPIO pin (CM108).
+- If the radio has CAT control, also connect the Digirig Mobile SERIAL jack to the radio. The serial signal level (TTL,
+  RS-232, CI-V) must match the radio; it is chosen when ordering or with solder jumpers.
 
 ## 2. Linux: permissions
 
-GPIO PTT uses a `/dev/hidraw*` device that a normal user cannot open by default. Add a udev rule (the same one Direwolf
+**Digirig Mobile** only needs access to the serial port (the `dialout` group below). **Digirig Lite:** GPIO PTT uses a `/dev/hidraw*` device that a normal user cannot open by default. Add a udev rule (the same one Direwolf
 itself recommends):
 
 ```
@@ -46,9 +48,25 @@ Log out and back in. Windows and macOS need no extra permissions (macOS asks for
 3. **Sound card (input)** and **Output**: choose the Digirig USB sound card (on Linux usually *USB Audio Device* or
    *USB PnP Sound Device*). If it is missing, press ↻.
 4. **Speed:** 1200 (VHF/UHF).
-5. **PTT:** *Sound card GPIO (CM108/CM119, e.g. Digirig, AllScan)*. Leave *CM108 device* empty so Direwolf finds it
-   itself. (For RTS keying: *Serial port RTS line* and the Digirig serial port, e.g. `/dev/ttyUSB0`.)
+5. **PTT:**
+   - Digirig Mobile: *Serial port RTS line* and the Digirig serial port, e.g. `/dev/ttyUSB0` or `COM5`.
+   - Digirig Lite: *Sound card GPIO (CM108/CM119, e.g. Digirig Lite, AllScan)*. Leave *CM108 device* empty so Direwolf
+     finds it itself.
 6. Allow transmitting for the radio and save.
+
+### CAT control through the same Digirig
+
+You need a radio with CAT control and [Hamlib](https://hamlib.github.io/) (package `libhamlib-utils` on Linux).
+
+1. On the radio's row choose **Radio control: BM Monitor starts rigctld**, the radio model, the CAT port (the same Digirig
+   serial port as for PTT) and the radio's CAT speed.
+2. When the port is the same, the app keys the transmitter with the RTS line through radio control. A text below the
+   fields tells you so.
+3. Press **Test**. The answer shows the radio's frequency, and the radio appears in the **Radios** menu in the top bar.
+
+If you use the radio for control only (*Radio control only*), choose **The cable's RTS line keys the transmitter (e.g.
+Digirig Mobile)**. Without it the open CAT port can keep the transmitter on. The transmitter may still key for a moment
+when radio control starts, so try it the first time into a dummy load or with low power.
 
 ## 4. Audio levels
 
@@ -66,5 +84,7 @@ Log out and back in. Windows and macOS need no extra permissions (macOS asks for
   Graywolf, a separate Direwolf or fldigi.
 - **Radio does not transmit:** on Linux check the udev rule and groups (step 2). Look in the app's log for Direwolf's
   error (e.g. *Could not open /dev/hidraw…*).
+- **Radio starts transmitting as soon as the app starts:** the CAT port's RTS line keys the transmitter. Choose *The
+  cable's RTS line keys the transmitter (e.g. Digirig Mobile)*. Also check that no other program keeps the Digirig port open.
 - **Radio stays in transmit:** make sure the radio's VOX is not on at the same time as GPIO or RTS keying.
 - **Installation check** on the App tab shows the Direwolf and radio status and the most common fixes.

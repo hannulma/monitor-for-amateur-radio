@@ -100,6 +100,11 @@ class TxRoutes:
         st = (getattr(self.rx, "rig_state", None) or {}).get(rid) or {}
         return bool(st.get("ok") and st.get("hz") and abs(st["hz"] - SAT_HZ) <= SAT_TOL)
 
+    def off_aprs(self, rid: str) -> bool:
+        """Radion ohjaus kertoo radion olevan muualla kuin APRS-taajuudella (esim. QSO): sillä ei lähetetä paketteja."""
+        desk = getattr(self.rx, "desk", None)
+        return desk is not None and desk.aprs(rid) is False and not self.tuned_sat(rid)
+
     def band(self, rid: str) -> str:
         return "sat" if self.tuned_sat(rid) else self.set_band(rid)
 
@@ -107,7 +112,7 @@ class TxRoutes:
         """Kaistalla lähettävä radio: ensimmäinen yhdistetty, jolle lähetys on sallittu."""
         for r in self.rx.cfg.get("radios") or []:
             ln = self.rx.links.get(r["id"])
-            if ln is not None and ln.can_tx() and self.band(r["id"]) == band:
+            if ln is not None and ln.can_tx() and self.band(r["id"]) == band and not self.off_aprs(r["id"]):
                 return ln
         return None
 
@@ -116,7 +121,7 @@ class TxRoutes:
         out = []
         for r in self.rx.cfg.get("radios") or []:
             ln = self.rx.links.get(r["id"])
-            if ln is not None and ln.can_tx() and self.band(r["id"]) not in out:
+            if ln is not None and ln.can_tx() and self.band(r["id"]) not in out and not self.off_aprs(r["id"]):
                 out.append(self.band(r["id"]))
         return out
 
@@ -203,6 +208,10 @@ class TxRoutes:
             ln = self.rx.links.get(r["id"])
             if ln is not None and ln.can_tx() and self.tuned_sat(r["id"]) and self.set_band(r["id"]) != "sat":
                 return tr("Radio on satelliittitaajuudella: automaattiset lähetykset odottavat")
+        for r in self.rx.cfg.get("radios") or []:
+            ln = self.rx.links.get(r["id"])
+            if ln is not None and ln.can_tx() and self.off_aprs(r["id"]):
+                return tr("Radio {n} ei ole APRS-taajuudella: lähetykset odottavat", n=ln.name)
         return tr("Ei radiota, jolla voi lähettää")
 
     def why_no_beacon(self) -> str:
@@ -215,5 +224,7 @@ class TxRoutes:
         b = [x for x, _ in self.for_beacon()]
         return {"tx": self.tx_bands(), "main": self.main(lambda x: x != "sat") or self.main(), "beacon": b,
                 "msg": [x for x in self.tx_bands() if self.msg_ok(x)],
+                "off": [r["id"] for r in self.rx.cfg.get("radios") or [] if (ln := self.rx.links.get(r["id"])) is not None and ln.can_tx()
+                        and self.off_aprs(r["id"])],
                 "tuned_sat": [r["id"] for r in self.rx.cfg.get("radios") or [] if r["id"] in self.rx.links and self.tuned_sat(r["id"])
                               and self.set_band(r["id"]) != "sat"]}

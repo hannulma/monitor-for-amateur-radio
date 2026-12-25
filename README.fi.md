@@ -207,7 +207,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   ääni on kytketty tietokoneen äänikorttiin (esim. Yaesu HRI-200, SignaLink, Digirig tai radion USB-ääni). Ohjelma
   käynnistää mukana tulevan [Dire Wolfin](https://github.com/wb2osz/direwolf) taustalle ja kirjoittaa sen asetukset itse:
   valitset äänikortin (tulo ja lähtö), nopeuden (1200 VHF/UHF, 300 HF – HF:llä seitsemän rinnakkaista demodulaattoria sietää virhevirityksen) ja lähettimen avauksen – radion ohjauksella
-  (rigctld, esim. HRI-200), sarjaportin RTS- tai DTR-linjalla, äänikortin CM108-GPIO:lla (Digirig, AllScan) tai VOX.
+  (rigctld, esim. HRI-200), sarjaportin RTS- tai DTR-linjalla (esim. Digirig Mobile), äänikortin CM108-GPIO:lla (Digirig Lite, AllScan) tai VOX.
   Tilarivillä näkyy äänitaso (hyvä noin 30–70) ja virheet selkokielisinä (esim. äänikortti toisen ohjelman käytössä).
   Äänikorttia voi käyttää vain yksi ohjelma kerrallaan: sulje NeoAPRS tai Graywolf, jos ne käyttävät samaa korttia.
   macOS kysyy ensimmäisellä kerralla luvan mikrofoniin (äänikortin tulo). Radion tilassa näkyy kuultujen pakettien
@@ -284,11 +284,19 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   ja jokaisen alla on lyhyt ohje. **Etsi radioni** käy sarjaportit läpi pelkästään kuuntelemalla (ei lähetä mitään, RTS ja
   DTR alhaalla) ja kertoo, mistä portista ja millä nopeudella tulee KISS-paketteja, Yaesu FTM:n pakettitulostetta tai tekstiä; löydetyn voi lisätä radioksi.
   **Radion ohjaus** (Hamlib) radiokohtaisesti: oma rigctld (esim. NeoAPRS:n tai flrigin rinnalla) tai BM Monitor käynnistää
-  rigctld:n mallille ja CAT-portille; *Testaa* kysyy taajuuden ja moodin. Ohjatun radion taajuus näkyy yläpalkissa, ja
-  klikkaamalla voi valita APRS-taajuuden (144,800, 144,390, 145,825, 432,500, 10,1476) tai kirjoittaa oman. Radio on
+  rigctld:n mallille ja CAT-portille; *Testaa* kysyy taajuuden ja moodin. Kaapeli, jonka RTS-linja avaa
+  lähettimen (esim. Digirig Mobile), valitaan samassa kohdassa.
+  **Radiot-valikko** (yläpalkki, 0.51) näyttää kaikki käytössä olevat radiot: tila, taajuus, moodi, signaali ja painikkeet
+  BAND, V/M, MODE, APRS ja ▲▼. Radion näyttöä klikkaamalla avautuu **radiopaneeli**: HF-radiolle viisarimittari, säätönuppi,
+  bandit ja muistilista, FM-radiolle etupaneeli (A/B, TONE, RPT) ja puhelimella käsiradio numeronäppäimineen. Hamlib kertoo,
+  mitä radio osaa, ja muut painikkeet jäävät pois. Muistipaikat, bandien viimeisimmät taajuudet ja A/B ovat ohjelman omia.
+  Paneeli ei avaa lähetintä. Radiotyyppi *Vain radion ohjaus (CAT)* on radiolle, jota ei käytetä APRS:ään (esim. HF-radio).
+  **APRS-taajuudet:** jokaisella radiolla on oma muokattava lista (muistipaikat, joissa on rasti *APRS*). Valmiina on maasi
+  2 metrin taajuus ja HF:llä 7,0476 USB, 10,1476 USB ja 14,103 LSB (alueen 1 ulkopuolella vain siellä käytetyt). Kun radion
+  ohjaus kertoo radion olevan muualla, majakka, digi, iGaten lähetys ja viestit odottavat; toinen saman kaistan radio jatkaa
+  niiden lähettämistä. APRS-taajuudella toistinväli ja split eivät ole käytössä. Radio on
   totuus: käsin käännetty taajuus näkyy parin sekunnin kuluttua, eikä ohjelma palauta vanhaa. Taajuutta ei vaihdeta, jos
-  ohjelma on lähettänyt radiolla viimeisen 5 sekunnin aikana (muiden ohjelmien, esim. Direwolfin majakan, lähetyksiä
-  ohjelma ei näe). Jos radion ohjaus ei salli vaihtoa (esim. pelkkä lähettimen avaus -silta, joka ilmoittaa kiinteän
+  ohjelma on lähettänyt radiolla viimeisen 5 sekunnin aikana tai radio kertoo lähettävänsä. Jos radion ohjaus ei salli vaihtoa (esim. pelkkä lähettimen avaus -silta, joka ilmoittaa kiinteän
   taajuuden), taajuus vain näytetään ja valikko kertoo syyn.
 - **APRS-palvelut:** viestilomakkeen *Palvelut*-valikko täyttää vastaanottajan ja komennon alun ja kertoo, mitä lisätään:
   APRS Thursday (ANSRVR: tervehdys `CQ HOTG`, jäsenyyden jatko `K HOTG`, eroaminen `U HOTG`; kirjautuminen ilman

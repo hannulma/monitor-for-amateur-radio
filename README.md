@@ -79,7 +79,7 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   whose audio is connected to the computer's sound card (e.g. Yaesu HRI-200, SignaLink, Digirig or the radio's USB audio).
   The app starts the bundled [Dire Wolf](https://github.com/wb2osz/direwolf) in the background and writes its settings:
   you choose the sound card (input and output), the speed (1200 VHF/UHF, 300 HF – on HF seven parallel demodulators tolerate mistuning) and how the transmitter is keyed – with
-  radio control (rigctld, e.g. HRI-200), a serial port RTS or DTR line, the sound card's CM108 GPIO (Digirig, AllScan) or
+  radio control (rigctld, e.g. HRI-200), a serial port RTS or DTR line (e.g. Digirig Mobile), the sound card's CM108 GPIO (Digirig Lite, AllScan) or
   VOX. The status shows the audio level (good is about 30–70) and errors in plain language (e.g. the sound card is used
   by another program). Only one program can use a sound card at a time: close NeoAPRS or Graywolf if they use the same
   card. macOS asks for microphone permission the first time (the sound card input). The radio status shows the audio
@@ -155,10 +155,19 @@ The tabs are grouped: **BrandMeister · Statistics · Devices · Check-in │ AP
   hint. **Find my radio** goes through the serial ports by listening only (sends nothing, RTS and DTR low) and tells which
   port and speed gives KISS packets, Yaesu FTM packet output or text; a found port can be added as a radio. **Radio control** (Hamlib) per radio:
   your own rigctld (e.g. alongside NeoAPRS or flrig) or BM Monitor starts rigctld for a model and CAT port; *Test* reads
-  the frequency and mode. A controlled radio's frequency is shown in the top bar; click it to pick an APRS frequency
-  (144.800, 144.390, 145.825, 432.500, 10.1476) or type your own. The radio is the truth: turning the dial by hand shows
-  within seconds and is never undone. The frequency is not changed within 5 seconds of the app's own transmission (the
-  app cannot see other programs' transmissions, such as a Direwolf beacon). If the radio control does not allow changes
+  the frequency and mode. A cable whose RTS line keys the
+  transmitter (e.g. Digirig Mobile) is chosen in the same place.
+  **The Radios menu** (top bar, 0.51) shows every radio in use: status, frequency, mode, signal and the keys BAND, V/M, MODE,
+  APRS and ▲▼. Click a radio's display to open its **panel**: an S-meter, tuning knob, bands and memory list for an HF radio,
+  a front panel (A/B, TONE, RPT) for an FM radio and a handheld with a keypad on a phone. Hamlib tells what the radio can do,
+  and other keys are left out. Memory channels, the last frequency of each band and A/B are stored in the app. The panel never
+  keys the transmitter. The radio type *Radio control only (CAT)* is for a radio not used for APRS (e.g. an HF radio).
+  **APRS frequencies:** each radio has its own editable list (memory channels ticked *APRS*). Your country's 2 m frequency is
+  ready, and on HF 7.0476 USB, 10.1476 USB and 14.103 LSB (outside Region 1 only the ones used there). When radio control
+  says the radio is elsewhere, the beacon, digipeater, iGate transmissions and messages wait; another radio on the same band
+  carries on with them. Repeater shift and split are not available on an APRS frequency. The radio is the truth: turning the
+  dial by hand shows within seconds and is never undone. The frequency is not changed within 5 seconds of the app's own
+  transmission or while the radio says it is transmitting. If the radio control does not allow changes
   (e.g. a bridge that only keys the transmitter and reports a fixed frequency), the frequency is just shown with the reason.
 - **APRS services** – the message form's *Services* menu fills in the recipient and the start of the command and says what
   to add: APRS Thursday (ANSRVR: greeting `CQ HOTG`, keep membership `K HOTG`, leave `U HOTG`; check in without a broadcast

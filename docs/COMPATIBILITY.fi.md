@@ -25,7 +25,8 @@ GitHubin issueissa, niin taulukko täydentyy. Mainitse radion malli, kaapeli tai
 | NeoAPRS (radio NeoAPRS:n takana) | KISS TCP | ✔ | ✔ | Linux, Windows, macOS | ✅ |
 | Graywolf | KISS TCP | ✔ | ✔ | Windows | ✅ |
 | Dire Wolf (erillinen) | KISS TCP tai AGWPE | ✔ | ✔ | kaikki | ✅ (sama Direwolf on ohjelman mukana) |
-| Digirig Mobile / CM108-äänikortti | Äänikortti, packet 1200, avaus äänikortin GPIO:lla | ✔ | ✔ | kaikki | 🧪 – ohje: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.fi.md) |
+| Digirig Mobile | Äänikortti, packet 1200, avaus sarjaportin RTS-linjalla; CAT samasta portista | ✔ | ✔ | kaikki | 🧪 – ohje: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.fi.md) |
+| Digirig Lite / CM108-äänikortti | Äänikortti, packet 1200, avaus äänikortin GPIO:lla | ✔ | ✔ | kaikki | 🧪 – ohje: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.fi.md) |
 | SignaLink USB | Äänikortti, packet 1200, VOX | ✔ | ✔ | kaikki | 🧪 |
 | Mobilinkd TNC (USB tai Bluetooth) | KISS TNC sarjaportissa | ✔ | ✔ | kaikki | 🧪 |
 | Kenwood TH-D74 / TH-D75 (KISS-tila) | KISS TNC sarjaportissa | ✔ | ✔ | kaikki | 🧪 |

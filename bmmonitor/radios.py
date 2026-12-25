@@ -22,7 +22,8 @@ from .i18n import tr
 
 log = logging.getLogger("bmmonitor.radios")
 
-TYPES = ("dw_audio", "kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "yaesu_rx", "agwpe", "sim")
+TYPES = ("dw_audio", "kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "yaesu_rx", "agwpe", "sim", "rig")
+CONTROL_ONLY = ("rig",)              # vain radion ohjaus (esim. HF-radio): ei pakettiyhteyttä, ei lähetystä
 SERIAL_TYPES = ("kiss_serial", "kenwood", "kpc3", "tnc2", "yaesu_rx")
 # Vain vastaanotto: Yaesu FTM (FTM-100/300/310/400/500) COM PORT → OUTPUT: PACKET tulostaa radion kuulemat
 # APRS-paketit tekstinä. Radiolle ei kirjoiteta mitään (ei käskyjä eikä paketteja); RTS ja DTR pidetään alhaalla.
@@ -250,7 +251,7 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
             raise ValueError(tr("Virheellinen valinta"))
         r["band"] = band
         r["enabled"] = bool(it.get("enabled", True))
-        r["tx"] = bool(it.get("tx", kind not in ("sim", "tnc2"))) and kind not in RX_ONLY
+        r["tx"] = bool(it.get("tx", kind not in ("sim", "tnc2"))) and kind not in RX_ONLY + CONTROL_ONLY
         if kind in ("kiss_tcp", "agwpe"):
             h = str(it.get("host") or "").strip() or "127.0.0.1"
             if not HOST_RE.match(h):
@@ -284,12 +285,23 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
                 r["rig"] = rig_spec(it.get("rig") or prev.get(rid, {}).get("rig") or {})
             except ValueError:
                 raise ValueError(tr("Radion ohjaus: tarkista osoite tai malli ja CAT-portti ({n})", n=r["name"] or kind)) from None
+        if isinstance(prev.get(rid, {}).get("mem"), list):
+            r["mem"] = prev[rid]["mem"]             # muistipaikat muutetaan vain radiopaneelista
         out.append(r)
     return out
 
 
+def rts_shared(r: dict) -> bool:
+    """CAT ja lähettimen avaus (RTS) samassa sarjaportissa, kuten Digirig Mobilessa: rigctld pitää portin, joten Direwolf ei voi
+    avata sitä. Lähetin avataan silloin radion ohjauksen kautta (rigctld -P RTS)."""
+    g, d = r.get("rig") or {}, r.get("dw") or {}
+    return r.get("type") == "dw_audio" and g.get("kind") == "start" and d.get("ptt") == "rts" and bool(d.get("ptt_dev")) and d["ptt_dev"] == g.get("port")
+
+
 def describe(r: dict) -> str:
     k = r.get("type")
+    if k in CONTROL_ONLY:
+        return tr("vain radion ohjaus")
     if k in ("kiss_tcp", "agwpe"):
         return f"{r.get('host')}:{r.get('port')}"
     if k in SERIAL_TYPES:
@@ -748,6 +760,8 @@ class DirewolfLink(KissTcpLink):
     async def session(self):
         from .direwolf import build_conf
         dw = self.cfg.get("dw") or {}
+        if rts_shared(self.cfg):
+            dw = {**dw, "ptt": "rig", "ptt_dev": ""}
         rig = self.rig_addr() if dw.get("ptt") == "rig" else ""
         build_conf(dw, 1, rig)                      # tarkistus ennen käynnistystä (selkokielinen virhe)
         self.dwp.stop()

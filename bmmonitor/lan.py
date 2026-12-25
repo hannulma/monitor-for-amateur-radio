@@ -74,7 +74,7 @@ def _rig(i: dict) -> str:
     if (r.get("kind") or "none") == "none":
         return ""
     import json
-    return json.dumps({k: r.get(k) for k in ("kind", "addr", "model", "port", "speed") if r.get(k) not in (None, "")}, sort_keys=True)
+    return json.dumps({k: r.get(k) for k in ("kind", "addr", "model", "port", "speed", "rts") if r.get(k) not in (None, "")}, sort_keys=True)
 
 
 def _dw(i: dict) -> str:
