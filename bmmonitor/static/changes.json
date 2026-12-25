@@ -2,6 +2,27 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.51.0",
+      "date": "2026-12-25",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.51.0: yläpalkin Radiot-valikko näyttää kaikki radiosi, ja CAT-ohjattavalle radiolle avautuu radiopaneeli. Laitteet-välilehden osiot ovat nyt BrandMeister- ja Winlink-välilehdillä, ja APRS-kartan suodatin koskee kaikkia APRS-tasoja.",
+          "en": "Stable release 0.51.0: the Radios menu in the top bar shows all your radios, and a CAT-controlled radio opens a radio panel. The sections of the Devices tab are now on the BrandMeister and Winlink tabs, and the APRS map filter applies to every APRS layer."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "APRS-kartan suodatin rajaa nyt myös sääasemat, objektit ja asemien jäljet, ja sama asema näkyy vain kerran.",
+          "en": "The APRS map filter now also limits weather stations, objects and station trails, and a station is shown only once."
+        },
+        {
+          "fi": "Digirig-ohje: Digirig Mobile avaa lähettimen sarjaportin RTS-linjalla, ei äänikortin GPIO:lla.",
+          "en": "Digirig guide: Digirig Mobile keys the transmitter with the serial port's RTS line, not the sound card GPIO."
+        }
+      ]
+    },
+    {
       "v": "0.51.0b3",
       "date": "2026-12-25",
       "new": [
