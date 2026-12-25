@@ -209,6 +209,7 @@ class AprsClient:
         self.reader: asyncio.StreamReader | None = None
         self.writer: asyncio.StreamWriter | None = None
         self.connected = False
+        self.since: float | None = None        # yhteys auki tästä lähtien
         self.verified = None          # True/False palvelimen logresp-vastauksesta
         self.server_name = ""
         self.error = None
@@ -294,7 +295,7 @@ class AprsClient:
         self._filter_sent = self._filter()
         self.writer.write(f"user {login} pass {passcode} vers BMMonitor {__version__} filter {self._filter_sent}\r\n".encode())
         await self.writer.drain()
-        self.connected = True
+        self.connected, self.since = True, time.time()
         logquiet.ok(log, "APRS-IS")
         self.error = None
         self.verified = None
@@ -350,7 +351,7 @@ class AprsClient:
                 log.debug("Aktivoija APRS-IS:ssä", exc_info=True)
         if self.hub.rf is not None and ":" in line and not line.startswith(("#",)):
             try:
-                if self.hub.rf.wants_is():
+                if self.hub.rf.wants_is() or self.hub.rf.follow.wants(line):
                     self.hub.rf.handle_is_line(line)
             except Exception:  # noqa: BLE001
                 log.debug("APRS-IS-kartta", exc_info=True)

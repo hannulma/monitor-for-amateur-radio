@@ -4,6 +4,7 @@ let fsSec = null;
 const fsApi = el => el.requestFullscreen || el.webkitRequestFullscreen;
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 function fsAfter() {
+  legsPlace(); scPlace();
   [covMap, propMap, rptMap].forEach(m => { if (m) setTimeout(() => m.invalidateSize(), 60); });
   if (typeof satRedraw === "function") setTimeout(satRedraw, 60);
   document.querySelectorAll(".fsbtn a, button.fsbtn").forEach(b => { const on = !!fsSec; b.title = T(on ? "Pienennä" : "Koko ruutu"); b.setAttribute("aria-pressed", String(on)); });
@@ -39,6 +40,16 @@ async function fsToggle(sec) {
   fsAfter();
 }));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && fsSec && !fsElement()) fsSet(fsSec, false); });
+// Selitteet kartan alla vaakariveillä; koko ruudulla ja kapealla näytöllä sivupaneelissa
+const legsNarrow = window.matchMedia("(max-width: 980px)");
+function legsPlace() {
+  document.querySelectorAll(".covwrap").forEach(w => {
+    const l = w.querySelector(".maplegs"), side = w.querySelector(".covside"), col = w.querySelector(".mapcol"); if (!l) return;
+    const inSide = legsNarrow.matches || w.closest("section").classList.contains("fs");
+    if (l.parentElement !== (inSide ? side : col)) { if (inSide) side.insertBefore(l, $("covFarH").parentElement === side ? $("covFarH") : null); else col.appendChild(l); }
+  });
+}
+legsNarrow.addEventListener("change", legsPlace); legsPlace();
 // ---------- APRS-kartta: oma GPS-sijainti, etäisyys ja suunta, mittatyökalu ----------
 function bearingDeg(a, b) {
   const r = Math.PI / 180, f1 = a[0] * r, f2 = b[0] * r, dl = (b[1] - a[1]) * r;
@@ -48,6 +59,11 @@ function bearingDeg(a, b) {
 function distBear(a, b) {      // "12,3 km · 245° LO"
   const km = kmFrom(a, b[0], b[1]), d = bearingDeg(a, b);
   return `${D(km, km < 10 ? 1 : 0)} · ${d}° ${DIRS8()[Math.round(d / 45) % 8]}`;
+}
+function distLine(ll) {        // ponnahdusikkunan viimeinen rivi: etäisyys ja suunta GPS-sijainnista tai kotoa
+  const me = myPos();
+  return !me || (Math.abs(ll.lat - me[0]) < 1e-6 && Math.abs(ll.lng - me[1]) < 1e-6) ? ""
+    : `<div class="dbline muted">📏 ${esc(gpsPos() ? T("Sinusta (GPS)") : T("Kotisijainnista"))}: ${esc(distBear(me, [ll.lat, ll.lng]))}</div>`;
 }
 let covGpsMark = null, covGpsKind = "", covMeasure = null;
 function gpsArrowIcon(course) {
@@ -87,13 +103,10 @@ function covTools(map) {
   }});
   new C().addTo(map);
   map.on("click", e => { if (covMeasure && covMeasure.active) measureAdd(map, e.latlng); });
-  map.on("popupopen", e => {      // etäisyys ja suunta omasta sijainnista jokaiseen ponnahdusikkunaan
-    const src = e.popup._source, me = myPos();
-    if (!src || !src.getLatLng || !me || src === covGpsMark) return;
-    const ll = src.getLatLng(), c = e.popup.getContent();
-    if (typeof c !== "string" || (Math.abs(ll.lat - me[0]) < 1e-6 && Math.abs(ll.lng - me[1]) < 1e-6)) return;
-    const line = `<div class="dbline muted">📏 ${esc(gpsPos() ? T("Sinusta (GPS)") : T("Kotisijainnista"))}: ${esc(distBear(me, [ll.lat, ll.lng]))}</div>`;
-    e.popup.setContent(c.replace(/<div class="dbline[^]*$/, "") + line);   // sisältö päivittyy, rivi vain kerran
+  map.on("popupopen", e => {      // etäisyys ja suunta omasta sijainnista; markNew-merkit ja lentokoneet lisäävät rivin itse (distLine)
+    const src = e.popup._source, c = e.popup.getContent();
+    if (!src || !src.getLatLng || src === covGpsMark || typeof c !== "string") return;
+    e.popup.setContent(c.replace(/<div class="dbline[^]*$/, "") + distLine(src.getLatLng()));   // sisältö päivittyy, rivi vain kerran
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && covMeasure && covMeasure.active) measureStop(map); });
 }
@@ -497,7 +510,7 @@ function markNew(it) {
   const ic = it.icon(), m = L.marker(it.at, {icon: ic, keyboard: false, zIndexOffset: it.z || 0});
   m._it = it; m._icKey = iconKey(ic);
   m.bindTooltip(mapLabel(it.label, it.off || 6, it.cls || "covlbl", it.perm));
-  if (it.popup) m.bindPopup(() => m._it.popup());
+  if (it.popup) m.bindPopup(() => m._it.popup() + distLine(m.getLatLng()));
   return m;
 }
 function markUpdate(m, it) {
@@ -515,7 +528,7 @@ function popupRefresh(m) {         // avoimen kortin tiedot ajan tasalle siirtä
   p.options.autoPan = false; p.update(); p.options.autoPan = pan;
 }
 const markTrail = (id, pts, color) => ({id, sig: [pts.length, pts[0], pts[pts.length - 1], color].join("|"), make: () => trailPoly(pts, color)});
-const covMarkGroups = () => [covStations, covWx, covObj, covIs, covAis, covAct];
+const covMarkGroups = () => [covStations, covWx, covObj, covIs, covAis, covAct, covFol];
 function covLayersSaved() { try { return JSON.parse(localStorage.getItem(COV_LAYERS_KEY) || "null") || {}; } catch (e) { return {}; } }
 function covLayerOn(name) { const v = covLayersSaved()[name]; return ["is", "trf", "rep", "trains", "cams", "warn"].includes(name) ? v === true : v !== false; }
 const COV_DARK = ["#16405a", "#1f5f86", "#2c82b6", "#4fb3ff", "#b3e0ff"];    // vähän → paljon (yksi sävy, tumma pohja)
@@ -839,7 +852,7 @@ function renderExtra() {
       label: esc(covLabels ? `${w.name}${t ? " · " + t : ""}` : t || w.name), perm: covLabels || !!t,
       popup: () => `<b>${esc(w.name)}</b> <span class="muted">${esc(T("Sääasema"))}</span><br>${wxText(w.data) || esc(T("Ei säätietoja"))}<br>`
         + `<span class="muted">${esc(T("Havainto {a}", {a: ago(w.time)}))} · ${esc(extraHow(w))}${w.km != null && !myPos() ? " · " + esc(D(w.km)) : ""}</span>`
-        + (w.rf ? `<br><span class="muted">${esc(T("Kuultu myös radiolla {a} ({h})", {a: ago(w.rf.time), h: extraHow(w.rf)}))}</span>` : "")};
+        + (w.rf ? `<br><span class="muted">${esc(T("Kuultu myös radiolla {a} ({h})", {a: ago(w.rf.time), h: extraHow(w.rf)}))}</span>` : "") + cardBtn(w.name)};
   }));
   markSync(covMap, covObj, covObjData.map(o => ({id: o.name, at: [o.lat, o.lon], icon: () => staIcon("obj", false, false, o.sym),
     label: esc(o.name), perm: covLabels, cls: "covlbl",
@@ -852,10 +865,11 @@ function renderExtra() {
   if (covMap.hasLayer(covWx)) wxList.forEach(w => own.add(w.name));
   const net = (covMap.hasLayer(covIs) ? covIsData : []).filter(st => !own.has(st.name));
   covNum.net += net.length;
-  markSync(covMap, covIs, net.map(st => ({id: st.name, at: [st.lat, st.lon], icon: () => staIcon("is", false, "net", st.sym), z: -1000,
-    label: esc(st.name), perm: covLabels, cls: covLbl("net"),
-    popup: () => `<b>${esc(st.name)}</b> <span class="muted">APRS-IS${st.sym ? " · " + esc(st.sym) : ""}</span><br>`
-      + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.time)}))} · ${esc(extraHow(st))}${st.km != null && !myPos() ? " · " + esc(D(st.km)) : ""}</span>`})));
+  renderFolMarks(new Set([...own, ...net.map(st => st.name)]));
+  markSync(covMap, covIs, net.map(st => ({id: st.name, at: [st.lat, st.lon], icon: () => staIcon("is", false, "net", st.sym),
+    ...staMark(st.name, covLbl("net"), -1000),
+    popup: () => `<b>${esc(st.name)}</b> <span class="muted">APRS-IS${st.sym ? " · " + esc(st.sym) : ""}</span><br>` + emgLine(st.name)
+      + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.time)}))} · ${esc(extraHow(st))}${st.km != null && !myPos() ? " · " + esc(D(st.km)) : ""}</span>` + cardBtn(st.name)})));
   covStaLegend();
 }
 const covNum = {sta: 0, net: 0};          // kartalla nyt: radiolta (myös iGaten kautta) ja verkosta
@@ -864,12 +878,12 @@ const covDigiCalls = () => ((covSum && covSum.digis) || []).filter(d => d.lat !=
 function staPopup(st) {
   const k = STA_KIND[st.kind] || STA_KIND.fixed;
   const how = st.via_direct ? T("suoraan") : T("digin {d} kautta", {d: st.via});
-  return `<b>${esc(st.call)}</b> <span class="muted">${esc(T(k[0]))}${st.sym ? " · " + esc(symName(st.sym) || st.sym) : ""}</span><br>`
+  return `<b>${esc(st.call)}</b> <span class="muted">${esc(T(k[0]))}${st.sym ? " · " + esc(symName(st.sym) || st.sym) : ""}</span><br>` + emgLine(st.call)
     + `${esc(T("Viimeksi kuultu"))}: ${esc(ago(st.last))} (${esc(how)})<br>`
     + `${esc(T("Paketteja"))}: ${esc(st.packets)}${st.direct ? " · " + esc(T("suoraan {n}", {n: st.direct})) : ""}<br>`
     + (st.km != null && !myPos() ? `${esc(T("Etäisyys"))}: ${esc(D(st.km))}<br>` : "")
     + (st.path ? `${esc(T("Polku"))}: <code>${esc(st.path)}</code><br>` : "")
-    + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.pos_time)}))}</span>` + staMoved(st);
+    + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.pos_time)}))}</span>` + staMoved(st) + cardBtn(st.call);
 }
 function staMoved(st) {        // merkki on siinä, missä radio kuuli aseman; verkko voi tietää uudemman paikan
   const n = !covFiltered() && covMap.hasLayer(covIs) && covIsData.find(x => x.name === st.call);
@@ -884,12 +898,12 @@ function renderStations() {
   const rf = new Set(shown.map(st => st.call));
   const gate = covGateData.filter(g => !rf.has(g.name) && g.kind !== "wx");
   markSync(covMap, covStations, shown.map(st => ({id: st.call, at: [st.lat, st.lon], icon: () => staIcon(st.kind, false, false, st.sym),
-    label: esc(st.call), perm: covLabels, cls: "covlbl", popup: () => staPopup(st)}))
+    ...staMark(st.call, "covlbl", 0), popup: () => staPopup(st)}))
     .concat(gate.map(g => ({id: "gate:" + g.name, at: [g.lat, g.lon], icon: () => staIcon(g.kind, false, true, g.sym),      // iGaten radioon välittämä: ontto merkki
-      label: esc(g.name), perm: covLabels, cls: "covlbl",
+      ...staMark(g.name, "covlbl", 0),
       popup: () => `<b>${esc(g.name)}</b> <span class="muted">${esc(T((STA_KIND[g.kind] || STA_KIND.fixed)[0]))}${g.sym ? " · " + esc(g.sym) : ""}</span><br>`
         + `${esc(extraHow(g))}<br>${g.km != null && !myPos() ? esc(T("Etäisyys")) + ": " + esc(D(g.km)) + "<br>" : ""}`
-        + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(g.time)}))} · ${esc(T("ei mukana RF-kuuluvuudessa"))}</span>`}))),
+        + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(g.time)}))} · ${esc(T("ei mukana RF-kuuluvuudessa"))}</span>` + cardBtn(g.name)}))),
     shown.filter(st => st.trail && st.trail.length > 1).map(st => markTrail(st.call, st.trail, "#7e57c2")));
   covNum.sta = covMap.hasLayer(covStations) ? shown.length + gate.length : 0;
   covStaLegend();
@@ -978,8 +992,10 @@ function renderCov() {
   renderCovRadios(j.radios);
   $("covChip").innerHTML = covVia ? `<span class="covchip">${esc(T("Vain {c} kautta", {c: covVia}))}<button id="covClear" title="${esc(T("Näytä kaikki"))}">✕</button></span>` : "";
   if (covVia) $("covClear").onclick = () => covPick(covVia);
-  $("covFar").innerHTML = j.far.length ? j.far.map(f => `<tr><td><span class="call clk" data-q="${esc(f.call)}">${esc(f.call)}</span></td><td class="num">${esc(D(f.km))}</td><td class="muted">${esc(ago(f.last))}</td></tr>`).join("")
+  const far = covFarOpen ? j.far : j.far.slice(0, 5);
+  $("covFar").innerHTML = far.length ? far.map(f => `<tr><td><button type="button" class="linkbtn call" data-stacard="${esc(f.call)}">${esc(f.call)}</button></td><td class="num">${esc(D(f.km))}</td><td class="muted">${esc(ago(f.last))}</td></tr>`).join("")
     : `<tr><td class="muted">${esc(T(j.home ? "Ei vielä." : "Aseta oma sijainti Palvelut-välilehdellä."))}</td></tr>`;
+  $("covFarAll").style.display = j.far.length > 5 ? "" : "none"; $("covFarAll").textContent = covFarOpen ? T("Näytä vähemmän") : T("Näytä kaikki {n}", {n: j.far.length});
   // digitaulukko
   const vd = Math.max(1, t.via_digi);
   $("digiCount").textContent = j.digis.length ? `(${j.digis.length})` : "";
@@ -1011,6 +1027,8 @@ function renderCov() {
   }
   renderStations(); renderExtra();
 }
+let covFarOpen = false;
+$("covFarAll").onclick = () => { covFarOpen = !covFarOpen; renderCov(); };
 $("covPeriod").onchange = covRefresh;
 $("covMode").onchange = () => { covLoadCells(); covLoadStations(); covLoadExtra(); };
 $("covRadio").onchange = () => { covLoadSummary(); covLoadCells(); covLoadStations(); covLoadExtra(); };
@@ -1373,6 +1391,8 @@ function fillRx() {
   const c = S.config.aprsrx || {};
   $("rxEnabled").checked = !!c.enabled; $("rxEnabledTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
   if (!radioDirty) { bandDraft = {bands: JSON.parse(JSON.stringify(c.bands || {})), main: c.main_band || ""}; radioDraft = (c.radios || []).map(r => ({...r})); renderRadios(); }
+  const em = c.emergency || {};
+  $("emOn").checked = em.enabled !== false; $("emQuiet").checked = em.quiet !== false; $("emSms").checked = !!em.sms; $("flSms").checked = !!c.follow_sms;
   $("rxAlerts").checked = !!c.alerts; $("rxAuto").checked = !!c.auto_digis; $("rxSms").checked = !!c.sms;
   $("rxSilence").value = c.silence_min; $("rxIsKm").value = c.is_km || 0; $("rxMinHeard").value = c.min_heard; $("rxWatch").value = (c.watch || []).join(" ");
   $("rxTiles").value = S.config.map_tiles || ""; $("rxTilesAttr").value = S.config.map_tiles_attr || "";
@@ -1696,7 +1716,7 @@ $("btnBeaconNow").onclick = async () => {
 function collectRx() {
   return {aprsrx: {enabled: $("rxEnabled").checked, radios: collectRadios(), bands: bandDraft.bands, main_band: bandDraft.main, alerts: $("rxAlerts").checked,
     auto_digis: $("rxAuto").checked, sms: $("rxSms").checked, silence_min: $("rxSilence").value, is_km: $("rxIsKm").value, min_heard: $("rxMinHeard").value,
-    watch: $("rxWatch").value,
+    watch: $("rxWatch").value, follow_sms: $("flSms").checked, emergency: {enabled: $("emOn").checked, quiet: $("emQuiet").checked, sms: $("emSms").checked},
     kiss_server: {enabled: $("ksEnabled").checked, rx_only: $("ksRxOnly").checked, lan: $("ksLan").checked, port: +$("ksPort").value || 8002}}, map_tiles: $("rxTiles").value, map_tiles_attr: $("rxTilesAttr").value};
 }
 async function saveRx() {
@@ -2097,7 +2117,7 @@ function renderAdsb() {
     if (!m) {
       m = L.marker([a.lat, a.lon], {icon: adsbIcon(a), keyboard: false, zIndexOffset: a.emergency ? 900 : 300})
         .bindTooltip(mapLabel(txt, 11, cls, perm));
-      m._ac = a; m._icKey = iconKey(m.options.icon); { const k = m; m.bindPopup(() => adsbPopup(k._ac), {minWidth: 300, maxWidth: 320}); }
+      m._ac = a; m._icKey = iconKey(m.options.icon); { const k = m; m.bindPopup(() => adsbPopup(k._ac) + distLine(k.getLatLng()), {minWidth: 300, maxWidth: 320}); }
       adsbMarkers.set(a.hex, m.addTo(covAdsb));
     } else {
       const old = m.getLatLng(), np = adsbPredict(a, now / 1000);

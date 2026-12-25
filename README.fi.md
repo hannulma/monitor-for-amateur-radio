@@ -229,6 +229,13 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **Etäisyys ja suunta APRS-kartalla**: jokainen kartan ponnahdusikkuna näyttää etäisyyden ja suunnan GPS-sijainnistasi
   (tai kotoa); 📏-työkalu mittaa etäisyyden ja suunnan klikkaamiesi pisteiden välillä, ⌖ keskittää kartan sijaintiisi,
   ja GPS-sijaintisi näkyy kulkusuuntaan osoittavana nuolena.
+- **Asemakortti ja seurattavat asemat** (APRS-kartan ponnahdusikkuna → *Asemakortti*): yhdessä ikkunassa aseman reitti
+  kartalla, nopeus, korkeus, kommentti, mitä kautta oma radiosi on sen kuullut, viimeisimmät paketit ja viestinne. *Seuraa*
+  ottaa aseman seurantaan: ilmoitus tulee, kun asema alkaa taas kuulua, lähtee liikkeelle, saapuu valitsemallesi alueelle
+  tai poistuu sieltä tai hiljenee. Seurattavat näkyvät kartalla tähdellä ja omassa taulukossaan.
+- **APRS-hätäviestien hälytys** (APRS → Asetukset → Hälytykset): ohjelma hälyttää, kun asema lähettää sijaintinsa hätätilassa
+  (radion valikon Emergency tai kommentin `!EMERGENCY!`). Hälytys tulee oletuksena myös hiljaisina tunteina. Ohjelma ei
+  ilmoita viranomaisille: jos hätä on todellinen, soita hätänumeroon.
 - **APRS-tiedotteet ja ryhmät** (APRS → Tiedotteet ja ryhmät): tiedotteet (BLN0–9), ilmoitukset (BLNA–Z) ja
   ryhmätiedotteet (esim. BLN1WX) radiolta sekä APRS-IS:stä lähialueelta (lähettäjän kutsun maa, 300/1000/3000 km) tai
   valitsemistasi ryhmistä yhdellä taululla (toistot yhdistetään, uusi teksti korvaa vanhan). Oma tiedote radioon,

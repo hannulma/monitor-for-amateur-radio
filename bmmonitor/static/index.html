@@ -250,7 +250,15 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <option value="RTTY">RTTY</option><option value="WSPR">WSPR</option><option value="OTHER">Muut</option></select>
       <label class="switch" title="Radiosää päällä"><input type="checkbox" id="propEnabled"><span class="sl"></span><span class="swtxt" id="propEnabledTxt">Pois</span></label></h2>
     <div class="covwrap propwrap">
-      <div id="propMap" aria-label="Radiosää: missä sinut kuultiin ja mille bandeille keli on auki"></div>
+      <div class="mapcol">
+        <div id="propMap" aria-label="Radiosää: missä sinut kuultiin ja mille bandeille keli on auki"></div>
+        <div class="maplegs">
+          <div class="hint">Tasot valitaan kartan oikeasta yläkulmasta. Viiva kulkee lähettäjältä kuulijalle. Klikkaa pistettä nähdäksesi
+            raportin tiedot. Raportit kerätään vain, kun Radiosää on päällä; tiedot säilyvät 6 tuntia.</div>
+          <div class="hint">Data from PSK Reporter by Philip Gladstone. Live spots from mqtt.pskreporter.info by Tom Fanning M0LTE.
+            CW/RTTY: Reverse Beacon Network (reversebeacon.net).</div>
+        </div>
+      </div>
       <div class="covside">
         <div class="hint" id="propStatus" style="margin:0"></div>
         <h3>Bandit nyt</h3>
@@ -273,10 +281,6 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <a href="https://www.dxinfocentre.com/tropo_eeu.html" target="_blank" rel="noopener">Hepburnin tropoennuste</a>.
             Revontuliovaali: NOAA SWPC OVATION.</div>
         </div>
-        <div class="hint">Tasot valitaan kartan oikeasta yläkulmasta. Viiva kulkee lähettäjältä kuulijalle. Klikkaa pistettä nähdäksesi
-          raportin tiedot. Raportit kerätään vain, kun Radiosää on päällä; tiedot säilyvät 6 tuntia.</div>
-        <div class="hint">Data from PSK Reporter by Philip Gladstone. Live spots from mqtt.pskreporter.info by Tom Fanning M0LTE.
-          CW/RTTY: Reverse Beacon Network (reversebeacon.net).</div>
       </div>
     </div>
   </section>
@@ -1088,27 +1092,33 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <label><input type="checkbox" id="adsbPredict" autocomplete="off"> Liikuta koneita sujuvasti (ennuste nopeudesta ja suunnasta)</label>
         </div></span>
     </h2>
+    <div id="emgBar" role="alert" hidden></div>
     <div class="covwrap">
-      <div id="covMap" aria-label="APRS-kartta: radiolla kuullut asemat, digipiitterit ja RF-kuuluvuus"></div>
+      <div class="mapcol">
+        <div id="covMap" aria-label="APRS-kartta: radiolla kuullut asemat, digipiitterit ja RF-kuuluvuus"></div>
+        <div class="maplegs" id="covLegs">
+          <div class="covleg" id="covLegend"></div>
+          <div class="covleg" id="covStaLegend"></div>
+          <div class="covleg" id="covAisLegend"></div>
+          <div class="hint" id="covAisState" style="display:none"></div>
+          <div class="hint" id="covTrfState" style="display:none"></div>
+          <div class="covleg covwarnleg" id="covWarnLegend"></div>
+          <div class="hint" id="covWarnState" style="display:none"></div>
+          <div class="covleg" id="covAdsbLegend"></div>
+          <div class="hint" id="covAdsbState" style="display:none"></div>
+          <div class="hint">Tasot valitaan kartan oikeasta yläkulmasta. RF-kuuluvuuden ruutu = lähettäjän ilmoittama sijainti.
+            Klikkaa digiä kartalla tai taulukossa, niin näet sen kautta kuullut alueet ja asemat.</div>
+        </div>
+      </div>
       <div class="covside">
         <div class="hint" id="covStatus" style="margin:0"></div>
         <div id="covChip"></div>
         <h3>Jakso</h3>
         <div class="covtot" id="covTotals"></div>
         <div id="covRadios"></div>
-        <div class="covleg" id="covLegend"></div>
-        <div class="covleg" id="covStaLegend"></div>
-        <div class="covleg" id="covAisLegend"></div>
-        <div class="hint" id="covAisState" style="display:none"></div>
-        <div class="hint" id="covTrfState" style="display:none"></div>
-        <div class="covleg covwarnleg" id="covWarnLegend"></div>
-        <div class="hint" id="covWarnState" style="display:none"></div>
-        <div class="covleg" id="covAdsbLegend"></div>
-        <div class="hint" id="covAdsbState" style="display:none"></div>
-        <div class="hint">Tasot valitaan kartan oikeasta yläkulmasta. RF-kuuluvuuden ruutu = lähettäjän ilmoittama sijainti.
-          Klikkaa digiä kartalla tai taulukossa, niin näet sen kautta kuullut alueet ja asemat.</div>
-        <h3>Kauimmat suoraan kuullut</h3>
+        <h3 id="covFarH">Kauimmat suoraan kuullut</h3>
         <table><tbody id="covFar"></tbody></table>
+        <button type="button" class="linkbtn" id="covFarAll" style="display:none"></button>
       </div>
     </div>
   </section>
@@ -1119,6 +1129,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <div class="empty" id="msgLogEmpty">Ei viestejä vielä.</div>
       </div>
       <div class="hint" style="margin:6px 14px 10px">Kaikki ohjelman lähettämät ja vastaanottamat APRS-viestit: syötteiden uutiset ja hälytykset radioon, botin vastaukset, palveluiden viestit ja omat viestit.</div>
+  </section>
+  <section class="wide" data-tab="aprs" data-fold="aprs-follow" id="folSec" style="display:none">
+    <h2>Seurattavat asemat <span class="count" id="folCount"></span></h2>
+    <div class="scroll" style="max-height:440px">
+      <table><thead><tr><th>Asema</th><th>Tila</th><th>Viimeksi</th><th>Etäisyys ja suunta</th><th></th></tr></thead><tbody id="folBody"></tbody></table>
+    </div>
   </section>
   <section data-tab="aprs" data-fold="aprs-digis">
     <h2>Digipiitterit ja seuratut asemat <span class="count" id="digiCount"></span></h2>
@@ -1625,6 +1641,31 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           </div>
         </div>
         <div class="hint shelp">Hälytys tulee vain, kun oma vastaanotto toimii: muuta liikennettä on kuultu hiljaisuuden aikana.</div>
+      </div>
+      <div class="gsub scard" data-autosave="btnRxSave">
+        <div class="sch"><div class="scht"><h3>Seurattavat asemat</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button></div>
+        <div class="scb">
+          <div class="frow" style="align-items:flex-end"><div class="fld"><label for="folAdd">Lisää asema</label><input type="text" id="folAdd" placeholder="OH2ABC-9" autocomplete="off" autocapitalize="characters" style="width:140px"></div>
+            <button type="button" id="folAddBtn">Seuraa</button><span class="err" id="folErr"></span></div>
+          <div id="folList" class="follist"></div>
+          <div class="fld checks"><label><input type="checkbox" id="flSms"> Lähetä ilmoitukset myös radioon</label></div>
+        </div>
+        <div class="hint shelp">Saat ilmoituksen, kun asema alkaa taas kuulua, lähtee liikkeelle, saapuu alueelle tai poistuu sieltä tai hiljenee. Valitse asemakortista, mistä ilmoitetaan.
+          Tiedot tulevat omalta radioltasi ja APRS-IS:stä, jos yhteys on päällä. Sijainnit ovat asemien itse lähettämiä.</div>
+      </div>
+      <div class="gsub scard" data-autosave="btnRxSave" data-sw="emOn">
+        <div class="sch"><div class="scht"><h3>APRS-hätäviestit</h3></div>
+          <button type="button" class="shbtn" title="Näytä ohje" aria-label="Näytä ohje">i</button>
+          <label class="switch" title="Hälytä APRS-hätäviestistä"><input type="checkbox" id="emOn"><span class="sl"></span></label></div>
+        <div class="scb">
+          <div class="fld checks">
+            <label><input type="checkbox" id="emQuiet"> Hälytä myös hiljaisina tunteina</label>
+            <label><input type="checkbox" id="emSms"> Lähetä hälytys myös radioon</label></div>
+        </div>
+        <div class="hint shelp">Hälytys tulee, kun asema lähettää sijaintinsa hätätilassa: radion valikosta valittu Emergency tai kommentin teksti !EMERGENCY!.
+          Mukana ovat oman radiosi kuulemat asemat, seuraamasi asemat ja APRS-IS:n asemat 300 km:n säteeltä, jos APRS-IS-asemat ovat kartalla käytössä.
+          Hätätila on voitu valita vahingossa, joten ota asemaan ensin yhteyttä. Ohjelma ei ilmoita hädästä viranomaisille: jos hätä on todellinen, soita hätänumeroon.</div>
       </div>
     </div>
     </div>
@@ -3911,6 +3952,37 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </div>
 </div></div>
 
+<div class="modal-bg" id="scBg"><div class="modal scmodal" role="dialog" aria-modal="true" aria-labelledby="scTitle" tabindex="-1">
+  <div class="mh"><span id="scSym"></span><h2 id="scTitle"></h2><span class="muted" id="scSub"></span><span class="spacer"></span>
+    <button type="button" id="scFollow" aria-pressed="false"></button><button type="button" id="scClose">Sulje</button></div>
+  <div class="mb">
+    <div id="scEmg" hidden></div>
+    <div id="scFolBox" hidden>
+      <h3>Ilmoita, kun asema</h3>
+      <div class="scon">
+        <label><input type="checkbox" data-fon="heard"> alkaa taas kuulua</label>
+        <label><input type="checkbox" data-fon="move"> lähtee liikkeelle</label>
+        <label><input type="checkbox" data-fon="area"> saapuu alueelle tai poistuu</label>
+        <label><input type="checkbox" data-fon="silent"> hiljenee</label>
+        <label>tauko <select id="scSil"><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option><option value="360">6 h</option><option value="1440">24 h</option></select></label>
+      </div>
+      <div class="scon" id="scArea" hidden>
+        <label>Alueen nimi <input type="text" id="scAname" maxlength="30" style="width:150px"></label>
+        <label>Säde (km) <input type="number" id="scAkm" min="0.2" max="500" step="0.1" style="width:80px"></label>
+        <button type="button" id="scAhome">Kotisijainti keskipisteeksi</button><span class="muted">Klikkaa karttaa, niin alueen keskipiste siirtyy.</span>
+      </div>
+      <span class="err" id="scErr"></span>
+    </div>
+    <div class="sctiles" id="scTiles"></div>
+    <div id="scText"></div>
+    <div class="scmaph"><h3>Reitti</h3><span class="muted" id="scTrack"></span><span class="spacer"></span>
+      <select class="filter" id="scPeriod" title="Tarkastelujakso"><option value="24h">24 h</option><option value="7d">7 vrk</option><option value="30d">30 vrk</option></select></div>
+    <div id="scMap"></div>
+    <div class="sccols"><div><h3>Miten kuultu</h3><div id="scHow"></div></div><div><h3>Viestit</h3><div id="scMsgs"></div></div></div>
+    <h3>Viimeisimmät paketit radiolla</h3><div class="scroll" style="max-height:260px" id="scHeard"></div>
+    <div class="sclinks" id="scLinks"></div>
+  </div>
+</div></div>
 <div class="modal-bg" id="modalBg"><div class="modal">
   <div class="mh"><h2 id="mTitle"></h2><span class="muted" id="mSub"></span><span class="spacer"></span><button id="mClose">Sulje</button></div>
   <div class="mb" id="mBody"></div>
@@ -3963,6 +4035,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div id="carTalk"></div>
       <div class="cprev" id="carPrev"></div>
       <div class="crep" id="carRep" hidden></div>
+      <div id="carEmg" role="alert" hidden></div>
       <div class="crep cwx" id="carTrip" hidden></div>
       <div class="crep cwx" id="carWx" hidden></div>
       <div class="crep cosp" id="carOsp" hidden></div>

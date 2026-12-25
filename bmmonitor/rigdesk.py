@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import math
 import re
 import time
 from pathlib import Path
@@ -203,10 +202,11 @@ class RigDesk:
         return any(b.get(x, (0,))[0] >= BAD_TRIES for x in cmds)
 
     def can(self, rid: str, k: str) -> bool:
-        """Osaako radio säädön: Hamlibin luettelon mukaan ja niin, ettei radio ole hylännyt sitä koskevia kyselyjä."""
+        """Osaako radio säädön: Hamlibin luettelon mukaan ja niin, ettei radio ole hylännyt sitä koskevia kyselyjä.
+        Teho vain merkeiltä, joiden tehon voi lukea sitä muuttamatta (rigctl.SAFE_POWER_READ)."""
         c = self.caps.get(rid) or {}
-        have = {"s": "STRENGTH" in (c.get("get") or []), "pwr": "RFPOWER" in (c.get("set") or []), "sql": "SQL" in (c.get("set") or [])}.get(k, bool(c.get(k)))
-        return have and not self._bad(rid, *{"tone": ("u TONE", "c"), "shift": ("r",), "split": ("s",), "sql": ("l SQL",), "pwr": ("L RFPOWER",)}.get(k, ()))
+        have = {"s": "STRENGTH" in (c.get("get") or []), "pwr": "RFPOWER" in (c.get("set") or []) and bool(c.get("pwr_read")), "sql": "SQL" in (c.get("set") or [])}.get(k, bool(c.get(k)))
+        return have and not self._bad(rid, *{"tone": ("u TONE", "c"), "shift": ("r",), "split": ("s",), "sql": ("l SQL",)}.get(k, ()))
 
     def bands(self, r: dict) -> list[str]:
         """Bandit, jotka radio kattaa; jos kattavuutta ei tiedetä, radion käytön mukaan."""
@@ -419,16 +419,7 @@ class RigDesk:
             if name not in (c.get("set") or []) or not self.can(rid, k):
                 raise ValueError(tr("Radio ei tue tätä säätöä"))
             x = max((c.get("steps") or {}).get(name) or 0, min(1.0, x))
-            try:
-                await self._do(rid, addr, [f"L {name} {x:.3f}"])
-            except ValueError:
-                if k != "pwr" or c.get("pwr_read"):
-                    raise
-                self.bad.setdefault(rid, {})["L RFPOWER"] = [BAD_TRIES, math.inf]          # ei tarjota enää: ks. rigctl.SAFE_POWER_READ
-                self.vals.setdefault(rid, {})["pwr"] = None
-                raise ValueError(tr("Tehon säätö ei onnistunut, ja radio voi olla nyt pienimmällä teholla. Tarkista teho radiosta.")) from None
-            if k == "pwr" and not c.get("pwr_read"):
-                self.vals.setdefault(rid, {})["pwr"] = round(x, 3)          # tehoa ei voi lukea: näytetään ohjelmasta asetettu
+            await self._do(rid, addr, [f"L {name} {x:.3f}"])
         elif op == "tone":
             t = int(val or 0)
             if not self.can(rid, "tone") or (t and t not in c["tones"]):

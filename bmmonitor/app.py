@@ -2200,6 +2200,14 @@ def make_app(mon: Monitor) -> web.Application:
         loc = mon.cfg["services"]["location"]
         return (loc["lat"], loc["lon"]) if loc.get("lat") is not None else None
 
+    async def aprsrx_station(request):
+        """Asemakortti: mitä oma radio ja APRS-IS tietävät yhdestä asemasta."""
+        call = (request.query.get("call") or "").strip().upper()
+        if not re.fullmatch(r"[A-Z0-9]{1,6}(-[0-9A-Z]{1,2})?", call):
+            return web.json_response({"ok": False, "error": tr("Virheellinen kutsu: {x}", x=call[:12])}, status=400)
+        mon.aprsrx._commit()
+        return web.json_response(await in_thread(mon.aprsrx.follow.card, call, request.query.get("period", "24h"), home()))
+
     async def aprsrx_extra(request):
         q = request.query
         mon.aprsrx._commit()
@@ -3127,6 +3135,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/nets", nets_list)
     app.router.add_get("/api/aprsrx/cells", aprsrx_cells)
     app.router.add_get("/api/aprsrx/stations", aprsrx_stations)
+    app.router.add_get("/api/aprsrx/station", aprsrx_station)
     app.router.add_get("/api/aprsrx/serialports", aprsrx_serialports)
     app.router.add_post("/api/aprsrx/findradio", aprsrx_findradio)
     app.router.add_get("/api/aprsrx/audiodevices", aprsrx_audiodevices)

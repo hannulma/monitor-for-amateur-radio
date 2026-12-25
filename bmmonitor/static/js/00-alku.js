@@ -193,7 +193,7 @@ function aprsMsgBadge() {
   });
 }
 // ---------- "Tekstiviesti radioon": vastaanottajan ohje ja linkki asetuksiin ----------
-const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, #wlSms, #wlGwSms, #actSms, [data-tab='palvelut'] input[data-k='sms']";
+const SMS_BOXES = "#propSms, #rxSms, #wSms, #dSms, #wlSms, #wlGwSms, #actSms, #flSms, #emSms, [data-tab='palvelut'] input[data-k='sms']";
 let smsBoxes = null;       // ruudut ovat sivulla valmiina: haetaan kerran, ei joka sekunti
 function smsHints() {
   if (!S || !S.config) return;

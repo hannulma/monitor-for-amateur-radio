@@ -34,6 +34,9 @@ DEFAULT_APRSRX = {
     "min_heard": 5,            # digin pitää olla välittänyt vähintään näin monta pakettia (7 vrk) ennen seurantaa
     "watch": [],               # lisäksi seurattavat kutsut (esim. iGatet, majakat)
     "sms": False,
+    "follow": [],              # seurattavat asemat (aprsfollow.normalize_follow)
+    "follow_sms": False,
+    # "emergency": hätäpakettien hälytys (aprsfollow.DEFAULT_EMERGENCY)
     "is_km": 0,                # APRS-IS-asemat kartalle tältä säteeltä kotisijainnista (km); 0 = pois
     # "radios": radiolista (radios.normalize_radios); puuttuessa tehdään host/port-asetuksesta (ennen 0.16)
 }
@@ -441,7 +444,7 @@ def km(lat1, lon1, lat2, lon2) -> float:
 
 def normalize_aprsrx(new: dict, old: dict) -> dict:
     out = {**DEFAULT_APRSRX, **(old or {})}
-    for k in ("enabled", "alerts", "auto_digis", "sms"):
+    for k in ("enabled", "alerts", "auto_digis", "sms", "follow_sms"):
         if k in new:
             out[k] = bool(new[k])
     if "host" in new:
@@ -475,6 +478,10 @@ def normalize_aprsrx(new: dict, old: dict) -> dict:
         if new["main_band"] not in ("", *BANDS):
             raise ValueError(tr("Virheellinen valinta"))
         out["main_band"] = new["main_band"]
+    from .aprsfollow import normalize_emergency, normalize_follow
+    if "follow" in new:
+        out["follow"] = normalize_follow(new["follow"])
+    out["emergency"] = normalize_emergency(new.get("emergency") or {}, out.get("emergency"))
     if "watch" in new:
         w = new["watch"]
         items = w.split() if isinstance(w, str) else list(w or [])
@@ -543,6 +550,8 @@ class AprsRx:
         from .rigdesk import RigDesk
         self.desk = RigDesk(self, db_path.parent / "rigdesk.json")      # radiopaneeli: bandit, muistipaikat ja säädöt
         from .txroute import TxRoutes
+        from .aprsfollow import AprsFollow
+        self.follow = AprsFollow(self, db_path.parent / "follow.json")      # asemakortti, seurattavat asemat ja hätäpaketit
         self.routes = TxRoutes(self)               # mikä radio lähettää: kaistat, majakka, viestit ja digi
         self._load_last_heard()
 
@@ -791,6 +800,9 @@ class AprsRx:
         k = int(self.cfg.get("is_km") or 0)
         home = self._home()
         out = [f"r/{home[0]:.3f}/{home[1]:.3f}/{k}"] if k and home else []
+        fol = getattr(self, "follow", None)
+        if fol is not None and fol.is_filter():
+            out.append(fol.is_filter())
         car = self.car_is()
         if car:
             out.append(f"r/{car[0]:.1f}/{car[1]:.1f}/{CAR_IS_KM}")
@@ -820,6 +832,7 @@ class AprsRx:
             return
         gate = re.search(r",qA.,([A-Z0-9-]+)", path)
         try:
+            self.follow.on_packet(src, dest, info, "is", time.time())
             self._extras(src, dest, info, "is", time.time(), reporter=gate[1] if gate else "")
         except sqlite3.Error as e:
             log.debug("APRS-IS-tallennus: %s", e)
@@ -856,6 +869,15 @@ class AprsRx:
                 me.on_rf(p, pos, now)
             except Exception:  # noqa: BLE001
                 log.exception("Kuulunko minä")
+        try:                                         # asemakortti, seurattavat asemat ja hätäpaketit
+            if p["info"][:1] == b"}":
+                tp = parse_third_party(p["info"])
+                if tp:
+                    self.follow.on_packet(tp["src"], tp["dest"], tp["info"], "gate", now)
+            else:
+                self.follow.on_packet(p["src"], p["dest"], p["info"], "rf", now, via, direct)
+        except Exception:  # noqa: BLE001
+            log.exception("Aseman seuranta")
         self.last_heard[via] = now
         if direct:
             self.last_heard[p["src"]] = now
@@ -925,6 +947,7 @@ class AprsRx:
                 last_prune = time.time()
                 self.db.execute("DELETE FROM packets WHERE ts < ?", (time.time() - KEEP_DAYS * 86400,))
                 self.db.execute("DELETE FROM extra WHERE ts < ?", (time.time() - KEEP_DAYS * 86400,))
+                self.follow.prune(time.time())
                 self.db.commit()
 
     # ---------------- hiljaisuushälytykset ----------------
@@ -986,6 +1009,7 @@ class AprsRx:
             await asyncio.sleep(60)
             try:
                 self.check_silence()
+                self.follow.tick()
             except Exception:  # noqa: BLE001
                 log.exception("APRS-hiljaisuustarkistus")
 
@@ -1076,7 +1100,7 @@ class AprsRx:
                            "active": ln is not None, "band": self.routes.band(r["id"]), "aprs": self.desk.aprs(r["id"]), "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
-                "can_tx": self.can_transmit(), "routes": self.routes.snapshot(), "kiss": self.kiss.snapshot()}
+                **self.follow.snapshot(), "can_tx": self.can_transmit(), "routes": self.routes.snapshot(), "kiss": self.kiss.snapshot()}
 
     def _since(self, period: str) -> float:
         return time.time() - PERIODS.get(period, PERIODS["24h"])
@@ -1356,6 +1380,7 @@ class AprsRx:
 
     def close(self):
         self.desk.save()
+        self.follow.save()
         self.rigprocs.stop_all()
         self._commit()
         try:

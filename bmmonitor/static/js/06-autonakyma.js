@@ -131,7 +131,7 @@ function renderCar() {
       if (k !== carLastTalk) { carLastTalk = k; carSay(T("{c}, puheryhmä {g}", {c: carSpell(t.call), g: t.tg})); }
     }
   } else msgs.forEach(m => carSpoken.add(m.key));
-  carTrip(pr);
+  carTrip(pr); carEmg(pr);
   carOspRender();
   carMapUpdate(p);
   if (Date.now() - carStaAt > 30000) { carStaAt = Date.now(); carLoadStations(); }

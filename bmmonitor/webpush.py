@@ -133,6 +133,8 @@ def alert_target(a: dict) -> dict:
     """Ilmoituksen napautus avaa välilehden ja osion, jossa asia näkyy."""
     if a.get("service") == "winlink-gw":
         return {"tab": "winlink", "go": "dev-wlgw"}
+    if a.get("service") in ("aprsfollow", "aprsemg"):
+        return {"tab": "aprs", "go": "aprs-cov"}
     go = {"kaveri": "bm-friends", "laite_ok": "bm-devices", "laite_pois": "bm-devices"}.get(a.get("kind"))
     return {"tab": "seuranta", "go": go} if go else {"tab": ""}
 

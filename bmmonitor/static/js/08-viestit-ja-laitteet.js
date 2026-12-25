@@ -187,7 +187,7 @@ function toast(a) {
   const [title, body] = alertText(a);
   const d = document.createElement("div"); d.className = "toast" + (a.kind === "laite_pois" || a.level === "bad" ? " bad" : "");
   d.innerHTML = `<b>${esc(title)}</b><div class="muted">${esc(body)}</div>`;
-  d.onclick = () => { d.remove(); if (a.kind === "kaveri" || a.kind === "testi") openStation(a.call); };
+  d.onclick = () => { d.remove(); if (a.kind === "kaveri" || a.kind === "testi") openStation(a.call); else if (/^aprs(follow|emg)$/.test(a.service || "")) staCard(a.call); };
   $("toasts").prepend(d); setTimeout(() => d.remove(), 12000);
 }
 function handleAlerts() {
@@ -202,7 +202,7 @@ function handleAlerts() {
       const [title, body] = alertText(a);
       if ((w.desktop || a.kind === "palvelu") && desk()) desk().notify(title, body);
       else if ((w.desktop || a.kind === "palvelu") && !pushOn("alerts") && "Notification" in window && Notification.permission === "granted") {
-        try { const n = new Notification(title, {body, tag: "bm-" + a.seq}); n.onclick = () => { window.focus(); openStation(a.call); }; } catch (e) { /* */ }
+        try { const n = new Notification(title, {body, tag: "bm-" + a.seq}); n.onclick = () => { window.focus(); if (/^aprs(follow|emg)$/.test(a.service || "")) staCard(a.call); else openStation(a.call); }; } catch (e) { /* */ }
       }
     });
     const loud = fresh.filter(a => !a.quiet);
@@ -482,6 +482,7 @@ function renderAprs() {
   $("rViaFld").style.display = vias.length ? "" : "none";
   $("rFrom").parentElement.style.display = $("rVia").value ? "none" : "";
   fillSvc();
+  safe(renderFollow);
   if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderGps(); safe(renderGpsMark); renderKissState(); renderAprsGroups(); safe(renderBln); }
   safe(blnNotify);
   const rf = M.rf || {};

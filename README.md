@@ -101,6 +101,13 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
 - **Distance and bearing on the APRS map** – every map popup shows the distance and bearing from your GPS position (or
   home); the 📏 tool measures distance and bearing between points you click, ⌖ centres the map on your position, and
   your GPS position is shown as an arrow pointing in your direction of travel.
+- **APRS station card and followed stations** (APRS map popup → *Station card*) – one window with the station's track on a
+  map, speed, altitude, comment, how your own radio heard it, the latest packets and your messages. *Follow* a station to be
+  notified when it is heard again, starts moving, arrives in or leaves an area you choose, or goes quiet. Followed stations
+  have a star on the map and a table of their own.
+- **APRS emergency alerts** (APRS → Settings → Alerts) – the app alerts you when a station sends its position in an emergency
+  state (Emergency in the radio's menu, or `!EMERGENCY!` in the comment), by default during quiet hours too. The app does
+  not contact the authorities: if the emergency is real, call the emergency number.
 - **APRS bulletins and groups** (APRS → Bulletins and groups): bulletins (BLN0–9), announcements (BLNA–Z) and group
   bulletins (e.g. BLN1WX) heard on the radio and – from nearby senders (by callsign country, 300/1000/3000 km) or the
   groups you choose – from APRS-IS, on one board (repeats merged, newest text replaces). Send your own bulletin on the

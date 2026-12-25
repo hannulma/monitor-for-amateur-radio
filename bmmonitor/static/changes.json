@@ -2,6 +2,38 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.52.0b1",
+      "date": "2026-12-26",
+      "new": [
+        {
+          "fi": "Asemakortti: klikkaa asemaa APRS-kartalla ja valitse Asemakortti. Näet aseman reitin, nopeuden, kommentin, mitä kautta radiosi on sen kuullut, viimeisimmät paketit ja viestinne.",
+          "en": "Station card: click a station on the APRS map and choose Station card. You see its track, speed, comment, how your radio heard it, the latest packets and your messages."
+        },
+        {
+          "fi": "Seuraa asemia: saat ilmoituksen, kun asema alkaa taas kuulua, lähtee liikkeelle, saapuu valitsemallesi alueelle tai poistuu sieltä tai hiljenee. Seurattavat näkyvät kartalla tähdellä.",
+          "en": "Follow stations: you are notified when a station is heard again, starts moving, arrives in or leaves an area you choose, or goes quiet. Followed stations have a star on the map."
+        },
+        {
+          "fi": "APRS-hätäviestit: ohjelma hälyttää, kun asema lähettää sijaintinsa hätätilassa. Hälytys tulee oletuksena myös hiljaisina tunteina; asetus on kohdassa APRS → Asetukset → Hälytykset.",
+          "en": "APRS emergencies: the app alerts you when a station sends its position in an emergency state. By default this also happens during quiet hours; the setting is in APRS → Settings → Alerts."
+        },
+        {
+          "fi": "APRS-kartta ja Radiosään kartta ulottuvat osion alareunaan, ja selitteet ovat kartan alla.",
+          "en": "The APRS map and the Propagation map reach the bottom of their section, and the legends are below the map."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Radiopaneelista on poistettu tehonsäätö niiltä radioilta, joiden tehoa ei voi lukea muuttamatta sitä (mm. Kenwood-tyyppinen CAT-ohjaus).",
+          "en": "The radio panel no longer offers a power control for radios whose power cannot be read without changing it (Kenwood-type CAT control and others)."
+        },
+        {
+          "fi": "Etäisyys ja suunta näkyvät taas myös sääasemien, objektien, laivojen, lentokoneiden ja APRS-IS-asemien kortissa kartalla. Ne puuttuivat versiosta 0.51.1.",
+          "en": "Distance and bearing are shown again in the map popups of weather stations, objects, ships, aircraft and APRS-IS stations. They were missing in version 0.51.1."
+        }
+      ]
+    },
+    {
       "v": "0.51.1",
       "date": "2026-12-25",
       "stable": true,

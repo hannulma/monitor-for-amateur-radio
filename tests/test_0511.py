@@ -37,10 +37,11 @@ class Marker {
   bindTooltip(t) { this.t = t; work.tip++; return this; } unbindTooltip() { this.t = null; return this; }
   bindPopup(f) { this.p = {f, options: {autoPan: true}, update: () => { work.popup++; this.html = f(); }}; return this; }
   getPopup() { return this.p; } isPopupOpen() { return !!this.open; }
-  setLatLng(a) { this.at = a; work.move++; } setIcon() { work.icon++; } setZIndexOffset() {} setTooltipContent(h) { this.t.h = h; work.label++; }
+  getLatLng() { return this.at; } setLatLng(a) { this.at = a; work.move++; } setIcon() { work.icon++; } setZIndexOffset() {} setTooltipContent(h) { this.t.h = h; work.label++; }
 }
 const L = {Tooltip, marker: (a, o) => new Marker(a, o), polyline: pts => ({pts}), point: a => a,
   divIcon: o => { work.icons++; return {options: o}; }, DomUtil: {setPosition() {}}};
+const distLine = () => "";
 let view = [60, 61, 24, 26], shown = true, size = {x: 800, y: 500};
 const box = (a, b, c, d) => ({contains: p => p[0] >= a && p[0] <= b && p[1] >= c && p[1] <= d,
   pad: k => box(a - (b - a) * k, b + (b - a) * k, c - (d - c) * k, d + (d - c) * k)});
@@ -215,14 +216,11 @@ def test_power_is_not_read_where_hamlib_would_change_it():
         d = await _desk(rig)
         await d.live()
         s = d.all()[0]["rig"]
-        assert "l RFPOWER" not in rig.asked and "l SQL" in rig.asked and s["pwr"] is None and s["can"]["pwr"]     # säätää voi, lukea ei
+        assert "l RFPOWER" not in rig.asked and "l SQL" in rig.asked and s["pwr"] is None and not s["can"]["pwr"] and s["can"]["sql"]
         assert "i" not in rig.asked                                       # lähetystaajuutta kysytään vain splitillä
-        assert (await d.set("a", "level", {"k": "pwr", "v": 0.4}))["rig"]["pwr"] == 0.4 and "L RFPOWER 0.400" in rig.asked
-        rig.over["L RFPOWER 1.000"] = ([], -5)
-        with pytest.raises(ValueError, match="Tarkista teho radiosta"):
-            await d.set("a", "level", {"k": "pwr", "v": 1})
-        s = d.all()[0]["rig"]
-        assert s["pwr"] is None and not s["can"]["pwr"]                   # epäonnistunutta säätöä ei tarjota uudelleen
+        with pytest.raises(ValueError, match="ei tue"):                   # 0.52: myöskään säätöä ei tarjota eikä lähetetä
+            await d.set("a", "level", {"k": "pwr", "v": 0.4})
+        assert not any(x.startswith("L RFPOWER") for x in rig.asked)
         for mfg, ok in (("Icom", True), ("Yaesu", True), ("Elecraft", False), ("QRPLabs", False), ("Hamlib", False)):
             assert rigctl.parse_caps(KENWOOD.replace("Mfg name:	Kenwood", "Mfg name:	" + mfg).splitlines()[1:])["pwr_read"] is ok
     asyncio.run(run())

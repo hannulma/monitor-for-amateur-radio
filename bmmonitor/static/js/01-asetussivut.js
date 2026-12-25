@@ -1,5 +1,5 @@
 // ---------------- APRS-asetukset: automaattinen tallennus ja ryhmien tila ----------------
-const AUTO_SKIP = new Set(["rxEnabled", "mEnabled", "mTest", "symSearch", "covSymOn"]);
+const AUTO_SKIP = new Set(["rxEnabled", "mEnabled", "mTest", "symSearch", "covSymOn", "folAdd"]);
 const autoTimers = {};
 document.addEventListener("change", e => {
   const t = e.target;
