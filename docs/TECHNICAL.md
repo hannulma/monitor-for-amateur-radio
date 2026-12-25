@@ -582,7 +582,7 @@ the Services tab and `#carTrip` in the car view). Every 15 s `tick()` picks a po
 the position and at points ahead (FI 3 min, SE 5 min, LT 10 min cache), warnings from `WarnAreas` with the country's source
 (sea, coast, heat and forest fire warnings are left out), slippery roads from `RoadInfo.roadwx` a third of the way ahead. One alert per tick, most
 important first, each key once (12 h traffic, 3 h warnings, 2 h slippery); radio messages (67 characters) at the minimum interval, via
-`hub.announce(…, to=)` to the followed station or the message recipients, respecting quiet hours except for red warnings.
+`hub.announce(…, to=)` to the followed station if it is the user's own call, otherwise to the message recipients, respecting quiet hours except for red warnings.
 Trip watch shows no repeaters: the RepeaterBook approval (app 180) rules out route, nearby, GPS-based and car view use
 (`test_trip_has_no_repeater_data`).
 

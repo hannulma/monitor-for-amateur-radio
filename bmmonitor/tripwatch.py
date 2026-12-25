@@ -426,6 +426,8 @@ class TripWatch:
         to = self.cfg.get("call") or (src.split(":", 1)[1] if src.startswith("aprs:") else "")
         if to and "-" not in to and src.startswith("aprs:"):
             to = src.split(":", 1)[1]
+        if to and to.split("-")[0] not in self.own_bases():     # toisen asemaa voi seurata, mutta sille ei lähetetä viestejä
+            to = ""
         self.mon.hub.announce("", cut(self.line(e)), source="trip", urgent=e["kind"] == "warn" and e["severe"], to=to or None)
 
     def alert(self, e: dict):

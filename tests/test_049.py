@@ -284,6 +284,31 @@ def test_trip_radio_goes_to_followed_station(tmp_path, monkeypatch):
     assert sent[-1] == ("OH2ABC-9", "Lumisade (punainen)")                                                    # punainen pääsee läpi
 
 
+def test_trip_never_messages_another_station(tmp_path):
+    """Toisen asemaa voi seurata, mutta radioviesti menee vain omille vastaanottajille."""
+    mon, T, sent = _trip(tmp_path, sms=True, call="SM0XYZ-9")
+    assert T.follows("SM0XYZ-9")
+    T.tell([{"key": "traffic|1", "kind": "traffic", "prio": 0, "km": 4.0, "text": "E4: olycka", "severe": True, "pos": [59.3, 18.0], "ref": "1"}], 1000.0, "aprs:SM0XYZ-9")
+    assert sent == [("OH2ABC-7", "4 km: E4: olycka")]
+
+
+def test_trip_sweden_nationwide_query(tmp_path, monkeypatch):
+    """Ruotsin haku koskee koko maata: sijaintia ei ole kyselyssä, ja hylätty kenttälista haetaan ilman kenttiä."""
+    from bmmonitor import keys
+    mon, _, _ = _trip(tmp_path)
+    T, asked = mon.services.services["traffic"], []
+
+    async def post(body):
+        asked.append(body)
+        if "<INCLUDE>" in body:
+            raise RuntimeError("Invalid query attribute")
+        return {"RESPONSE": {"RESULT": [{"Situation": []}]}}
+    monkeypatch.setattr(keys, "trafikverket_key", lambda: "testi")
+    monkeypatch.setattr(S, "trv_post", post)
+    assert T.has_country("SE") and asyncio.run(T.nationwide("SE")) == []
+    assert len(asked) == 3 and not any("WITHIN" in q for q in asked) and all("<FILTER/>" in q for q in asked)
+
+
 def test_trip_arrival_and_stop(tmp_path, monkeypatch):
     from bmmonitor import tripwatch as W
     mon, T, _ = _trip(tmp_path, dest={"lat": 60.26, "lon": 24.87})
