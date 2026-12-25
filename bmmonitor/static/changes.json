@@ -2,6 +2,23 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.49.0",
+      "date": "2026-12-25",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.49.0: Matkavahti kertoo liikkeellä ollessasi, mitä edessä on, Signaalin reitti näyttää asemasi yhteydet elävänä kaaviona, ja tieliikennetiedotteet ja ajokeli tulevat myös Liettuasta.",
+          "en": "Stable release 0.49.0: Trip watch tells you what is ahead when you are moving, Signal path shows your station's connections as a live diagram, and road traffic notices and driving conditions now also cover Lithuania."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Matkavahti ei lähetä radioviestejä toisen aseman kutsulle, vaikka seuraisit sitä. Viesti lähtee omalle asemallesi tai viestien vastaanottajille.",
+          "en": "Trip watch does not send radio messages to someone else's callsign even if you follow it. Messages go to your own station or the message recipients."
+        }
+      ]
+    },
+    {
       "v": "0.49.0b3",
       "date": "2026-12-25",
       "new": [

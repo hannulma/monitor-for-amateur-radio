@@ -1,5 +1,18 @@
-**Vakaa versio 0.48.0.** Säävaroitusten alueet kartalla, hiljaiset tunnit hälytyksille, Ruotsin kelikamerat ja ajokeli sekä MeteoAlarm-varoitukset kotisijainnin mukaan kaikissa maissa. Alla myös 0.45–0.47-sarjojen uudistukset.
-*Stable release 0.48.0 – weather warning areas on the map, quiet hours for alerts, Swedish road cameras and driving conditions, and MeteoAlarm warnings by home location in every country. The 0.45–0.47 series features are listed below.*
+**Vakaa versio 0.49.0.** Matkavahti kertoo ajaessasi, mitä edessä on, ja Signaalin reitti näyttää asemasi yhteydet elävänä kaaviona. Tieliikennetiedotteet ja ajokeli tulevat nyt myös Liettuasta. Alla myös 0.46–0.48-sarjojen uudistukset.
+*Stable release 0.49.0 – Trip watch tells you what is ahead when you drive, and Signal path shows your station's connections as a live diagram. Road traffic notices and driving conditions now also cover Lithuania. The 0.46–0.48 series features are listed below.*
+
+### Uutta 0.49.0:ssa / New in 0.49.0
+
+- **Matkavahti** (Palvelut → Matkavahti): kun asemasi liikkuu, ohjelma kertoo edessä olevat tieliikennetiedotteet (Suomi, Ruotsi ja Liettua), liukkaan tien ja säävaroitukset. Tiedot näkyvät autonäkymässä, tulevat puheena ja halutessasi viestinä radioon. Sijainti tulee autonäkymän laitteelta, ohjelman GPS:ltä tai oman radiosi APRS-paketeista. Reittiä ei lasketa, eikä sijaintiasi lähetetä reittipalveluun. Oletuksena pois.
+  *Trip watch (Services → Trip watch): when your station is moving, the app tells you about road traffic notices (Finland, Sweden and Lithuania), slippery roads and weather warnings ahead. They are shown in the car view, spoken and, if you like, sent as a message to your radio. The position comes from the car view device, the app's GPS or your own radio's APRS packets. No route is calculated and your position is not sent to a routing service. Off by default.*
+- **Signaalin reitti** (Ohjelma → Signaalin reitti): elävä kaavio radioista ohjelman kautta verkkoihin ja palveluihin. Liikkuva piste on paketti, ja katkennut yhteys näkyy punaisena syyn kanssa. Osaa klikkaamalla pääset sen asetuksiin.
+  *Signal path (App → Signal path): a live diagram from your radios through the app to the networks and services. A moving dot is a packet, and a broken connection is shown in red with the reason. Click a part to open its settings.*
+- **Liettuan tieliikennetiedotteet** (Via Lietuva): tietyöt, vaurioituneet tiet ja sillat sekä nopeus-, leveys- ja painorajoitukset listassa, kartalla ja hälytyksinä. Ajokeli autonäkymässä myös Liettuassa.
+  *Lithuanian road traffic notices (Via Lietuva): roadworks, damaged roads and bridges, and speed, width and weight limits in the list, on the map and as alerts. Driving conditions in the car view also in Lithuania.*
+- **Asennuksen tarkistus** kertoo, jos tieliikennetiedotteiden maa ei vastaa kotisijaintiasi, ja antaa sarjaportissa olevalle radiolle siihen sopivan ohjeen.
+  *The installation check tells you if the road traffic notice country does not match your home location, and gives a fitting fix for a radio on a serial port.*
+- **Korjattu:** Ruotsin tieliikennetiedotteiden lähteenä näkyi kartalla Fintraffic, nyt Trafikverket.
+  *Fixed: on the map, Swedish road traffic notices showed Fintraffic as their source. It now says Trafikverket.*
 
 ### Uutta 0.48.0:ssa / New in 0.48.0
 
@@ -41,17 +54,6 @@
   *Compatibility table: radios, TNCs and other devices marked tested / experimental / user-reported, plus guides FTM-310 + SCU-20 on Linux and Direwolf + Digirig.*
 - Julkaisun Linux-paketit testataan käännöksen jälkeen käynnistämällä ne. Asennusohjelman ja Python-paketin tekijä on nyt OH2BEA.
   *Release Linux packages are smoke-tested by starting them after the build. The installer's and Python package's publisher is now OH2BEA.*
-
-### Uutta 0.45.0:ssa / New in 0.45.0
-
-- **Kevyemmät päivitykset:** ohjelma lähettää selaimelle ensin koko tilan ja sen jälkeen vain muuttuneet osat (demossa noin kymmenesosa aiemmasta), ja piilossa olevaa ikkunaa tai välilehteä ei piirretä turhaan. Hyöty on suurin tableteilla ja lähiverkon kautta.
-  *Lighter updates: the app sends the browser the full state first and then only the parts that changed (about a tenth of the data in the demo), and a hidden window or tab is not redrawn needlessly. The benefit is largest on tablets and over the local network.*
-- **Kellon tarkistus** (Asennuksen tarkistus) kysyy ajan NTP-aikapalvelimelta; jos NTP on estetty, käytetään kolmen palvelimen mediaania. Aiemmin oikeassa ajassa oleva kello saattoi näkyä sekunteja väärässä olevana.
-  *The clock check (Installation check) asks an NTP time server; if NTP is blocked, the median of three servers is used. Previously a correct clock could show as seconds off.*
-- **Digipiitterit ja seuratut asemat:** jäljittävän digin välittämät paketit (esim. OH2RDK-7*,WIDE2*) kirjataan digille eikä yleisnimelle WIDE2; vanhat paketit korjataan kerran.
-  *Digipeaters and watched stations: packets relayed by a tracing digi (e.g. OH2RDK-7*,WIDE2*) are credited to the digi, not to the alias WIDE2; old packets are corrected once.*
-- **APRS-kartta:** rikkinäisen iGaten APRS-IS:ään välittämistä paketeista syntyneet "asemat", joiden kutsuna on polun osa (esim. WIDE2-1), eivät enää tule kartalle.
-  *APRS map: "stations" whose callsign is a path element (e.g. WIDE2-1), created from packets a faulty iGate forwarded to APRS-IS, no longer appear.*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 
