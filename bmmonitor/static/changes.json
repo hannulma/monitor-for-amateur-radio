@@ -2,6 +2,35 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.52.0",
+      "date": "2026-12-26",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.52.0: APRS-kartalta avautuva asemakortti ja asemien seuranta, hälytys APRS-hätäviesteistä, omat objektit kartalle, viesti, joka lähtee, kun asema kuuluu, kuuntelutaajuudet, laitteiden tunnistus, APRS-kyselyt ja LoRa-APRS (kokeellinen).",
+          "en": "Stable release 0.52.0: the station card on the APRS map and followed stations, alerts for APRS emergency messages, your own objects on the map, messages sent when a station is heard, listening frequencies, device identification, APRS queries and LoRa APRS (experimental)."
+        },
+        {
+          "fi": "Ohjelma vastaa nyt muiden asemien APRS-kyselyihin. Vastaamisen voi kytkeä pois: APRS → Asetukset → Viestit.",
+          "en": "The app now answers APRS queries from other stations. You can turn this off: APRS → Settings → Messages."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Etäisyys ja suunta näkyvät taas myös sääasemien, objektien, laivojen, lentokoneiden ja APRS-IS-asemien kortissa kartalla. Ne puuttuivat versiosta 0.51.1.",
+          "en": "Distance and direction are shown again on the map cards of weather stations, objects, ships, aircraft and APRS-IS stations. They were missing in version 0.51.1."
+        },
+        {
+          "fi": "Radiopaneelista on poistettu tehonsäätö niiltä radioilta, joiden tehoa ei voi lukea muuttamatta sitä (mm. Kenwood-tyyppinen CAT-ohjaus).",
+          "en": "The radio panel no longer has a power control for radios whose power cannot be read without changing it (Kenwood-type CAT control, for example)."
+        },
+        {
+          "fi": "Tropokelin mittari laskee mukaan vain VHF- ja UHF-radioilla kuullut asemat.",
+          "en": "The tropo meter counts only stations heard with VHF and UHF radios."
+        }
+      ]
+    },
+    {
       "v": "0.52.0b3",
       "date": "2026-12-26",
       "new": [

@@ -1,5 +1,28 @@
-**Vakaa versio 0.51.1.** APRS-kartta on paljon nopeampi, kun kartalla on satoja asemia, laivoja tai APRS-IS-asemia, ja radiopaneeli on korjattu. Alla myös 0.49–0.51-sarjojen uudistukset.
-*Stable release 0.51.1 – the APRS map is much faster when it shows hundreds of stations, ships or APRS-IS stations, and the radio panel has been fixed. The 0.49–0.51 series features are listed below.*
+**Vakaa versio 0.52.0.** APRS on tämän version aihe: asemakortti ja asemien seuranta, hätäviestien hälytys, omat objektit kartalle ja viesti, joka lähtee, kun asema kuuluu. Alla myös 0.50- ja 0.51-sarjojen uudistukset.
+*Stable release 0.52.0 – this release is about APRS: the station card and followed stations, alerts for emergency messages, your own objects on the map and messages that are sent when a station is heard. The 0.50 and 0.51 series features are listed below.*
+
+### Uutta 0.52.0:ssa / New in 0.52.0
+
+- **Asemakortti:** klikkaa asemaa APRS-kartalla ja valitse *Asemakortti*. Näet aseman reitin, nopeuden, laitteen tai ohjelman, mitä kautta radiosi on sen kuullut, viimeisimmät paketit ja viestinne.
+  *Station card: click a station on the APRS map and choose Station card. You see its track, speed, radio or program, how your radio heard it, its latest packets and your messages.*
+- **Seuraa asemia:** saat ilmoituksen, kun asema alkaa taas kuulua, lähtee liikkeelle, saapuu valitsemallesi alueelle, poistuu sieltä tai hiljenee.
+  *Follow stations: you are notified when a station is heard again, starts moving, arrives in an area you chose, leaves it or goes quiet.*
+- **APRS-hätäviestit:** ohjelma hälyttää, kun asema lähettää sijaintinsa hätätilassa. Hälytys tulee oletuksena myös hiljaisina tunteina. Ohjelma ei ilmoita viranomaisille. Asetus: APRS → Asetukset → Hälytykset.
+  *APRS emergency messages: the app alerts you when a station sends its position in the emergency state, by default also during quiet hours. The app does not notify the authorities. Setting: APRS → Settings → Alerts.*
+- **Omat objektit kartalle:** merkitse muille APRS-käyttäjille paikka, esimerkiksi tapahtuma tai este. Paina karttaa pitkään tai napsauta hiiren oikealla painikkeella. Objekti poistuu muiden kartoilta, kun poistat sen tai sen aika päättyy.
+  *Your own objects on the map: mark a place, such as an event or an obstacle, for other APRS users. Press and hold the map or right-click it. The object disappears from other maps when you delete it or its time runs out.*
+- **Viesti, joka lähtee, kun asema kuuluu:** valitse viestilomakkeessa *Milloin → Kun asema kuuluu*. Ohjelma yrittää uudelleen, jos asema ei kuittaa, ja kertoo, kun viesti on perillä.
+  *A message that is sent when the station is heard: choose When → When heard in the message form. The app tries again if the station does not acknowledge the message and tells you when it has been delivered.*
+- **Kuuntelutaajuus:** asemakortti näyttää taajuuden, jolla asema kertoo kuuntelevansa, ja CAT-ohjatun radion voi virittää sille yhdellä painikkeella. Oma majakka voi kertoa samoin sinun taajuutesi (oletuksena pois).
+  *Listening frequency: the station card shows the frequency a station says it is listening on, and a CAT-controlled radio can be tuned to it with one button. Your own beacon can tell your frequency too (off by default).*
+- **APRS-kyselyt:** ohjelma vastaa, kun toinen asema kysyy esimerkiksi, mitä asemia kuulet suoraan (`?APRSD`), ja voit kysyä samaa muilta. **Vastaaminen on oletuksena päällä;** voit kytkeä sen pois kohdasta APRS → Asetukset → Viestit.
+  *APRS queries: the app answers when another station asks, for example, which stations you hear direct (`?APRSD`), and you can ask others the same. Answering is on by default; you can turn it off in APRS → Settings → Messages.*
+- **LoRa-APRS** (kokeellinen): lisää LoRa-laite, jossa on KISS-portti, ja valitse radion käytöksi LoRa-APRS. Kokeilematta oikealla laitteella: kerro, miten se toimii.
+  *LoRa APRS (experimental): add a LoRa device with a KISS port and set the radio's use to LoRa APRS. Not yet tested with a real device: please tell us how it works.*
+- **Kartat** ulottuvat osion alareunaan, ja selitteet ovat kartan alla.
+  *Maps reach the bottom of their section, with the legend below the map.*
+- **Korjattu:** etäisyys ja suunta näkyvät taas kaikilla kartan korteilla (puuttuivat versiosta 0.51.1), ja tehonsäätö on poistettu niiltä radioilta, joiden tehoa ei voi lukea muuttamatta sitä.
+  *Fixed: distance and direction are shown again on all map cards (missing in 0.51.1), and the power control has been removed for radios whose power cannot be read without changing it.*
 
 ### Korjattu 0.51.1:ssä / Fixed in 0.51.1
 
@@ -45,19 +68,6 @@
   *Your own iGate waits 8 seconds with your own beacon and takes it to the network only if nobody else did. This way you see which other iGates hear you.*
 - **Korjattu:** kahden radion kuulema sama paketti lasketaan vain kerran, ja digi peruu oman toistonsa myös silloin, kun toisen digin toisto kuullaan radiolla, joka antaa paketit tekstinä (Yaesu FTM, TNC-2).
   *Fixed: the same packet heard by two radios is counted only once, and the digipeater cancels its own repeat also when another digipeater's copy is heard with a radio that delivers packets as text (Yaesu FTM, TNC-2).*
-
-### Uutta 0.49.0:ssa / New in 0.49.0
-
-- **Matkavahti** (Palvelut → Matkavahti): kun asemasi liikkuu, ohjelma kertoo edessä olevat tieliikennetiedotteet (Suomi, Ruotsi ja Liettua), liukkaan tien ja säävaroitukset. Tiedot näkyvät autonäkymässä, tulevat puheena ja halutessasi viestinä radioon. Sijainti tulee autonäkymän laitteelta, ohjelman GPS:ltä tai oman radiosi APRS-paketeista. Reittiä ei lasketa, eikä sijaintiasi lähetetä reittipalveluun. Oletuksena pois.
-  *Trip watch (Services → Trip watch): when your station is moving, the app tells you about road traffic notices (Finland, Sweden and Lithuania), slippery roads and weather warnings ahead. They are shown in the car view, spoken and, if you like, sent as a message to your radio. The position comes from the car view device, the app's GPS or your own radio's APRS packets. No route is calculated and your position is not sent to a routing service. Off by default.*
-- **Signaalin reitti** (Ohjelma → Signaalin reitti): elävä kaavio radioista ohjelman kautta verkkoihin ja palveluihin. Liikkuva piste on paketti, ja katkennut yhteys näkyy punaisena syyn kanssa. Osaa klikkaamalla pääset sen asetuksiin.
-  *Signal path (App → Signal path): a live diagram from your radios through the app to the networks and services. A moving dot is a packet, and a broken connection is shown in red with the reason. Click a part to open its settings.*
-- **Liettuan tieliikennetiedotteet** (Via Lietuva): tietyöt, vaurioituneet tiet ja sillat sekä nopeus-, leveys- ja painorajoitukset listassa, kartalla ja hälytyksinä. Ajokeli autonäkymässä myös Liettuassa.
-  *Lithuanian road traffic notices (Via Lietuva): roadworks, damaged roads and bridges, and speed, width and weight limits in the list, on the map and as alerts. Driving conditions in the car view also in Lithuania.*
-- **Asennuksen tarkistus** kertoo, jos tieliikennetiedotteiden maa ei vastaa kotisijaintiasi, ja antaa sarjaportissa olevalle radiolle siihen sopivan ohjeen.
-  *The installation check tells you if the road traffic notice country does not match your home location, and gives a fitting fix for a radio on a serial port.*
-- **Korjattu:** Ruotsin tieliikennetiedotteiden lähteenä näkyi kartalla Fintraffic, nyt Trafikverket.
-  *Fixed: on the map, Swedish road traffic notices showed Fintraffic as their source. It now says Trafikverket.*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 
