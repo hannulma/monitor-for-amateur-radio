@@ -2,6 +2,33 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.53.0b1",
+      "date": "2026-12-26",
+      "new": [
+        {
+          "fi": "Uusi HF-välilehti ja lista Kuka kuuluu nyt: näet, mitkä asemat HF-bandeilla on juuri kuultu lähialueellasi. Puheasemat tulevat DX-klusterista sekä POTA- ja WWFF-aktivoinneista, CW ja digi Radiosään lähteistä. Kytke lista päälle HF-välilehdeltä.",
+          "en": "New HF tab with the list Who can be heard now: see which stations on the HF bands have just been heard near you. Voice stations come from the DX cluster and POTA and WWFF activations, CW and digital modes from the Propagation sources. Turn the list on in the HF tab."
+        },
+        {
+          "fi": "Viritä-painike: CAT-ohjattu radio siirtyy aseman taajuudelle oikealla moodilla, myös Aktivoinnit-listasta. Jos asema kuuntelee toisella taajuudella (esim. UP 5), ohjelma kytkee splitin, kun radio tukee sitä.",
+          "en": "Tune button: a CAT-controlled radio moves to the station's frequency in the right mode, also from the Activations list. If the station listens on another frequency (UP 5, for example), the app turns split on when the radio supports it."
+        },
+        {
+          "fi": "Tarvitsen vielä: uudet maat, bandit ja lähetelajit merkitään oman lokisi mukaan. Halutessasi saat hälytyksen, kun uusi maa tai bandi kuuluu (HF → Asetukset).",
+          "en": "I still need: new countries, bands and types of transmission are marked from your own log. If you like, you get an alert when a new country or band is heard (HF → Settings)."
+        },
+        {
+          "fi": "Taajuus ja tila radiosta lokilomakkeelle painikkeella ↺ radiosta. HF-listan Kirjaa-painike täyttää lomakkeen valmiiksi.",
+          "en": "Frequency and mode from the radio to the log form with the ↺ from radio button. Log QSO in the HF list fills in the form for you."
+        },
+        {
+          "fi": "Voit ilmoittaa kuulemasi aseman DX-klusteriin. Ohjelma ei lähetä klusteriin mitään ilman painallustasi.",
+          "en": "You can report a station you hear to the DX cluster. The app sends nothing to the cluster unless you press the button."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.52.0",
       "date": "2026-12-26",
       "stable": true,

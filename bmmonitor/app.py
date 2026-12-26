@@ -45,6 +45,7 @@ from .wsjtx import DEFAULT_WSJTX, WsjtxFeed, normalize_wsjtx
 from . import rigctl
 from .winlink import DEFAULT_WINLINK, PatError, Winlink, find_pat, normalize_winlink, normalize_radio
 from .activations import DEFAULT_ACT, Activations, in_jota, normalize_act
+from .hfspots import CLASSES as HF_CLASSES, DEFAULT_HF, HF_LIST, MINUTES as HF_MINUTES, HfSpots, normalize_hf
 from .propagation import DEFAULT_PROP, WINDOWS as PROP_WINDOWS, PropFeed, normalize_prop
 from .tropo import TropoFeed
 from . import lan as lanmod
@@ -127,7 +128,7 @@ DEFAULT_CONFIG = {
 CALLS_LIMITS = (10, 25, 50, 100)      # 0.17: 150 poistettu (tallennettu 150 → 100)
 # välilehdet, jotka käyttäjä voi piilottaa (Ohjelma = "asetukset" on aina näkyvissä)
 USE_PROFILES = ("dmr", "aprs", "aprsrf", "car", "log", "watch", "winlink")
-HIDEABLE_TABS = ("seuranta", "tilastot", "checkin", "aprs", "viestit", "winlink", "lokit", "palvelut",
+HIDEABLE_TABS = ("seuranta", "tilastot", "checkin", "aprs", "viestit", "winlink", "hf", "lokit", "palvelut",
                  "satelliitit", "valvonta", "radiosaa", "aktivoinnit", "tyokalut")
 GONE_TABS = ("kaverit", "laitteet")       # 0.29 ja 0.51: osiot siirtyivät muille välilehdille (vanhat asetukset ja varmuuskopiot)
 
@@ -298,6 +299,7 @@ class Monitor:
         except ValueError:
             self.cfg["winlink"]["radio"] = normalize_radio({}, {})
         self.cfg["propagation"] = {**DEFAULT_PROP, **(self.cfg.get("propagation") or {})}
+        self.cfg["hf"] = {**DEFAULT_HF, **(self.cfg.get("hf") or {})}
         self.cfg["activations"] = {**DEFAULT_ACT, **(self.cfg.get("activations") or {})}
         if "update_beta" not in self.cfg:
             # beta-asennuksen käyttäjä pysyy testiversioissa myös vakaan version jälkeen; uusi vakaa asennus ei
@@ -397,6 +399,7 @@ class Monitor:
         self.car: dict = {}          # autonäkymän laitteen sijainti {lat, lon, t, planes, ships} – vain muistissa
         self.winlink = Winlink(self, cfg_path.parent / "winlink_state.json", demo=demo)
         self.prop = PropFeed(self, demo=demo)
+        self.hf = HfSpots(self, demo=demo)
         self.act = Activations(self, STATIC_DIR / "countries.json", cfg_path.parent / "activations_state.json", demo=demo)
         self.hub.act = self.act
         self.tropo = TropoFeed(self, demo=demo)
@@ -788,7 +791,13 @@ class Monitor:
             self.prop.reconfigure()
             self.tropo.reconfigure()
             self.dirty = True
-        elif any(k in new for k in ("services", "log", "devices", "messaging")) and self.cfg["propagation"].get("enabled"):
+        if "hf" in new:
+            self.cfg["hf"] = normalize_hf(new["hf"], self.cfg["hf"])
+            self.hf.reconfigure()
+            self.dirty = True
+        elif "log" in new and self.hf.login_call() != self.hf.cluster.state.get("login"):
+            self.hf.reconfigure()          # oma kutsu vaihtui
+        if "propagation" not in new and any(k in new for k in ("services", "log", "devices", "messaging")) and self.cfg["propagation"].get("enabled"):
             self.prop.reconfigure()        # oma kutsu tai sijainti voi vaihtua → uudet tilaukset
             self.tropo.reconfigure()
         if "aprsrx" in new:
@@ -1132,6 +1141,7 @@ class Monitor:
             "acars": self.acars.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
+            "hf": self.hf.snapshot(),
             "act": self.act.snapshot(),
             "log": {**self.qso.snapshot(), "pskr": self.pskr.snapshot()},
             "rpt": self.rptmap.snapshot(),
@@ -2662,6 +2672,27 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, **(await in_thread(mon.prop.query, mins, bands, modes)),
                                   "state": mon.prop.snapshot()})
 
+    async def hf_list(request):
+        """HF-välilehden lista. ?mins=30&cls=PH,CW&bands=20m&near=1&need=0&q=OH"""
+        q = request.query
+        try:
+            mins = int(q.get("mins", 30))
+        except ValueError:
+            mins = 30
+        cls = [c for c in q.get("cls", "").split(",") if c in HF_CLASSES]
+        bands = [b for b in q.get("bands", "").split(",") if b in HF_LIST]
+        return web.json_response({"ok": True, **mon.hf.query(mins if mins in HF_MINUTES else 30, cls, bands, q.get("near", "1") != "0", q.get("need") == "1",
+                                                             q.get("q", "")[:20]), "nodes": mon.hf.nodes(), "state": mon.hf.snapshot()})
+
+    async def hf_spot(request):
+        """Oma spotti DX-klusteriin: vain käyttäjän painikkeesta (Vain katselu -tila estää)."""
+        b = await request.json()
+        try:
+            r = await mon.hf.send_spot(float(str(b.get("khz") or 0).replace(",", ".")), b.get("call"), b.get("comment") or "")
+        except (TypeError, ValueError) as e:
+            return web.json_response({"ok": False, "error": str(e) if str(e) and not str(e).startswith("could not") else tr("Tarkista taajuus")})
+        return web.json_response({"ok": True, "reply": r})
+
     async def tropo_data(request):
         try:
             h = max(0, min(71, int(request.query.get("h", 0))))
@@ -3209,6 +3240,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/winlink/rmslist", wl_rmslist)
     app.router.add_get("/api/winlink/radio/models", wl_rig_models)
     app.router.add_get("/api/prop", prop_data)
+    app.router.add_get("/api/hf", hf_list)
+    app.router.add_post("/api/hf/spot", hf_spot)
     app.router.add_get("/api/tropo", tropo_data)
     app.router.add_get("/api/log", log_list)
     app.router.add_post("/api/log", log_save)
@@ -3686,6 +3719,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.heardme.run()))
     tasks.append(asyncio.create_task(mon.prop.run()))
     tasks.append(asyncio.create_task(mon.prop.run_rbn()))
+    tasks.append(asyncio.create_task(mon.hf.run()))
     tasks.append(asyncio.create_task(mon.tropo.run()))
     tasks.append(asyncio.create_task(mon.rptmap.run()))
     tasks.append(asyncio.create_task(mon.openspot.run()))

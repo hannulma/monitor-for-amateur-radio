@@ -79,7 +79,7 @@ Kaikki kartat (APRS-kartta, Radiosää, satelliitit, toistinkartta) saa koko ruu
 painike palauttaa. Karttojen ja lokin valikkojen valinnat (esim. jakso, paketit, aikaikkuna, lähetysmuoto) muistetaan
 tässä selaimessa.
 
-Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Check-in │ APRS · Syötteet · Winlink │ Lokit │ Palvelut · Satelliitit · Valvonta · Radiosää · Aktivoinnit · Työkalut │ Ohjelma**.
+Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · Check-in │ APRS · Syötteet · Winlink │ HF · Lokit │ Palvelut · Satelliitit · Valvonta · Radiosää · Aktivoinnit · Työkalut │ Ohjelma**.
 
 ### BrandMeister
 - **Puheryhmät:** lähetys juuri nyt (vihreä LÄHETYS), viimeisin yhteys, puhuja, kesto, toistin/hotspot,
@@ -478,6 +478,21 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
   etuliitteestä maan tarkkuudella. Tarkempiin tropokarttoihin välilehdeltä on linkki Hepburnin tropoennusteeseen.
 
 ![Radiosää](docs/screenshot-propagation-fi.png)
+
+### HF
+- **Kuka kuuluu nyt** – yksi lista asemista, jotka muut ovat juuri nyt kuulleet lähialueellasi (oletus 1000 km kotisijainnista):
+  puheasemat **DX-klusterista** sekä POTA- ja WWFF-aktivoinneista, CW ja RTTY Reverse Beacon Networkista, digi PSK Reporterista ja
+  omasta WSJT-X:stä. Rajaus: puhe, CW tai digi, bandit, aikaikkuna, kutsu tai maa. Rivillä kuulija ja sen etäisyys, aseman
+  etäisyys ja suunta, kommentti ja aktivointikohde. Kuulijan paikka tiedetään klusterissa ja RBN:ssä vain maan tarkkuudella.
+- **Viritä** – yksi painike virittää CAT-ohjatun radion spotin taajuudelle oikealla moodilla (puhe LSB/USB, CW, digi radion
+  datamoodilla). Jos asema kuuntelee muualla (*UP 5*, *QSX 14210*), ohjelma kytkee splitin, kun radio tukee sitä; muuten se kertoo
+  lähetystaajuuden. Edellisen aseman split kytketään pois. Sama painike on Aktivoinnit-listassa. Lähetintä ohjelma ei avaa.
+- **Tarvitsen vielä** – uusi maa, uusi bandi ja uusi laji (puhe, CW, digi) merkitään oman lokisi perusteella; valittavissa myös *ei
+  vielä vahvistettu*. Hälytys uudesta maasta tai bandista on valinnainen (enintään kerran 12 tunnissa samasta, enintään kuusi tunnissa).
+- **Kirjaa** avaa lokilomakkeen valmiiksi täytettynä, ja **↺ radiosta** hakee taajuuden ja tilan radiosta mihin tahansa yhteyteen.
+- **Ilmoita asema DX-klusteriin** – oma ilmoitus vain painikkeesta; ohjelma näyttää solmun vastauksen. Osa solmuista vaatii rekisteröitymisen.
+- **DX-klusteri** (HF → Asetukset): valmis luettelo solmuista tai oma osoite. Kirjautuminen omalla kutsulla, eikä ohjelma lähetä
+  klusteriin mitään itsestään. Oletuksena pois päältä.
 
 ### Aktivoinnit
 - **Äänessä nyt** – POTA- (Parks on the Air) ja WWFF-aktivoinnit (World Wide Flora & Fauna) listana: aika, ohjelma,

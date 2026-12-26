@@ -31,7 +31,7 @@ Every map (APRS map, Propagation, satellites, repeater map) can be shown full sc
 same button returns. Choices in the map and log drop-downs (e.g. period, packets, time window, mode) are remembered in
 this browser.
 
-The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds · Winlink │ Logs │ Services · Satellites · Monitoring · Propagation · Activations · Tools │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
+The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds · Winlink │ HF · Logs │ Services · Satellites · Monitoring · Propagation · Activations · Tools │ App**. Tabs you don't use can be hidden (*App → Appearance*); their functions keep running in the background.
 
 ### BrandMeister DMR
 
@@ -423,6 +423,22 @@ and undocumented; the integration follows Pat 1.0.
   callsign prefix at country level. For detailed tropo maps the tab links to Hepburn's tropo forecast.
 
 ![Propagation](docs/screenshot-propagation.png)
+
+### HF
+- **Who can be heard now** – one list of the stations others have just heard near you (default: within 1000 km of your home location):
+  voice stations from the **DX cluster** and POTA and WWFF activations, CW and RTTY from the Reverse Beacon Network, digital modes from PSK
+  Reporter and your own WSJT-X. Filters: voice, CW or digi, bands, time window, callsign or country. Each row shows the listener and its
+  distance, the station's distance and direction, the comment and the activation reference. In the cluster and the RBN the listener's
+  location is known only to the accuracy of a country.
+- **Tune** – one button tunes a CAT-controlled radio to the spot in the right mode (LSB/USB for voice, CW, the radio's data mode for digi).
+  If the station listens elsewhere (*UP 5*, *QSX 14210*), the app turns split on when the radio supports it, or tells you the transmit
+  frequency. The previous station's split is turned off. The Activations list has the same button. The app never keys the transmitter.
+- **I still need** – new country, new band and new type (voice, CW, digi) are marked from your own log; *not yet confirmed* can be chosen
+  instead. Alerts for a new country or band are optional (the same one at most once in 12 hours, at most six an hour).
+- **Log QSO** opens the log form filled in, and **↺ from radio** reads the frequency and mode from the radio for any contact.
+- **Report a station to the DX cluster** – only from the button; the app shows the node's reply. Some nodes require registration.
+- **DX cluster** (HF → Settings): a ready list of nodes or your own address. The app logs in with your callsign and sends nothing to the
+  cluster by itself. Off by default.
 
 ### Activations
 - **On the air now** – POTA (Parks on the Air) and WWFF (World Wide Flora & Fauna) activations as a list: time,

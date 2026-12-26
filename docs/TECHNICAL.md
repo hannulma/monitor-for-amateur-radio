@@ -130,6 +130,17 @@ an address field that LAN devices cannot change. The page updates markers in pla
 - **Aurora oval**: NOAA SWPC `ovation_aurora_latest.json` every 10 min, max per 2° cell (≥ 3 %).
 - **APRS tropo meter**: farthest directly heard position in the last hour vs. the median of daily maxima over 14 days.
 
+### HF tab (0.53)
+`bmmonitor/dxcluster.py`: one telnet connection (`Cluster.once`), login with the callsign, `sh/dx/30` once after the greeting, nothing else
+is sent. `parse_spot` reads real-time and `sh/dx` lines; `mode_of` takes the mode from the comment, otherwise from the FT8/FT4 frequencies or
+the band plan; `split_khz` reads UP / DN / QSX. Reconnect 30 s → 15 min; a refusal (password, callsign already connected) waits 15 min.
+`bmmonitor/hfspots.py` (`mon.hf`, config `hf`): one row = callsign + band + class (PH, CW, DG), kept 60 min, with up to 40 listeners.
+Sources: cluster (`dx`), RBN lines from the Propagation connection (`rbn`; the cluster's own skimmer spots only when that is off), PSK
+Reporter and WSJT-X reports heard in the own grid (`pskr`, `wsjtx`), activations (`pota`, `wwff`; a self-spot is not a listener). "Near" =
+some listener within `near_km`. `Needs` is built from the log when `QsoLog.rev` changes (direct contacts only). `GET /api/hf?mins=&cls=&bands=
+&near=&need=&q=`, `POST /api/hf/spot {khz, call, comment}` (button only, 15 s apart). Tuning: `POST /api/rig/set {id, op: "spot", v: {hz, m, tx}}`
+(`RigDesk._spot`, `rig_mode`): split on with `S 1 VFOB` / `I`, or off if the radio reports it on. UI `static/js/20-hf.js`.
+
 ### PSK Reporter reports (Lokit)
 
 `bmmonitor/pskr.py`, only while `log.pskr` is on. IPFIX over UDP to `report.pskreporter.info:4739` (test mode: port

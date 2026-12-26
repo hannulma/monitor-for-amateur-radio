@@ -193,6 +193,9 @@ def build(mon) -> dict:
         p = mon.prop.snapshot()
         nodes.append(_node("prop", "prop", "out", link_state(p.get("connected") or p.get("ok"), up), err=p.get("error"), rx=p.get("count"),
                            last_rx=p.get("updated"), go="prop-cfg"))
+    if (cfg.get("hf") or {}).get("enabled"):
+        h = mon.hf.snapshot()
+        nodes.append(_node("hf", "hf", "out", link_state(h.get("connected"), up), name=h.get("node") or "", err=h.get("error"), last_rx=h.get("last"), go="hf-cfg"))
     nodes += service_node(cfg.get("services") or {}, {n: x.status for n, x in mon.services.services.items()})
     call = (cfg.get("log") or {}).get("my_call") or m.get("login") or (acfg.get("beacon") or {}).get("call") or ""
     kinds = {n["kind"] for n in nodes}

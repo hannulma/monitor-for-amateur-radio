@@ -1099,7 +1099,7 @@ class AprsRx:
             radios.append({"id": r["id"], "name": r.get("name") or describe(r), "type": r["type"],
                            "connected": bool(st.get("connected")), "error": st.get("error"),
                            "count": st.get("count", 0), "last": st.get("last"), "tx": st.get("tx", 0),
-                           "active": ln is not None, "band": self.routes.band(r["id"]), "aprs": self.desk.aprs(r["id"]), "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
+                           "active": ln is not None, "band": self.routes.band(r["id"]), "aprs": self.desk.aprs(r["id"]), "covers": self.desk.bands(r) if r.get("rig", {}).get("kind", "none") != "none" else [], "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
                 **self.follow.snapshot(), "can_tx": self.can_transmit(), "routes": self.routes.snapshot(), "kiss": self.kiss.snapshot()}

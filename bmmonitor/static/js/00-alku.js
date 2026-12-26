@@ -257,6 +257,7 @@ function render() {
   if (hmVisible()) safe(hmRender);
   safe(renderQso);
   safe(renderAct);
+  safe(renderHf);
   safe(baseCheck);
   if (TAB === "aprs") safe(renderMaps);
 

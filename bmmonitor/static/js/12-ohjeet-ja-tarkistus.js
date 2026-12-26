@@ -2,13 +2,13 @@
 const OB_TABS = {seuranta: "DMR-puheryhmien liikenne, omat laitteet ja kaverit", tilastot: "Puheryhmien ja asemien tilastot",
   checkin: "Verkkojen (netien) check-in-listat",
   aprs: "APRS-kartta, viestit, majakka ja iGate", viestit: "Uutis- ja tiedotesyötteet radioon",
-  winlink: "Winlink-sähköposti (vaatii Pat-ohjelman)", lokit: "Yhteysloki (QSO) ja ADIF-vienti",
+  winlink: "Winlink-sähköposti (vaatii Pat-ohjelman)", hf: "HF-bandit: kuka kuuluu nyt, DX-klusteri", lokit: "Yhteysloki (QSO) ja ADIF-vienti",
   palvelut: "Säävaroitukset, salamat ja muut hälytykset", satelliitit: "Satelliittien ylilennot",
   valvonta: "Laivat (AIS) ja lentokoneet (ADS-B)", radiosaa: "Kelit ja eteneminen", aktivoinnit: "SOTA-, POTA- ja WWFF-aktivoinnit",
   tyokalut: "Toistimet ja majakat, lokaattorilaskin, muuntimet"};
 // käyttötapa → näytettävät välilehdet (Ohjelma ja Työkalut näkyvät aina)
 const OB_USE = {dmr: ["seuranta", "tilastot", "checkin", "viestit"], aprs: ["aprs"], aprsrf: ["aprs"],
-  car: ["aprs", "palvelut"], log: ["lokit", "radiosaa", "aktivoinnit", "satelliitit"], watch: ["valvonta", "palvelut"], winlink: ["winlink"]};
+  car: ["aprs", "palvelut"], log: ["hf", "lokit", "radiosaa", "aktivoinnit", "satelliitit"], watch: ["valvonta", "palvelut"], winlink: ["winlink"]};
 const OB_LAST = 6;
 let obStep = 1;
 function obUses() { return [...$("obUse").querySelectorAll("input[data-use]:checked")].map(x => x.dataset.use); }

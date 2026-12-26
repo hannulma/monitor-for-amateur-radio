@@ -278,13 +278,13 @@ class TropoFeed:
                 "oval": self.oval, "oval_state": self.oval_state}
 
 
-def push_alert(mon, title: str, body: str, sms: str | None, level: str = "info"):
+def push_alert(mon, title: str, body: str, sms: str | None, level: str = "info", service: str = "radiosaa", service_title: str = ""):
     """Radiosään hälytys samaan hälytyslistaan kuin palveluiden hälytykset."""
     w = mon.watcher
     w.seq += 1
-    w.alerts.appendleft({"seq": w.seq, "time": time.time(), "kind": "palvelu", "service": "radiosaa",
-                         "service_title": tr("Radiosää"), "title": title, "body": body, "level": level,
+    w.alerts.appendleft({"seq": w.seq, "time": time.time(), "kind": "palvelu", "service": service,
+                         "service_title": service_title or tr("Radiosää"), "title": title, "body": body, "level": level,
                          "call": "", "tg": None, "via": ""})
     if sms:
-        mon.hub.announce("", sms, source="radiosaa")
+        mon.hub.announce("", sms, source=service)
     mon.touch()

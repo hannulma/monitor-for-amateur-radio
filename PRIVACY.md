@@ -40,6 +40,7 @@ tavallisesti tapaan IP-osoitteesi ja sen, mitä pyydetään; palveluiden omat ti
 | NTP-aikapalvelin (pool.ntp.org tai time.cloudflare.com); estettynä api.github.com, api.brandmeister.network ja api.open-meteo.com | vain asennuksen tarkistuksessa (Ohjelma → Asennuksen tarkistus), enintään 10 min välein | ei mitään omaa tietoa: tavallinen ajan kysely (NTP) tai pyyntö ilman sisältöä, josta luetaan vastauksen aika | älä avaa asennuksen tarkistusta |
 | PSK Reporter (mqtt.pskreporter.info) | vain kun Radiosää on päällä | tilaukset omaan kutsuusi ja 4-merkkiseen lokaattoriruutuusi; asiakastunnuksessa ohjelman nimi, versio ja kutsu | Radiosää pois |
 | Reverse Beacon Network (telnet.reversebeacon.net) | vain kun Radiosää ja RBN ovat päällä | kirjautuminen omalla kutsullasi; ohjelma lukee koko CW/RTTY-syötteen ja suodattaa sen itse | Radiosää → Asetukset → RBN pois |
+| DX-klusteri (valitsemasi solmu, esim. dxspider.co.uk) | vain kun HF-lista on päällä | kirjautuminen omalla kutsullasi (salaamaton telnet) ja viimeisimpien ilmoitusten pyyntö; oma ilmoitus kuulemastasi asemasta vain, kun painat *Lähetä ilmoitus* – se näkyy julkisesti kutsullasi | HF pois |
 | Open-Meteo (tropoarvio) ja NOAA SWPC OVATION (revontuliovaali) | vain kun Radiosää on päällä, enintään 3 h / 10 min välein | ruudukko kotisijaintisi ympäriltä (0,1° tarkkuus) | Radiosää pois |
 | POTA (api.pota.app) ja WWFF (spots.wwff.co) | vain kun Aktivoinnit-haku on päällä, minuutin välein (suunnitellut 30 min; suunniteltujen POTA-kohteiden sijainnit puistorajapinnasta, enintään 25 kerrallaan, välimuisti 60 vrk) | ei mitään: ohjelma hakee julkiset listat ja kohteiden tiedot ja suodattaa ne itse | Aktivoinnit pois |
 | APRS-IS (autonäkymän APRS-IS-asemat) | kun Asetukset → Autonäkymä → APRS-IS-asemat auton ympäriltä on päällä ja autonäkymä on auki | APRS-IS-suodattimeen auton alue (keskipiste 0,1°:een pyöristettynä, säde 30 km); suodatin näkyy vain APRS-IS-palvelimelle | valinta pois |
@@ -134,6 +135,9 @@ and what is requested, as with any internet connection; their own privacy polici
   callsign and 4-character locator square; the client ID contains the program name, version and your callsign), the
   Reverse Beacon Network (login with your callsign; the program reads the CW/RTTY feed and filters it itself, can be
   switched off), Open-Meteo (a grid around your home rounded to 0.1°, every 3 h) and NOAA's OVATION aurora oval.
+- **DX cluster** – only while the HF list is switched on: the node you chose (for example dxspider.co.uk) gets your callsign as the login
+  (unencrypted telnet) and a request for the latest spots. A spot of a station you hear is sent only when you press *Send report*; it is
+  public and shown under your callsign.
 - **Activation assistant reference lists** – only when you press Activations → My activation → *Update reference
   lists* (at most once a day): POTA's park list for the country codes of your position and home (api.pota.app/program/parks)
   and the WWFF directory (wwff.co/wwff-data). Nothing about you is sent apart from the country code; nearby references

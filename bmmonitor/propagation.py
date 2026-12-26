@@ -279,6 +279,9 @@ class PropFeed:
                            "f": f, "rp": snr, "sc": sc, "sl": str(d.get("sl") or "")[:10], "rc": rc,
                            "rl": str(d.get("rl") or "")[:10], "s": sp, "r": rp, "km": round(km),
                            "kind": d.get("_kind"), "wpm": d.get("wpm")})
+        hf = getattr(self.mon, "hf", None)
+        if hf is not None and src != "rbn" and self.classify(self.spots[-1], self.my_call(), self.grid()) == "heard":
+            hf.heard(self.spots[-1])               # HF-välilehti: oma ruutu tai oma WSJT-X kuuli
         return True
 
     def add_rbn(self, sp: dict) -> bool:
@@ -505,6 +508,8 @@ class PropFeed:
                 if not line:
                     raise ConnectionError(tr("Yhteys suljettu"))
                 sp = parse_rbn(line.decode("latin-1", "replace"))
+                if sp and getattr(self.mon, "hf", None) is not None:
+                    self.mon.hf.rbn(sp)            # HF-välilehti: myös muiden maiden skimmerit lähialueelta
                 if sp and self.add_rbn(sp) and time.time() - last_push > 5:
                     last_push = time.time()
                     self.rbn_state["updated"] = last_push

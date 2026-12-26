@@ -4,7 +4,7 @@
 const SR = {data: null, prev: null, at: 0, busy: false, h: "", err: ""};
 const SR_URL = "/api/signal";
 const SR_KIND = {radio: "Radio", kiss: "Muut ohjelmat (KISS)", openspot: "Hotspot", gps: "GPS", wsjtx: "WSJT-X", acars: "ACARS", bm: "BrandMeister",
-  aprsis: "APRS-IS", winlink: "Winlink", log: "Lokipalvelut", track: "Laivat ja lentokoneet", prop: "Radiosää", services: "Palvelut"};
+  aprsis: "APRS-IS", winlink: "Winlink", log: "Lokipalvelut", track: "Laivat ja lentokoneet", prop: "Radiosää", hf: "DX-klusteri", services: "Palvelut"};
 const SR_ICON = {ok: "✓", warn: "!", bad: "✕", wait: "…"};
 const SR_STATE = {ok: "toimii", warn: "vaatii huomiota", bad: "poikki", wait: "odottaa"};
 const SR_SVC = {lightning: "Salamat", warnings: "Säävaroitukset", space: "Avaruussää", aurora: "Revontulet", radiation: "Säteily", traffic: "Tieliikenne", satellites: "Satelliitit"};

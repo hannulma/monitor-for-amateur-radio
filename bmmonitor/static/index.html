@@ -178,6 +178,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   <button data-tab="viestit">Syötteet</button>
   <button data-tab="winlink">Winlink<span class="badge" id="wlBadge" style="display:none"></span><span class="badge" id="wlGwBadge" role="img" style="display:none">!</span></button>
   <span class="tabsep" aria-hidden="true"></span>
+  <button data-tab="hf">HF</button>
   <button data-tab="lokit">Lokit</button>
   <span class="tabsep" aria-hidden="true"></span>
   <button data-tab="palvelut">Palvelut</button>
@@ -527,6 +528,73 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint">S-mittari: S9 = −73 dBm (HF) ja −93 dBm (VHF/UHF), 6 dB yhtä S-yksikköä kohden. Antennimitat ovat lähtöarvoja; viritä SWR-mittarin avulla.</div>
     </div>
   </section>
+  <section class="wide" data-tab="hf" data-fold="hf-list">
+    <h2>Kuka kuuluu nyt <span class="count" id="hfCount"></span>
+      <select class="filter" id="hfMins" title="Aikaikkuna"><option value="10">10 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1 h</option></select>
+      <label class="switch" title="HF-lista ja DX-klusteri päällä"><input type="checkbox" id="hfEnabled"><span class="sl"></span><span class="swtxt" id="hfEnabledTxt">Pois</span></label></h2>
+    <div class="hfbar">
+      <span class="seg" id="hfCls" role="group" aria-label="Lähetelaji"><button type="button" data-hfcls="">Kaikki</button><button type="button" data-hfcls="PH">Puhe</button><button type="button" data-hfcls="CW">CW</button><button type="button" data-hfcls="DG">Digi</button></span>
+      <label class="chk"><input type="checkbox" id="hfNear" autocomplete="off"> Vain lähialueella kuullut</label>
+      <label class="chk"><input type="checkbox" id="hfNeed" autocomplete="off"> Vain tarvitsemani</label>
+      <input type="text" id="hfQ" placeholder="Kutsu tai maa" aria-label="Kutsu tai maa" autocomplete="off">
+      <span class="hfrig" id="hfRigBox" hidden><label for="hfRig">Radio</label> <select id="hfRig" autocomplete="off"></select><span id="hfRigNow"></span></span>
+    </div>
+    <div class="hfbands" id="hfBands"></div>
+    <div class="hint hfstat" id="hfStatus"></div>
+    <div class="hfmsg" id="hfMsg" aria-live="polite" hidden></div>
+    <div class="hflist" id="hfRows"></div>
+    <div class="empty" id="hfEmpty"></div>
+    <div class="hint" style="margin:8px 14px 12px" id="hfNote">Lista kertoo, mitä asemia muut radioamatöörit ja automaattiset vastaanottimet kuulevat lähialueellasi. Kuulijan paikka tiedetään klusterissa ja RBN:ssä vain maan tarkkuudella,
+      joten asema ei välttämättä kuulu sinulle. Puheasemat tulevat DX-klusterista ja aktivoinneista, CW Reverse Beacon Networkista ja digi PSK Reporterista tai omasta WSJT-X:stäsi.</div>
+  </section>
+  <section class="wide form" data-tab="hf" data-fold="hf-spot" data-fold-default="closed">
+    <h2>Ilmoita asema DX-klusteriin</h2>
+    <div class="inner">
+      <div class="frow" style="align-items:flex-end">
+        <div class="fld"><label for="hsCall">Kuulemasi asema</label><input id="hsCall" type="text" style="width:130px;text-transform:uppercase" maxlength="14" autocomplete="off"></div>
+        <div class="fld"><label for="hsFreq">Taajuus (MHz)</label><input id="hsFreq" type="text" inputmode="decimal" placeholder="14.205" style="width:110px" autocomplete="off"></div>
+        <button type="button" id="hsRig" title="Taajuus radion ohjauksesta">↺ radiosta</button>
+        <div class="fld" style="flex:1;min-width:150px"><label for="hsCmt">Kommentti</label><input id="hsCmt" type="text" maxlength="30" placeholder="SSB UP 5" style="width:100%" autocomplete="off"></div>
+        <button type="button" class="primary" id="hsSend">Lähetä ilmoitus</button>
+      </div>
+      <div id="hsMsg" aria-live="polite"></div>
+      <div class="hint">Ilmoitus näkyy omalla kutsullasi radioamatööreille kaikkialla maailmassa. Ilmoita vain asema, jonka kuulet itse. Osa klusterisolmuista hyväksyy ilmoituksia vain rekisteröidyiltä kutsuilta; ohjelma näyttää solmun vastauksen.</div>
+    </div>
+  </section>
+  <section class="wide setbox" data-tab="hf" data-fold="hf-settings" data-fold-default="closed">
+    <h2>Asetukset</h2>
+    <div class="setsubs setlay single" data-setlay="hf">
+    <nav class="setnav" aria-label="HF-asetukset">
+      <div class="setnavh">HF-asetukset</div>
+      <button type="button" class="" data-sgo="hf-cfg"><b>DX-klusteri ja hälytykset</b><span class="gchip" data-sgchip="hf-cfg"></span></button>
+    </nav>
+    <div class="setmain">
+    <section data-sg="hf-cfg" class="cfg form setgroup" data-tab="hf" data-fold="hf-cfg">
+    <h2>DX-klusteri ja hälytykset</h2>
+    <div class="inner form msgform">
+      <div class="frow">
+        <div class="fld"><label for="hfNode">Klusterisolmu</label><select id="hfNode" autocomplete="off"></select></div>
+        <div class="fld" data-hfown><label for="hfHost">Osoite</label><input id="hfHost" type="text" maxlength="120" style="width:200px" autocomplete="off"></div>
+        <div class="fld" data-hfown><label for="hfPort">Portti</label><input id="hfPort" type="number" min="1" max="65535" style="width:90px" autocomplete="off"></div>
+        <div class="fld"><label for="hfCall">Kirjautumiskutsu</label><input id="hfCall" type="text" maxlength="12" style="width:130px;text-transform:uppercase" autocomplete="off"></div>
+      </div>
+      <div class="hint">Klusteriin kirjaudutaan omalla kutsullasi (Lokit → Asetukset). Täytä kirjautumiskutsu vain, jos toinen ohjelma käyttää samaa solmua samalla kutsulla: anna silloin esimerkiksi OH2ABC-2. Solmut ovat radioamatöörien ylläpitämiä; jos yksi ei vastaa, valitse toinen.</div>
+      <div class="frow" style="margin-top:14px">
+        <div class="fld"><label for="hfKm">Lähialue</label><select id="hfKm" autocomplete="off"><option value="300">300 km</option><option value="500">500 km</option><option value="1000">1000 km</option><option value="2000">2000 km</option><option value="0">Kaikki kuulijat</option></select></div>
+        <div class="fld"><label for="hfNeedBy">Tarvitsen vielä</label><select id="hfNeedBy" autocomplete="off"><option value="worked">Maat, joita en ole pitänyt</option><option value="confirmed">Maat, joita ei ole vahvistettu</option></select></div>
+      </div>
+      <div class="fld checks">
+        <label><input type="checkbox" id="hfAlDxcc"> Hälytä, kun uusi maa kuuluu lähialueella</label>
+        <label><input type="checkbox" id="hfAlBand"> Hälytä, kun jo pidetty maa kuuluu uudella bandilla</label>
+        <label><input type="checkbox" id="hfSms"> Lähetä hälytys myös radioon</label></div>
+      <div class="hint">Lähialue tarkoittaa, kuinka kaukana kotisijainnistasi kuulija saa olla. Uudet maat ja bandit lasketaan omasta lokistasi. Mukana ovat vain suorat radioyhteydet, eivät internetin tai toistimen kautta pidetyt. Samasta maasta tai bandista hälytetään enintään kerran 12 tunnissa, ja hälytyksiä tulee enintään kuusi tunnissa.</div>
+      <div class="frow svcsave"><button class="primary" id="btnHfSave">Tallenna</button><span class="err" id="hfErr"></span></div>
+    </div>
+  </section>
+    </div>
+    <aside class="sethelp" aria-live="polite"><div class="shh"><span class="shi">i</span> <b>Ohje</b> <span class="shc"></span></div><div class="shb"></div></aside>
+    </div>
+  </section>
   <section class="wide" data-tab="aktivoinnit" data-fold="act-list">
     <h2>Aktivoinnit <span class="count" id="actCount"></span>
       <label class="switch" title="Aktivointien haku päällä"><input type="checkbox" id="actEnabled"><span class="sl"></span><span class="swtxt" id="actEnabledTxt">Pois</span></label></h2>
@@ -543,6 +611,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     </div>
     <div class="hint" style="margin:0 14px 6px" id="actWhere"></div>
     <div class="hint" style="margin:0 14px 6px" id="actState"></div>
+    <div class="hfmsg" id="actTune" aria-live="polite" hidden></div>
     <div class="scroll" style="max-height:420px">
       <table><thead><tr><th>Aika (UTC)</th><th></th><th>Kutsu</th><th>Kohde</th><th class="num">Taajuus</th><th>Moodi</th><th class="num">Etäisyys</th><th>Suunta</th><th></th></tr></thead>
         <tbody id="actBody"></tbody></table>
@@ -2938,7 +3007,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <select id="qMode" title="Kaikki tilat"></select></div></div>
     <div class="frow">
       <div class="fld"><label for="qBand">Kaista</label><select id="qBand"></select></div>
-      <div class="fld"><label for="qFreq">Taajuus (MHz)</label><input id="qFreq" type="text" inputmode="decimal" style="width:110px"></div>
+      <div class="fld"><label for="qFreq">Taajuus (MHz)</label><span class="qfreq"><input id="qFreq" type="text" inputmode="decimal" style="width:110px"><button type="button" id="qRig" title="Taajuus ja moodi radion ohjauksesta" hidden>↺ radiosta</button></span></div>
       <div class="fld"><label for="qRstS">RST lähetetty</label><input id="qRstS" type="text" style="width:60px"></div>
       <div class="fld"><label for="qRstR">RST vastaanotettu</label><input id="qRstR" type="text" style="width:60px"></div>
       <div class="fld"><label for="qProp">Etenemistapa</label><select id="qProp">

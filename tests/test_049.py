@@ -144,7 +144,7 @@ def test_signal_path_api(tmp_path):
     assert (c.n_rx, c.last_rx) == (0, None)                                                             # palvelimen omat rivit eivät ole paketteja
     c._handle_line("OH3XYZ-9>APRS,TCPIP*:>testi", "OH2ABC-3")
     assert c.n_rx == 1 and c.last_rx
-    keys = {"radio", "kiss", "openspot", "gps", "wsjtx", "acars", "bm", "aprsis", "winlink", "log", "track", "prop", "services"}
+    keys = {"radio", "kiss", "openspot", "gps", "wsjtx", "acars", "bm", "aprsis", "winlink", "log", "track", "prop", "hf", "services"}
     src = (Path(S.__file__).parent / "static" / "js" / "13-signaalin-reitti.js").read_text(encoding="utf-8")
     assert all(f"{k}: " in src for k in keys | set(P.SERVICES))                                               # jokaisella solmulla on nimi
 

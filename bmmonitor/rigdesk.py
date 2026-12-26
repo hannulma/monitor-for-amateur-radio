@@ -61,6 +61,18 @@ def band_of(hz: float | None) -> str:
     return next((b[0] for b in BANDS if hz and b[1] <= hz <= b[2]), "")
 
 
+def rig_mode(label: str, hz: float, modes: list) -> str:
+    """Spotin lähetelaji → radion moodi: puhe LSB alle 10 MHz (60 m USB), muuten USB; digi radion datamoodilla, jos sellainen on."""
+    m, lsb = label.upper(), hz < 10_000_000 and band_of(hz) != "60m"
+    if m in ("USB", "LSB", "AM", "FM"):
+        return m
+    if m in ("CW", "RTTY"):
+        return m if not modes or m in modes else "LSB" if m == "RTTY" else "CW"
+    if m in ("SSB", "PHONE", "", "FREEDV"):
+        return "LSB" if lsb else "USB"
+    return "PKTUSB" if "PKTUSB" in modes else "USB"
+
+
 def entry(n: str, hz: int, m: str, aprs: bool = False, **kw) -> dict:
     return {"n": n, "hz": int(hz), "m": m, "aprs": aprs, "tone": 0, "sh": "", "of": 0, **kw}
 
@@ -448,6 +460,9 @@ class RigDesk:
             e = {**normalize_mem([{"hz": v.get("hz"), "m": "FM", "tone": v.get("tone"), "sh": v.get("sh"), "of": v.get("of"), "n": "QSY"}])[0], "aprs": False}
             await self._goto(rid, addr, e["hz"], "FM", e)
             u["vm"] = "V"
+        elif op == "spot":                        # HF-lista ja aktivoinnit: {hz, m: lähetelaji, tx: oma lähetystaajuus (split)}
+            await self._spot(rid, addr, val if isinstance(val, dict) else {})
+            u["vm"] = "V"
         elif op == "mode":
             m = str(val or "").upper()
             if m not in ((self.caps.get(rid) or {}).get("modes") or []):
@@ -484,6 +499,21 @@ class RigDesk:
             await self._do(rid, addr, ["S 1 VFOB", f"I {int(hz)}", f"X {m or 'USB'} -1"] if val else ["S 0 VFOA"], 1 if val else 0)
         else:
             raise ValueError(tr("Virheellinen valinta"))
+
+    async def _spot(self, rid: str, addr: str, v: dict):
+        """Radio kuuntelemaan spotattua asemaa. Split päälle, jos asema kuuntelee muualla ja radio osaa sen; muuten edellinen split pois."""
+        hz, tx = int(float(v.get("hz") or 0)), int(float(v.get("tx") or 0))
+        mode = rig_mode(str(v.get("m") or ""), hz, (self.caps.get(rid) or {}).get("modes") or [])
+        await self._goto(rid, addr, hz, mode)
+        if not self.can(rid, "split"):
+            return
+        try:
+            if tx and abs(tx - hz) <= 100_000 and band_of(tx) == band_of(hz) and not self.aprs(rid):
+                await self._do(rid, addr, ["S 1 VFOB", f"I {tx}", f"X {mode or 'USB'} -1"], 1)
+            elif rigctl.ext_value((await rigctl.ext(addr, ["s"], 2.5))[0], "Split") == "1":      # myös radiosta käsin kytketty: muuten vastaus lähtisi sivuun
+                await self._do(rid, addr, ["S 0 VFOA"])
+        except ValueError as e:                   # taajuus on jo vaihdettu: käyttöliittymä kertoo, että split jäi asettamatta
+            log.info("Radion %s split: %s", rid, e)
 
     async def _goto(self, rid: str, addr: str, hz: int, mode: str, e: dict | None = None):
         c = self.caps.get(rid) or {}

@@ -49,7 +49,8 @@ ADDRESS_FIELDS = (("map_tiles",), ("feedback_url",), ("messaging", "server"), ("
                   ("aprsrx", "host"), ("aprsrx", "port"), ("winlink", "url"), ("winlink", "pat_path"), ("winlink", "autostart"),
                   ("winlink", "connect"), ("winlink", "radio"), ("adsb", "url"),
                   ("aprsrx", "kiss_server"), ("gps", "host"), ("gps", "tcp_port"), ("gps", "source"),
-                  ("log", "wavelog_url"), ("log", "clublog_email"), ("wsjtx", "bind"), ("wsjtx", "port"), ("wsjtx", "multicast"))
+                  ("log", "wavelog_url"), ("log", "clublog_email"), ("wsjtx", "bind"), ("wsjtx", "port"), ("wsjtx", "multicast"),
+                  ("hf", "host"), ("hf", "port"))
 
 
 def host_url(ip: str) -> str:

@@ -137,6 +137,8 @@ def alert_target(a: dict) -> dict:
         return {"tab": "aprs", "go": "aprs-msgs"}
     if a.get("service") in ("aprsfollow", "aprsemg"):
         return {"tab": "aprs", "go": "aprs-cov"}
+    if a.get("service") == "hf":
+        return {"tab": "hf", "go": "hf-list"}
     go = {"kaveri": "bm-friends", "laite_ok": "bm-devices", "laite_pois": "bm-devices"}.get(a.get("kind"))
     return {"tab": "seuranta", "go": go} if go else {"tab": ""}
 

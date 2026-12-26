@@ -853,7 +853,7 @@ function renderAct() {
       <td><b>${esc(x.ref)}</b> <span class="muted">${esc(x.name || "")}</span></td>
       <td class="num">${x.khz ? esc((x.khz / 1000).toFixed(3)) : ""}</td>
       <td>${esc(x.mode || "")}</td><td class="num" style="white-space:nowrap">${esc(actDir(x).d)}</td><td title="${esc(actDir(x).deg)}">${esc(actDir(x).b)}</td>
-      <td>${x.friend ? `<span class="ok">★ ${esc(T("kaveri"))}</span>` : ""}</td></tr>`).join("");
+      <td style="white-space:nowrap">${x.friend ? `<span class="ok">★ ${esc(T("kaveri"))}</span> ` : ""}${actTuneBtn(x, i)}</td></tr>`).join("");
   if ($("actBody").dataset.html !== h) { $("actBody").innerHTML = h; $("actBody").dataset.html = h; }
   $("actEmpty").style.display = sp.length ? "none" : "";
   $("actEmpty").textContent = A.enabled ? T("Ei käynnissä olevia aktivointeja valituilla suodattimilla.") : "";

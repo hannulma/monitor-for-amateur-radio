@@ -314,6 +314,8 @@ function openQso(q) {
     [q.my_pota_ref, q.my_wwff_ref, q.my_sota_ref].some(Boolean) ? T("Oma kohde: {r}", {r: [q.my_pota_ref, q.my_wwff_ref, q.my_sota_ref].filter(Boolean).join(" · ")}) : ""].filter(Boolean).join(" · ")
     : mine ? T("Oma aktivointi: {r}", {r: [mine.pota, mine.wwff, mine.sota].filter(Boolean).join(" · ")}) : "";
   $("qErr").textContent = ""; $("qDelete").dataset.armed = "";
+  // tyhjä lomake: taajuus ja tila radiosta, jos käyttäjä kirjaa muuta kuin DMR:ää (muuten painikkeesta)
+  if (!q.id && !q.candidate && !q.call && !q.freq && !q.mode_label && (lc.mode || "DMR") !== "DMR") qsoFromRig();
   $("qsoBg").classList.add("open");
   setTimeout(() => (q.call ? $("qRstR") : $("qCall")).focus(), 50);
 }
