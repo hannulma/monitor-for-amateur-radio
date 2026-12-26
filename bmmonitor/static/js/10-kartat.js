@@ -1540,7 +1540,7 @@ function fillStation() {
   $("igAllowRfIs").checked = !!g.allow_rf_is; $("igAllowIsRf").checked = !!g.allow_is_rf;
   const dg = (S.config.aprsrx || {}).digi || {};
   $("dgEnabled").checked = !!dg.enabled; $("dgDelay").value = String(dg.delay ?? 5); $("dgMax").value = String(dg.max_per_min || 20);
-  $("bcPosSrc").value = b.pos_source || "home"; $("bcSmart").checked = !!b.smart;
+  bcFreqFill(b); $("bcPosSrc").value = b.pos_source || "home"; $("bcSmart").checked = !!b.smart;
   sbSpeedOpts(); $("bcSbFastRate").value = String(b.sb_fast_rate || 120);
   $("bcSbFastSpeed").value = String(b.sb_fast_speed || 90); $("bcSbSlowSpeed").value = String(b.sb_slow_speed || 5);
   const gp = S.config.gps || {};
@@ -1680,7 +1680,7 @@ function renderGps() {
 $("btnStationSave").onclick = async () => {
   $("stErr").textContent = "";
   const j = await saveCfg({aprsrx: {beacon: {enabled: $("bcEnabled").checked, call: $("bcCall").value.trim(), symbol: symFieldValue(),
-    comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, status: $("bcStatus").value, status_interval: +$("bcStatusInt").value, status_text: $("bcStatusText").value, precision: $("bcPrecision").value,
+    comment: $("bcComment").value, interval: +$("bcInterval").value, path: BEACON_PATHS.includes($("bcPath").value) ? $("bcPath").value : "WIDE2-1", route: $("bcRoute").value, status: $("bcStatus").value, status_interval: +$("bcStatusInt").value, status_text: $("bcStatusText").value, precision: $("bcPrecision").value, ...bcFreqGet(),
     pos_source: $("bcPosSrc").value, smart: $("bcSmart").checked, sb_fast_rate: +$("bcSbFastRate").value,
     sb_fast_speed: +$("bcSbFastSpeed").value, sb_slow_speed: +$("bcSbSlowSpeed").value},
     igate: {enabled: $("igEnabled").checked, is_rf: $("igIsRf").checked, heard_min: +$("igHeardMin").value, heard_via: $("igHeardVia").value,

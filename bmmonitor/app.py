@@ -3253,8 +3253,10 @@ def make_app(mon: Monitor) -> web.Application:
                 raise ValueError(tr("Aseta oma APRS-IS-tunnus (APRS-välilehti)"))
             a = mon.hub.aprs
             to = validate_call(str(body.get("to", "")))
-            route = mon.hub.pick_route(to, body.get("route"))
-            if route == "rf":
+            route, wait = mon.hub.pick_route(to, body.get("route")), int(body.get("wait") or 0)      # wait: h, viesti lähtee kun asema kuuluu
+            if wait:
+                pass                                                   # yhteyttä ei tarvita vielä
+            elif route == "rf":
                 if not mon.hub.rf_ready():
                     raise ValueError(tr("Ei yhteyttä Graywolfiin – viestiä ei voi lähettää radiolla"))
             else:
@@ -3269,9 +3271,23 @@ def make_app(mon: Monitor) -> web.Application:
             if not text:
                 raise ValueError(tr("Kirjoita viesti"))
             parts = split_message(text, SEND_PARTS)
+            if wait:
+                o = mon.hub.waiting.add(to, parts, frm, body.get("route"), wait)
+                return web.json_response({"ok": True, "waiting": o["id"], "parts": len(parts)})
             for part in parts:
                 a.send(to, part, source="vastaus", src=frm, route=route)
             return web.json_response({"ok": True, "parts": len(parts), "route": route})
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
+    async def aprs_wait(request):
+        """Odottava viesti: send (lähetä nyt) tai remove."""
+        try:
+            body = await request.json()
+            {"send": mon.hub.waiting.send_now, "remove": mon.hub.waiting.remove}[body.get("action")](int(body.get("id") or 0))
+            return web.json_response({"ok": True})
+        except KeyError:
+            return web.json_response({"ok": False, "error": tr("Virheellinen valinta")}, status=400)
         except Exception as e:  # noqa: BLE001
             return web.json_response({"ok": False, "error": str(e)}, status=400)
 
@@ -3327,6 +3343,7 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": str(e)}, status=400)
 
     app.router.add_post("/api/aprs/send", aprs_send)
+    app.router.add_post("/api/aprs/wait", aprs_wait)
     app.router.add_post("/api/aprs/bln/send", bln_send)
     app.router.add_post("/api/aprs/bln/stop", bln_stop)
     app.router.add_post("/api/aprs/bln/seen", bln_seen)

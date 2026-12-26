@@ -914,12 +914,14 @@ class AprsRx:
                                        inf_m[11:].decode("utf-8", "replace").rstrip("\r\n"), now)
                 except Exception:  # noqa: BLE001
                     log.debug("iGate: radioviesti", exc_info=True)
+        hub = getattr(self.mon, "hub", None)
+        if getattr(hub, "waiting", None) is not None:                       # viesti, joka odottaa tämän aseman kuulumista
+            hub.waiting.heard(p["src"].upper(), "rf", now)
         if info[:1] == b":" and len(info) >= 11 and info[10:11] == b":":    # APRS-viesti tai kuittaus
-            hub = getattr(self.mon, "hub", None)
             if hub is not None:
                 try:
                     hub.handle_message(p["src"].upper(), info[1:10].decode("ascii", "replace").strip().upper(),
-                                       info[11:].decode("utf-8", "replace").rstrip("\r\n"), "rf")
+                                       info[11:].decode("utf-8", "replace").rstrip("\r\n"), "rf", f"{p['src']}>{p['dest']}" + (f",{path}" if path else ""))
                 except Exception:  # noqa: BLE001
                     log.exception("APRS-viesti radiolta")
         self.status["count"] += 1

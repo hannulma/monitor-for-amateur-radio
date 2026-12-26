@@ -2,6 +2,29 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.52.0b3",
+      "date": "2026-12-26",
+      "new": [
+        {
+          "fi": "Viesti, joka lähtee, kun asema kuuluu: valitse viestilomakkeessa Milloin → Kun asema kuuluu. Ohjelma lähettää viestin, kun vastaanottaja seuraavan kerran kuullaan, ja kertoo, kun viesti on perillä.",
+          "en": "A message that is sent when the station is heard: choose When → When heard in the message form. The app sends the message the next time the recipient is heard and tells you when it has been delivered."
+        },
+        {
+          "fi": "Kuuntelutaajuus: asemakortti näyttää taajuuden, jolla asema kertoo kuuntelevansa, ja CAT-ohjatun radion voi virittää sille yhdellä painikkeella. Oma majakka voi kertoa samoin sinun kuuntelutaajuutesi (APRS → Asetukset → Sijainti ja majakka).",
+          "en": "Listening frequency: the station card shows the frequency a station says it is listening on, and a CAT-controlled radio can be tuned to it with one button. Your own beacon can tell your listening frequency too (APRS → Settings → Position and beacon)."
+        },
+        {
+          "fi": "Radion tunnistus: asemakortti kertoo, millä radiolla tai ohjelmalla asema lähettää.",
+          "en": "Device identification: the station card tells which radio or program the station uses."
+        },
+        {
+          "fi": "APRS-kyselyt: ohjelma vastaa, kun toinen asema kysyy esimerkiksi, mitä asemia kuulet suoraan (?APRSD) tai mitä reittiä kysely tuli (?APRST). Voit kysyä samaa muilta asemakortista. Vastaamisen voi kytkeä pois: APRS → Asetukset → Viestit.",
+          "en": "APRS queries: the app answers when another station asks, for example, which stations you hear direct (?APRSD) or which path the query took (?APRST). You can ask others the same from the station card. Answering can be turned off: APRS → Settings → Messages."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.52.0b2",
       "date": "2026-12-26",
       "new": [

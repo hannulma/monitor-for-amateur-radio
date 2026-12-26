@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from . import hamcall
+from .aprsfreq import APRS_HZ, CTCSS, freq_text, ham_freq
 from .aprsobj import OwnObjects
 from .i18n import tr
 
@@ -25,9 +26,14 @@ DEFAULT_BEACON = {"enabled": False, "call": "", "symbol": "/-", "comment": "", "
                   "route": "rf", "precision": "exact",
                   # 0.34: sijainti kotisijainnista tai GPS:stä; GPS:llä halutessa SmartBeaconing (nopeus ja käännökset)
                   "pos_source": "home", "smart": False, "sb_fast_rate": 120, "sb_fast_speed": 90, "sb_slow_speed": 5,
+                  # 0.52: kuuntelutaajuus kommentin alussa (145.500MHz): pois / kiinteä / radion taajuus
+                  "freq": "off", "freq_mhz": "", "freq_tone": 0, "freq_rig": "",
                   # tilaviesti (APRS status '>'): pois / oma teksti / radion taajuus ({freq} {mode} radion ohjauksesta)
                   "status": "off", "status_text": "QRV {freq} {mode}", "status_interval": 30}
 STATUS_KINDS = ("off", "text", "freq")
+FREQ_KINDS = ("off", "fixed", "rig")
+FREQ_FRESH = 300                 # s: radion taajuus kerrotaan vain, jos se on luettu näin äskettäin
+COMMENT_MAX = 43                 # APRS 1.0.1: sijaintipaketin kommentti taajuus mukaan lukien
 STATUS_INTERVALS = (10, 15, 30, 60, 120)
 STATUS_MAX = 62                  # APRS status ilman aikaleimaa: enintään 62 merkkiä
 STATUS_CHANGE_GAP = 120          # s: taajuuden vaihtuessa uusi tilaviesti aikaisintaan näin pian edellisestä
@@ -153,6 +159,34 @@ def normalize_beacon(new: dict, old: dict | None = None) -> dict:
         if not MIN_INTERVAL_RF <= v <= 240:
             raise ValueError(tr("Arvon pitää olla {a}–{b}", a=MIN_INTERVAL_RF, b=240))
         out["interval"] = v
+    if "freq" in new:
+        if new["freq"] not in FREQ_KINDS:
+            raise ValueError(tr("Virheellinen arvo: {x}", x=new["freq"]))
+        out["freq"] = new["freq"]
+    if "freq_mhz" in new:
+        s = str(new["freq_mhz"] or "").strip().replace(",", ".")
+        if s:
+            try:
+                hz = round(float(s) * 1e6)
+            except ValueError:
+                hz = 0
+            if not ham_freq(hz):
+                raise ValueError(tr("Kuuntelutaajuuden pitää olla amatöörialueella 28 MHz:stä ylöspäin"))
+            s = f"{hz / 1e6:.4f}".rstrip("0")
+            s += "0" * max(0, 3 - len(s.split(".")[1]))
+        out["freq_mhz"] = s
+    if "freq_tone" in new:
+        try:
+            t = int(new["freq_tone"] or 0)
+        except (TypeError, ValueError):
+            t = -1
+        if t and t not in CTCSS:
+            raise ValueError(tr("Virheellinen arvo: {x}", x=new["freq_tone"]))
+        out["freq_tone"] = t
+    if "freq_rig" in new:
+        out["freq_rig"] = re.sub(r"[^A-Za-z0-9_-]", "", str(new["freq_rig"] or ""))[:20]
+    if out.get("freq") == "fixed" and not out.get("freq_mhz"):
+        raise ValueError(tr("Anna kuuntelutaajuus (MHz)"))
     if "status" in new:
         if new["status"] not in STATUS_KINDS:
             raise ValueError(tr("Virheellinen arvo: {x}", x=new["status"]))
@@ -289,7 +323,7 @@ def _dm(v: float, width: int, pos: str, neg: str, ambiguity: int) -> str:
 
 
 def position_info(lat: float, lon: float, symbol: str, comment: str = "", precision: str = "exact",
-                  course: float | None = None, speed_kmh: float | None = None, alt_m: float | None = None) -> str:
+                  course: float | None = None, speed_kmh: float | None = None, alt_m: float | None = None, freq: str = "") -> str:
     """APRS-sijainti ilman aikaleimaa, viestikykyinen asema ('='): =DDMM.mmN/DDDMM.mmE-kommentti.
     GPS:ltä halutessa suunta ja nopeus (CSE/SPD, solmuina) sekä korkeus kommentissa (/A=jalkoina)."""
     amb = PRECISION.get(precision, 0)
@@ -297,6 +331,9 @@ def position_info(lat: float, lon: float, symbol: str, comment: str = "", precis
     if course is not None and speed_kmh is not None and amb == 0:
         cse = int(round(course)) % 360 or 360
         ext = f"{cse:03d}/{min(999, int(round(speed_kmh / 1.852))):03d}"
+    if freq:                                     # heti sijainnin (ja suunnan) jälkeen, jotta radiot löytävät sen
+        ext += freq
+        comment = comment[:COMMENT_MAX - len(freq)].rstrip()
     if alt_m is not None and amb == 0:
         ext += f"/A={max(-99999, min(999999, int(round(alt_m / 0.3048)))):06d}"
     return f"={_dm(lat, 2, 'N', 'S', amb)}{symbol[0]}{_dm(lon, 3, 'E', 'W', amb)}{symbol[1]}{ext}{comment}"
@@ -891,6 +928,20 @@ class Station:
         g = getattr(self.mon, "gps", None)
         return g.position() if g else None
 
+    def own_freq(self) -> str:
+        """Oma kuuntelutaajuus majakkaan; tyhjä, jos sitä ei kerrota tai radion taajuus ei ole tuore tai on APRS-taajuus."""
+        b = self.beacon
+        if b.get("freq") == "fixed" and b.get("freq_mhz"):
+            return freq_text(round(float(b["freq_mhz"]) * 1e6), int(b.get("freq_tone") or 0))
+        if b.get("freq") == "rig":
+            rx = self.mon.aprsrx
+            st = (getattr(rx, "rig_state", {}) or {}).get(b.get("freq_rig") or "") or {}
+            hz = int(st.get("hz") or 0)
+            if st.get("ok") and time.time() - (st.get("at") or 0) < FREQ_FRESH and ham_freq(hz) and hz not in APRS_HZ \
+                    and not (getattr(rx, "desk", None) and rx.desk.aprs(b["freq_rig"])):
+                return freq_text(hz)
+        return ""
+
     def beacon_packet(self) -> tuple[str, str]:
         b = self.beacon
         call = self.beacon_call()
@@ -903,7 +954,7 @@ class Station:
             moving = (pos.get("speed") or 0) >= float(b.get("sb_slow_speed") or 5)
             return call, position_info(pos["lat"], pos["lon"], b.get("symbol") or "/-", b.get("comment") or "",
                                        b.get("precision") or "exact",
-                                       course=pos.get("course") if moving else None,
+                                       freq=self.own_freq(), course=pos.get("course") if moving else None,
                                        speed_kmh=pos.get("speed") if moving else None, alt_m=pos.get("alt"))
         loc = self.mon.cfg["services"]["location"]
         if loc.get("lat") is None:
@@ -911,7 +962,7 @@ class Station:
         if not call or not CALL_RE.match(call):
             raise ValueError(tr("Aseta majakan kutsu tai APRS-IS-tunnus"))
         return call, position_info(float(loc["lat"]), float(loc["lon"]), b.get("symbol") or "/-",
-                                   b.get("comment") or "", b.get("precision") or "exact")
+                                   b.get("comment") or "", b.get("precision") or "exact", freq=self.own_freq())
 
     def beacon_wait(self) -> list[dict]:
         """Radiot, joiden takia majakka odottaa (ei APRS-taajuudella); tyhjä, jos majakka ei käytä radiota."""

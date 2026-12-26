@@ -104,7 +104,16 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
 - **APRS station card and followed stations** (APRS map popup → *Station card*) – one window with the station's track on a
   map, speed, altitude, comment, how your own radio heard it, the latest packets and your messages. *Follow* a station to be
   notified when it is heard again, starts moving, arrives in or leaves an area you choose, or goes quiet. Followed stations
-  have a star on the map and a table of their own.
+  have a star on the map and a table of their own. The card also tells which radio or program the station uses, and the
+  **listening frequency** given in its comment, which a CAT-controlled radio can be tuned to with one button (shift and CTCSS included).
+- **Messages sent when the station is heard** (*When* in the message form, or the station card) – the message waits for 6 h to
+  7 days and is sent when any packet from the recipient is heard. If it is not acknowledged, the app tries again the next time
+  the station is heard. You are notified when it is delivered or expires.
+- **Own listening frequency in the beacon** (APRS → Settings → Position and beacon) – a fixed frequency or the frequency of a
+  CAT-controlled radio at the start of the comment as `145.500MHz`, which many APRS radios can tune to with one press.
+- **APRS queries** – the app answers other stations (`?APRSD` stations heard direct, `?APRST` the path the query took, `?APRSH`
+  callsign, `?APRSM`, `?APRSO`, `?APRSP`, `?APRSS`, `?VER?`), and you can ask others the same from the station card or the message
+  form's services. The number of replies is limited, and answering can be turned off (APRS → Settings → Messages).
 - **My objects** (APRS → My objects, or press and hold / right-click the APRS map) – mark a place for others, for example an
   event, a meeting or an obstacle. You choose the name, symbol, comment, how long it is valid, the repeat interval and whether it
   is sent by radio, to APRS-IS or both. When you remove the object or its time ends, the app sends a removal packet.
@@ -793,6 +802,9 @@ The APRS symbol graphics are the aprs.fi symbol set by Heikki Hannikainen, OH7LZ
 which its author has made free for any APRS application; sources and licences of individual symbols are in
 bmmonitor/static/aprs-symbols/COPYRIGHT.md. The English symbol names are based on
 [hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index) (CC BY-SA 4.0).
+
+APRS devices and programs are identified with the list [aprsorg/aprs-deviceid](https://github.com/aprsorg/aprs-deviceid)
+(Hessu, OH7LZB, and contributors, CC BY-SA 2.0). The converted file bmmonitor/static/aprs-devices.json is under the same licence.
 
 The offline map is drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) through
 [maplibre-gl-leaflet](https://github.com/maplibre/maplibre-gl-leaflet) (ISC); map styles come from

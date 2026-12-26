@@ -443,6 +443,11 @@ class RigDesk:
         if op == "freq":
             await self._goto(rid, addr, int(float(val or 0)), "")
             u["vm"] = "V"
+        elif op == "chan":                        # aseman ilmoittama kuuntelutaajuus (asemakortti): FM, toistinväli ja CTCSS mukana
+            v = val if isinstance(val, dict) else {}
+            e = {**normalize_mem([{"hz": v.get("hz"), "m": "FM", "tone": v.get("tone"), "sh": v.get("sh"), "of": v.get("of"), "n": "QSY"}])[0], "aprs": False}
+            await self._goto(rid, addr, e["hz"], "FM", e)
+            u["vm"] = "V"
         elif op == "mode":
             m = str(val or "").upper()
             if m not in ((self.caps.get(rid) or {}).get("modes") or []):

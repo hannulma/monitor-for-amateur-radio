@@ -400,7 +400,15 @@ enabled in its TNC settings, frames whose source equals the device's own callsig
 every `every` minutes; three kill packets (0, 1 and 5 min) on removal or expiry. A name already used by another station within 24 h is refused.
 **Station card and following** (`bmmonitor/aprsfollow.py`, `AprsRx.follow`, `follow.json`, `static/js/17-asemakortti.js`): `GET
 /api/aprsrx/station?call=&period=`; tables `track` (network positions of followed stations) and `sta_info`; events in `watcher.alerts`
-(`service` `aprsfollow` / `aprsemg`); emergencies: Mic-E message bits 000 or `!EMERGENCY!`.
+(`service` `aprsfollow` / `aprsemg`); emergencies: Mic-E message bits 000 or `!EMERGENCY!`. The card's `dev` comes from
+`aprsdevice.identify` (tocall patterns, Mic-E suffixes; `static/aprs-devices.json` is made by `tools/make_aprs_devices.py`) and `freq`
+from `aprsfreq.parse_freq` (freqspec.txt, amateur bands from 28 MHz, APRS channels excluded). Tuning: `POST /api/rig/set {op: "chan",
+v: {hz, tone, sh, of}}`, FM. Own frequency: `beacon.freq` = off | fixed | rig, first in the position comment (`Station.own_freq`).
+**Waiting messages** (`bmmonitor/aprswait.py`, `MessagingHub.waiting`, `waiting.json`): `POST /api/aprs/send {…, wait: 6|24|72|168}`, `POST
+/api/aprs/wait {id, action: send | remove}`. `heard()` is called for every packet from RF and APRS-IS (filter `b/CALL`); the message leaves
+4 s later, and without an acknowledgement it waits for the next hearing (at least 2 min) with the same message number.
+**Queries** (`bmmonitor/aprsquery.py`, `messaging.queries`): directed `?APRSx`, `?PING?`, `?VER?` to the message or beacon callsign; one
+unacknowledged reply the same way, amateur callsigns only, 6 per station and 15 in total per 10 min, beacon at most every 2 min.
 **Beacon guard:** entries with `aprs: true` are the radio's APRS channels. `RigDesk.aprs(id)` is None without radio control,
 without such entries or without a home country (defaults only); False makes `TxRoutes.link()` and `tx_bands()` skip the radio.
 HF channels are compared by tone centre (dial ±1700 Hz by sideband, ±1 kHz), VHF/UHF by ±5 kHz. Going to an APRS channel clears

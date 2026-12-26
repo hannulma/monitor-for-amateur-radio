@@ -443,7 +443,7 @@ document.getElementById("aprsAll").onchange = e => {
   try { localStorage.setItem("bmm.aprsAll", e.target.checked ? "1" : "0"); } catch (x) { /* */ }
   if (S) renderAprs();
 };
-const APRS_ST = {"ei kuittausta": "bad", "peruttu": "muted", "kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
+const APRS_ST = {"ei kuittausta": "bad", "peruttu": "muted", "kysely": "muted", "kuultu": "muted", "tiedote": "muted", "virhe: ei radioyhteyttä": "bad", "kuitattu": "ok", "vastaanotettu": "warn", "lähetetty": "warn", "jonossa": "warn", "uudelleen": "warn", "lähetetty (ei kuittausta)": "ok", "ei kuittauspyyntöä": "muted"};
 function renderAprs() {
   if (TAB === "aprs") { renderAisState(); aisMaybeLoad(); renderAdsbState(); adsbMaybeLoad(); trfMaybeLoad(); warnMaybeLoad(); acLoad(); }
   if (TAB === "radiosaa") renderPropState();
@@ -482,7 +482,7 @@ function renderAprs() {
   $("rViaFld").style.display = vias.length ? "" : "none";
   $("rFrom").parentElement.style.display = $("rVia").value ? "none" : "";
   fillSvc();
-  safe(renderFollow); safe(renderObjects);
+  safe(renderFollow); safe(renderObjects); safe(renderWaiting);
   if (TAB === "aprs") { rfState(); radioStates(); renderStation(); renderGps(); safe(renderGpsMark); renderKissState(); renderAprsGroups(); safe(renderBln); }
   safe(blnNotify);
   const rf = M.rf || {};
@@ -606,7 +606,7 @@ function ospVias() {
   });
   return v;
 }
-$("rVia").onchange = () => { $("rFrom").parentElement.style.display = $("rVia").value ? "none" : ""; updateCount(); };
+$("rVia").onchange = () => { $("rFrom").parentElement.style.display = $("rWhenFld").style.display = $("rVia").value ? "none" : ""; updateCount(); };
 $("aprsBody").addEventListener("click", e => {
   if (e.target.closest(".clk")) return;
   const tr = e.target.closest("tr[data-key]"); if (!tr) return;
@@ -654,6 +654,9 @@ const APRS_SVC = [
     help: "Kirjoita sähköpostiosoite, välilyönti ja teksti, esim. nimi@example.com Terveisiä. Kaikki yhteensä enintään 67 merkkiä. Lyhenne: lähetä ensin \"koti nimi@example.com\", sen jälkeen riittää \"koti Terveisiä\" (\"koti L\" luettelee lyhenteet sähköpostiin, \"koti R\" poistaa). Vastaukset radioon tulevat vain lyhenteiksi tallennetuista osoitteista."},
   {id: "email-get", grp: "EMAIL-2", name: "Hae odottavat viestit (GET)", to: "EMAIL-2", text: "GET",
     help: "Lähetä sellaisenaan: EMAIL-2 lähettää kuittaamatta jääneet sähköpostit uudelleen (säilyvät enintään 24 h, tulevat 10 s välein). Hyödyllinen, jos radio ei ollut kuulolla viestin tullessa."},
+  ...[["?APRSD", "Mitä asemia kuulet suoraan?", "Vastaus luettelee asemat, jotka vastaanottaja on kuullut suoraan."], ["?APRST", "Mitä reittiä kyselyni tuli?", "Vastauksessa on polku, jota pitkin viestisi tuli perille: hyvä kuuluvuuden testaamiseen."],
+    ["?APRSP", "Lähetä sijaintisi", "Asema lähettää sijaintinsa heti."], ["?APRSS", "Lähetä tilaviestisi", "Asema lähettää tilaviestinsä tai kertoo ohjelmansa nimen."]].map(([q, n, h]) => (
+    {id: "q" + q, grp: "Kyselyt asemalle", name: n, to: "", text: q, help: h, more: "Kirjoita vastaanottajaksi aseman kutsu. Kaikki radiot ja ohjelmat eivät vastaa kyselyihin."})),
   {id: "bot", grp: "BM Monitor", name: "Oma botti: komennot radiosta", info: true,
     help: "BM Monitorin botti vastaa radiollesi: lähetä radiosta APRS-viesti tunnukselle {l}, esim. OHJE (tai CMD), niin saat komentoluettelon. Komennot asetetaan kohdassa APRS → Asetukset → Viestit → Komennot radiosta."}];
 function fillSvc() {
@@ -669,9 +672,9 @@ function fillSvc() {
 $("rSvc").addEventListener("change", () => {
   const x = APRS_SVC.find(s => s.id === $("rSvc").value); if (!x) { $("rMsg").textContent = ""; return; }
   const login = (S.config.messaging.login || "").toUpperCase();
-  $("rMsg").innerHTML = `<span class="muted">ⓘ ${esc(T(x.help, {l: login || "-"}))}</span>`;
+  $("rMsg").innerHTML = `<span class="muted">ⓘ ${esc(T(x.help, {l: login || "-"}))}${x.more ? " " + esc(T(x.more)) : ""}</span>`;
   if (x.info) return;
-  $("rTo").value = x.to;
+  if (x.to) $("rTo").value = x.to; else if (APRS_SVC.some(s => s.to && s.to === $("rTo").value)) $("rTo").value = "";       // kysely: vastaanottaja on käyttäjän valitsema asema
   if (!$("rText").value.trim() || APRS_SVC.some(s => s.text && $("rText").value === s.text)) $("rText").value = x.text;
   $("rText").focus(); const n = $("rText").value.length; $("rText").setSelectionRange(n, n); updateCount();
 });
@@ -723,7 +726,8 @@ $("rSend").onclick = async () => {
   }
   $("rMsg").textContent = T("Lähetetään…");
   const j = await api("/api/aprs/send", {from: $("rFrom").value, to: $("rTo").value, text: $("rText").value,
-    route: S.messaging.rf && S.messaging.rf.enabled ? $("rRoute").value : "is"});
+    route: S.messaging.rf && S.messaging.rf.enabled ? $("rRoute").value : "is", wait: +$("rWhen").value || 0});
+  if (j.ok && j.waiting) { $("rMsg").innerHTML = `<span class="ok">${esc(T("Viesti odottaa. Se lähtee, kun {c} kuuluu.", {c: $("rTo").value.trim().toUpperCase()}))}</span>`; $("rText").value = ""; $("rWhen").value = "0"; updateCount(); return; }
   if (j.ok) { $("rMsg").innerHTML = `<span class="ok">${esc(T("Lähetetty") + (j.route === "rf" ? T(" radiolla") : j.route === "both" ? T(" radiolla ja APRS-IS:ään") : "") + (j.parts > 1 ? T(" ({n} osaa)", {n: j.parts}) : "") + T(" – tila päivittyy listaan"))}</span>`; $("rText").value = ""; updateCount(); }
   else $("rMsg").innerHTML = `<span class="bad">${esc(j.error)}</span>`;
 };

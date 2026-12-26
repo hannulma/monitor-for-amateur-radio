@@ -233,6 +233,16 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   kartalla, nopeus, korkeus, kommentti, mitä kautta oma radiosi on sen kuullut, viimeisimmät paketit ja viestinne. *Seuraa*
   ottaa aseman seurantaan: ilmoitus tulee, kun asema alkaa taas kuulua, lähtee liikkeelle, saapuu valitsemallesi alueelle
   tai poistuu sieltä tai hiljenee. Seurattavat näkyvät kartalla tähdellä ja omassa taulukossaan.
+  Kortti kertoo myös, millä radiolla tai ohjelmalla asema lähettää, ja aseman kommentissaan ilmoittaman
+  **kuuntelutaajuuden**, jolle CAT-ohjatun radion voi virittää yhdellä painikkeella (toistinväli ja CTCSS mukana).
+- **Viesti, joka lähtee, kun asema kuuluu** (viestilomakkeen *Milloin* tai asemakortti): viesti odottaa 6 h – 7 vrk ja lähtee,
+  kun vastaanottajan mikä tahansa paketti kuullaan. Jos asema ei kuittaa sitä, ohjelma yrittää uudelleen seuraavalla
+  kuulemisella. Saat ilmoituksen, kun viesti on perillä tai vanhenee.
+- **Oma kuuntelutaajuus majakassa** (APRS → Asetukset → Sijainti ja majakka): kiinteä taajuus tai CAT-ohjatun radion taajuus
+  kommentin alussa muodossa `145.500MHz`, jonka monet APRS-radiot osaavat virittää yhdellä painalluksella.
+- **APRS-kyselyt**: ohjelma vastaa muiden kyselyihin (`?APRSD` suoraan kuullut asemat, `?APRST` mitä reittiä kysely tuli,
+  `?APRSH` kutsu, `?APRSM`, `?APRSO`, `?APRSP`, `?APRSS`, `?VER?`), ja voit kysyä samat asiat muilta asemakortista tai
+  viestilomakkeen palveluista. Vastausten määrä on rajattu; vastaamisen voi kytkeä pois (APRS → Asetukset → Viestit).
 - **Omat objektit** (APRS → Omat objektit, tai pitkä painallus tai hiiren oikea painike APRS-kartalla): merkitse muille paikka,
   esimerkiksi tapahtuma, kokoontuminen tai este. Valitset nimen, symbolin, kommentin, voimassaolon ja toistovälin sekä sen,
   lähteekö objekti radiolla, APRS-IS:ään vai molempiin. Kun poistat objektin tai sen aika päättyy, ohjelma lähettää poistoviestin.
@@ -871,6 +881,9 @@ APRS-symbolien kuvat ovat Heikki Hannikaisen (OH7LZB) aprs.fi-symbolisarjasta ([
 jonka tekijä on antanut kaikkien APRS-ohjelmien vapaaseen käyttöön; yksittäisten symbolien lähteet ja lisenssit ovat
 tiedostossa bmmonitor/static/aprs-symbols/COPYRIGHT.md. Symbolien englanninkieliset nimet perustuvat luetteloon
 [hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index) (CC BY-SA 4.0).
+
+APRS-laitteiden ja -ohjelmien tunnistus perustuu luetteloon [aprsorg/aprs-deviceid](https://github.com/aprsorg/aprs-deviceid)
+(Hessu, OH7LZB, ja muut tekijät, CC BY-SA 2.0). Siitä muunnettu tiedosto bmmonitor/static/aprs-devices.json on samalla lisenssillä.
 
 Offline-kartan piirtää [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) Leaflet-liitännällä
 [maplibre-gl-leaflet](https://github.com/maplibre/maplibre-gl-leaflet) (ISC); karttatyylit ovat

@@ -1002,6 +1002,10 @@
   #ownMap { height: 300px; border-radius: 8px; border: 1px solid var(--line); background: var(--covmap); cursor: crosshair; } #ownMap .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
   .owncom { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 240px; } .owncom input { flex: 1; min-width: 0; } #ownSymBtn { display: inline-flex; align-items: center; gap: 6px; } .ownend { justify-content: flex-end; }
   .ownbtns { white-space: nowrap; } #ownNew { margin-left: auto; } .covlbl.own { border-color: var(--accent); } #ownBody .aprssym { vertical-align: middle; }
+  #rWait { border-top: 1px solid var(--line); padding: 10px 14px; } #rWait[hidden], #scQsy[hidden] { display: none; }
+  .scsrc { margin-left: auto; font-size: 11.5px; } @media (max-width: 640px) { .waitrow { flex-wrap: wrap; } }
+  .waitrow { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; } .waitrow + .waitrow { border-top: 1px solid var(--line); } .waitb { white-space: nowrap; }
+  #scQsy { margin: 10px 0 0; display: flex; gap: 8px; flex-wrap: wrap; } .scqask { flex-basis: 100%; } .scask { margin-top: 8px; font-size: 12.5px; } #scAct:empty { display: none; }
   .popbtns { margin-top: 5px; } .popbtns .linkbtn { padding: 2px 0; font-weight: 600; } .linkbtn.call { padding: 0; font: inherit; font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
   .follist { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .folchip { border: 1px solid var(--line); border-radius: 16px; padding: 3px 4px 3px 12px; font-size: 13px; } .folchip > button:last-child { border: 0; background: none; padding: 2px 8px; }
   .scmodal { width: min(860px, 100%); outline: none; } .scmodal h3 { font-size: 13px; margin: 16px 0 6px; } #scSym:empty { display: none; }
@@ -1013,4 +1017,4 @@
   .scmaph { display: flex; align-items: baseline; gap: 10px; } #scMap { height: 300px; border-radius: 8px; border: 1px solid var(--line); background: var(--covmap); } #scMap[hidden] { display: none; }
   .sccols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; } @media (max-width: 640px) { .sccols { grid-template-columns: 1fr; } .scmodal .mh { flex-wrap: wrap; } .scmodal #scTitle { flex: 1; } .scmodal #scSub { order: 9; flex-basis: 100%; } }
   .scbar { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 3px 0; } .scbar span { width: 88px; flex: none; } .scbar i { height: 10px; background: var(--accent); border-radius: 2px; } .scmsg { font-size: 13px; margin: 3px 0; overflow-wrap: anywhere; } #scSend { margin-top: 6px; }
-  .sclinks { margin-top: 14px; display: flex; gap: 14px; }
+  .sclinks { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 6px 14px; }

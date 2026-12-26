@@ -89,7 +89,7 @@ async function staCard(call) {
   SC.call = call; SC.data = null; SC.fit = true;
   const f = folGet(call); SC.draft = f ? JSON.parse(JSON.stringify(f)) : null;
   $("scTitle").textContent = call; $("scSub").textContent = T("Haetaan…"); $("scSym").innerHTML = "";
-  ["scTiles", "scText", "scHow", "scMsgs", "scHeard", "scLinks", "scTrack"].forEach(i => { $(i).innerHTML = ""; }); $("scEmg").hidden = true; $("scErr").textContent = "";
+  ["scTiles", "scText", "scHow", "scMsgs", "scHeard", "scLinks", "scTrack"].forEach(i => { $(i).innerHTML = ""; }); $("scEmg").hidden = $("scQsy").hidden = true; $("scErr").textContent = $("scAct").textContent = ""; qsyAsk = "";
   scPlace(); $("scBg").classList.add("open"); $("scBg").scrollTop = 0; $("scBg").firstElementChild.focus({preventScroll: true});
   scFollowDraw();
   if (SC.layer) SC.layer.clearLayers();
@@ -105,6 +105,8 @@ async function scLoad() {
 setInterval(() => {          // avoin kortti pysyy ajan tasalla
   const a = document.activeElement; if (SC.call && SC.data && !document.hidden && !(a && a.closest("#scText, #scMsgs, #scLinks"))) scLoad();
 }, 30000);
+const DEV_CLS = {wx: "sääasema", tracker: "paikannin", gadget: "pieni laite", rig: "mobiili- tai kotiradio", ht: "käsiradio", app: "puhelinsovellus", software: "tietokoneohjelma", daemon: "taustaohjelma",
+  service: "verkkopalvelu", network: "verkkolaite", digi: "digipiitteri", igate: "iGate", dstar: "D-STAR", satellite: "satelliitti"};      // luettelo: aprsorg/aprs-deviceid, CC BY-SA 2.0
 const scTile = (t, v, s) => v ? `<div><small>${esc(T(t))}</small><b>${esc(v)}</b>${s ? `<small>${esc(s)}</small>` : ""}</div>` : "";
 const scHowTxt = h => h.direct ? T("suoraan") : T("digin {d} kautta", {d: h.via});
 function scDraw() {
@@ -115,6 +117,8 @@ function scDraw() {
   $("scEmg").innerHTML = j.emg ? `<b>⚠ ${esc(T("Asema lähettää hätätilaa"))}</b> · ${esc(ago(j.emg.last))}<br>${esc(T("Voi olla myös vahinko: ota asemaan ensin yhteyttä. Jos hätä on todellinen, soita hätänumeroon."))}` : "";
   $("scTiles").innerHTML = scTile("Viimeksi kuultu", last ? ago(last) : T("ei tällä jaksolla"), !last ? "" : (j.last_rf || 0) >= (j.last_is || 0) && h0 ? T("radiolla") + " · " + scHowTxt(h0) : T("APRS-IS") + (j.gate ? " · " + T("iGate {r}", {r: j.gate}) : ""))
     + scTile("Etäisyys ja suunta", me && j.lat != null ? distBear(me, [j.lat, j.lon]) : "", gpsPos() ? T("Sinusta (GPS)") : T("Kotisijainnista"))
+    + scTile("Kuuntelutaajuus", j.freq ? MHZ(j.freq.hz) : "", j.freq ? freqExtra(j.freq) || T("aseman ilmoittama") : "")
+    + scTile("Laite tai ohjelma", j.dev ? j.dev.name === "Experimental" ? T("kokeellinen") : j.dev.name : "", j.dev && DEV_CLS[j.dev.cls] ? T(DEV_CLS[j.dev.cls]) : "")
     + scTile("Paketteja radiolla", String(j.packets), T("suoraan {n}", {n: j.direct}))
     + scTile("Nopeus", i.speed ? KMH(i.speed) : "", i.speed && i.course != null ? i.course + "° " + DIRS8()[Math.round(i.course / 45) % 8] : "")
     + scTile("Korkeus", i.alt != null ? (IMPERIAL() ? Math.round(i.alt / 0.3048).toLocaleString(LOC()) + " ft" : i.alt.toLocaleString(LOC()) + " m") : "");
@@ -125,13 +129,14 @@ function scDraw() {
   $("scMap").hidden = !n;
   const max = Math.max(1, ...j.how.map(h => h.n));
   $("scHow").innerHTML = j.how.map(h => `<div class="scbar"><span>${esc(h.via ? h.via : T("suoraan"))}</span><i style="width:${Math.max(2, Math.round(60 * h.n / max))}%"></i><b>${h.n}</b></div>`).join("") || `<div class="muted">${esc(T("Oma radio ei ole kuullut asemaa tällä jaksolla."))}</div>`;
-  $("scMsgs").innerHTML = j.msgs.map(m => `<div class="scmsg"><span class="muted">${esc(fmtShort(m.time))} ${m.from === j.call ? "→" : "←"}</span> ${esc(m.text)}</div>`).join("") + (j.own ? "" : `<button type="button" id="scSend">${esc(T("Lähetä viesti"))}</button>`);
-  if ($("scSend")) $("scSend").onclick = () => { scClose(); if (fsSec) fsToggle(fsSec); showTab("aprs"); unfold("aprs-msgs"); $("rTo").value = j.call; setTimeout(() => $("rText").focus(), 300); };
+  $("scMsgs").innerHTML = j.msgs.map(m => `<div class="scmsg"><span class="muted">${esc(fmtShort(m.time))} ${m.from === j.call ? "→" : "←"}</span> ${esc(m.text)}</div>`).join("") + waitList().filter(o => o.to === j.call).map(o => `<div class="scmsg">⏳ ${esc(o.text)}<br><span class="muted">${esc(waitWhen(o))}</span> ${waitBtns(o)}</div>`).join("") + scMsgBtns(j);
+  scQsyDraw();
   $("scHeard").innerHTML = j.heard.length ? `<table><thead><tr><th>${esc(T("Aika"))}</th><th>${esc(T("Miten"))}</th><th>${esc(T("Polku"))}</th><th class="num">${esc(T("Etäisyys"))}</th></tr></thead><tbody>`
     + j.heard.map(h => `<tr><td>${esc(fmtTime(h.ts))}</td><td>${esc(scHowTxt(h))}${h.radios.length ? ` <span class="muted">${esc(h.radios.join(", "))}</span>` : ""}</td><td><code>${esc(h.path || "–")}</code></td><td class="num">${h.km != null ? esc(D(h.km, h.km < 10 ? 1 : 0)) : ""}</td></tr>`).join("") + "</tbody></table>"
     : `<div class="muted">${esc(T("Ei paketteja tällä jaksolla."))}</div>`;
   const base = j.call.split("-")[0];
-  $("scLinks").innerHTML = `<a href="https://aprs.fi/info/a/${encodeURIComponent(j.call)}" target="_blank" rel="noopener">aprs.fi ↗</a> <a href="https://www.qrz.com/db/${encodeURIComponent(base)}" target="_blank" rel="noopener">QRZ ↗</a> <button type="button" class="linkbtn" data-q="${esc(base)}" id="scBm">${esc(T("BrandMeister-tiedot"))}</button>`;
+  $("scLinks").innerHTML = `<a href="https://aprs.fi/info/a/${encodeURIComponent(j.call)}" target="_blank" rel="noopener">aprs.fi ↗</a> <a href="https://www.qrz.com/db/${encodeURIComponent(base)}" target="_blank" rel="noopener">QRZ ↗</a> <button type="button" class="linkbtn" data-q="${esc(base)}" id="scBm">${esc(T("BrandMeister-tiedot"))}</button>`
+    + (j.dev ? ` <span class="muted scsrc">${esc(T("Laitetiedot"))}: <a href="https://github.com/aprsorg/aprs-deviceid" target="_blank" rel="noopener">aprs-deviceid ↗</a> (CC BY-SA 2.0)</span>` : "");
   $("scBm").onclick = () => { if (fsSec) fsToggle(fsSec); openStation(base); };
   scMapDraw();
 }

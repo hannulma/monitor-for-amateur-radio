@@ -23,6 +23,8 @@ from pathlib import Path
 import aiohttp
 
 from . import logquiet
+from .aprsquery import Queries, is_query
+from .aprswait import Waiting
 from .i18n import get_lang, tr
 
 log = logging.getLogger("bmmonitor.msg")
@@ -55,6 +57,7 @@ DEFAULT_MESSAGING = {
     "feeds": [
         {"name": "BM", "url": "https://news.brandmeister.network/feed/", "enabled": True, "cmd": "BM"},
     ],
+    "queries": True,           # vastaa muiden asemien APRS-kyselyihin (?APRSD, ?APRST …)
     "commands_enabled": True,  # vastaa radiosta lähetettyihin komentoihin (OHJE, TG244, KUKA ...)
     "commands_all": False,     # False = vain vastaanottajat, oma kutsu ja sallittujen lista
     "commands_allow": [],
@@ -282,7 +285,7 @@ class AprsClient:
         st = self.hub.station.is_filter() if self.hub.station is not None else ""   # iGate: viestit radioon
         trip = self.hub.trip.is_filter() if self.hub.trip is not None else ""      # Matkavahti: seurattava asema
         me = self.hub.heardme.is_filter() if self.hub.heardme is not None else ""   # Kuulunko minä?: kuulijoiden sijainnit
-        return " ".join(x for x in (f, area, act, st, trip, me) if x)
+        return " ".join(x for x in (f, area, act, st, trip, me, self.hub.waiting.is_filter()) if x)
 
     async def _session(self, ver: int):
         login = self.cfg["login"].upper()
@@ -334,6 +337,7 @@ class AprsClient:
             return
         self.n_rx += 1
         self.last_rx = time.time()
+        self.hub.waiting.on_is_line(line)                 # viesti, joka odottaa tämän aseman kuulumista
         if self.hub.trip is not None and self.hub.trip.cfg.get("enabled"):
             try:
                 self.hub.trip.on_is_line(line)
@@ -364,9 +368,9 @@ class AprsClient:
             except Exception:  # noqa: BLE001
                 log.exception("iGate APRS-IS → radio")
         # APRS-viesti:  SRC>DST,PATH::ADDRESSEE:ackNN / rejNN / teksti{NN
-        m = re.match(r"^([^>]+)>[^:]*::([^:]{9}):(.*)$", line)
+        m = re.match(r"^([^>]+)>([^:]*)::([^:]{9}):(.*)$", line)
         if m:
-            self.hub.handle_message(m.group(1).upper(), m.group(2).strip().upper(), m.group(3), "is")
+            self.hub.handle_message(m.group(1).upper(), m.group(3).strip().upper(), m.group(4), "is", f"{m.group(1)}>{m.group(2)}")
 
     def _act_line(self, line: str):
         from .aprsrx import parse_position, parse_symbol, parse_third_party
@@ -440,8 +444,9 @@ class AprsClient:
         entry["status"] = "uudelleen"
         self.hub.enqueue(entry)
 
-    def send(self, to: str, text: str, source: str = "", src: str | None = None, route: str | None = None) -> dict:
-        no_ack = bool(self.cfg.get("no_ack"))
+    def send(self, to: str, text: str, source: str = "", src: str | None = None, route: str | None = None, no_ack: bool | None = None) -> dict:
+        no_ack = bool(self.cfg.get("no_ack")) if no_ack is None else no_ack
+        no_ack = no_ack or is_query(text)                    # APRS-kyselyssä ei ole viestinumeroa
         frm = (src or self.cfg.get("login") or "").upper()
         entry = {"time": time.time(), "dir": "out", "to": to.upper(), "from": frm, "text": text, "source": source,
                  "msgid": "" if no_ack else self.next_id(), "no_ack": no_ack, "tries": 0, "status": "jonossa",
@@ -581,6 +586,8 @@ class MessagingHub:
         self.acked: dict[tuple[str, str], float] = {}   # (viestin lähettäjä, msgid) → kuitattu (aika)
         from .bulletins import Bulletins
         self.bln = Bulletins(self, state_dir)            # tiedotteet (BLN) ja ryhmät (ANSRVR)
+        self.waiting = Waiting(self, state_dir / "waiting.json" if state_dir else None)      # viestit, jotka lähtevät, kun asema kuuluu
+        self.queries = Queries(self)                     # vastaukset APRS-kyselyihin (?APRSD …)
 
     # ---------------- reitti: APRS-IS vai radio ----------------
     def rf_ready(self) -> bool:
@@ -709,7 +716,8 @@ class MessagingHub:
             self.aprs.queue.put_nowait(("raw", f"{frm}>{TOCALL},TCPIP*::{to:<9}:ack{mid}"))
         self.acked[(to, mid)] = now
 
-    def handle_message(self, src: str, addressee: str, body: str, route: str):
+    def handle_message(self, src: str, addressee: str, body: str, route: str, path: str = ""):
+        """path = lähettäjä>kohde,polku sellaisena kuin paketti tuli (?APRST-kyselyn vastaukseen)."""
         if addressee.startswith("BLN") and self.bln.receive(src, addressee, body, route):
             return                       # tiedote: taululle, ei kuitata
         login = (self.cfg.get("login") or "").upper()
@@ -734,6 +742,10 @@ class MessagingHub:
         txt, _, mid = body.partition("{")
         mid = mid.split("}")[0] if mid else ""
         if self._own_echo(src, addressee, txt, mid):
+            return
+        if txt.startswith("?") and self.queries.handle(src, addressee, txt, mid, route, path):
+            if mid:
+                self._send_ack(addressee, src, mid, route)
             return
         if mid and login and addressee == login:
             self._send_ack(login, src, mid, route)
@@ -893,6 +905,7 @@ class MessagingHub:
                            for e in list(self.other_msgs)[:150]],
             "watch_bases": sorted(self.watch_bases()),
             "bln": self.bln.snapshot(),
+            "waiting": self.waiting.snapshot(),
         }
 
     async def _bln_loop(self):
@@ -900,6 +913,7 @@ class MessagingHub:
         while True:
             await asyncio.sleep(15)
             try:
+                self.waiting.tick()
                 self.bln_tick()
             except Exception:  # noqa: BLE001
                 log.exception("Tiedotteet")
@@ -975,7 +989,7 @@ def normalize_messaging(new: dict, old: dict) -> dict:
         out["rf_path"] = ",".join(path)
     if "rf_heard_min" in new:
         out["rf_heard_min"] = min(1440, max(5, int(float(new["rf_heard_min"] or 30))))
-    for k in ("ascii", "no_ack", "commands_enabled", "commands_all", "rf_tx", "notify_msgs"):
+    for k in ("ascii", "no_ack", "queries", "commands_enabled", "commands_all", "rf_tx", "notify_msgs"):
         if k in new:
             out[k] = bool(new[k])
     for k, lo, hi in (("max_parts", 1, 5), ("max_per_check", 1, 20), ("feed_interval", 60, 86400)):

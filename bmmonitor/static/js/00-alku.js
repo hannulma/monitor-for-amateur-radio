@@ -397,7 +397,7 @@ function fillMsg() {
   $("mServer").value = m.server || ""; $("mRecip").value = (m.recipients || []).join(" ");
   $("mParts").value = m.max_parts; $("mInterval").value = Math.round(m.feed_interval / 60); $("mAscii").checked = !!m.ascii; $("mNoAck").checked = !!m.no_ack; $("mNotifyMsgs").checked = !!m.notify_msgs; $("mAprsWatch").value = (m.aprs_watch || []).join(" ");
   $("feedRows").innerHTML = ""; (m.feeds || []).forEach(f => $("feedRows").append(feedRow(f))); feedCmdWarn();
-  $("mCmd").checked = m.commands_enabled !== false; $("mCmdAll").checked = !!m.commands_all;
+  $("mCmd").checked = m.commands_enabled !== false; $("mCmdAll").checked = !!m.commands_all; $("mQuery").checked = m.queries !== false;
   $("mCmdAllow").value = (m.commands_allow || []).join(" ");
   $("cmdExample").textContent = (m.login || "OH2ABC-13") + " TG244";
 }
@@ -407,7 +407,7 @@ function collectMsg() {
     ascii: $("mAscii").checked, no_ack: $("mNoAck").checked, notify_msgs: $("mNotifyMsgs").checked, aprs_watch: $("mAprsWatch").value,
     feeds: [...document.querySelectorAll("#feedRows .feedrow")].map(d => ({enabled: d.querySelector(".fen").checked,
       name: d.querySelector(".fname").value, url: d.querySelector(".furl").value, cmd: d.querySelector(".fcmd").value})),
-    commands_enabled: $("mCmd").checked, commands_all: $("mCmdAll").checked, commands_allow: $("mCmdAllow").value};
+    commands_enabled: $("mCmd").checked, commands_all: $("mCmdAll").checked, queries: $("mQuery").checked, commands_allow: $("mCmdAllow").value};
 }
 
 function fillBmCfg() {       // BrandMeister → Asetukset

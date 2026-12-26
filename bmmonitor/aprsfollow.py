@@ -16,9 +16,12 @@ import time
 from collections import Counter
 from pathlib import Path
 
+from .aprsdevice import identify, mice_split, name as device_name
+from .aprsfreq import parse_freq
 from .aprsrx import PERIODS, _pos_sym, km, parse_position, parse_symbol, symbol_kind, valid_source
 from .hamcall import is_ham_call
 from .i18n import dist, tr
+from .rigdesk import APRS_2M
 
 log = logging.getLogger("bmmonitor.aprsfollow")
 
@@ -60,9 +63,7 @@ def station_text(dest: str, info: bytes) -> dict:
             out["speed"] = round(speed * 1.852)
             if speed:
                 out["course"] = course % 360
-        rest = info[9:].decode("utf-8", "replace")
-        typ = rest[:1] if rest[:1] in " >]`'" else ""
-        rest = rest[len(typ):]
+        typ, rest, dev = mice_split(info)                       # laitteen tunniste ei ole kommenttia
         m = re.search(r"([!-{]{3})\}", rest[:5])
         if m:
             v = 0
@@ -70,10 +71,8 @@ def station_text(dest: str, info: bytes) -> dict:
                 v = v * 91 + ord(ch) - 33
             out["alt"] = v - 10000
             rest = rest[:m.start()] + rest[m.end():]
-        if typ in ("`", "'") and re.search(r"[_\"(|^*)/][!-~]$", rest):       # laitteen tunniste lopussa
+        if not dev and typ in ("`", "'") and re.search(r"[_\"(|^*)/][!-~]$", rest):       # tunniste, jota luettelossa ei ole
             rest = rest[:-2]
-        elif typ in (">", "]") and rest[-1:] in "=^&v":
-            rest = rest[:-1]
         out["comment"] = _clean(rest)
     elif t in "!=/@":
         body = info.decode("latin-1")
@@ -173,7 +172,9 @@ class AprsFollow:
         rx.db.execute("CREATE TABLE IF NOT EXISTS track (call TEXT, ts REAL, lat REAL, lon REAL)")        # seurattujen sijainnit APRS-IS:stä
         rx.db.execute("CREATE INDEX IF NOT EXISTS track_call ON track(call, ts)")
         rx.db.execute("""CREATE TABLE IF NOT EXISTS sta_info (call TEXT PRIMARY KEY, ts REAL, comment TEXT, status TEXT, course INTEGER,
-                         speed INTEGER, alt INTEGER)""")
+                         speed INTEGER, alt INTEGER, dev TEXT)""")
+        if "dev" not in {r[1] for r in rx.db.execute("PRAGMA table_info(sta_info)")}:                    # 0.52.0b1–b2:n taulu
+            rx.db.execute("ALTER TABLE sta_info ADD COLUMN dev TEXT")
         try:
             d = json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else {}
             self.state = {k: v for k, v in (d.get("state") or {}).items() if isinstance(v, dict)}
@@ -227,13 +228,15 @@ class AprsFollow:
         if not info or not valid_source(src):
             return
         pos = parse_position(dest, info)
-        tx = station_text(dest, info)
-        if tx:
-            self.rx.db.execute("""INSERT INTO sta_info (call, ts, comment, status, course, speed, alt) VALUES (?,?,?,?,?,?,?)
+        tx, dev = station_text(dest, info), identify(dest, info)
+        if tx or dev:
+            self.rx.db.execute("""INSERT INTO sta_info (call, ts, comment, status, course, speed, alt, dev) VALUES (?,?,?,?,?,?,?,?)
                 ON CONFLICT(call) DO UPDATE SET ts = excluded.ts, comment = COALESCE(excluded.comment, comment),
                 status = COALESCE(excluded.status, status), course = CASE WHEN ? THEN excluded.course ELSE course END,
-                speed = CASE WHEN ? THEN excluded.speed ELSE speed END, alt = COALESCE(excluded.alt, alt)""",
-                               (src, now, tx.get("comment"), tx.get("status"), tx.get("course"), tx.get("speed"), tx.get("alt"), bool(pos), bool(pos)))
+                speed = CASE WHEN ? THEN excluded.speed ELSE speed END, alt = COALESCE(excluded.alt, alt),
+                dev = COALESCE(excluded.dev, dev)""",
+                               (src, now, tx.get("comment"), tx.get("status"), tx.get("course"), tx.get("speed"), tx.get("alt"),
+                                json.dumps(dev, ensure_ascii=False) if dev else None, bool(pos), bool(pos)))
             self.rx.pending += 1
         f = self.items().get(src)
         if f:
@@ -420,7 +423,7 @@ class AprsFollow:
             net = db.execute("SELECT ts, lat, lon FROM track WHERE call = ? AND ts > ? ORDER BY ts DESC LIMIT 5000", (call, since)).fetchall()
             ex = db.execute("SELECT kind, source, ts, lat, lon, sym, reporter, data FROM extra WHERE name = ? AND kind IN ('sta', 'wx') ORDER BY ts DESC",
                             (call,)).fetchall()
-            inf = db.execute("SELECT ts, comment, status, course, speed, alt FROM sta_info WHERE call = ?", (call,)).fetchone()
+            inf = db.execute("SELECT ts, comment, status, course, speed, alt, dev FROM sta_info WHERE call = ?", (call,)).fetchone()
             pos = self.rx.positions(db, [call]).get(call)
         finally:
             db.close()
@@ -446,6 +449,10 @@ class AprsFollow:
         last = track[-1] if track else None
         dists = [km(track[i][1], track[i][2], track[i + 1][1], track[i + 1][2]) for i in range(len(track) - 1)]
         hub = getattr(self.rx.mon, "hub", None)
+        info = dict(zip(("ts", "comment", "status", "course", "speed", "alt"), inf)) if inf else {}
+        dev = json.loads(inf[6]) if inf and inf[6] else None
+        local = (APRS_2M.get(self.rx.desk.cc().upper()),)                   # maan oma APRS-taajuus ei ole kuuntelutaajuus
+        freq = parse_freq(info.get("comment"), local) or parse_freq(info.get("status"), local)
         msgs = [{k: m.get(k) for k in ("time", "from", "to", "text", "dir", "status")} for m in list(getattr(hub, "aprs_msgs", None) or [])
                 if call in (m.get("from"), m.get("to"))][:10]
         return {"ok": True, "call": call, "sym": sym, "kind": symbol_kind(sym), "period": period,
@@ -456,7 +463,7 @@ class AprsFollow:
                 "heard": [{"ts": ts, "via": v, "direct": bool(d), "path": p or "", "km": round(km(*home, la, lo), 1) if home and la is not None else None,
                            "radios": [names[x] for x in (rd or "").split(",") if x in names]} for ts, v, d, p, la, lo, _, rd in rows[:25]],
                 "track": track, "track_km": round(sum(dists), 1), "lat": last[1] if last else None, "lon": last[2] if last else None,
-                "info": dict(zip(("ts", "comment", "status", "course", "speed", "alt"), inf)) if inf else {}, "wx": wx,
+                "info": info, "wx": wx, "freq": freq, "dev": {"name": device_name(dev), "cls": dev[2]} if dev else None,
                 "msgs": msgs, "others": sorted(c for c in self.rx.heard_src if c != call and c.split("-")[0] == base),
                 "follow": self.items().get(call), "emg": self.emg.get(call), "own": self.rx._own(call)}
 
