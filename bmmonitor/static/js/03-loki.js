@@ -733,7 +733,7 @@ function fillLogCfg() {
   $("hrdlogOn").checked = !!c.hrdlog; $("hrdlogNoInet").checked = c.hrdlog_inet === false; $("hrdlogCall").value = c.hrdlog_call || "";
   $("hrdlogCode").value = c.hrdlog_code || "";
   const w = S.config.wsjtx || {};
-  $("wsjtxOn").checked = !!w.enabled; $("wsjtxLog").checked = w.log !== false; $("wsjtxSpots").checked = w.spots !== false;
+  $("wsjtxOn").checked = !!w.enabled; $("wsjtxLog").checked = w.log !== false; $("wsjtxSpots").checked = w.spots !== false; $("wsjtxHl").checked = !!w.highlight; $("wsjtxReply").checked = !!w.reply;
   $("wsjtxPort").value = w.port || 2237; $("wsjtxBind").value = w.bind || "127.0.0.1"; $("wsjtxMcast").value = w.multicast || "";
   $("pskrOn").checked = !!c.pskr; $("pskrTest").checked = !!c.pskr_test; $("pskrGrid").value = String(c.pskr_grid || 4);
   $("qslAuto").checked = c.qsl_auto !== false; $("lotwUser").value = c.lotw_user || ""; $("lotwPass").value = c.lotw_pass || "";
@@ -860,7 +860,7 @@ for (const svc of ["wavelog", "clublog", "hrdlog"]) {
 // ---------- WSJT-X / JTDX ----------
 $("btnWsjtxSave").onclick = async () => {
   $("wsjtxErr").textContent = "";
-  const j = await saveCfg({wsjtx: {enabled: $("wsjtxOn").checked, log: $("wsjtxLog").checked, spots: $("wsjtxSpots").checked,
+  const j = await saveCfg({wsjtx: {enabled: $("wsjtxOn").checked, log: $("wsjtxLog").checked, spots: $("wsjtxSpots").checked, highlight: $("wsjtxHl").checked, reply: $("wsjtxReply").checked,
     port: +$("wsjtxPort").value || 2237, bind: $("wsjtxBind").value.trim() || "127.0.0.1", multicast: $("wsjtxMcast").value.trim()}});
   if (!j.ok) { $("wsjtxErr").textContent = j.error; return; }
   S.config = j.config; fillLogCfg(); $("wsjtxErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
@@ -872,7 +872,7 @@ function renderWsjtx() {
   if (!w.enabled) p.push(esc(T("Pois päältä.")));
   else if (w.error) p.push(`<span class="bad">${esc(w.error)}</span>`);
   else if (!w.listening) p.push(esc(T("Avataan porttia…")));
-  else if (!w.active) p.push(`<span class="warn">${esc(T("Kuunnellaan UDP-porttia {p}{m} – WSJT-X:stä ei ole tullut viestejä. Tarkista WSJT-X:n Reporting-asetukset.",
+  else if (!w.active) p.push(`<span class="warn">${esc(T("Kuunnellaan UDP-porttia {p}{m} – digiohjelmasta ei ole tullut viestejä. Tarkista sen Reporting-asetukset.",
     {p: w.port, m: w.multicast ? " (" + w.multicast + ")" : ""}))}</span>`);
   else {
     p.push(`<span class="ok">● ${esc((w.client || "WSJT-X") + (w.version ? " " + w.version : ""))}</span>`);
@@ -880,6 +880,9 @@ function renderWsjtx() {
     if (w.transmitting) p.push(`<span class="warn">${esc(T("lähettää"))}</span>`);
     if (w.dx_call) p.push(esc(T("yhteydessä: {c}", {c: w.dx_call})));
     p.push(esc(T("vastaanottoja 15 min: {n}", {n: w.decodes15 || 0})));
+    if (w.marked) p.push(esc(T("korostettuja: {n}", {n: w.marked})));
+    const more = (w.clients || []).filter(c => c.id !== w.client);
+    if (more.length) p.push(esc(T("myös {l}", {l: more.map(c => c.id + (c.dial ? " " + dec((c.dial / 1e6).toFixed(3)) + " MHz" : "")).join(", ")})));
   }
   if (w.logged) p.push(esc(T("kirjattu lokiin tällä käynnistyskerralla: {n}", {n: w.logged}))
     + (w.last_logged ? " · " + esc(T("viimeisin {c} {b} {m}", {c: w.last_logged.call || "", b: w.last_logged.band || "", m: w.last_logged.mode || ""})) : ""));

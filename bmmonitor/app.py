@@ -2693,6 +2693,22 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": str(e) if str(e) and not str(e).startswith("could not") else tr("Tarkista taajuus")})
         return web.json_response({"ok": True, "reply": r})
 
+    async def wsjtx_reply(request):
+        """Vastaus HF-listan CQ-asemalle WSJT-X:n kautta. Voi käynnistää lähetyksen: vain käyttäjän vahvistamasta painalluksesta."""
+        b = await request.json()
+        if b.get("confirm") is not True:
+            return web.json_response({"ok": False, "error": tr("Virheellinen valinta")}, status=400)
+        try:
+            return web.json_response({"ok": True, **(await mon.wsjtx.reply(b.get("call")))})
+        except (OSError, ValueError) as e:
+            return web.json_response({"ok": False, "error": str(e)})
+
+    async def wsjtx_halt(request):
+        try:
+            return web.json_response({"ok": True, "n": mon.wsjtx.halt()})
+        except (OSError, ValueError) as e:
+            return web.json_response({"ok": False, "error": str(e)})
+
     async def tropo_data(request):
         try:
             h = max(0, min(71, int(request.query.get("h", 0))))
@@ -3242,6 +3258,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/prop", prop_data)
     app.router.add_get("/api/hf", hf_list)
     app.router.add_post("/api/hf/spot", hf_spot)
+    app.router.add_post("/api/wsjtx/reply", wsjtx_reply)
+    app.router.add_post("/api/wsjtx/halt", wsjtx_halt)
     app.router.add_get("/api/tropo", tropo_data)
     app.router.add_get("/api/log", log_list)
     app.router.add_post("/api/log", log_save)

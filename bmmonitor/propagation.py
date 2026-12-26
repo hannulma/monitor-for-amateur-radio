@@ -280,8 +280,8 @@ class PropFeed:
                            "rl": str(d.get("rl") or "")[:10], "s": sp, "r": rp, "km": round(km),
                            "kind": d.get("_kind"), "wpm": d.get("wpm")})
         hf = getattr(self.mon, "hf", None)
-        if hf is not None and src != "rbn" and self.classify(self.spots[-1], self.my_call(), self.grid()) == "heard":
-            hf.heard(self.spots[-1])               # HF-välilehti: oma ruutu tai oma WSJT-X kuuli
+        if hf is not None and src == "pskr" and self.classify(self.spots[-1], self.my_call(), self.grid()) == "heard":
+            hf.heard(self.spots[-1])               # HF-välilehti: oma ruutu kuuli (WSJT-X kertoo omansa suoraan)
         return True
 
     def add_rbn(self, sp: dict) -> bool:

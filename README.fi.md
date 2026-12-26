@@ -171,11 +171,15 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   (juokseva sarjanumero tai kiinteä sanoma, esim. kunta), kirjauslomake varoittaa tuplasta jo kutsua kirjoitettaessa
   (sääntö: sama kaista ja tila, sama kaista tai kerran kilpailussa), ja *Lataa Cabrillo* tekee Cabrillo 3.0 -tiedoston
   luokkaotsakkeineen esim. SRAL:n kilpailuihin ja Field Dayhin. Sanoma on myös ADIF-viennissä (STX/SRX).
-- **WSJT-X / JTDX / MSHV:** ohjelma kuuntelee WSJT-X:n UDP-viestejä (oletus 127.0.0.1:2237 tai GridTrackerin/JTAlertin
+- **WSJT-X / JTDX / MSHV / JS8Call / FreeDV:** ohjelma kuuntelee WSJT-X:n UDP-viestejä (oletus 127.0.0.1:2237 tai GridTrackerin/JTAlertin
   kanssa jaettu monilähetysosoite). Kun kirjaat yhteyden WSJT-X:ssä, se tulee suoraan tähän lokiin ja valittuihin
   lokipalveluihin (vain kerran); vastaanottamasi asemat näkyvät Radiosään kartalla (lokaattorista tai etuliitteen
-  maasta), myös ilman verkkoyhteyttä. Tilassa ohjelma, taajuus, bandi, tila ja vastaanottojen määrä. Ohjelma vain
-  kuuntelee eikä ohjaa WSJT-X:ää.
+  maasta), myös ilman verkkoyhteyttä. Tilassa ohjelma, taajuus, bandi, tila ja vastaanottojen määrä. Useampi ohjelma
+  voi olla käytössä yhtä aikaa. JS8Call: versio 2.5 tai uudempi, WSJT-X-yhteensopiva UDP-palvelin päälle. FreeDV: versio 2.2 tai uudempi,
+  *Enable QSO Logging*. Valinnainen **korostus** värittää WSJT-X:n ikkunassa asemat, joiden maata, bandia tai lajia lokistasi vielä puuttuu
+  (WSJT-X:ssä *Accept UDP requests*). Valinnainen **vastaaminen** (oletuksena pois): HF-listan *Vastaa*-painike pyytää WSJT-X:ää vastaamaan
+  asemalle, jonka CQ on juuri kuultu. Ohjelma kysyy aina vahvistuksen, koska lähetys voi alkaa heti, ja *Pysäytä lähetys* katkaisee sen.
+  Ilman painallustasi ohjelma ei vastaa kenellekään.
 - **Vahvistukset (QSL):** ohjelma hakee vahvistukset **QRZ Logbookista** (sama API-avain), **eQSL:n** saapuneista
   korteista (sama tunnus) ja **LoTW:stä** (Logbook of the World: käyttäjätunnus ja salasana; TQSL:ää ei tarvita) ja
   merkitsee ne lokin QSL-sarakkeeseen. Vahvistus liitetään yhteyteen, kun kutsu ja kaista ovat samat ja aikaero on

@@ -350,11 +350,15 @@ and undocumented; the integration follows Pat 1.0.
   number or a fixed exchange such as a municipality), the log form warns about a dupe while you type the call (dupe
   rule: same band and mode, same band, or once per contest), and *Download Cabrillo* writes a Cabrillo 3.0 file with the
   category headers for SRAL contests, Field Day and others. The exchange is also in the ADIF export (STX/SRX).
-- **WSJT-X / JTDX / MSHV** (Logs → Settings): the app listens to WSJT-X's UDP messages (default 127.0.0.1:2237, or a
+- **WSJT-X / JTDX / MSHV / JS8Call / FreeDV** (Logs → Settings): the app listens to WSJT-X's UDP messages (default 127.0.0.1:2237, or a
   multicast address shared with GridTracker/JTAlert). When you log a contact in WSJT-X it comes straight into this log
   and on to the log services you chose (once only); stations you decode appear on the Propagation map (from their
   locator, or the country from the prefix), also without an internet connection. The status shows the program,
-  frequency, band, mode and decode count. The app only listens; it never controls WSJT-X.
+  frequency, band, mode and decode count. Several programs can be used at the same time. JS8Call: version 2.5 or later with the WSJT-X
+  compatible UDP server on. FreeDV: version 2.2 or later with *Enable QSO Logging*. Optional **highlighting** colours the stations whose
+  country, band or type of transmission is still missing from your log in the WSJT-X window (*Accept UDP requests* in WSJT-X). Optional
+  **replying** (off by default): the *Reply* button in the HF list asks WSJT-X to answer a station whose CQ has just been heard. The app
+  always asks for confirmation, because transmission may start at once, and *Stop transmitting* ends it. The app answers no one unless you press the button.
   **Confirmations (QSL)** are fetched from **QRZ Logbook** (same API key), **eQSL** incoming cards (same account) and
   **LoTW** (username and password; no TQSL needed) and shown in the log's QSL column – matched by callsign, band and a
   time difference of at most 30 min; automatically every 12 hours or with *Fetch confirmations now*. Filter confirmed /

@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.53.0b2",
+      "date": "2026-12-26",
+      "new": [
+        {
+          "fi": "Vastaa CQ-kutsuun HF-listasta WSJT-X:n kautta: Vastaa-painike näkyy asemalla, jonka CQ on juuri kuultu. Ohjelma kysyy aina vahvistuksen, koska lähetys voi alkaa heti, ja lähetyksen voi pysäyttää samasta paikasta. Oletuksena pois: Lokit → Asetukset → WSJT-X, JS8Call ja FreeDV.",
+          "en": "Answer a CQ from the HF list through WSJT-X: the Reply button is shown for a station whose CQ has just been heard. The app always asks for confirmation, because transmission may start at once, and you can stop transmitting in the same place. Off by default: Logs → Settings → WSJT-X, JS8Call and FreeDV."
+        },
+        {
+          "fi": "Korostus WSJT-X:ssä: asemat, joiden maata, bandia tai lajia lokistasi vielä puuttuu, voi värittää WSJT-X:n ikkunassa. Oletuksena pois. Korostus ja vastaaminen vaativat WSJT-X:n asetuksen Accept UDP requests.",
+          "en": "Highlighting in WSJT-X: stations whose country, band or type of transmission is still missing from your log can be coloured in the WSJT-X window. Off by default. Highlighting and replying require the WSJT-X setting Accept UDP requests."
+        },
+        {
+          "fi": "JS8Callin (2.5 tai uudempi) vastaanotot ja yhteydet sekä FreeDV:n (2.2 tai uudempi) yhteydet tulevat ohjelmaan samalla tavalla kuin WSJT-X:n. Useampi digiohjelma voi olla käytössä yhtä aikaa.",
+          "en": "Decodes and contacts from JS8Call (2.5 or later) and contacts from FreeDV (2.2 or later) come to the app in the same way as from WSJT-X. Several digital mode programs can be used at the same time."
+        },
+        {
+          "fi": "WSJT-X:n kuulemat asemat näkyvät HF-listassa myös ilman Radiosäätä, ja CQ-kutsujat on merkitty.",
+          "en": "Stations heard by WSJT-X are shown in the HF list also without the Propagation tab, and those calling CQ are marked."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Puhelimella virityksen tulos ja muut HF-listan ilmoitukset näkyvät ruudun alareunassa, vaikka lista olisi vieritetty alas.",
+          "en": "On a phone, the tuning result and other HF list messages are shown at the bottom of the screen even when the list is scrolled down."
+        }
+      ]
+    },
+    {
       "v": "0.53.0b1",
       "date": "2026-12-26",
       "new": [

@@ -2334,7 +2334,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <nav class="setnav" aria-label="Lokien asetukset">
       <div class="setnavh">Lokien asetukset</div>
       <button type="button" data-sgo="log-cfg"><b>Oma asema ja tunnistus</b><span class="gchip" data-sgchip="log-cfg"></span></button>
-      <button type="button" data-sgo="log-wsjtx"><b>WSJT-X / JTDX</b><span class="gchip" data-sgchip="log-wsjtx"></span></button>
+      <button type="button" data-sgo="log-wsjtx"><b>WSJT-X, JS8Call ja FreeDV</b><span class="gchip" data-sgchip="log-wsjtx"></span></button>
       <button type="button" data-sgo="log-qrz"><b>QRZ Logbook</b><span class="gchip" data-sgchip="log-qrz"></span></button>
       <button type="button" data-sgo="log-eqsl"><b>eQSL</b><span class="gchip" data-sgchip="log-eqsl"></span></button>
       <button type="button" data-sgo="log-qsl"><b>Vahvistukset (QSL) ja tuonti</b><span class="gchip" data-sgchip="log-qsl"></span></button>
@@ -2366,20 +2366,25 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
     </section>
     <section data-sg="log-wsjtx" class="cfg form setgroup agroup" data-tab="lokit" data-fold="log-wsjtx">
-      <h2>WSJT-X / JTDX <span class="count" id="wsjtxHead"></span> <span class="gsaved" data-gsaved></span></h2>
+      <h2>WSJT-X, JS8Call ja FreeDV <span class="count" id="wsjtxHead"></span> <span class="gsaved" data-gsaved></span></h2>
       <div class="inner gsub scard" data-sw="wsjtxOn" data-autosave="btnWsjtxSave">
-      <div class="sch"><div class="scht"><div class="cstate">Kuuntele WSJT-X:ää / JTDX:ää</div></div><label class="switch" title="Kuuntele WSJT-X:ää / JTDX:ää"><input type="checkbox" id="wsjtxOn"><span class="sl"></span></label></div>
+      <div class="sch"><div class="scht"><div class="cstate">Kuuntele digiohjelmia</div></div><label class="switch" title="Kuuntele digiohjelmia"><input type="checkbox" id="wsjtxOn"><span class="sl"></span></label></div>
       <div class="scb">
-      <div class="note">FT8-, FT4- ja muiden WSJT-X-, JTDX- tai MSHV-yhteyksien kirjaus: kun painat ohjelmassa <i>Log QSO</i>, yhteys tulee tähän lokiin
-        ja lähtee valitsemiisi lokipalveluihin. Vastaanotetut asemat näkyvät Radiosään kartalla (kun Radiosää on päällä), myös ilman verkkoyhteyttä.
-        Ohjelma vain kuuntelee: se ei ohjaa WSJT-X:ää eikä lähetä sille mitään.</div>
+      <div class="note">Kun painat WSJT-X:ssä, JTDX:ssä, MSHV:ssä, JS8Callissa tai FreeDV:ssä <i>Log QSO</i>, yhteys tulee tähän lokiin
+        ja lähtee valitsemiisi lokipalveluihin. Vastaanotetut asemat näkyvät HF-välilehdellä ja Radiosään kartalla, myös ilman verkkoyhteyttä.
+        Ohjelma ei vastaa kenellekään ilman painallustasi. Useampi ohjelma voi olla käytössä yhtä aikaa.</div>
       <div class="note">WSJT-X:ssä: <b>File → Settings → Reporting</b>: <i>UDP Server</i> = sama osoite ja portti kuin alla (oletus 127.0.0.1 ja 2237),
-        <i>Accept UDP requests</i> ei tarvita. JTDX:ssä vastaava kohta on <b>Settings → Reporting</b>.
+        <i>Accept UDP requests</i> tarvitaan vain korostukseen ja vastaamiseen. JTDX:ssä vastaava kohta on <b>Settings → Reporting</b>.
         Jos samaa porttia käyttää myös GridTracker tai JTAlert, aseta WSJT-X:n osoitteeksi monilähetysosoite (esim. 224.0.0.1) ja sama osoite tähän.</div>
+      <div class="note">JS8Callissa (versio 2.5 tai uudempi) kytke asetuksista WSJT-X-yhteensopiva UDP-palvelin ja anna sama portti. FreeDV:ssä (2.2 tai uudempi): <b>Settings → Edit Settings → Reporting → Enable QSO Logging</b>, osoite 127.0.0.1 ja sama portti.</div>
       <div class="frow" style="margin-top:10px;margin-bottom:8px">
         <div class="fld checks">
           <label><input type="checkbox" id="wsjtxLog"> Kirjaa yhteydet lokiin</label>
-          <label><input type="checkbox" id="wsjtxSpots"> Näytä vastaanotetut asemat Radiosään kartalla</label></div>
+          <label><input type="checkbox" id="wsjtxSpots"> Näytä vastaanotetut asemat Radiosään kartalla</label>
+          <label><input type="checkbox" id="wsjtxHl"> Korosta WSJT-X:n ikkunassa asemat, joita tarvitsen</label>
+          <div class="hint">Oranssi = uusi maa, keltainen = uusi bandi, vaaleansininen = uusi laji. Tarve lasketaan tästä lokista (HF → Asetukset). WSJT-X:ssä pitää olla valittuna <i>Accept UDP requests</i>. Jos GridTracker tai JTAlert värittää jo asemia, käytä vain yhtä ohjelmaa.</div>
+          <label><input type="checkbox" id="wsjtxReply"> Salli vastaaminen CQ-kutsuun HF-listasta</label>
+          <div class="hint">HF-listassa näkyy Vastaa-painike asemalla, jonka CQ:n WSJT-X on juuri kuullut. Vahvistuksen jälkeen WSJT-X vastaa samalla tavalla kuin kaksoisnapsautuksesta, ja <b>lähetys voi alkaa heti</b>. Hoida loput yhteydestä WSJT-X:ssä. WSJT-X:ssä pitää olla valittuna <i>Accept UDP requests</i>.</div></div>
       </div>
       <div class="frow">
         <div class="fld"><label for="wsjtxPort">UDP-portti</label><input id="wsjtxPort" type="number" min="1024" max="65535" style="width:90px"></div>

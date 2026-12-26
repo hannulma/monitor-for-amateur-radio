@@ -728,7 +728,17 @@ watched talkgroups via that device (ContextID), kept in `rpt_last.json` for 30 d
   ≤ 43 chars in whole words) via `Station._send` on the beacon route. Position: GPS, else the reference's point, else home.
   Demo mode sends nothing. SOTA summits are not downloaded (SOTA approval required).
 
-## WSJT-X / JTDX (UDP)
+## WSJT-X / JTDX / JS8Call / FreeDV (UDP)
+
+Several programs may send to the same port; `WsjtxFeed.clients` keeps dial, mode and address per client id. JS8Call reports dial + offset in
+Status, so the offset is subtracted; its decodes start with `CALL:`. FreeDV sends only logged contacts (DIGITALVOICE / FREEDV). QSO Logged (5)
+and Logged ADIF (12) describe the same contact: 5 waits `ADIF_WAIT` for 12 and the two are merged, ADIF first. **Highlighting**
+(`wsjtx.highlight`, off by default): Highlight Callsign (13) with the client's id and schema, at most 80 at a time,
+cleared on band change, after 15 min, when the need goes away and when the setting is turned off. **Replying** (`wsjtx.reply`, off by default): the HF list offers it for a CQ decoded in the last 90 s on the
+current dial frequency; `POST /api/wsjtx/reply {call, confirm: true}` sends Reply (4) with the decode echoed field by field and no modifiers,
+then waits 3 s for a Status that names the station (`accepted`). Refused while WSJT-X is transmitting. `POST /api/wsjtx/halt` sends Halt Tx (8).
+Nothing is sent without a click, and Free Text (9) and Configure (15) are not used.
+
 
 - `bmmonitor/wsjtx.py`, config `wsjtx` (`enabled`, `port` 2237, `bind` 127.0.0.1, `multicast` "", `log`, `spots`).
   Listens only (no Reply/Halt/… messages are sent). Multicast: bind "" with SO_REUSEADDR/SO_REUSEPORT and

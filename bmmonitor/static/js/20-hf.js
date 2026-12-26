@@ -67,20 +67,21 @@ async function hfLoad(now) {
 }
 const hfKm = (km, az) => km == null ? "" : D(km) + (az == null ? "" : ` · ${az}° ${DIRS8()[Math.round(az / 45) % 8]}`);
 function hfBy(r) {
+  if (r.own) return T("kuulit itse") + (r.by && r.by.snr != null ? ` · ${r.by.snr} dB` : "");
   if (!r.by) return r.ref ? T("oma ilmoitus") : "";
   const more = r.near > 1 ? " " + T("ja {n} muuta", {n: r.near - 1}) : r.near ? "" : r.n > 1 ? " " + T("ja {n} muuta", {n: r.n - 1}) : "";
   return T("kuulija {c}", {c: r.by.call}) + (r.by.km == null ? "" : " (" + (r.by.km < 50 ? T("lähellä sinua") : D(r.by.km)) + ")") + more + (r.by.snr == null ? "" : ` · ${r.by.snr} dB`);
 }
 function hfRow(r, i, rig, canTune) {
   const on = rig && rig.hz && Math.abs(rig.hz - r.tune.hz) <= (r.cls === "PH" ? 1000 : 300);
-  const tags = [r.need ? `<span class="hft need ${r.need}">${esc(T(HF_NEED[r.need]))}</span>` : "", r.dupe ? `<span class="hft">${esc(T("pidetty"))}</span>` : "", r.friend ? `<span class="hft fr">★ ${esc(T("kaveri"))}</span>` : "",
+  const tags = [r.cq ? `<span class="hft cq">CQ</span>` : "", r.need ? `<span class="hft need ${r.need}">${esc(T(HF_NEED[r.need]))}</span>` : "", r.dupe ? `<span class="hft">${esc(T("pidetty"))}</span>` : "", r.friend ? `<span class="hft fr">★ ${esc(T("kaveri"))}</span>` : "",
     r.ref ? `<span class="prog ${esc(r.ref.prog)}" title="${esc(r.ref.name || "")}">${esc(r.ref.ref)}</span>` : "", on ? `<span class="hft on">${esc(T("radiossa"))}</span>` : ""].join("");
   return `<div class="hfrow${on ? " on" : ""}" data-i="${i}">
     <div class="c1"><b>${esc(r.call)}</b> <span class="muted">${esc(r.flag || "")} ${esc(r.name)}</span>${tags ? `<span class="tags">${tags}</span>` : ""}</div>
     <div class="c2"><b>${esc(MHZ(Math.round(r.khz * 1000)))}</b> <span class="hfmd ${r.cls}">${esc(r.md)}</span>${r.split ? `<br><span class="warn">${esc(T("kuuntelee {f}", {f: MHZ(Math.round(r.split * 1000))}))}</span>` : ""}</div>
     <div class="c3">${esc(ago(r.t))} · ${esc(hfBy(r))}${r.cmt ? `<br><span class="muted">${esc(r.cmt)}</span>` : ""}</div>
     <div class="c4 muted" title="${esc(r.exact ? "" : T("sijainti maan tarkkuudella"))}">${esc(hfKm(r.km, r.az))}</div>
-    <div class="c5">${canTune ? `<button type="button" data-hftune="${i}">${esc(T("Viritä"))}</button>` : ""}${hfView() ? "" : `<button type="button" data-hflog="${i}">${esc(T("Kirjaa"))}</button>`}</div></div>`;
+    <div class="c5">${r.reply && !hfView() ? `<button type="button" class="primary" data-hfreply="${esc(r.call)}">${esc(T("Vastaa"))}</button>` : canTune ? `<button type="button" data-hftune="${i}">${esc(T("Viritä"))}</button>` : ""}${hfView() ? "" : `<button type="button" data-hflog="${i}">${esc(T("Kirjaa"))}</button>`}</div></div>`;
 }
 function hfDraw() {
   if (TAB !== "hf") return;
@@ -155,6 +156,7 @@ document.querySelector('[data-fold="hf-list"]').addEventListener("click", e => {
   else if (b.dataset.hfband != null) { const k = b.dataset.hfband; if (!k) HF.bands.clear(); else if (!HF.bands.delete(k)) HF.bands.add(k); hfKeep(); hfLoad(true); }
   else if (b.dataset.hfon) hfOn(b.dataset.hfon);
   else if (b.dataset.hftune) { const r = rows[+b.dataset.hftune]; if (r) tuneSpot($("hfMsg"), r.band, r.tune, r.call).then(hfDraw); }
+  else if (b.dataset.hfreply) wsReply(b.dataset.hfreply);
   else if (b.dataset.hflog) { const r = rows[+b.dataset.hflog]; if (r) hfLog(r); }
 });
 ["pointermove", "pointerdown", "focusin"].forEach(ev => $("hfRows").addEventListener(ev, () => { HF.touch = Date.now(); }, {passive: true}));
@@ -167,6 +169,25 @@ $("hfEnabled").addEventListener("change", async () => {
   const j = await saveCfg({hf: {enabled: $("hfEnabled").checked}});
   if (j && j.ok === false) { $("hfEnabled").checked = !$("hfEnabled").checked; tuneMsg($("hfMsg"), `<span class="bad">${esc(j.error || "?")}</span>`, 12000); }
 });
+
+// ---------- vastaaminen WSJT-X:n kautta: aina vahvistus, ja lähetyksen voi pysäyttää ----------
+function wsReply(call) {
+  const el = $("hfMsg");
+  tuneMsg(el, `${esc(T("WSJT-X vastaa asemalle {c}. Lähetys voi alkaa heti.", {c: call}))} <button type="button" class="primary" data-wsgo="1">${esc(T("Vastaa asemalle {c}", {c: call}))}</button> <button type="button" data-wsno="1">${esc(T("Peruuta"))}</button>`, 20000);
+  el.querySelector("[data-wsno]").onclick = () => tuneMsg(el, "");
+  el.querySelector("[data-wsgo]").onclick = async () => {
+    tuneMsg(el, esc(T("Pyydetään WSJT-X:ää vastaamaan…")));
+    const j = await api("/api/wsjtx/reply", {call, confirm: true});
+    if (!j.ok) { tuneMsg(el, `<span class="bad">${esc(j.error || "?")}</span>`, 15000); return; }
+    tuneMsg(el, (j.accepted ? `<span class="ok">${esc(j.tx ? T("WSJT-X vastaa asemalle {c}.", {c: call}) : T("WSJT-X valitsi aseman {c}. Käynnistä lähetys WSJT-X:stä (Enable Tx).", {c: call}))}</span>`
+      : `<span class="warn">${esc(T("WSJT-X ei vahvistanut pyyntöä. Tarkista, että siinä on valittuna Accept UDP requests ja että CQ näkyy yhä Band Activity -ikkunassa."))}</span>`)
+      + ` <button type="button" data-wshalt="1">${esc(T("Pysäytä lähetys"))}</button>`, 60000);
+    el.querySelector("[data-wshalt]").onclick = async () => {
+      const k = await api("/api/wsjtx/halt", {});
+      tuneMsg(el, k.ok ? `<span class="ok">${esc(T("WSJT-X:ää on pyydetty pysäyttämään lähetys."))}</span>` : `<span class="bad">${esc(k.error || "?")}</span>`, 12000);
+    };
+  };
+}
 
 // ---------- asetukset ----------
 function hfOwnVis() { document.querySelectorAll("[data-hfown]").forEach(x => { x.style.display = $("hfNode").value === "own" ? "" : "none"; }); }
