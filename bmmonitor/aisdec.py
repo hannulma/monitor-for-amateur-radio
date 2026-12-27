@@ -2,13 +2,15 @@
 
 Tuetut viestityypit:
   1, 2, 3   luokan A sijainti
-  4         tukiasema (ohitetaan: ei alus)
+  4, 11     tukiasema (vain laskuriin)
   5         luokan A alustiedot (2 lausetta)
+  6, 8      binääriviestit: vain kansainväliset tekstiviestit (DAC 1, FI 0, 29 ja 30)
   12, 14    turvallisuusviestit (teksti)
   18, 19    luokan B sijainti (19: myös nimi ja tyyppi)
-  21        turvalaite (ohitetaan)
+  21        turvalaite (vain laskuriin)
   24        luokan B alustiedot (osa A: nimi, osa B: tyyppi, kutsu, mitat)
   27        pitkän kantaman sijainti
+Muut ehjät viestit palautetaan lajilla "other", jotta laskurit kertovat, mitä kaikkea vastaanotin kuulee.
 Monilauseiset viestit kootaan (sama viestitunnus ja kanava, enintään 10 s väli).
 """
 from __future__ import annotations
@@ -79,6 +81,15 @@ def _na(v, scale, bad):
     return None if v is None or v >= bad else round(v / scale, 1)
 
 
+def _telegram(b: _B, t: int) -> str:
+    """Kansainvälinen tekstiviesti binääriviestissä (ITU-R M.1371 FI 0, IMO Circ. 289 FI 29 ja 30) tai ""."""
+    at = 72 if t == 6 else 40
+    if b.u(at, 10) != 1:                     # DAC 1 = kansainvälinen
+        return ""
+    skip = {0: 12, 29: 10, 30: 10}.get(b.u(at + 10, 6))      # kuittauspyyntö ja järjestysnumero / linkitystunnus
+    return b.t(at + 16 + skip, len(b.b)) if skip else ""
+
+
 def decode_bits(bits: str) -> dict | None:
     b = _B(bits)
     t = b.u(0, 6)
@@ -112,13 +123,19 @@ def decode_bits(bits: str) -> dict | None:
             m.update(kind="static", ship_type=b.u(40, 8), call=b.t(90, 42),
                      length=(b.u(132, 9) or 0) + (b.u(141, 9) or 0) or None)
         else:
-            return None
+            m.update(kind="other")
     elif t == 12:
         m.update(kind="text", dest_mmsi=b.u(40, 30), text=b.t(72, len(bits) - 72))
     elif t == 14:
         m.update(kind="text", text=b.t(40, len(bits) - 40))
+    elif t in (6, 8) and (text := _telegram(b, t)):
+        m.update(kind="text", text=text, **({"dest_mmsi": b.u(40, 30)} if t == 6 else {}))
+    elif t <= 27:
+        m.update(kind={4: "base", 11: "base", 21: "aton"}.get(t, "other"))
     else:
         return None
+    if m["kind"] == "text" and not m["text"]:
+        m["kind"] = "other"
     if m.get("kind") == "static":           # tyhjät kentät pois, ettei aiempi tieto pyyhkiydy
         m = {k: v for k, v in m.items() if v not in (None, "", 0) or k in ("type", "mmsi", "kind")}
     return m

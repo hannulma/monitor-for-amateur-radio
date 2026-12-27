@@ -275,6 +275,17 @@ def ais_messages():
     return out
 
 
+def ais_texts():
+    """Tekstiviestit: turvallisuusviesti kaikille (14) ja yhdelle (12), binääriviestinä lähetetty teksti (8, DAC 1 FI 0) ja tukiasema (4)."""
+    head = lambda t, mmsi: bits(t, 6) + [0, 0] + bits(mmsi, 30) + [0, 0]                      # noqa: E731
+    pad = lambda x: x + [0] * (-len(x) % 8)                                                  # noqa: E731
+    text = lambda t: _six(t, len(t))                                                         # noqa: E731
+    return [pad(head(14, 2300050) + text("GALE WARNING GULF OF FINLAND")),
+            pad(head(12, SHIPS[0][0]) + bits(SHIPS[1][0], 30) + [0, 0] + text("PASSING ON YOUR PORT SIDE")),
+            pad(head(8, SHIPS[2][0]) + bits(1, 10) + bits(0, 6) + [0] + bits(1, 11) + text("HELLO FROM MERI")),
+            bits(4, 6) + [0, 0] + bits(2300050, 30) + [0] * 130]
+
+
 def ais_burst(payload, off, rate=ARATE):
     """Yksi lähetys taajuudella off (Hz) keskitaajuudesta → vaiheet näytteittäin."""
     data = bytes(int("".join(map(str, payload[k:k + 8])).ljust(8, "0"), 2) for k in range(0, len(payload), 8))
@@ -316,12 +327,12 @@ def ais_burst(payload, off, rate=ARATE):
 
 
 def ais(path, secs=6.0):
-    """Kolme laivaa Helsingin edustalla, lähetykset vuorotellen kanavilla A (161,975) ja B (162,025), keskitaajuus 162,000 MHz."""
+    """Kolme laivaa ja kolme tekstiviestiä Helsingin edustalla, lähetykset vuorotellen kanavilla A (161,975) ja B (162,025), keskitaajuus 162,000 MHz."""
     rnd = random.Random(3)
     n = int(ARATE * secs)
     block = bytes(127 + rnd.randint(-1, 2) for _ in range(65521))
     out = bytearray((block * (2 * n // len(block) + 1))[:2 * n])
-    msgs, step = ais_messages(), 0.09
+    msgs, step = ais_messages() + ais_texts(), 0.09
     for k in range(int((secs - 0.2) / step)):
         ph = ais_burst(msgs[k % len(msgs)], -25000 if (k + k // len(msgs)) % 2 else 25000)
         s0 = int((0.05 + k * step) * ARATE)

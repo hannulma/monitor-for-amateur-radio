@@ -49,6 +49,16 @@ DEFAULT_AIS = {
 }
 
 
+TEXT_REPEAT = 30 * 60      # s: saman lähettäjän sama teksti on toisto, ei uusi viesti
+
+
+def mmsi_kind(mmsi: int) -> str:
+    """Lähettäjän laji MMSI-numerosta (ITU-R M.585): rannikkoasema 00…, pelastusilma-alus 111…, hätälähetin 970/972/974, turvalaite 99…"""
+    s = f"{mmsi:09d}"
+    return ("coast" if s.startswith("00") else "sar" if s.startswith("111") else "sart" if s[:3] in ("970", "972", "974")
+            else "aton" if s.startswith("99") else "ship")
+
+
 def ship_group(t) -> str:
     """AIS-alustyyppi (0–99) → ryhmä."""
     try:
@@ -138,7 +148,7 @@ class AisFeed:
         # oma vastaanotin (Direwolf MODEM AIS tai muu NMEA): erillään verkkolähteestä, yhdistetään listassa
         self.rf_ships: dict[int, dict] = {}
         self.rf_texts: list[dict] = []           # turvallisuusviestit (tyypit 12 ja 14), uusin ensin
-        self.rf = {"msgs": 0, "last": None, "radio": ""}
+        self.rf = {"msgs": 0, "last": None, "radio": "", "kinds": {}}      # kinds: pos, static, text, base, aton, other
         self._asm = None
         # Fintraffic-lisätiedot laivatasolle: satamakäynnit ja talvimerenkulku (ei avainta)
         self.ports: dict[str, dict] = {}         # "imo:N" / "mmsi:N" → seuraava tai nykyinen satamakäynti
@@ -472,14 +482,16 @@ class AisFeed:
         m = self._asm.feed(sentence, now)
         if not m:
             return False
+        kinds = self.rf["kinds"]
+        kinds[m["kind"]] = kinds.get(m["kind"], 0) + 1
         self.rf.update(msgs=self.rf["msgs"] + 1, last=now, radio=radio or self.rf["radio"])
+        self.mon.dirty = True
         mmsi = m["mmsi"]
         if m["kind"] == "text":
-            self.rf_texts.insert(0, {"time": now, "mmsi": mmsi, "to": m.get("dest_mmsi"), "text": m.get("text", ""),
-                                     "name": (self.rf_ships.get(mmsi) or self.ships.get(mmsi) or {}).get("name", "")})
-            del self.rf_texts[50:]
-            self.mon.dirty = True
+            self._text(m, now)
             return True
+        if m["kind"] not in ("pos", "static"):
+            return False                             # tukiasemat, turvalaitteet ja binääriviestit: vain laskuri
         s = self.rf_ships.get(mmsi) or {"mmsi": mmsi}
         s["seen"] = now
         if m["kind"] == "pos":
@@ -499,6 +511,18 @@ class AisFeed:
         self.rf_ships[mmsi] = s
         self.mon.dirty = True
         return True
+
+    def _name(self, mmsi) -> str:
+        return next((n for d in (self.rf_ships, self.ships, self.meta) if (n := (d.get(mmsi) or {}).get("name"))), "") if mmsi else ""
+
+    def _text(self, m: dict, now: float):
+        """Tekstiviesti uusimmaksi. Sama teksti samalta lähettäjältä (molemmat kanavat, toistot) pysyy yhtenä rivinä."""
+        key = (m["mmsi"], m.get("dest_mmsi"), m["text"])
+        old = next((x for x in self.rf_texts if (x["mmsi"], x["to"], x["text"]) == key and now - x["time"] < TEXT_REPEAT), None)
+        if old:
+            self.rf_texts.remove(old)
+        self.rf_texts.insert(0, {"time": now, "mmsi": key[0], "to": key[1], "text": key[2], "n": old["n"] + 1 if old else 1, "kind": mmsi_kind(key[0])})
+        del self.rf_texts[50:]
 
     def prune(self):
         now = time.time()
@@ -552,7 +576,8 @@ class AisFeed:
         rf_pos = sum(1 for s in self.rf_ships.values() if s.get("lat") is not None)
         return {**self.state, "enabled": bool(self.cfg.get("enabled")), "source": self.cfg.get("source"),
                 "key": bool(self.key), "count": len(self.merged()), "home": bool(self.home()),
-                "rf": {**self.rf, "ships": rf_pos, "texts": len(self.rf_texts)}, "rf_texts": self.rf_texts[:20]}
+                "rf": {**self.rf, "ships": rf_pos, "texts": len(self.rf_texts)},
+                "rf_texts": [{**x, "name": self._name(x["mmsi"]), "to_name": self._name(x["to"])} for x in self.rf_texts]}
 
     def merged(self) -> dict[int, dict]:
         """Verkkolähteen ja oman vastaanottimen laivat yhdessä; tuoreempi sijainti voittaa."""

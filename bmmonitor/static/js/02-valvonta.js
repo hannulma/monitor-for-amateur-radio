@@ -8,7 +8,17 @@ function kmFrom(home, lat, lon) {
 try { $("vaRfOnly").checked = localStorage.getItem("bmm.vaRfOnly") === "1"; $("vlEmergOnly").checked = localStorage.getItem("bmm.vlEmerg") === "1"; } catch (e) { /* */ }
 $("vaRfOnly").onchange = () => { try { localStorage.setItem("bmm.vaRfOnly", $("vaRfOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
 $("vlEmergOnly").onchange = () => { try { localStorage.setItem("bmm.vlEmerg", $("vlEmergOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
-for (const id of ["vaTextOnly", "vlTextOnly"]) {      // vain tekstiviestejä lähettäneet alukset ja koneet
+let vaView = "";                                      // laivaosion näkymä: "" = kaikki, ships, texts
+try { const v = localStorage.getItem("bmm.vaView"); if (v === "ships" || v === "texts") vaView = v; } catch (e) { /* */ }
+$("vaView").onclick = e => {
+  const b = e.target.closest("[data-va]"); if (!b) return;
+  vaView = b.dataset.va;
+  try { localStorage.setItem("bmm.vaView", vaView); } catch (err) { /* */ }
+  renderValv();
+};
+const AIS_KINDS = {pos: "sijainti {n}", static: "alustiedot {n}", text: "tekstiviestit {n}", base: "tukiasemat {n}", aton: "turvalaitteet {n}", other: "muut {n}"};
+const AIS_SENDERS = {coast: "rannikkoasema", sar: "pelastusilma-alus", sart: "hätälähetin", aton: "turvalaite"};
+for (const id of ["vlTextOnly"]) {                    // vain tekstiviestejä lähettäneet koneet
   try { $(id).checked = localStorage.getItem("bmm." + id) === "1"; } catch (e) { /* */ }
   $(id).onchange = () => { try { localStorage.setItem("bmm." + id, $(id).checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
 }
@@ -109,7 +119,7 @@ function renderValv() {
   const rf = A.rf || {};
   const shipTxt = new Map();
   for (const t of (A.rf_texts || [])) if (t.text && !shipTxt.has(String(t.mmsi))) shipTxt.set(String(t.mmsi), t);   // uusin ensin
-  let ships = valvShips.filter(s => s.lat != null && (!$("vaRfOnly").checked || s.rf) && (!$("vaTextOnly").checked || shipTxt.has(String(s.mmsi))));
+  let ships = valvShips.filter(s => s.lat != null && (!$("vaRfOnly").checked || s.rf));
   ships.forEach(s => { s._km = home ? kmFrom(home, s.lat, s.lon) : null; });
   ships.sort((a, b) => (a._km ?? 1e9) - (b._km ?? 1e9));
   const vs = [!home ? `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>` : "",
@@ -117,16 +127,23 @@ function renderValv() {
     rf.msgs ? `<span class="ok">● ${esc(T("oma vastaanotin: {n} laivaa, viimeisin {a}", {n: rf.ships, a: ago(rf.last)}))}${rf.radio ? " (" + esc(rf.radio) + ")" : ""}</span>`
       : esc(T("Oma AIS-vastaanotin: ei vastaanotettuja viestejä"))].filter(Boolean).join(" · ");
   if ($("vaState").dataset.h !== vs) { $("vaState").innerHTML = vs; $("vaState").dataset.h = vs; }
-  gchip("vaChip", [["muted", T("{n} laivaa", {n: ships.length})], rf.ships ? ["ok", T("radio {n}", {n: rf.ships})] : null]);
-  const sh = ships.slice(0, 200).map(s => `<tr title="${esc(s.ts ? T("Sijainti {a}", {a: ago(s.ts)}) : "")}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}${shipTxt.has(String(s.mmsi)) ? valvMsgLine(shipTxt.get(String(s.mmsi)).time, shipTxt.get(String(s.mmsi)).text) : ""}</td>
+  const texts = (A.rf_texts || []);
+  gchip("vaChip", [["muted", T("{n} laivaa", {n: ships.length})], rf.ships ? ["ok", T("radio {n}", {n: rf.ships})] : null, texts.length ? ["ok", T("tekstiviestit {n}", {n: texts.length})] : null]);
+  document.querySelectorAll("#vaView button").forEach(b => { b.classList.toggle("on", b.dataset.va === vaView); b.setAttribute("aria-pressed", b.dataset.va === vaView); });
+  $("vaRfOnlyL").style.display = $("vaShipsBox").style.display = vaView === "texts" ? "none" : "";
+  const kd = rf.kinds || {}, ks = !rf.msgs ? "" : T("Vastaanotetut viestit: {l}", {l: Object.keys(AIS_KINDS).filter(k => kd[k] || k === "text").map(k => T(AIS_KINDS[k], {n: kd[k] || 0})).join(" · ")});
+  if ($("vaKinds").textContent !== ks) $("vaKinds").textContent = ks;
+  const sh = ships.slice(0, 200).map(s => `<tr title="${esc(s.ts ? T("Sijainti {a}", {a: ago(s.ts)}) : "")}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}${!vaView && shipTxt.has(String(s.mmsi)) ? valvMsgLine(shipTxt.get(String(s.mmsi)).time, shipTxt.get(String(s.mmsi)).text) : ""}</td>
     <td class="muted">${esc(T((AIS_GROUPS[s.group] || AIS_GROUPS.other)[0]))}</td>
     <td class="num">${s.sog != null ? esc(dec(s.sog.toFixed(1))) + " kn" : ""}</td><td class="num">${s._km != null ? esc(D(s._km, s._km < 10 ? 1 : 0)) : ""}</td>
     <td>${s.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td></tr>`).join("");
   if ($("vaBody").dataset.h !== sh) { $("vaBody").innerHTML = sh; $("vaBody").dataset.h = sh; }
   $("vaEmpty").style.display = ships.length ? "none" : "";
-  const texts = (A.rf_texts || []);
-  $("vaTextsWrap").style.display = texts.length ? "" : "none";
-  const th = texts.map(t => `<tr><td class="muted">${esc(fmtTime(t.time))}</td><td>${esc(t.name || "MMSI " + t.mmsi)}</td><td class="wrap">${esc(t.text)}</td></tr>`).join("");
+  $("vaTextsWrap").style.display = vaView === "texts" || (!vaView && texts.length) ? "" : "none";
+  $("vaTextsBox").style.maxHeight = vaView === "texts" ? "460px" : "200px";
+  $("vaShipsH").style.display = !vaView && texts.length ? "" : "none";
+  $("vaTextsEmpty").style.display = texts.length ? "none" : "";
+  const th = texts.map(t => `<tr><td class="muted">${esc(fmtTime(t.time))}</td><td><b>${esc(t.name || "MMSI " + t.mmsi)}</b>${AIS_SENDERS[t.kind] ? ` <span class="${t.kind === "sart" ? "bad" : "muted"}">${esc(T(AIS_SENDERS[t.kind]))}</span>` : ""}<div class="muted">→ ${esc(t.to ? t.to_name || "MMSI " + t.to : T("kaikille"))}</div></td><td>${esc(t.text)}${t.n > 1 ? ` <span class="muted">×${t.n}</span>` : ""}</td></tr>`).join("");
   if ($("vaTexts").dataset.h !== th) { $("vaTexts").innerHTML = th; $("vaTexts").dataset.h = th; }
   // lentokoneet
   const planeTxt = new Map(valvPlanes.map(a => [a, acarsFor(a)[0]]).filter(x => x[1]));

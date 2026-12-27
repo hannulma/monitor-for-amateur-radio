@@ -162,6 +162,10 @@ async def main():
     await until("laivat AIS-catcherilta", lambda: len(ships()) == 3)
     print(ships(), snap(o)["msgs"], "viestiä")
     assert ships()[230123250] == "FINLANDIA TEST" and snap(o)["ships"] == 3, mon.ais.ship_list()
+    await until("laivojen tekstiviestit", lambda: len(mon.ais.rf_texts) == 3)
+    print({x["name"] or x["mmsi"]: (x["text"], x["to_name"], x["n"]) for x in mon.ais.snapshot()["rf_texts"]}, mon.ais.rf["kinds"])
+    assert {x["text"] for x in mon.ais.rf_texts} == {"GALE WARNING GULF OF FINLAND", "PASSING ON YOUR PORT SIDE", "HELLO FROM MERI"}
+    assert mon.ais.rf["kinds"].get("base"), mon.ais.rf
     procs += [hub.jobs[o]["stick"].proc, hub.jobs[o]["dec"]]
     mon.ais.rf_ships.clear()
     # Airspy R2: samat käytöt, näytteet airspyrx-ohjelmalta

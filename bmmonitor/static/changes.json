@@ -2,6 +2,29 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.55.0b4",
+      "date": "2026-12-27",
+      "new": [
+        {
+          "fi": "Laivojen listalla on suodatin Kaikki / Laivat / Tekstiviestit. Laivat ja AIS-tekstiviestit näkyvät yhdessä tai erikseen, ja ohjelma muistaa valinnan.",
+          "en": "The ship list has a filter: All / Ships / Text messages. Ships and AIS text messages are shown together or separately, and the app remembers your choice."
+        },
+        {
+          "fi": "Oma vastaanotin lukee myös tekstit, jotka laivat ja rannikkoasemat lähettävät binääriviesteinä. Ennen listalle tulivat vain turvallisuusviestit.",
+          "en": "Your own receiver also reads the texts that ships and coast stations send as binary messages. Before, only safety messages were listed."
+        },
+        {
+          "fi": "Tekstiviesteissä näkyvät lähettäjä ja vastaanottaja, ja saman viestin toistot yhdistetään yhdeksi riviksi.",
+          "en": "Text messages show the sender and the recipient, and repeats of the same message are joined into one row."
+        },
+        {
+          "fi": "Vastaanotetut viestit -rivi kertoo, mitä kaikkea vastaanotin kuulee: sijainteja, alustietoja, tekstiviestejä, tukiasemia ja turvalaitteita.",
+          "en": "The Messages received line tells everything your receiver hears: positions, ship details, text messages, base stations and navigation aids."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.55.0b3",
       "date": "2026-12-27",
       "new": [

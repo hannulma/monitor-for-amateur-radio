@@ -404,10 +404,13 @@ katkaisu ja yhteyden nollaus. Avain luodaan BrandMeister SelfCaressa.
 Kaksi saraketta: **Laivat (AIS)** ja **Lentokoneet** listoina etäisyyden mukaan järjestettyinä. Laivat tulevat verkosta
 (Digitraffic tai aisstream.io) ja/tai **omalta AIS-vastaanottimelta**: radio äänikortin kautta, radiotyypiksi
 *Äänikortti (ohjelman oma Direwolf)* ja nopeudeksi *AIS (laivat, 9600)*. Radiosta tarvitaan 9600 bps -datalähtö
-(ei kaiutinääni) ja AIS-kanava 161,975 tai 162,025 MHz. Oman vastaanottimen laivat näkyvät myös APRS-kartalla, ja
-niiden turvallisuusviestit listataan. Lentokoneiden kohdalla on hätäkoodihälytys (7700, 7500, valinnaisesti 7600).
-Valinta *Vain tekstiviestejä lähettäneet* näyttää vain laivat, joilta on tullut AIS-turvallisuusviesti, ja koneet,
-joilta on tullut ACARS/VDL2-tekstiviesti; viimeisin viesti näkyy rivillä.
+(ei kaiutinääni) ja AIS-kanava 161,975 tai 162,025 MHz. Oman vastaanottimen laivat näkyvät myös APRS-kartalla.
+Laivojen suodatin *Kaikki / Laivat / Tekstiviestit* näyttää laivat ja oman vastaanottimen kuulemat tekstiviestit yhdessä
+tai erikseen. Tekstiviesteihin kuuluvat turvallisuusviestit (AIS-viestit 12 ja 14) sekä binääriviesteinä lähetetyt
+kansainväliset tekstit (6 ja 8). Rivi *Vastaanotetut viestit* kertoo, mitä muuta vastaanotin on kuullut: sijainteja,
+alustietoja, tukiasemia ja turvalaitteita. Lentokoneiden kohdalla on hätäkoodihälytys (7700, 7500, valinnaisesti 7600).
+Valinta *Vain tekstiviestejä lähettäneet* näyttää vain koneet, joilta on tullut ACARS/VDL2-tekstiviesti; viimeisin
+viesti näkyy rivillä.
 **Lentokoneiden viestit (ACARS/VDL2)**: omalta SDR-vastaanottimelta lähiverkosta – acarsdec, dumpvdl2 tai vdlm2dec
 lähettää JSON-viestit ohjelmalle UDP:llä (oletusportit 5550 ja 5555), tai ohjelma lukee ACARS Hub -kokonaisuuden
 acars_routerin TCP-portteja (15550, 15555, 15556). Lista hakuineen, valinnaisesti vain tekstiä sisältävät viestit;

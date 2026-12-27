@@ -2638,16 +2638,20 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="vaState"></div>
       <div class="sdrats" data-sdrat="ais"></div>
       <div class="frow" style="align-items:center;margin:6px 0">
-        <label style="margin:0"><input type="checkbox" id="vaRfOnly"> Vain oma vastaanotin</label>
-        <label style="margin:0" title="AIS-turvallisuusviestit omalta vastaanottimelta"><input type="checkbox" id="vaTextOnly"> Vain tekstiviestejä lähettäneet</label>
-        <a href="#" id="vaCfg" class="muted" style="margin-left:auto">AIS-asetukset (lähde, säde, oma vastaanotin)</a>
+        <span class="seg" id="vaView" role="group" aria-label="Näkymä"><button type="button" data-va="">Kaikki</button><button type="button" data-va="ships">Laivat</button><button type="button" data-va="texts">Tekstiviestit</button></span>
+        <label style="margin:0" id="vaRfOnlyL"><input type="checkbox" id="vaRfOnly"> Vain oma vastaanotin</label>
+        <a href="#" id="vaCfg" class="muted" style="margin-left:auto" title="AIS-asetukset (lähde, säde, oma vastaanotin)">AIS-asetukset</a>
       </div>
-      <div class="scroll" style="max-height:460px">
+      <div class="hint" id="vaKinds"></div>
+      <div id="vaTextsWrap" style="display:none"><h3>Tekstiviestit</h3>
+        <div class="scroll" id="vaTextsBox"><table class="aistxt"><thead><tr><th>Aika</th><th>Keneltä → kenelle</th><th>Viesti</th></tr></thead><tbody id="vaTexts"></tbody></table>
+        <div class="empty" id="vaTextsEmpty">Tekstiviestejä ei ole vielä kuultu. Laivat ja rannikkoasemat lähettävät niitä harvoin.</div></div>
+      </div>
+      <h3 id="vaShipsH" style="display:none;margin-top:12px">Laivat</h3>
+      <div class="scroll" id="vaShipsBox" style="max-height:460px">
         <table><thead><tr><th>Alus</th><th>Tyyppi</th><th class="num">Nopeus</th><th class="num">Etäisyys</th><th>Lähde</th></tr></thead><tbody id="vaBody"></tbody></table>
         <div class="empty" id="vaEmpty">Ei laivoja.</div>
       </div>
-      <div id="vaTextsWrap" style="display:none"><h3>Turvallisuusviestit (oma vastaanotin)</h3>
-        <table><tbody id="vaTexts"></tbody></table></div>
     </div>
   </section>
   <section data-tab="valvonta" class="form agroup" data-fold="valv-air">

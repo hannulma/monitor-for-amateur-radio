@@ -1635,7 +1635,6 @@
     "Alus": "Vessel",
     "Havainto": "Seen",
     "Ei laivoja.": "No ships.",
-    "Turvallisuusviestit (oma vastaanotin)": "Safety messages (own receiver)",
     "Vain hätäkoodit": "Emergency codes only",
     "ADS-B-asetukset (lähde, säde)": "ADS-B settings (source, radius)",
     "Lento": "Flight",
@@ -3422,6 +3421,19 @@
     "Laivat ovat pois päältä Valvonta-välilehdellä.": "Ships are turned off in the Monitoring tab.",
     "Avaa laivaluettelo": "Open the ship list",
     "Laivojen lähettämät sijainnit ja tiedot, molemmat AIS-kanavat. Laivat näkyvät APRS-kartalla ja Valvonta-välilehdellä. Kuuluvuus riippuu antennin korkeudesta ja näkymästä vesialueelle.": "Positions and details sent by ships, both AIS channels. Ships appear on the APRS map and in the Monitoring tab. How far you hear depends on the antenna height and its view of the water.",
+    "Vastaanotetut viestit: {l}": "Messages received: {l}",
+    "sijainti {n}": "positions {n}",
+    "alustiedot {n}": "ship details {n}",
+    "tekstiviestit {n}": "text messages {n}",
+    "tukiasemat {n}": "base stations {n}",
+    "turvalaitteet {n}": "navigation aids {n}",
+    "muut {n}": "others {n}",
+    "rannikkoasema": "coast station",
+    "pelastusilma-alus": "rescue aircraft",
+    "hätälähetin": "distress transmitter",
+    "turvalaite": "navigation aid",
+    "Tekstiviestejä ei ole vielä kuultu. Laivat ja rannikkoasemat lähettävät niitä harvoin.": "No text messages heard yet. Ships and coast stations send them rarely.",
+    "AIS-asetukset": "AIS settings",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
