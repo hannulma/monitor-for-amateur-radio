@@ -116,6 +116,7 @@ jobs:
           (build/sdr/rtl_test.exe -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
           build/sdr/hfdec.exe --list | grep -q "^\["
           build/sdr/airspyrx.exe --list | grep -q "^\["
+          (build/sdr/AIS-catcher.exe -h 2>&1 || true) | grep -q "^AIS-catcher"
       - name: Version info
         id: ver
         shell: pwsh
@@ -326,10 +327,11 @@ jobs:
       - name: SDR programs (GPL, separate programs bundled with the app; universal2)
         run: |
           tools/build_sdr.sh build/sdr
-          for f in rtl_test rtl_fm rtl_sdr airspyrx dump1090 dumpvdl2 hfdec; do lipo -archs build/sdr/$f | grep -q "x86_64 arm64\|arm64 x86_64"; done
+          for f in rtl_test rtl_fm rtl_sdr airspyrx dump1090 dumpvdl2 AIS-catcher hfdec; do lipo -archs build/sdr/$f | grep -q "x86_64 arm64\|arm64 x86_64"; done
           (build/sdr/rtl_test -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
           build/sdr/hfdec --list | grep -q "^\["
           build/sdr/airspyrx --list | grep -q "^\["
+          (build/sdr/AIS-catcher -h 2>&1 || true) | grep -q "^AIS-catcher"
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
@@ -363,7 +365,7 @@ jobs:
           # Direwolf lukee radion äänen äänikortilta: macOS kysyy mikrofoniluvan ohjelman nimissä
           plutil -replace NSMicrophoneUsageDescription -string "Monitor for Amateur Radio listens to your radio through the sound card (packet radio / APRS with the built-in Direwolf)." "$APP/Contents/Info.plist"
           find "$APP" -type f -name direwolf -exec chmod 755 {} \; -exec codesign --force --sign - {} \;
-          find "$APP" -type f \( -name "rtl_*" -o -name dump1090 -o -name dumpvdl2 -o -name hfdec -o -name airspyrx \) -exec chmod 755 {} \; -exec codesign --force --sign - {} \; -exec lipo -archs {} \;
+          find "$APP" -type f \( -name "rtl_*" -o -name dump1090 -o -name dumpvdl2 -o -name AIS-catcher -o -name hfdec -o -name airspyrx \) -exec chmod 755 {} \; -exec codesign --force --sign - {} \; -exec lipo -archs {} \;
           find "$APP" -type f -name direwolf -exec lipo -archs {} \;
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict "$APP"
@@ -445,6 +447,7 @@ jobs:
           (build/sdr/rtl_test -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
           build/sdr/hfdec --list | grep -q "^\["
           build/sdr/airspyrx --list | grep -q "^\["
+          (build/sdr/AIS-catcher -h 2>&1 || true) | grep -q "^AIS-catcher"
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}

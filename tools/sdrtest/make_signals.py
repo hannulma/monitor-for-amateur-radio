@@ -3,6 +3,7 @@
 python3 tools/sdrtest/make_signals.py adsb <tiedosto> [sekuntia]   → kolme lentokonetta Etelä-Suomen yllä, 2,4 MS/s
 python3 tools/sdrtest/make_signals.py ft8|ft4 <tiedosto>   → kolmen aseman viestit äänenä (raaka, 48 kHz, 16-bittinen mono, 15 s)
 python3 tools/sdrtest/make_signals.py vdl2 <tiedosto> <kHz> [<kHz> …]  → ACARS-viesti VDL2-kanavalla näin kaukana keskitaajuudesta, 1,05 MS/s
+python3 tools/sdrtest/make_signals.py ais <tiedosto> [sekuntia]   → kolme laivaa Helsingin edustalla, molemmat AIS-kanavat, 1,536 MS/s
 """
 import array
 import math
@@ -248,6 +249,89 @@ def ftx(path, kind):
         f.write(out.tobytes())
 
 
+# ---------------------------------------------------------------- AIS (ITU-R M.1371, GMSK 9600 bit/s)
+ARATE, ASPS = 1_536_000, 160
+SIX = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?"
+SHIPS = [(230123250, "FINLANDIA TEST", 60.130, 24.900, 18.4, 201, 60, 0), (230999120, "ROSELLA TEST", 60.105, 25.050, 11.2, 95, 70, 0),
+         (230055440, "MERI TEST", 60.150, 24.980, 5.1, 310, 37, 1)]       # MMSI, nimi, paikka, nopeus, suunta, tyyppi, B-luokka
+
+
+def _six(t, n):
+    return [b for c in t.upper().ljust(n, "@")[:n] for b in bits(SIX.index(c), 6)]
+
+
+def ais_messages():
+    """A-luokan sijainti (1) ja alustiedot (5), B-luokan sijainti (18) ja nimi (24 A)."""
+    out = []
+    for mmsi, name, la, lo, sog, cog, typ, b in SHIPS:
+        pos = bits(int(round(lo * 600000)) % (1 << 28), 28) + bits(int(round(la * 600000)) % (1 << 27), 27) + bits(round(cog * 10), 12) + bits(cog, 9)
+        if b:
+            out.append(bits(18, 6) + [0, 0] + bits(mmsi, 30) + bits(0, 8) + bits(round(sog * 10), 10) + [1] + pos + bits(30, 6) + [0] * 29)
+            out.append(bits(24, 6) + [0, 0] + bits(mmsi, 30) + [0, 0] + _six(name, 20) + [0] * 8)
+        else:
+            out.append(bits(1, 6) + [0, 0] + bits(mmsi, 30) + bits(0, 4) + bits(128, 8) + bits(round(sog * 10), 10) + [1] + pos + bits(30, 6) + [0] * 25)
+            out.append(bits(5, 6) + [0, 0] + bits(mmsi, 30) + [0, 0] + bits(9000000 + mmsi % 1000, 30) + _six("OITEST", 7) + _six(name, 20) + bits(typ, 8)
+                       + bits(120, 9) + bits(55, 9) + bits(10, 6) + bits(14, 6) + bits(1, 4) + bits(0, 20) + bits(65, 8) + _six("HELSINKI", 20) + [0, 0])
+    return out
+
+
+def ais_burst(payload, off, rate=ARATE):
+    """Yksi lähetys taajuudella off (Hz) keskitaajuudesta → vaiheet näytteittäin."""
+    data = bytes(int("".join(map(str, payload[k:k + 8])).ljust(8, "0"), 2) for k in range(0, len(payload), 8))
+    f = _crc16(data, 0xFFFF, 0xFFFF)
+    raw = [(x >> k) & 1 for x in data + bytes((f & 255, f >> 8)) for k in range(8)]          # tavut vähiten merkitsevä bitti ensin
+    body, ones = [], 0
+    for b in raw:
+        body.append(b)
+        ones = ones + 1 if b else 0
+        if ones == 5:
+            body.append(0)
+            ones = 0
+    flag, lv, nrzi = [0, 1, 1, 1, 1, 1, 1, 0], 1, []
+    for b in [0, 1] * 12 + flag + body + flag + [0] * 8:
+        lv = lv if b else -lv
+        nrzi.append(lv)
+    sps, bt = rate // 9600, 0.4
+    sg = math.sqrt(math.log(2)) / (2 * math.pi * bt)                       # Gaussin suodin, bitteinä
+    g = [math.exp(-((k - 1.5 * sps) / sps / sg) ** 2 / 2) for k in range(3 * sps + 1)]
+    tot = sum(g)
+    # bitin osuus taajuudesta hetkellä k (jana suodatettuna): kertymäfunktion erotus
+    cum, acc = [0.0], 0.0
+    for x in g:
+        acc += x / tot
+        cum.append(acc)
+    c = lambda k: cum[max(0, min(len(cum) - 1, k))]                       # noqa: E731
+    shape = [c(k) - c(k - sps) for k in range(4 * sps + 1)]
+    n = len(nrzi) * sps + 3 * sps
+    fr = [0.0] * n
+    for j, v in enumerate(nrzi):
+        for k, x in enumerate(shape):
+            if j * sps + k < n:
+                fr[j * sps + k] += v * x
+    ph, out, w, d = 0.0, [], 2 * math.pi * off / rate, 2 * math.pi * 2400 / rate
+    for x in fr:
+        ph += w + d * x
+        out.append(ph)
+    return out
+
+
+def ais(path, secs=6.0):
+    """Kolme laivaa Helsingin edustalla, lähetykset vuorotellen kanavilla A (161,975) ja B (162,025), keskitaajuus 162,000 MHz."""
+    rnd = random.Random(3)
+    n = int(ARATE * secs)
+    block = bytes(127 + rnd.randint(-1, 2) for _ in range(65521))
+    out = bytearray((block * (2 * n // len(block) + 1))[:2 * n])
+    msgs, step = ais_messages(), 0.09
+    for k in range(int((secs - 0.2) / step)):
+        ph = ais_burst(msgs[k % len(msgs)], -25000 if (k + k // len(msgs)) % 2 else 25000)
+        s0 = int((0.05 + k * step) * ARATE)
+        for i, x in enumerate(ph):
+            out[2 * (s0 + i)] = int(127.5 + 60 * math.cos(x))
+            out[2 * (s0 + i) + 1] = int(127.5 + 60 * math.sin(x))
+    with open(path, "wb") as f:
+        f.write(out)
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "adsb":
         adsb(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 4.0)
@@ -255,5 +339,7 @@ if __name__ == "__main__":
         ftx(sys.argv[2], sys.argv[1])
     elif len(sys.argv) >= 4 and sys.argv[1] == "vdl2":
         vdl2(sys.argv[2], [float(x) for x in sys.argv[3:]])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "ais":
+        ais(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 6.0)
     else:
         sys.exit(__doc__)

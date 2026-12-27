@@ -5,7 +5,7 @@
  *   airspy <sarjanumero> [<nopeus> <nopeus>]     yksi rivi Airspyä kohti (oletus 10000000 2500000 = R2)
  *   fm <Hz> <tiedosto>      16-bittinen monoääni (raaka, 48000 Hz) FM-moduloituna taajuudella, toistetaan
  *   ssb <Hz> <tiedosto>     sama ääni yläsivukaistalla (USB)
- *   iq <Hz> <tiedosto>      valmiit 8-bittiset I/Q-näytteet (1090 MHz: 2,4 MS/s, muut: 1,05 MS/s), kun viritetty taajuus on tämä
+ *   iq <Hz> <tiedosto>      valmiit 8-bittiset I/Q-näytteet (1090 MHz: 2,4 MS/s, 162 MHz: 1,536 MS/s, muut: 1,05 MS/s), kun viritetty taajuus on tämä
  *   noise <0..60>           kohinan voimakkuus (oletus 6)
  *   open -3                 laitteen avaus epäonnistuu tällä libusb-virheellä
  *   lose <n>                laite irtoaa n puskurin jälkeen

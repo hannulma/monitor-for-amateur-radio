@@ -3,6 +3,7 @@
 #   rtl_test, rtl_fm, rtl_sdr  – osmocom/rtl-sdr (GPL-2.0-or-later): tikun tunnistus, FM-ääni ja raakanäytteet
 #   dump1090                   – flightaware/dump1090 (GPL-2.0-or-later): lentokoneiden ADS-B-purku näytteistä
 #   dumpvdl2                   – szpajder/dumpvdl2 (GPL-3.0-or-later) ja libacars (MIT): lentokoneiden viestit (VDL2)
+#   AIS-catcher                – jvde-github/AIS-catcher (GPL-3.0-only): laivojen AIS-viestien purku näytteistä, molemmat kanavat
 #   airspyrx                   – oma apuohjelma tools/airspyrx (MIT): Airspy R2:n ja Minin näytteet, mukana libairspy (BSD ja MIT)
 #   hfdec                      – oma apuohjelma tools/hfdec (MIT): HF-puhe ja FT8/FT4, mukana ft8_lib (MIT) ja miniaudio (public domain)
 # Ne ovat erillisiä ohjelmia, jotka Monitor for Amateur Radio käynnistää (kuten Direwolfin). libusb (LGPL-2.1) ja
@@ -35,6 +36,8 @@ MA_REPO=https://github.com/mackron/miniaudio
 MA_REF=877ea4a7c2601c7b0f2a44e83dfac42e6470fea6         # 0.11.26, public domain tai MIT-0
 AIRSPY_REPO=https://github.com/airspy/airspyone_host
 AIRSPY_REF=fc61ab6be57ed61f0e2bdd9c6dfae74cacef57d0     # libairspy 1.0.12 (heinäkuu 2026)
+AIS_REPO=https://github.com/jvde-github/AIS-catcher
+AIS_REF=a3cb3bf8f30b462dff58c9b874dd9d932b45406a        # v0.71 (marraskuu 2026)
 JOBS=$( (nproc || sysctl -n hw.ncpu) 2>/dev/null || echo 4)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -117,7 +120,7 @@ fi
 $CC -std=gnu11 -O3 -w $ARCHS -DSTATIC_AIRSPY -I$AL -I"$HERE/airspyrx" -I"$HERE/sdrtest" -I"$PREFIX/include/libusb-1.0" -I"$PREFIX/include" -o "$OUT/airspyrx$EXE" "$HERE/airspyrx/airspyrx.c" $ASRC $LINK $ALIBS
 { echo "airspyrx: Monitor for Amateur Radio (MIT), tools/airspyrx"; echo; echo "== libairspy"; cat airspy/libairspy/LICENSE.md; } > "$OUT/LICENSE-airspyrx.txt"
 if [ "$FAKE" = "fake" ]; then
-  for f in dump1090 dumpvdl2 hfdec; do [ -f "$HERE/../build/sdr/$f$EXE" ] && cp "$HERE/../build/sdr/$f$EXE" "$OUT/"; done
+  for f in dump1090 dumpvdl2 hfdec AIS-catcher; do [ -f "$HERE/../build/sdr/$f$EXE" ] && cp "$HERE/../build/sdr/$f$EXE" "$OUT/"; done
   [ "$OS" = Windows ] && cp /usr/bin/msys-2.0.dll "$OUT/"
   echo "== valmis (simuloitu tikku): $OUT"; exit 0
 fi
@@ -177,6 +180,17 @@ quiet() { "$@" >"$WORK/log" 2>&1 || { grep -E "error|undefined|Error" "$WORK/log
   quiet cmake --build vdl2-build -j"$JOBS" -- -k )
 cp "vdl2-build/src/dumpvdl2$EXE" "$OUT/"
 cp dumpvdl2/LICENSE "$OUT/LICENSE-dumpvdl2.txt"; cp libacars/LICENSE.md "$OUT/LICENSE-libacars.txt"
+echo "== AIS-catcher $AIS_REF"
+fetch "$AIS_REPO" "$AIS_REF" aiscatcher
+( # Vain purku vakiosyötteestä: laiteajurit, verkkosivu, rajapinnat, tietokannat ja salaus jätetään pois. Mitään ei lähetetä verkkoon.
+  AC=(); for o in SOAPYSDR RTLSDR AIRSPY SDRPLAY AIRSPYHF HACKRF HYDRASDR SOXR ZLIB SAMPLERATE ZMQ PSQL SQLITE OPENSSL NMEA2000 WEBVIEWER API DELIVERY; do AC+=("-D$o=OFF"); done
+  [ "$OS" = Darwin ] || AC+=("-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc")
+  # MSYS: POSIX-rajapinta kuten dumpvdl2:lla; C++11-tila piilottaa muuten osan C-kirjaston funktioista
+  [ "$OS" = Windows ] && export PATH=/usr/bin CC=/usr/bin/gcc CXX="/usr/bin/g++ -D_GNU_SOURCE"
+  quiet cmake -S aiscatcher -B ais-build "${CM[@]}" "${AC[@]}"
+  quiet cmake --build ais-build -j"$JOBS" -- -k )
+cp "ais-build/AIS-catcher$EXE" "$OUT/"
+cp aiscatcher/LICENSE "$OUT/LICENSE-AIS-catcher.txt"
 echo "== hfdec, ft8_lib $FT8_REF ja miniaudio $MA_REF"
 fetch "$FT8_REPO" "$FT8_REF" ft8_lib
 fetch "$MA_REPO" "$MA_REF" miniaudio
@@ -192,7 +206,7 @@ $CC -std=gnu11 -O3 -w $ARCHS $HFD -Ift8_lib -Iminiaudio -o "$OUT/hfdec$EXE" "$HE
   echo; echo "== miniaudio"; cat miniaudio/LICENSE; } > "$OUT/LICENSE-hfdec.txt"
 
 [ "$OS" = Windows ] && strip "$OUT/hfdec.exe" "$OUT/airspyrx.exe"
-[ "$OS" = Windows ] && /usr/bin/strip "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" || strip "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" "$OUT/airspyrx" "$OUT"/rtl_* 2>/dev/null || true
+[ "$OS" = Windows ] && /usr/bin/strip "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" "$OUT/AIS-catcher.exe" || strip "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/AIS-catcher" "$OUT/hfdec" "$OUT/airspyrx" "$OUT"/rtl_* 2>/dev/null || true
 { echo "Separate programs started by Monitor for Amateur Radio / ohjelman käynnistämiä erillisiä ohjelmia"
   echo "rtl_test, rtl_fm, rtl_sdr – rtl-sdr (GPL-2.0-or-later): $RTL_REPO/tree/$RTL_REF"
   echo "  Modified / muutettu (tools/build_sdr.sh): convenience.c – empty strings for sticks that cannot be opened; rtl_fm.c – exits when the stick or the reader disappears"
@@ -202,13 +216,15 @@ $CC -std=gnu11 -O3 -w $ARCHS $HFD -Ift8_lib -Iminiaudio -o "$OUT/hfdec$EXE" "$HE
   echo "  Modified / muutettu (tools/build_sdr.sh): interactive.c – no ncurses table view; SDR libraries left out, samples are read from standard input"
   echo "dumpvdl2 2.7.0 (GPL-3.0-or-later), unmodified / muuttamaton: $VDL2_REPO/tree/$VDL2_REF"
   echo "  Built with / käännetty: tools/glib-shim (MIT) in place of GLib / GLibin sijasta; libacars 2.2.3 (MIT), static: $ACARS_REPO/tree/$ACARS_REF"
+  echo "AIS-catcher 0.71 (GPL-3.0-only), unmodified / muuttamaton: $AIS_REPO/tree/$AIS_REF"
+  echo "  Built without / jätetty pois: device drivers, web viewer, APIs, databases and TLS; samples are read from standard input"
   echo "hfdec (MIT), Monitor for Amateur Radio: tools/hfdec/hfdec.c; ft8_lib (MIT): $FT8_REPO/tree/$FT8_REF; miniaudio (public domain / MIT-0): $MA_REPO/tree/$MA_REF"
   [ "$OS" = Windows ] && echo "msys-2.0.dll – MSYS2/Cygwin runtime (LGPL-3.0-or-later with linking exception): https://github.com/msys2/msys2-runtime"
   echo "Build script / käännösskripti: https://github.com/hannulma/monitor-for-amateur-radio/blob/main/tools/build_sdr.sh"; } > "$OUT/SOURCES.txt"
 case "$OS" in
-  Darwin) for f in rtl_test rtl_fm rtl_sdr airspyrx dump1090 dumpvdl2 hfdec; do lipo -archs "$OUT/$f"; done; otool -L "$OUT/rtl_fm" "$OUT/airspyrx" "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" ;;
-  Windows) ldd "$OUT/rtl_fm.exe" "$OUT/airspyrx.exe" "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" "$OUT/hfdec.exe" | grep -vi "/c/windows" || true ;;
-  *) ldd "$OUT/rtl_fm" "$OUT/airspyrx" "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" || true ;;
+  Darwin) for f in rtl_test rtl_fm rtl_sdr airspyrx dump1090 dumpvdl2 AIS-catcher hfdec; do lipo -archs "$OUT/$f"; done; otool -L "$OUT/rtl_fm" "$OUT/airspyrx" "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/AIS-catcher" "$OUT/hfdec" ;;
+  Windows) ldd "$OUT/rtl_fm.exe" "$OUT/airspyrx.exe" "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" "$OUT/AIS-catcher.exe" "$OUT/hfdec.exe" | grep -vi "/c/windows" || true ;;
+  *) ldd "$OUT/rtl_fm" "$OUT/airspyrx" "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/AIS-catcher" "$OUT/hfdec" || true ;;
 esac
 ls -la "$OUT"
 echo "== valmis: $OUT"
