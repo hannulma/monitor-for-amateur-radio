@@ -116,7 +116,7 @@ jobs:
           (build/sdr/rtl_test.exe -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
           build/sdr/hfdec.exe --list | grep -q "^\["
           build/sdr/airspyrx.exe --list | grep -q "^\["
-          (build/sdr/AIS-catcher.exe -h 2>&1 || true) | grep -q "^AIS-catcher"
+          (build/sdr/AIS-catcher.exe -h 2>&1 || true) | grep -q "AIS-catcher (build"
       - name: Version info
         id: ver
         shell: pwsh
@@ -331,7 +331,7 @@ jobs:
           (build/sdr/rtl_test -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
           build/sdr/hfdec --list | grep -q "^\["
           build/sdr/airspyrx --list | grep -q "^\["
-          (build/sdr/AIS-catcher -h 2>&1 || true) | grep -q "^AIS-catcher"
+          (build/sdr/AIS-catcher -h 2>&1 || true) | grep -q "AIS-catcher (build"
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
@@ -447,7 +447,7 @@ jobs:
           (build/sdr/rtl_test -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
           build/sdr/hfdec --list | grep -q "^\["
           build/sdr/airspyrx --list | grep -q "^\["
-          (build/sdr/AIS-catcher -h 2>&1 || true) | grep -q "^AIS-catcher"
+          (build/sdr/AIS-catcher -h 2>&1 || true) | grep -q "AIS-catcher (build"
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
