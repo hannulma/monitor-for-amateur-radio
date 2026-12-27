@@ -2,6 +2,39 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.55.0",
+      "date": "2026-12-27",
+      "stable": true,
+      "new": [
+        {
+          "fi": "Vakaa versio 0.55.0: SDR-tikku kuuntelee laivoja, lentokoneita ja niiden viestejä, APRS-asemia tai HF-bandeja ilman muita ohjelmia. Uusi HF-välilehti näyttää, ketkä kuuluvat nyt, ja virittää radion aseman taajuudelle.",
+          "en": "Stable release 0.55.0: an SDR dongle listens to ships, aircraft and their messages, APRS stations or the HF bands without other programs. The new HF tab shows who can be heard now and tunes your radio to the station's frequency."
+        },
+        {
+          "fi": "SDR-tikun saa käyttöön kohdasta Ohjelma → SDR-tikku. RTL-SDR-tikkujen lisäksi tuettuja ovat Airspy R2 ja Airspy Mini (kokeellinen). Windowsissa RTL-SDR-tikulle vaihdetaan kerran ajuri, ja ohjelma neuvoo sen.",
+          "en": "Set up an SDR dongle under App → SDR dongle. Besides RTL-SDR dongles, the Airspy R2 and Airspy Mini are supported (experimental). On Windows, an RTL-SDR dongle needs a driver change once, and the app guides you through it."
+        },
+        {
+          "fi": "FT8- ja FT4-viestit HF:ää kuuntelevalta tikulta, vastaaminen CQ-kutsuun WSJT-X:n kautta (oletuksena pois) sekä JS8Callin ja FreeDV:n yhteydet lokiin.",
+          "en": "FT8 and FT4 messages from a dongle listening to HF, answering a CQ through WSJT-X (off by default), and contacts from JS8Call and FreeDV to the log."
+        },
+        {
+          "fi": "Laivojen tekstiviestit omalta vastaanottimelta ja suodatin Kaikki / Laivat / Tekstiviestit Valvonta-välilehdellä.",
+          "en": "Text messages from ships heard by your own receiver, and the filter All / Ships / Text messages in the Monitoring tab."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Windows: äänikorttiradio (ohjelman oma Direwolf) saattoi jäädä ilmoitukseen Direwolf ei käynnistynyt, vaikka Direwolf oli käynnissä.",
+          "en": "Windows: a sound card radio (the app's own Direwolf) could stay at the message Direwolf did not start although Direwolf was running."
+        },
+        {
+          "fi": "Oman vastaanottimen kuulemat laivat päivittyvät kartalle muutamassa sekunnissa. Ennen kartta saattoi odottaa minuutin.",
+          "en": "Ships heard by your own receiver are updated on the map within a few seconds. Before, the map could wait for a minute."
+        }
+      ]
+    },
+    {
       "v": "0.55.0b4",
       "date": "2026-12-27",
       "new": [

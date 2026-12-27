@@ -1,5 +1,37 @@
-**Vakaa versio 0.52.0.** APRS on tämän version aihe: asemakortti ja asemien seuranta, hätäviestien hälytys, omat objektit kartalle ja viesti, joka lähtee, kun asema kuuluu. Alla myös 0.50- ja 0.51-sarjojen uudistukset.
-*Stable release 0.52.0 – this release is about APRS: the station card and followed stations, alerts for emergency messages, your own objects on the map and messages that are sent when a station is heard. The 0.50 and 0.51 series features are listed below.*
+**Vakaa versio 0.55.0.** Tietokoneeseen kytketty SDR-tikku riittää nyt vastaanottimeksi: sillä voi kuunnella laivoja, lentokoneita, APRS-asemia tai HF-bandeja ilman muita ohjelmia. Uusi HF-välilehti näyttää, ketkä kuuluvat nyt. Alla myös 0.51- ja 0.52-sarjojen uudistukset.
+*Stable release 0.55.0 – an SDR dongle in your computer is now enough as a receiver: it listens to ships, aircraft, APRS stations or the HF bands without other programs. The new HF tab shows who can be heard now. The 0.51 and 0.52 series features are listed below.*
+
+### Uutta 0.55.0:ssa / New in 0.55.0
+
+**SDR-tikku / SDR dongle**
+
+- **Käyttöönotto:** kytke tikku ja valitse sen käyttö kohdassa *Ohjelma → SDR-tikku*. Linuxissa ja Macissa muuta ei yleensä tarvitse asentaa. Windowsissa RTL-SDR-tikulle vaihdetaan kerran ajuri, ja ohjelma neuvoo sen. Tikulla ei voi lähettää.
+  *Getting started: plug in the dongle and choose its use under App → SDR dongle. On Linux and Mac you do not usually need to install anything else. On Windows, an RTL-SDR dongle needs a driver change once, and the app guides you through it. A dongle cannot transmit.*
+- **Laivat (AIS):** molemmat AIS-kanavat kuunnellaan yhtä aikaa, ja laivat näkyvät APRS-kartalla ja Valvonta-välilehdellä. Suodatin *Kaikki / Laivat / Tekstiviestit* näyttää myös laivojen ja rannikkoasemien tekstiviestit.
+  *Ships (AIS): both AIS channels are received at the same time, and the ships appear on the APRS map and in the Monitoring tab. The filter All / Ships / Text messages also shows text messages from ships and coast stations.*
+- **Lentokoneet ja niiden viestit:** ohjelma purkaa koneiden sijainnit (ADS-B, 1090 MHz) ja koneiden ja lentoyhtiöiden tekstiviestit (VDL2, noin 137 MHz). Yksi tikku voi kuunnella molempia vuorotellen. Viestit näkyvät vain tässä ohjelmassa.
+  *Aircraft and their messages: the app decodes the positions of aircraft (ADS-B, 1090 MHz) and the text messages between aircraft and airlines (VDL2, around 137 MHz). One dongle can listen to both in turns. The messages are shown only in this app.*
+- **APRS ilman radiota:** tikku toimii kuin vain vastaanottava radio. Kartta, iGate, kuuluvuus ja *Kuulunko minä?* käyttävät sen paketteja.
+  *APRS without a radio: the dongle works like a receive-only radio. The map, the iGate, coverage and Am I heard? use its packets.*
+- **HF-kuuntelu:** kuuntele HF-bandeja selaimessa (USB, LSB, CW, AM) ja näe FT8- ja FT4-viestit ilman muita ohjelmia. WSJT-X, JTDX ja JS8Call voivat käyttää tikkua vastaanottimenaan. Tarvitset HF-antennin ja tikun, jossa on HF-tulo.
+  *HF listening: listen to the HF bands in your browser (USB, LSB, CW, AM) and see FT8 and FT4 messages without other programs. WSJT-X, JTDX and JS8Call can use the dongle as their receiver. You need an HF antenna and a dongle with an HF input.*
+- **Laitteet:** RTL-SDR-tikut merkistä riippumatta sekä Airspy R2 ja Airspy Mini. Laivojen vastaanotto on kokeiltu oikealla RTL-SDR-tikulla. **Muut käytöt ja Airspy on testattu vain simuloiduilla signaaleilla:** paina *Testaa tikku* ja kerro, miten tikkusi toimii.
+  *Devices: RTL-SDR dongles of any brand, the Airspy R2 and the Airspy Mini. Ship reception has been tried with a real RTL-SDR dongle. The other uses and the Airspy have been tested with simulated signals only: press Test the dongle and tell us how yours works.*
+
+**HF-välilehti ja digilähetteet / HF tab and digital modes**
+
+- **Kuka kuuluu nyt:** näet, mitkä asemat HF-bandeilla on juuri kuultu lähialueellasi. Tiedot tulevat DX-klusterista, POTA- ja WWFF-aktivoinneista ja Radiosään lähteistä. Kytke lista päälle HF-välilehdeltä.
+  *Who can be heard now: see which stations on the HF bands have just been heard near you. The data comes from the DX cluster, POTA and WWFF activations and the Propagation sources. Turn the list on in the HF tab.*
+- **Viritä-painike:** CAT-ohjattu radio siirtyy aseman taajuudelle oikealla moodilla ja kytkee tarvittaessa splitin, jos radio tukee sitä.
+  *Tune button: a CAT-controlled radio moves to the station's frequency in the right mode and turns split on when needed, if the radio supports it.*
+- **Tarvitsen vielä:** uudet maat, bandit ja lähetelajit merkitään oman lokisi mukaan, ja halutessasi saat niistä hälytyksen.
+  *I still need: new countries, bands and types of transmission are marked from your own log, with an alert if you like.*
+- **WSJT-X, JS8Call ja FreeDV:** WSJT-X:n ja JS8Callin kuulemat asemat sekä kaikkien kolmen yhteydet tulevat ohjelmaan. CQ-kutsuun voi vastata HF-listasta WSJT-X:n kautta. **Vastaaminen on oletuksena pois,** ja ohjelma kysyy aina vahvistuksen, koska lähetys voi alkaa heti.
+  *WSJT-X, JS8Call and FreeDV: stations heard by WSJT-X and JS8Call and contacts from all three come to the app. You can answer a CQ from the HF list through WSJT-X. Answering is off by default, and the app always asks for confirmation, because transmission may start at once.*
+- **Radion bandit:** jos ohjelma tarjoaa radiolle bandeja, joita siinä ei ole, valitse oikeat bandit radion asetuksissa.
+  *Radio bands: if the app offers bands that your radio does not have, choose the right ones in the radio's settings.*
+- **Korjattu:** Windowsissa äänikorttiradio saattoi jäädä ilmoitukseen ”Direwolf ei käynnistynyt”, vaikka Direwolf oli käynnissä.
+  *Fixed: on Windows, a sound card radio could stay at the message "Direwolf did not start" although Direwolf was running.*
 
 ### Uutta 0.52.0:ssa / New in 0.52.0
 
@@ -53,21 +85,6 @@
   *Radio control only (CAT): a new radio type, for example for an HF radio not used for APRS.*
 - **Asennuksen tarkistus** kattaa kaikkien radioiden ohjauksen, ja linkki vie suoraan sen radion asetuksiin.
   *The installation check covers control of every radio, with a link straight to that radio's settings.*
-
-### Uutta 0.50.0:ssa / New in 0.50.0
-
-- **Kuulunko minä?** (Ohjelma → Kuulunko minä?): yhdestä näkymästä näet, kuka on kuullut omat lähetyksesi. APRS: mitkä digit toistivat pakettisi ja mikä iGate vei ne verkkoon, etäisyyksineen. DMR: viimeisimmät lähetyksesi BrandMeisterissä ja signaalin laatu, jos toistin tai hotspot ilmoittaa sen. HF ja digimoodit: PSK Reporterin ja RBN:n raportit bandeittain. Näkymä ei lähetä mitään.
-  *Am I heard? (App → Am I heard?): one view shows who has heard your own transmissions. APRS: which digipeaters repeated your packets and which iGate took them to the network, with distances. DMR: your latest transmissions on BrandMeister and the signal quality if the repeater or hotspot reports it. HF and digital modes: PSK Reporter and RBN reports by band. The view transmits nothing.*
-- **Lähetys usealla radiolla:** valitse radiolle käyttö VHF, UHF, HF tai satelliitti. Kun kaistoja on useita, valitset kaistoittain majakan, viestit, lähetyspolun ja sen, millä kaistoilla digi toistaa kuullut paketit, esimerkiksi VHF:ltä UHF:lle. Yhden radion asema toimii kuten ennen.
-  *Transmitting with several radios: set the use of each radio to VHF, UHF, HF or satellite. With several bands you choose per band the beacon, messages, transmit path and on which bands the digipeater repeats heard packets, for example from VHF to UHF. A station with one radio works as before.*
-- **Satelliittiradio** (145,825 MHz): kuullut paketit menevät kartalle ja verkkoon. Majakka, viestit ja satelliitista kuultujen pakettien toisto maanpäälliselle kaistalle ovat oletuksena pois. Uutta: kerro, miten se toimii.
-  *Satellite radio (145.825 MHz): heard packets go to the map and the network. The beacon, messages and repeating packets heard from a satellite on a terrestrial band are off by default. This is new: please tell us how it works.*
-- **APRS-kartta radioittain ja radioiden vertailu:** kun radioita on vähintään kaksi, näet, mitä kukin radio kuuli, mitkä asemat kuuli vain se ja kuinka kaukaa suoraan. Näin voi verrata esimerkiksi antenneja.
-  *APRS map by radio and radio comparison: with two or more radios you can see what each radio heard, which stations only it heard and how far away it heard directly. Handy for comparing antennas, for example.*
-- **Oma iGate odottaa** oman majakkasi kanssa 8 sekuntia ja vie sen verkkoon vain, jos kukaan muu ei vienyt. Näin näet, mitkä muut iGatet kuulevat sinut.
-  *Your own iGate waits 8 seconds with your own beacon and takes it to the network only if nobody else did. This way you see which other iGates hear you.*
-- **Korjattu:** kahden radion kuulema sama paketti lasketaan vain kerran, ja digi peruu oman toistonsa myös silloin, kun toisen digin toisto kuullaan radiolla, joka antaa paketit tekstinä (Yaesu FTM, TNC-2).
-  *Fixed: the same packet heard by two radios is counted only once, and the digipeater cancels its own repeat also when another digipeater's copy is heard with a radio that delivers packets as text (Yaesu FTM, TNC-2).*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 
