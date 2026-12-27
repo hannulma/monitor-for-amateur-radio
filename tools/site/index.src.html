@@ -98,7 +98,7 @@ img{max-width:100%;height:auto;display:block}
     <h1>Monitor for Amateur Radio</h1>
     <p class="lead">{{BrandMeister, APRS, yhteysloki, radiokeli ja satelliitit samassa ohjelmassa. Ilmainen ja avointa lähdekoodia.||BrandMeister, APRS, contact log, propagation and satellites in one program. Free and open source.||BrandMeister, APRS, loggbok, vågutbredning och satelliter i ett och samma program. Gratis och med öppen källkod.}}</p>
     <div class="cta"><a class="btn white" id="main-dl" href="#download">{{Lataa ohjelma||Download||Ladda ner}}</a><a class="btn line" href="https://github.com/hannulma/monitor-for-amateur-radio">{{Lähdekoodi GitHubissa||Source on GitHub||Källkod på GitHub}}</a></div>
-    <p class="ver">{{Vakaa versio||Stable release||Stabil version}} <span class="v">0.52.0</span>. Windows, macOS, Linux.</p>
+    <p class="ver">{{Vakaa versio||Stable release||Stabil version}} <span class="v">0.55.0</span>. Windows, macOS, Linux.</p>
   </div>
   <div class="shot">[[brandmeister|BrandMeister-välilehti: seuratut puheryhmät, käynnissä oleva lähetys ja viimeisimmät puhelut||BrandMeister tab: monitored talkgroups, a transmission in progress and recent calls||Fliken BrandMeister: övervakade talgrupper, en pågående sändning och de senaste anropen|1600|958|eager]]</div>
 </section>
@@ -167,6 +167,7 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
     <h2>{{Tiedät, mikä bandi on auki||Know which band is open||Vet vilket band som är öppet}}</h2>
     <p class="lead">{{Radiosää kokoaa PSK Reporterin ja Reverse Beacon Networkin havainnot omalta alueeltasi.||The Propagation tab gathers PSK Reporter and Reverse Beacon Network reports from your own area.||Fliken Utbredning samlar rapporter från PSK Reporter och Reverse Beacon Network i ditt eget område.}}</p>
     <ul class="pts">
+      <li>{{<b>Kuka kuuluu nyt:</b> HF-asemat lähialueeltasi, ja CAT-radio virittyy niiden taajuudelle yhdellä painikkeella||<b>Who can be heard now:</b> HF stations heard near you, and one button tunes your CAT radio to them||<b>Vem hörs nu:</b> HF-stationer som hörs nära dig, och en knapp ställer in din CAT-radio på dem}}</li>
       <li>{{<b>Missä minut kuultiin</b> juuri nyt||<b>Where you were heard</b> just now||<b>Var du hördes</b> alldeles nyss}}</li>
       <li>{{<b>Tropoarvio</b> 72 tunniksi (suuntaa antava)||<b>Tropo estimate</b> for 72 hours (indicative)||<b>Tropouppskattning</b> för 72 timmar (ungefärlig)}}</li>
       <li>{{<b>Hälytys</b>, kun 6 m, 4 m, 2 m tai 70 cm aukeaa||<b>Alert</b> when 6 m, 4 m, 2 m or 70 cm opens||<b>Larm</b> när 6 m, 4 m, 2 m eller 70 cm öppnar}}</li>
@@ -280,6 +281,20 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
 .rad .grid div{border-top:2px solid #6db8ff;padding-top:16px}.rad .grid p{margin-top:8px;font-size:16px;color:#d6e6ff}
 @media(max-width:860px){.rad .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.rad .grid{grid-template-columns:minmax(0,1fr)}}
 </style>
+<section class="band bm" id="sdr" style="background:var(--ice)">
+  <div>
+    <h2>{{Ei radiota? <span style="white-space:nowrap">SDR-tikku</span> riittää||No radio? An SDR dongle will do||Ingen radio? Det räcker med en SDR-sticka}}</h2>
+    <p class="lead">{{Kytke edullinen RTL-SDR-tikku tietokoneeseen ja valitse, mitä se kuuntelee. Purkuohjelmat tulevat mukana.||Plug an inexpensive RTL-SDR dongle into your computer and choose what it listens to. The decoders are included.||Anslut en billig RTL-SDR-sticka till datorn och välj vad den ska lyssna på. Avkodarna ingår.}}</p>
+    <p class="note" style="margin-top:22px">{{Tikku kuuntelee yhtä käyttöä kerrallaan tai lentokoneita ja niiden viestejä vuorotellen. Windowsissa tikulle vaihdetaan kerran ajuri. Airspy R2 ja Mini: kokeellinen.||A dongle listens to one thing at a time, or to aircraft and their messages in turns. On Windows the dongle needs a driver change once. Airspy R2 and Mini: experimental.||En sticka lyssnar på en sak i taget, eller på flygplan och deras meddelanden turvis. I Windows byter du stickans drivrutin en gång. Airspy R2 och Mini: experimentellt.}}</p>
+  </div>
+  <div class="facts">
+    <div><h3>{{Laivat||Ships||Fartyg}}</h3><p>{{AIS-vastaanotto omalla antennilla: laivat kartalla ja tekstiviestit listalla.||AIS reception with your own antenna: ships on the map and text messages in a list.||AIS-mottagning med egen antenn: fartyg på kartan och textmeddelanden i en lista.}}</p></div>
+    <div><h3>{{Lentokoneet||Aircraft||Flygplan}}</h3><p>{{Koneiden sijainnit (ADS-B) sekä koneiden ja lentoyhtiöiden tekstiviestit (VDL2).||Aircraft positions (ADS-B) and text messages between aircraft and airlines (VDL2).||Flygplanens positioner (ADS-B) och textmeddelanden mellan flygplan och flygbolag (VDL2).}}</p></div>
+    <div><h3>APRS</h3><p>{{Tikku toimii kuin vain vastaanottava radio, myös iGatena.||The dongle works like a receive-only radio, also as an iGate.||Stickan fungerar som en radio för enbart mottagning, även som iGate.}}</p></div>
+    <div><h3>{{HF, FT8 ja FT4||HF, FT8 and FT4||HF, FT8 och FT4}}</h3><p>{{Kuuntele HF-bandeja selaimessa ja näe digiviestit. Tarvitset HF-antennin ja tikun, jossa on HF-tulo.||Listen to the HF bands in your browser and see digital messages. You need an HF antenna and a dongle with an HF input.||Lyssna på HF-banden i webbläsaren och se digitala meddelanden. Du behöver en HF-antenn och en sticka med HF-ingång.}}</p></div>
+  </div>
+</section>
+
 <section class="band rad" id="radios">
   <h2>{{Toimii radiolla, joka sinulla jo on||Works with the radio you already own||Fungerar med radion du redan har}}</h2>
   <p class="lead">{{BrandMeister-seuranta ei tarvitse radiota lainkaan. APRS:ää varten voit liittää useamman radion yhtä aikaa, myös eri kaistoille. Signaalin reitti -kaavio näyttää, mitä kautta paketit kulkevat ja missä yhteys on poikki. CAT-ohjattavan radion taajuutta säädät ohjelman radiopaneelista.||BrandMeister monitoring needs no radio at all. For APRS you can connect several radios at once, also on different bands. The Signal path diagram shows which way packets travel and where a connection is broken. A CAT-controlled radio is tuned from the app's radio panel.||För att följa BrandMeister behövs ingen radio alls. För APRS kan du ansluta flera radioapparater samtidigt, även på olika band. Diagrammet Signalens väg visar hur paketen går och var en förbindelse är bruten. En CAT-styrd radio ställer du in från programmets radiopanel.}}</p>
@@ -304,18 +319,18 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
 </style>
 <section class="band dl" id="download">
   <h2>{{Lataa Monitor for Amateur Radio||Download Monitor for Amateur Radio||Ladda ner Monitor for Amateur Radio}}</h2>
-  <p class="lead">{{Vakaa versio <span class="v">0.52.0</span>. Jatkossa ohjelma kertoo itse uusista versioista.||Stable release <span class="v">0.52.0</span>. After that, the program tells you about new versions itself.||Stabil version <span class="v">0.52.0</span>. Därefter säger programmet själv till när det finns en ny version.}}</p>
+  <p class="lead">{{Vakaa versio <span class="v">0.55.0</span>. Jatkossa ohjelma kertoo itse uusista versioista.||Stable release <span class="v">0.55.0</span>. After that, the program tells you about new versions itself.||Stabil version <span class="v">0.55.0</span>. Därefter säger programmet själv till när det finns en ny version.}}</p>
   <div class="os">
     <article id="os-win"><h3>Windows</h3><p>{{Windows 10 ja 11||Windows 10 and 11||Windows 10 och 11}}</p>
-      <a class="btn white" data-f="windows-setup.exe" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.52.0/MonitorForBrandMeister-0.52.0-windows-setup.exe">{{Asennusohjelma||Installer||Installationsfil}} (.exe)</a>
-      <p><a data-f="windows-portable.zip" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.52.0/MonitorForBrandMeister-0.52.0-windows-portable.zip">{{Ilman asennusta (.zip)||Portable version (.zip)||Utan installation (.zip)}}</a></p>
+      <a class="btn white" data-f="windows-setup.exe" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.55.0/MonitorForBrandMeister-0.55.0-windows-setup.exe">{{Asennusohjelma||Installer||Installationsfil}} (.exe)</a>
+      <p><a data-f="windows-portable.zip" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.55.0/MonitorForBrandMeister-0.55.0-windows-portable.zip">{{Ilman asennusta (.zip)||Portable version (.zip)||Utan installation (.zip)}}</a></p>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Windows varoittaa allekirjoittamattomasta ohjelmasta. Valitse Lisätietoja ja sitten Suorita silti.||Windows warns about an unsigned program. Choose More info, then Run anyway.||Windows varnar för att programmet är osignerat. Välj Mer information och sedan Kör ändå.}}</p></article>
     <article id="os-mac"><h3>macOS</h3><p>{{macOS 11 tai uudempi, Intel ja Apple Silicon||macOS 11 or later, Intel and Apple silicon||macOS 11 eller senare, Intel och Apple Silicon}}</p>
-      <a class="btn white" data-f="macos-universal.dmg" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.52.0/MonitorForBrandMeister-0.52.0-macos-universal.dmg">{{Levykuva||Disk image||Skivavbild}} (.dmg)</a>
+      <a class="btn white" data-f="macos-universal.dmg" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.55.0/MonitorForBrandMeister-0.55.0-macos-universal.dmg">{{Levykuva||Disk image||Skivavbild}} (.dmg)</a>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Vedä ohjelma Ohjelmat-kansioon ja avaa se. Kun macOS estää avaamisen, mene kohtaan Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti.||Drag the program to Applications and open it. When macOS blocks it, go to System Settings → Privacy & Security → Open Anyway.||Dra programmet till mappen Program och öppna det. När macOS stoppar det går du till Systeminställningar → Integritet och säkerhet → Öppna ändå.}}</p></article>
     <article id="os-lin"><h3>Linux</h3><p>{{x86_64 sekä arm64 (Raspberry Pi 4/5, 64-bittinen)||x86_64 and arm64 (Raspberry Pi 4/5, 64-bit)||x86_64 och arm64 (Raspberry Pi 4/5, 64-bitars)}}</p>
-      <a class="btn white" data-f="linux-x86_64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.52.0/MonitorForBrandMeister-0.52.0-linux-x86_64.tar.gz">{{Paketti||Archive||Paket}} x86_64 (.tar.gz)</a>
-      <p><a data-f="linux-arm64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.52.0/MonitorForBrandMeister-0.52.0-linux-arm64.tar.gz">{{Raspberry Pi / arm64 (.tar.gz, kokeellinen)||Raspberry Pi / arm64 (.tar.gz, experimental)||Raspberry Pi / arm64 (.tar.gz, experimentellt)}}</a></p>
+      <a class="btn white" data-f="linux-x86_64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.55.0/MonitorForBrandMeister-0.55.0-linux-x86_64.tar.gz">{{Paketti||Archive||Paket}} x86_64 (.tar.gz)</a>
+      <p><a data-f="linux-arm64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.55.0/MonitorForBrandMeister-0.55.0-linux-arm64.tar.gz">{{Raspberry Pi / arm64 (.tar.gz, kokeellinen)||Raspberry Pi / arm64 (.tar.gz, experimental)||Raspberry Pi / arm64 (.tar.gz, experimentellt)}}</a></p>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Pura paketti ja käynnistä ohjelma. Se avautuu selaimeen ja lisää käynnistimen sovellusvalikkoon.||Unpack the archive and start the program. It opens in your browser and adds a launcher to the app menu.||Packa upp paketet och starta programmet. Det öppnas i webbläsaren och lägger till en genväg i programmenyn.}}</p>
       <code>./monitor-for-brandmeister/monitor-for-brandmeister</code></article>
   </div>
