@@ -76,10 +76,10 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   *Show all heard traffic* also lists messages to other stations, bulletins (BLN) and their acks heard on the radio,
   dimmed; they are never acknowledged and raise no alerts.
 - **SDR dongle without a radio** – an inexpensive RTL-SDR USB dongle (RTL2832U or RTL2838U chip, any brand), an Airspy R2 or an Airspy Mini listens to APRS (2 m, 70 cm or
-  the satellite frequency), aircraft (ADS-B, 1090 MHz), aircraft text messages (VDL2, around 137 MHz) or shortwave (see [HF](#hf)). Plug it in, open *App → SDR dongle* and choose what it listens to; the
+  the satellite frequency), aircraft (ADS-B, 1090 MHz), aircraft text messages (VDL2, around 137 MHz), ships (AIS, 162 MHz) or shortwave (see [HF](#hf)). Plug it in, open *App → SDR dongle* and choose what it listens to; the
   app starts the bundled decoders in the background. An APRS dongle works like a receive-only radio: map, iGate, coverage and
   *Am I heard?*. Aircraft appear on the map's aircraft layer and messages in the Monitoring tab and
-  in the aircraft's details; one dongle can also do both in turns. One use per dongle at a time, several dongles can run side by
+  in the aircraft's details; one dongle can also do both in turns. Ships appear on the map's ship layer and in the Monitoring tab. One use per dongle at a time, several dongles can run side by
   side. You can see the dongle's status and change its use in the HF and Monitoring tabs too. *Test the dongle* checks it and makes a report
   you can copy. Older tuners work within their limits: an FC0013 hears aircraft less well and an FC0012 does not reach 1090 MHz; the app tells you. On Windows an RTL-SDR dongle needs the
   WinUSB driver once (the app shows the steps with Zadig); an Airspy needs no separate driver. On Linux the distribution's rtl-sdr or airspy package
@@ -843,7 +843,8 @@ For SDR dongles the packages also include, as separate programs, rtl_test, rtl_f
 [dump1090](https://github.com/flightaware/dump1090) (FlightAware's version, GPL-2.0-or-later; on Windows with the MSYS2 runtime,
 LGPL-3.0) and [dumpvdl2](https://github.com/szpajder/dumpvdl2) (GPL-3.0-or-later, with
 [libacars](https://github.com/szpajder/libacars), MIT). *hfdec* for HF listening is this app's own helper (MIT, tools/hfdec) and includes
-[ft8_lib](https://github.com/kgoba/ft8_lib) (© Kārlis Goba YL3JG, MIT), KISS FFT (BSD) and [miniaudio](https://github.com/mackron/miniaudio) (public domain / MIT-0). *airspyrx* for Airspy receivers is also this app's own helper (MIT, tools/airspyrx) and uses
+[ft8_lib](https://github.com/kgoba/ft8_lib) (© Kārlis Goba YL3JG, MIT), KISS FFT (BSD) and [miniaudio](https://github.com/mackron/miniaudio) (public domain / MIT-0). Ship AIS messages are decoded by [AIS-catcher](https://github.com/jvde-github/AIS-catcher) (© jvde-github and others, GPL-3.0), built without its web server,
+databases and device drivers. *airspyrx* for Airspy receivers is also this app's own helper (MIT, tools/airspyrx) and uses
 [libairspy](https://github.com/airspy/airspyone_host) (© Airspy, Benjamin Vernoux, Youssef Touil and others, BSD). Their licences, exact source versions and our small changes are in the package's sdr folder (SOURCES.txt); the build
 recipe is tools/build_sdr.sh.
 

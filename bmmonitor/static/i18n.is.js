@@ -3526,7 +3526,7 @@ window.I18N_LANGS.is = {
     "now aircraft": "núna flugvélar",
     "No sources: choose an SDR dongle, a UDP port or acars_router.": "Engar uppsprettur: veldu SDR-lykil, UDP-tengi eða acars_router.",
     "Off. The easiest way is an SDR dongle: App → SDR dongle. A decoder (acarsdec, dumpvdl2, vdlm2dec) or acars_router can also send messages to this computer.": "Slökkt. Auðveldast er að nota SDR-lykil: Forrit → SDR-lykill. Afkóðari (acarsdec, dumpvdl2, vdlm2dec) eða acars_router getur líka sent skeyti í þessa tölvu.",
-    "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna.": "APRS: tveggja metra loftnet eins hátt og hægt er. Flugvélar: lítið 1090 MHz loftnet sem sér til himins. Skeyti (137 MHz): flugbands- eða tveggja metra loftnet.",
+    "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna. Ships (162 MHz): a marine VHF or two-metre antenna with a clear view of the water.": "APRS: tveggja metra loftnet eins hátt og hægt er. Flugvélar: lítið 1090 MHz loftnet sem sér til himins. Skeyti (137 MHz): flugbands- eða tveggja metra loftnet. Skip (162 MHz): VHF-loftnet fyrir sjófarendur eða tveggja metra loftnet með opnu útsýni yfir vatn.",
     "An SDR dongle in this computer does not need these settings. Your own SDR receiver on the local network. ACARS:": "SDR-lykill í þessari tölvu þarf ekki þessar stillingar. Eigið SDR-viðtæki á staðarnetinu. ACARS:",
     "Listening with the SDR dongle": "Hlustun með SDR-lyklinum",
     "Listen with the SDR dongle": "Hlusta með SDR-lyklinum",
@@ -3568,7 +3568,7 @@ window.I18N_LANGS.is = {
     "Choose the virtual audio cable.": "Veldu sýndarhljóðkapalinn.",
     "WSJT-X controls the frequency": "WSJT-X stýrir tíðninni",
     "WSJT-X has not yet connected to the frequency control": "WSJT-X hefur ekki enn tengst tíðnistýringunni",
-    "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages or shortwave without a radio. The dongle only receives, and it does one job at a time.": "USB-viðtæki (RTL-SDR-lykill, Airspy R2 eða Airspy Mini) hlustar á APRS-stöðvar, flugvélar, skeyti flugvéla eða stuttbylgju án talstöðvar. Lykillinn tekur aðeins á móti og sinnir einu verkefni í einu.",
+    "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages, ships or shortwave without a radio. The dongle only receives, and it does one job at a time.": "USB-viðtæki (RTL-SDR-lykill, Airspy R2 eða Airspy Mini) hlustar á APRS-stöðvar, flugvélar, skeyti flugvéla, skip eða stuttbylgju án talstöðvar. Lykillinn tekur aðeins á móti og sinnir einu verkefni í einu.",
     "The frequency, sound and messages are in the HF tab. Frequencies below 24 MHz need an HF antenna and a SpyVerter converter, whose shift is taken into account automatically. The SpyVerter may need its power from the bias tee (More settings).": "Tíðni, hljóð og skilaboð eru á flipanum HF. Undir 24 MHz þarf HF-loftnet og breytinn SpyVerter, og hliðrun hans er tekin með sjálfkrafa. SpyVerter gæti þurft straum gegnum loftnetið (bias-T).",
     "{n} (highest)": "{n} (hæst)",
     "Sample rate": "Sýnatökuhraði",
@@ -3591,5 +3591,10 @@ window.I18N_LANGS.is = {
     "Source: {s}": "Uppruni: {s}",
     "Bands the radio works on": "Bönd sem talstöðin virkar á",
     "Leave empty and the app uses what the radio itself reports. Choose the bands if the app offers bands the radio does not have.": "Hafðu autt og forritið notar það sem talstöðin gefur sjálf upp. Veldu bönd ef forritið býður bönd sem talstöðin hefur ekki.",
+    "{m} ships heard, {n} messages, latest {a}": "{m} skip heyrast, {n} skeyti, síðasta {a}",
+    "Listening to the 162 MHz AIS channels, no ships yet": "Hlustar á AIS-rásirnar á 162 MHz, engin skip enn",
+    "Ships are turned off in the Monitoring tab.": "Slökkt er á skipum á flipanum Vöktun.",
+    "Open the ship list": "Opna skipalistann",
+    "Positions and details sent by ships, both AIS channels. Ships appear on the APRS map and in the Monitoring tab. How far you hear depends on the antenna height and its view of the water.": "Staðsetningar og upplýsingar sem skip senda, báðar AIS-rásirnar. Skipin birtast á APRS-kortinu og á flipanum Vöktun. Drægnin fer eftir hæð loftnetsins og útsýni yfir vatnið.",
 
 };

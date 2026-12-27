@@ -3526,7 +3526,7 @@ window.I18N_LANGS.sv = {
     "now aircraft": "nu flygplan",
     "No sources: choose an SDR dongle, a UDP port or acars_router.": "Inga källor: välj en SDR-dongel, en UDP-port eller acars_router.",
     "Off. The easiest way is an SDR dongle: App → SDR dongle. A decoder (acarsdec, dumpvdl2, vdlm2dec) or acars_router can also send messages to this computer.": "Av. Enklast är en SDR-dongel: Program → SDR-dongel. En avkodare (acarsdec, dumpvdl2, vdlm2dec) eller acars_router kan också skicka meddelanden till den här datorn.",
-    "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna.": "APRS: en tvåmetersantenn så högt som möjligt. Flygplan: en liten 1090 MHz-antenn med fri sikt mot himlen. Meddelanden (137 MHz): en flygbands- eller tvåmetersantenn.",
+    "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna. Ships (162 MHz): a marine VHF or two-metre antenna with a clear view of the water.": "APRS: en tvåmetersantenn så högt som möjligt. Flygplan: en liten 1090 MHz-antenn med fri sikt mot himlen. Meddelanden (137 MHz): en flygbands- eller tvåmetersantenn. Fartyg (162 MHz): en marin VHF- eller tvåmetersantenn med fri sikt över vattnet.",
     "An SDR dongle in this computer does not need these settings. Your own SDR receiver on the local network. ACARS:": "En SDR-dongel i den här datorn behöver inte de här inställningarna. En egen SDR-mottagare i det lokala nätverket. ACARS:",
     "Listening with the SDR dongle": "Lyssna med SDR-dongeln",
     "Listen with the SDR dongle": "Lyssna med SDR-dongeln",
@@ -3568,7 +3568,7 @@ window.I18N_LANGS.sv = {
     "Choose the virtual audio cable.": "Välj den virtuella ljudkabeln.",
     "WSJT-X controls the frequency": "WSJT-X styr frekvensen",
     "WSJT-X has not yet connected to the frequency control": "WSJT-X har inte anslutit till frekvensstyrningen än",
-    "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages or shortwave without a radio. The dongle only receives, and it does one job at a time.": "En USB-mottagare (RTL-SDR-dongel, Airspy R2 eller Airspy Mini) lyssnar på APRS-stationer, flygplan, flygplansmeddelanden eller kortvåg utan radio. Dongeln tar bara emot och gör en sak i taget.",
+    "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages, ships or shortwave without a radio. The dongle only receives, and it does one job at a time.": "En USB-mottagare (RTL-SDR-dongel, Airspy R2 eller Airspy Mini) lyssnar på APRS-stationer, flygplan, flygplansmeddelanden, fartyg eller kortvåg utan radio. Dongeln tar bara emot och gör en sak i taget.",
     "The frequency, sound and messages are in the HF tab. Frequencies below 24 MHz need an HF antenna and a SpyVerter converter, whose shift is taken into account automatically. The SpyVerter may need its power from the bias tee (More settings).": "Frekvens, ljud och meddelanden finns på fliken HF. Under 24 MHz behövs en HF-antenn och omvandlaren SpyVerter, vars förskjutning tas med automatiskt. SpyVerter kan behöva sin ström via antennmatningen (bias-T).",
     "{n} (highest)": "{n} (högst)",
     "Sample rate": "Samplingshastighet",
@@ -3591,5 +3591,10 @@ window.I18N_LANGS.sv = {
     "Source: {s}": "Källa: {s}",
     "Bands the radio works on": "Band som radion fungerar på",
     "Leave empty and the app uses what the radio itself reports. Choose the bands if the app offers bands the radio does not have.": "Lämna tomt så använder programmet det som radion själv uppger. Välj band om programmet erbjuder band som radion inte har.",
+    "{m} ships heard, {n} messages, latest {a}": "{m} fartyg hörs, {n} meddelanden, senaste {a}",
+    "Listening to the 162 MHz AIS channels, no ships yet": "Lyssnar på AIS-kanalerna på 162 MHz, inga fartyg ännu",
+    "Ships are turned off in the Monitoring tab.": "Fartyg är avstängda på fliken Bevakning.",
+    "Open the ship list": "Öppna fartygslistan",
+    "Positions and details sent by ships, both AIS channels. Ships appear on the APRS map and in the Monitoring tab. How far you hear depends on the antenna height and its view of the water.": "Positioner och uppgifter som fartyg sänder, båda AIS-kanalerna. Fartygen visas på APRS-kartan och på fliken Bevakning. Räckvidden beror på antennens höjd och sikt över vattnet.",
 
 };

@@ -3351,7 +3351,7 @@
     "nyt lentokoneiden vuoro": "now aircraft",
     "Ei lähteitä: valitse SDR-tikku, UDP-portti tai acars_router.": "No sources: choose an SDR dongle, a UDP port or acars_router.",
     "Pois päältä. Helpoin tapa on SDR-tikku: Ohjelma → SDR-tikku. Myös dekooderi (acarsdec, dumpvdl2, vdlm2dec) tai acars_router voi lähettää viestejä tälle koneelle.": "Off. The easiest way is an SDR dongle: App → SDR dongle. A decoder (acarsdec, dumpvdl2, vdlm2dec) or acars_router can also send messages to this computer.",
-    "APRS: kahden metrin antenni mahdollisimman korkealla. Lentokoneet: pieni 1090 MHz:n antenni, joka näkee taivaalle. Viestit (137 MHz): ilmailu- tai kahden metrin antenni.": "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna.",
+    "APRS: kahden metrin antenni mahdollisimman korkealla. Lentokoneet: pieni 1090 MHz:n antenni, joka näkee taivaalle. Viestit (137 MHz): ilmailu- tai kahden metrin antenni. Laivat (162 MHz): meri-VHF- tai kahden metrin antenni, josta on esteetön näkymä vesialueelle.": "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna. Ships (162 MHz): a marine VHF or two-metre antenna with a clear view of the water.",
     "SDR-tikku tässä tietokoneessa ei tarvitse näitä asetuksia. Oma SDR-vastaanotin lähiverkossa. ACARS:": "An SDR dongle in this computer does not need these settings. Your own SDR receiver on the local network. ACARS:",
     "Kuuntelu SDR-tikulla": "Listening with the SDR dongle",
     "Kuuntele SDR-tikulla": "Listen with the SDR dongle",
@@ -3394,7 +3394,7 @@
     "Valitse virtuaalinen äänikaapeli.": "Choose the virtual audio cable.",
     "WSJT-X ohjaa taajuutta": "WSJT-X controls the frequency",
     "WSJT-X ei ole vielä ottanut yhteyttä taajuuden ohjaukseen": "WSJT-X has not yet connected to the frequency control",
-    "USB-vastaanotin (RTL-SDR-tikku, Airspy R2 tai Airspy Mini) kuuntelee APRS-asemia, lentokoneita, lentokoneiden viestejä tai lyhytaaltoja ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.": "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages or shortwave without a radio. The dongle only receives, and it does one job at a time.",
+    "USB-vastaanotin (RTL-SDR-tikku, Airspy R2 tai Airspy Mini) kuuntelee APRS-asemia, lentokoneita, lentokoneiden viestejä, laivoja tai lyhytaaltoja ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.": "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages, ships or shortwave without a radio. The dongle only receives, and it does one job at a time.",
     "Taajuus, ääni ja viestit ovat HF-välilehdellä. Alle 24 MHz:n taajuudet tarvitsevat HF-antennin ja SpyVerter-muuntimen, jonka siirto otetaan huomioon itsestään. SpyVerter voi tarvita virtansa syöttöjännitteestä (Lisäasetukset).": "The frequency, sound and messages are in the HF tab. Frequencies below 24 MHz need an HF antenna and a SpyVerter converter, whose shift is taken into account automatically. The SpyVerter may need its power from the bias tee (More settings).",
     "{n} (suurin)": "{n} (highest)",
     "Näytenopeus": "Sample rate",
@@ -3417,6 +3417,11 @@
     "Lähde: {s}": "Source: {s}",
     "Bandit, joilla radio toimii": "Bands the radio works on",
     "Jätä tyhjäksi, niin ohjelma käyttää radion omaa ilmoitusta. Valitse bandit, jos ohjelma tarjoaa radiolle bandeja, joita siinä ei ole.": "Leave empty and the app uses what the radio itself reports. Choose the bands if the app offers bands the radio does not have.",
+    "{m} laivaa kuuluu, {n} viestiä, viimeisin {a}": "{m} ships heard, {n} messages, latest {a}",
+    "Kuuntelee 162 MHz:n AIS-kanavia, ei vielä laivoja": "Listening to the 162 MHz AIS channels, no ships yet",
+    "Laivat ovat pois päältä Valvonta-välilehdellä.": "Ships are turned off in the Monitoring tab.",
+    "Avaa laivaluettelo": "Open the ship list",
+    "Laivojen lähettämät sijainnit ja tiedot, molemmat AIS-kanavat. Laivat näkyvät APRS-kartalla ja Valvonta-välilehdellä. Kuuluvuus riippuu antennin korkeudesta ja näkymästä vesialueelle.": "Positions and details sent by ships, both AIS channels. Ships appear on the APRS map and in the Monitoring tab. How far you hear depends on the antenna height and its view of the water.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

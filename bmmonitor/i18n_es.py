@@ -471,6 +471,7 @@ ES: dict[str, str] = {
     "Set your own callsign in the log settings": "Indica tu indicativo en los ajustes del log",
     "The reference lists are already being updated": "Las listas de referencias ya se están actualizando",
     "The list format has changed": "El formato de la lista ha cambiado",
+    "Only one dongle at a time can listen to ships": "Solo un receptor a la vez puede escuchar barcos",
     "Samples are being lost ({p} %). Try another sample rate or another USB port without a hub.": "Se pierden muestras ({p} %). Prueba otra frecuencia de muestreo u otro puerto USB sin concentrador.",
     "Port {p} cannot be opened: {e}": "No se puede abrir el puerto {p}: {e}",
     "Only one dongle at a time can listen to HF": "Solo un receptor a la vez puede escuchar HF",

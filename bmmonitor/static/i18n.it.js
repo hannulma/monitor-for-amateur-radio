@@ -3540,7 +3540,7 @@ window.I18N_LANGS.it = {
     "now aircraft": "ora gli aerei",
     "No sources: choose an SDR dongle, a UDP port or acars_router.": "Nessuna fonte: scegli una chiavetta SDR, una porta UDP o acars_router.",
     "Off. The easiest way is an SDR dongle: App → SDR dongle. A decoder (acarsdec, dumpvdl2, vdlm2dec) or acars_router can also send messages to this computer.": "Disattivato. Il modo più semplice è una chiavetta SDR: Programma → Chiavetta SDR. Anche un decodificatore (acarsdec, dumpvdl2, vdlm2dec) o acars_router può inviare messaggi a questo computer.",
-    "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna.": "APRS: un'antenna per i 2 metri il più in alto possibile. Aerei: una piccola antenna a 1090 MHz con vista sul cielo. Messaggi (137 MHz): un'antenna per banda aerea o per i 2 metri.",
+    "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna. Ships (162 MHz): a marine VHF or two-metre antenna with a clear view of the water.": "APRS: un'antenna per i 2 metri il più in alto possibile. Aerei: una piccola antenna a 1090 MHz con vista sul cielo. Messaggi (137 MHz): un'antenna per banda aerea o per i 2 metri. Navi (162 MHz): un'antenna VHF marina o per i 2 metri con vista libera sull'acqua.",
     "An SDR dongle in this computer does not need these settings. Your own SDR receiver on the local network. ACARS:": "Una chiavetta SDR su questo computer non richiede queste impostazioni. Un tuo ricevitore SDR nella rete locale. ACARS:",
     "Listening with the SDR dongle": "Ascolto con la chiavetta SDR",
     "Listen with the SDR dongle": "Ascolta con la chiavetta SDR",
@@ -3582,7 +3582,7 @@ window.I18N_LANGS.it = {
     "Choose the virtual audio cable.": "Scegli il cavo audio virtuale.",
     "WSJT-X controls the frequency": "WSJT-X controlla la frequenza",
     "WSJT-X has not yet connected to the frequency control": "WSJT-X non si è ancora collegato al controllo della frequenza",
-    "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages or shortwave without a radio. The dongle only receives, and it does one job at a time.": "Un ricevitore USB (chiavetta RTL-SDR, Airspy R2 o Airspy Mini) ascolta le stazioni APRS, gli aerei, i loro messaggi o le onde corte senza una radio. La chiavetta riceve soltanto e svolge un solo compito alla volta.",
+    "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages, ships or shortwave without a radio. The dongle only receives, and it does one job at a time.": "Un ricevitore USB (chiavetta RTL-SDR, Airspy R2 o Airspy Mini) ascolta le stazioni APRS, gli aerei, i loro messaggi, le navi o le onde corte senza una radio. La chiavetta riceve soltanto e svolge un solo compito alla volta.",
     "The frequency, sound and messages are in the HF tab. Frequencies below 24 MHz need an HF antenna and a SpyVerter converter, whose shift is taken into account automatically. The SpyVerter may need its power from the bias tee (More settings).": "Frequenza, audio e messaggi sono nella scheda HF. Sotto i 24 MHz servono un'antenna HF e il convertitore SpyVerter, il cui spostamento viene considerato automaticamente. Lo SpyVerter può aver bisogno dell'alimentazione via antenna (bias-T).",
     "{n} (highest)": "{n} (massimo)",
     "Sample rate": "Frequenza di campionamento",
@@ -3605,5 +3605,10 @@ window.I18N_LANGS.it = {
     "Source: {s}": "Fonte: {s}",
     "Bands the radio works on": "Bande su cui funziona la radio",
     "Leave empty and the app uses what the radio itself reports. Choose the bands if the app offers bands the radio does not have.": "Lascia vuoto e il programma usa ciò che indica la radio stessa. Scegli le bande se il programma offre bande che la radio non ha.",
+    "{m} ships heard, {n} messages, latest {a}": "{m} navi ascoltate, {n} messaggi, ultimo {a}",
+    "Listening to the 162 MHz AIS channels, no ships yet": "In ascolto dei canali AIS a 162 MHz, ancora nessuna nave",
+    "Ships are turned off in the Monitoring tab.": "Le navi sono disattivate nella scheda Monitoraggio.",
+    "Open the ship list": "Apri l'elenco delle navi",
+    "Positions and details sent by ships, both AIS channels. Ships appear on the APRS map and in the Monitoring tab. How far you hear depends on the antenna height and its view of the water.": "Posizioni e dati trasmessi dalle navi, entrambi i canali AIS. Le navi appaiono sulla mappa APRS e nella scheda Monitoraggio. La portata dipende dall'altezza dell'antenna e dalla sua vista sull'acqua.",
 
 };

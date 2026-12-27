@@ -469,6 +469,7 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "Only one dongle at a time can listen to ships": "Bara en dongel i taget kan lyssna på fartyg",
     "Samples are being lost ({p} %). Try another sample rate or another USB port without a hub.": "Sampel går förlorade ({p} %). Prova en annan samplingshastighet eller en annan USB-port utan hubb.",
     "The port must be between 1024 and 65535": "Porten måste vara mellan 1024 och 65535",
     "Port {p} cannot be opened: {e}": "Port {p} kan inte öppnas: {e}",

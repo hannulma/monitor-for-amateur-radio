@@ -469,6 +469,7 @@ NB: dict[str, str] = {
     "Set your own callsign in the log settings": "Angi ditt eget kallesignal i logginnstillingene",
     "The reference lists are already being updated": "Referanselistene oppdateres allerede",
     "The list format has changed": "Formatet på listen er endret",
+    "Only one dongle at a time can listen to ships": "Bare én dongel om gangen kan lytte på skip",
     "Samples are being lost ({p} %). Try another sample rate or another USB port without a hub.": "Sampler går tapt ({p} %). Prøv en annen samplingshastighet eller en annen USB-port uten hub.",
     "The port must be between 1024 and 65535": "Porten må være mellom 1024 og 65535",
     "Port {p} cannot be opened: {e}": "Port {p} kan ikke åpnes: {e}",

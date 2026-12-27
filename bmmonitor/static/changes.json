@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.55.0b3",
+      "date": "2026-12-27",
+      "new": [
+        {
+          "fi": "SDR-tikulla voi kuunnella laivoja: valitse tikun käytöksi Laivat (AIS). Molemmat AIS-kanavat kuunnellaan yhtä aikaa, ja laivat näkyvät APRS-kartalla ja Valvonta-välilehdellä. Toimii RTL-SDR-tikuilla sekä Airspy R2:lla ja Minillä, eikä muita ohjelmia tarvitse asentaa.",
+          "en": "An SDR dongle can now listen to ships: choose Ships (AIS) as the dongle's use. Both AIS channels are received at the same time, and the ships appear on the APRS map and in the Monitoring tab. Works with RTL-SDR dongles and with the Airspy R2 and Mini, and no other programs need to be installed."
+        },
+        {
+          "fi": "Jos laivojen verkkohaku ei ole päällä, kartalla näkyvät vain tikun kuulemat laivat. Verkkohaun saa rinnalle AIS-asetusten lähdevalinnasta.",
+          "en": "If the network source for ships is off, the map shows only the ships your dongle hears. You can add a network source in the AIS settings."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Oman vastaanottimen kuulemat laivat päivittyvät kartalle muutamassa sekunnissa. Ennen kartta saattoi odottaa minuutin.",
+          "en": "Ships heard by your own receiver are updated on the map within a few seconds. Before, the map could wait for a minute."
+        },
+        {
+          "fi": "Laiva- ja lentokonetaso tulevat näkyviin jo avatulle kartalle, kun tikulle valitaan käyttö.",
+          "en": "The ship and aircraft layers appear on a map that is already open when you choose the dongle's use."
+        }
+      ]
+    },
+    {
       "v": "0.55.0b2",
       "date": "2026-12-27",
       "new": [
