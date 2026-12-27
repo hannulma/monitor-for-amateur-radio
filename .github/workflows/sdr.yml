@@ -71,6 +71,9 @@ jobs:
         with:
           path: build/sdr
           key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*', 'tools/hfdec/*', 'tools/airspyrx/*') }}
+      - name: Every bundled SDR program starts (same check as in the release)
+        shell: bash
+        run: python tools/check_sdr.py build/sdr
       - name: Build with a simulated stick (tests only)
         run: tools/build_sdr.sh build/sdr-fake fake
       - name: Whole chain with a simulated stick

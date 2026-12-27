@@ -126,4 +126,7 @@ def test_decoder_is_built_and_checked_on_every_platform():
     b = (ROOT / "tools" / "build_sdr.sh").read_text("utf-8")
     assert "AIS_REF=a3cb3bf8" in b and "LICENSE-AIS-catcher.txt" in b
     r = (ROOT / ".github" / "workflows" / "release.yml").read_text("utf-8")
-    assert r.count('grep -q "AIS-catcher (build"') == 3
+    assert r.count("tools/check_sdr.py build/sdr") == 3 and "tools/check_sdr.py build/sdr" in (ROOT / ".github" / "workflows" / "sdr.yml").read_text("utf-8")
+    c = (ROOT / "tools" / "check_sdr.py").read_text("utf-8")
+    for n in ("rtl_test", "rtl_fm", "rtl_sdr", "airspyrx", "dump1090", "dumpvdl2", "hfdec", "AIS-catcher"):
+        assert f'("{n}", ' in c

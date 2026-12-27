@@ -113,10 +113,8 @@ jobs:
         shell: msys2 {0}
         run: |
           tools/build_sdr.sh build/sdr
-          (build/sdr/rtl_test.exe -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
-          build/sdr/hfdec.exe --list | grep -q "^\["
-          build/sdr/airspyrx.exe --list | grep -q "^\["
-          (build/sdr/AIS-catcher.exe -h 2>&1 || true) | grep -q "AIS-catcher (build"
+      - name: Every bundled SDR program starts
+        run: python tools/check_sdr.py build/sdr
       - name: Version info
         id: ver
         shell: pwsh
@@ -328,10 +326,8 @@ jobs:
         run: |
           tools/build_sdr.sh build/sdr
           for f in rtl_test rtl_fm rtl_sdr airspyrx dump1090 dumpvdl2 AIS-catcher hfdec; do lipo -archs build/sdr/$f | grep -q "x86_64 arm64\|arm64 x86_64"; done
-          (build/sdr/rtl_test -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
-          build/sdr/hfdec --list | grep -q "^\["
-          build/sdr/airspyrx --list | grep -q "^\["
-          (build/sdr/AIS-catcher -h 2>&1 || true) | grep -q "AIS-catcher (build"
+      - name: Every bundled SDR program starts
+        run: python3 tools/check_sdr.py build/sdr
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
@@ -444,10 +440,8 @@ jobs:
       - name: SDR programs (GPL, separate programs bundled with the app)
         run: |
           tools/build_sdr.sh build/sdr
-          (build/sdr/rtl_test -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
-          build/sdr/hfdec --list | grep -q "^\["
-          build/sdr/airspyrx --list | grep -q "^\["
-          (build/sdr/AIS-catcher -h 2>&1 || true) | grep -q "AIS-catcher (build"
+      - name: Every bundled SDR program starts
+        run: python tools/check_sdr.py build/sdr
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
           WWFF_API_KEY: ${{ secrets.WWFF_API_KEY }}
