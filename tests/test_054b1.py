@@ -235,9 +235,9 @@ def test_aircraft_chain_unplug_and_return(mon, tools):
         assert await until(lambda: "oikeutta" in st()["error"] or "ajuri" in st()["error"]), st()
         (tools / "mode").write_text("ok")
         assert await until(lambda: st().get("st") == "ok"), st()
-        a = hub.adsb
+        a = hub.jobs[sid]
         mon.update_config({"sdr": {"sticks": [stick(use="off")]}})
-        assert await until(lambda: hub.adsb is None and a["stick"].old.returncode is not None and a["dump"].returncode is not None)
+        assert await until(lambda: not hub.jobs and a["stick"].old.returncode is not None and a["dec"].returncode is not None)
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
     asyncio.run(go())
@@ -250,11 +250,11 @@ def test_stick_is_tested_and_released(mon, tools):
         task = asyncio.create_task(hub.run())
         mon.update_config({"sdr": {"sticks": [stick(use="adsb")]}})
         sid = stick()["id"]
-        assert await until(lambda: hub.adsb is not None)
+        assert await until(lambda: hub.jobs)
         r = await hub.test(sid)
         assert r["ok"] and r["tuner"] == "Rafael Micro R820T" and r["lost"] == 0
         assert "RTL2838UHIDIR" in r["report"] and app.__version__ in r["report"] and "result: OK" in r["report"]
-        assert await until(lambda: hub.adsb is not None)                             # kuuntelu jatkuu testin jälkeen
+        assert await until(lambda: hub.jobs)                                         # kuuntelu jatkuu testin jälkeen
         (tools / "mode").write_text("noaccess")
         r = await hub.test(sid)
         assert not r["ok"] and ("oikeutta" in r["error"] or "ajuri" in r["error"])

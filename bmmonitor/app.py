@@ -38,7 +38,7 @@ from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
 from .rptmap import RepeaterMap
 from .qso import CALL_RE, DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .acars import DEFAULT_ACARS, AcarsFeed, normalize_acars
-from .sdr import DEFAULT_SDR, SdrHub, normalize_sdr
+from .sdr import AIR_USES, DEFAULT_SDR, MSG_USES, SdrHub, normalize_sdr
 from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from .gps import DEFAULT_GPS, Gps, normalize_gps
@@ -634,10 +634,10 @@ class Monitor:
 
     def _update_sdr(self, new: dict):
         """SDR-tikkujen asetukset. Kun tikulle valitaan käyttö, sen tarvitsema osa menee samalla päälle: APRS-vastaanotto tai
-        lentokonetaso lähteenä tikku. Kun tikku poistuu käytöstä, muutos perutaan: lentokoneet haetaan taas verkosta."""
-        def use(k):
-            return {s["id"] for s in self.cfg["sdr"].get("sticks") or [] if s["use"] == k}
-        aprs, adsb = use("aprs"), use("adsb")
+        lentokonetaso lähteenä tikku tai lentokoneiden viestit. Kun tikku poistuu käytöstä, muutos perutaan."""
+        def use(*ks):
+            return {s["id"] for s in self.cfg["sdr"].get("sticks") or [] if s["use"] in ks}
+        aprs, adsb, msgs = use("aprs"), use(*AIR_USES), use(*MSG_USES)
         self.cfg["sdr"] = normalize_sdr(new, self.cfg["sdr"])
         if use("aprs") - aprs and not self.cfg["aprsrx"].get("enabled"):
             rx = self.cfg["aprsrx"]
@@ -648,12 +648,20 @@ class Monitor:
         elif aprs and not use("aprs") and not any(r.get("enabled") for r in self.cfg["aprsrx"].get("radios") or []):
             self.cfg["aprsrx"]["enabled"] = False      # ei enää yhtään radiota: vastaanotto pois, ei jäävää virhettä
         a = self.cfg["adsb"]
-        if use("adsb") - adsb:
+        if use(*AIR_USES) - adsb:
             a.update(source="sdr", enabled=True)
             self.adsb.reconfigure()
-        elif adsb and not use("adsb") and a.get("source") == "sdr":
+        elif adsb and not use(*AIR_USES) and a.get("source") == "sdr":
             a["source"] = "adsbfi"
             self.adsb.reconfigure()
+        c = self.cfg["acars"]
+        if use(*MSG_USES) - msgs and not c.get("enabled"):
+            # tikun viestit tulevat suoraan ohjelmaan: UDP-porttia ei avata turhaan (Windowsin palomuuri kysyisi siitä)
+            c.update(enabled=True, **({"udp": ""} if c.get("udp") == DEFAULT_ACARS["udp"] else {}))
+            self.acars.reconfigure()
+        elif msgs and not use(*MSG_USES) and c.get("enabled") and not c.get("udp") and not c.get("tcp"):
+            c["enabled"] = False                   # muita lähteitä ei ole
+            self.acars.reconfigure()
         self.sdr.reconfigure()
         self.aprsrx.reconfigure()
         self.dirty = True

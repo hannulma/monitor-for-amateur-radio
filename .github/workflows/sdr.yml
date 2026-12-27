@@ -36,35 +36,56 @@ jobs:
           msystem: UCRT64
           update: false
           install: >-
-            make git tar diffutils gcc
+            make git tar diffutils gcc cmake
             mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-pkgconf
       - name: Linux build deps
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libasound2-dev libudev-dev
       - name: Direwolf from the cache
         id: dw
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: build/direwolf
           key: dw-${{ matrix.name }}-${{ hashFiles('tools/build_direwolf.sh') }}
       - name: Build Direwolf
         if: steps.dw.outputs.cache-hit != 'true'
         run: tools/build_direwolf.sh build/direwolf
+      - name: Save Direwolf to the cache
+        if: steps.dw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/direwolf
+          key: dw-${{ matrix.name }}-${{ hashFiles('tools/build_direwolf.sh') }}
+      - name: SDR programs from the cache
+        id: sdr
+        uses: actions/cache/restore@v4
+        with:
+          path: build/sdr
+          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*') }}
       - name: Build SDR programs
+        if: steps.sdr.outputs.cache-hit != 'true'
         run: tools/build_sdr.sh build/sdr
+      - name: Save SDR programs to the cache
+        if: steps.sdr.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build/sdr
+          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*') }}
       - name: Build with a simulated stick (tests only)
         run: tools/build_sdr.sh build/sdr-fake fake
       - name: Whole chain with a simulated stick
         shell: bash
         run: python tools/sdrtest/chain.py build/sdr-fake build/sdr build/direwolf
-      - name: The app runs the chain (detect, receive, test, unplug, return, stop)
+      - name: The app runs the chain (detect, receive, test, unplug, return, messages, alternate, stop)
         shell: bash
+        timeout-minutes: 8
         env:
           PYTHONUTF8: "1"
         run: |
           python -m pip install -q .
           python tools/sdrtest/app_chain.py build/sdr-fake build/direwolf
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: sdr-${{ matrix.name }}
           path: build/sdr

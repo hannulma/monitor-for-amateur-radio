@@ -469,6 +469,8 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "Aircraft messages are listened to with one dongle at a time": "Hlustað er á skeyti flugvéla með einum lykli í einu",
+    "The program {p} is missing from this installation": "Forritið {p} vantar í þessa uppsetningu",
     "The SDR programs are missing from this installation (when running from source, install rtl-sdr and dump1090)": "SDR-forritin vantar í þessa uppsetningu (ef keyrt er úr frumkóða skaltu setja upp rtl-sdr og dump1090)",
     "The dongle's driver is missing or wrong.": "Rekil lykilsins vantar eða hann er rangur.",
     "The app has no permission to use the dongle.": "Forritið hefur ekki heimild til að nota lykilinn.",

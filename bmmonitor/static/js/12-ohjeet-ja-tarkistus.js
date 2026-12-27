@@ -38,7 +38,7 @@ function obTodo() {
   if (u.has("log")) it.push([null, "Oma kutsu lokiin ja lokipalvelut (QRZ, Club Log, eQSL …).", "log-settings"]);
   if (u.has("watch")) {
     it.push([!!((c.ais || {}).enabled || (c.adsb || {}).enabled), "Valitse laivojen ja lentokoneiden tietolähde.", "valv-ais"]);
-    it.push([sdrOn("adsb") || null, "Lentokoneet voi kuunnella myös omalla SDR-tikulla (vapaaehtoinen).", "cfg-sdr"]);
+    it.push([sdrOn("adsb", "both") || null, "Lentokoneet voi kuunnella myös omalla SDR-tikulla (vapaaehtoinen).", "cfg-sdr"]);
     it.push([null, "Valitse säävaroitukset ja muut hälytykset.", "tab:palvelut"]);
   }
   if (u.has("winlink")) it.push([!!W.running, "Asenna Pat ja anna sen osoite Winlink-asetuksiin.", "wl-cfg"]);

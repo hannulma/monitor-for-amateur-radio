@@ -76,9 +76,10 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   *Show all heard traffic* also lists messages to other stations, bulletins (BLN) and their acks heard on the radio,
   dimmed; they are never acknowledged and raise no alerts.
 - **SDR dongle without a radio** – an inexpensive RTL-SDR USB dongle (RTL2832U chip, any brand) listens to APRS (2 m, 70 cm or
-  the satellite frequency) or to aircraft (ADS-B, 1090 MHz). Plug it in, open *App → SDR dongle* and choose what it listens to; the
+  the satellite frequency), aircraft (ADS-B, 1090 MHz) or aircraft text messages (VDL2, around 137 MHz). Plug it in, open *App → SDR dongle* and choose what it listens to; the
   app starts the bundled decoders in the background. An APRS dongle works like a receive-only radio: map, iGate, coverage and
-  *Am I heard?*. Aircraft appear on the map's aircraft layer. One use per dongle at a time, several dongles can run side by
+  *Am I heard?*. Aircraft appear on the map's aircraft layer and messages in the Monitoring tab and
+  in the aircraft's details; one dongle can also do both in turns. One use per dongle at a time, several dongles can run side by
   side. *Test the dongle* checks it and makes a report you can copy. Windows needs the WinUSB driver once (the app shows the
   steps with Zadig); on Linux the distribution's rtl-sdr package gives the permission. The dongle never transmits.
 - **Sound-card radio without other programs** – radio type *Sound card, packet 1200 (the app's own Direwolf)* for a radio
@@ -827,7 +828,8 @@ PortAudio (MIT) and hidapi (BSD). Their licences and the exact source version ar
 For SDR dongles the packages also include, as separate programs, rtl_test, rtl_fm and rtl_sdr from
 [rtl-sdr](https://github.com/osmocom/rtl-sdr) (GPL-2.0-or-later, with [libusb](https://github.com/libusb/libusb), LGPL-2.1) and
 [dump1090](https://github.com/flightaware/dump1090) (FlightAware's version, GPL-2.0-or-later; on Windows with the MSYS2 runtime,
-LGPL-3.0). Their licences, exact source versions and our small changes are in the package's sdr folder (SOURCES.txt); the build
+LGPL-3.0) and [dumpvdl2](https://github.com/szpajder/dumpvdl2) (GPL-3.0-or-later, with
+[libacars](https://github.com/szpajder/libacars), MIT). Their licences, exact source versions and our small changes are in the package's sdr folder (SOURCES.txt); the build
 recipe is tools/build_sdr.sh.
 
 The APRS symbol graphics are the aprs.fi symbol set by Heikki Hannikainen, OH7LZB ([hessu/aprs-symbols](https://github.com/hessu/aprs-symbols/)),

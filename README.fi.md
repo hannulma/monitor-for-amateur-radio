@@ -208,9 +208,10 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
   ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
 - **SDR-tikku ilman radiota:** edullinen RTL-SDR-tikku (piiri RTL2832U, merkillä ei ole väliä) kuuntelee APRS:ää (2 m, 70 cm tai
-  satelliittitaajuus) tai lentokoneita (ADS-B, 1090 MHz). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
+  satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz) tai lentokoneiden tekstiviestejä (VDL2, noin 137 MHz). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
   ohjelma käynnistää mukana tulevat purkuohjelmat taustalle. APRS-tikku toimii kuin vain vastaanottava radio: kartta, iGate,
-  kuuluvuus ja *Kuulunko minä?*. Lentokoneet näkyvät kartan lentokonetasolla. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
+  kuuluvuus ja *Kuulunko minä?*. Lentokoneet näkyvät kartan lentokonetasolla ja viestit Valvonta-välilehdellä ja
+  koneen tiedoissa; yksi tikku osaa myös vuorotella näitä kahta. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
   voi toimia rinnakkain. *Testaa tikku* tarkistaa tikun ja tekee kopioitavan raportin. Windows tarvitsee kerran WinUSB-ajurin
   (ohjelma näyttää vaiheet Zadigilla), Linuxissa oikeuden antaa jakelun rtl-sdr-paketti. Tikulla ei voi lähettää.
 - **Äänikorttiradio ilman muita ohjelmia:** radiotyyppi *Äänikortti, packet 1200 (ohjelman oma Direwolf)* radiolle, jonka
@@ -905,7 +906,8 @@ käännösohje on tiedostossa tools/build_direwolf.sh.
 SDR-tikkuja varten paketeissa ovat myös erillisinä ohjelmina rtl_test, rtl_fm ja rtl_sdr
 ([rtl-sdr](https://github.com/osmocom/rtl-sdr), GPL-2.0-or-later, mukana [libusb](https://github.com/libusb/libusb), LGPL-2.1) ja
 [dump1090](https://github.com/flightaware/dump1090) (FlightAwaren versio, GPL-2.0-or-later; Windowsissa MSYS2-ajonaikainen
-kirjasto, LGPL-3.0). Lisenssit, lähdekoodin tarkat versiot ja pienet muutoksemme ovat paketin sdr-kansiossa (SOURCES.txt);
+kirjasto, LGPL-3.0) ja [dumpvdl2](https://github.com/szpajder/dumpvdl2) (GPL-3.0-or-later, mukana
+[libacars](https://github.com/szpajder/libacars), MIT). Lisenssit, lähdekoodin tarkat versiot ja pienet muutoksemme ovat paketin sdr-kansiossa (SOURCES.txt);
 käännösohje on tiedostossa tools/build_sdr.sh.
 
 APRS-symbolien kuvat ovat Heikki Hannikaisen (OH7LZB) aprs.fi-symbolisarjasta ([hessu/aprs-symbols](https://github.com/hessu/aprs-symbols/)),

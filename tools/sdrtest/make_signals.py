@@ -1,6 +1,7 @@
-"""Testisignaalit simuloidulle tikulle (tools/sdrtest/fake_rtlsdr.c): ADS-B-näytteet 2,4 MS/s ilman ulkoisia kirjastoja.
+"""Testisignaalit simuloidulle tikulle (tools/sdrtest/fake_rtlsdr.c) ilman ulkoisia kirjastoja (8-bittinen I/Q).
 
-python3 tools/sdrtest/make_signals.py adsb <tiedosto> [sekuntia]   → kolme lentokonetta Etelä-Suomen yllä (8-bittinen I/Q)
+python3 tools/sdrtest/make_signals.py adsb <tiedosto> [sekuntia]   → kolme lentokonetta Etelä-Suomen yllä, 2,4 MS/s
+python3 tools/sdrtest/make_signals.py vdl2 <tiedosto> <kHz> [<kHz> …]  → ACARS-viesti VDL2-kanavalla näin kaukana keskitaajuudesta, 1,05 MS/s
 """
 import math
 import random
@@ -99,7 +100,125 @@ def adsb(path, secs=4.0):
         f.write(out)
 
 
+# ---------------------------------------------------------------- VDL2 (ICAO Annex 10, D8PSK 10500 symbolia/s)
+VRATE, SPS = 1_050_000, 100
+PREAMBLE = (0, 3, -3, 1, 1, 2, 0, 4, -3, 4, -2, 3, 1, -2, -3, 0)      # tahdistuksen vaiheet, π/4
+GRAY = (0, 1, 3, 2, 6, 7, 5, 4)
+H = (0b0000000011111111111110000, 0b0011111100001111111101000, 0b1100011100110000111100100, 0b1101101101010011001100010, 0b0110100111100101010100001)
+
+
+def _crc16(data, c, inv):
+    for b in data:
+        c ^= b
+        for _ in range(8):
+            c = (c >> 1) ^ 0x8408 if c & 1 else c >> 1
+    return c ^ inv
+
+
+def _rs_parity(block):
+    """RS(255,249) GF(256), polynomi 0x187, ensimmäinen juuri 120."""
+    exp, x = [], 1
+    for _ in range(255):
+        exp.append(x)
+        x = (x << 1) ^ (0x187 if x & 0x80 else 0)
+    log = {v: i for i, v in enumerate(exp)}
+    mul = lambda a, b: exp[(log[a] + log[b]) % 255] if a and b else 0      # noqa: E731
+    g = [1]
+    for i in range(6):
+        g = [a ^ mul(b, exp[(120 + i) % 255]) for a, b in zip(g + [0], [0] + g)]
+    r = [0] * 6
+    for d in list(block) + [0] * (249 - len(block)):
+        f = d ^ r[0]
+        r = [a ^ mul(f, c) for a, c in zip(r[1:] + [0], g[1:])]
+    return r
+
+
+def _addr(typ, addr, last):
+    v = int(f"{(typ << 24) | addr:028b}"[::-1], 2)
+    return bytes([((v >> 7 * i) & 0x7F) << 1 | (1 if last and i == 3 else 0) for i in range(4)])
+
+
+def acars_frame(icao, reg, flight, label, text, msgno="M01A"):
+    """AVLC-kehys (lentokone → maa-asema), jonka sisällä on ACARS-viesti."""
+    body = b"2" + reg.rjust(7, ".").encode() + b"\x15" + label.encode() + b"1\x02" + msgno.encode() + flight.encode() + text.encode() + b"\x03"
+    c = _crc16(body, 0, 0)
+    p = _addr(4, 0x10AB20, False) + _addr(1, int(icao, 16), True) + b"\x10\xff\xff\x01" + body + bytes([c & 255, c >> 8, 0x7F])
+    f = _crc16(p, 0xFFFF, 0xFFFF)
+    return p + bytes([f & 255, f >> 8])
+
+
+def _burst(frame):
+    flag = [0, 1, 1, 1, 1, 1, 1, 0]
+    bs, ones = [], 0
+    for b in (x >> i & 1 for x in frame for i in range(8)):
+        bs.append(b)
+        ones = ones + 1 if b else 0
+        if ones == 5:
+            bs.append(0)
+            ones = 0
+    bs = flag + bs + flag
+    n = len(bs)
+    octets = [sum(b << i for i, b in enumerate(bs[k:k + 8])) for k in range(0, n, 8)]
+    assert len(octets) <= 249
+    fec = _rs_parity(octets)[:2 if len(octets) < 31 else 4 if len(octets) < 68 else 6]
+    head = int(f"{n:017b}"[::-1], 2) << 5
+    for i, row in enumerate(H):
+        head |= (bin(head & row & ~0x1F).count("1") & 1) << (4 - i)
+    out = [head >> (24 - i) & 1 for i in range(25)] + [x >> i & 1 for x in octets + fec for i in range(8)]
+    lfsr = 0x6959
+    for i in range(len(out)):
+        b = (lfsr ^ lfsr >> 14) & 1
+        lfsr = lfsr >> 1 | b << 14
+        out[i] ^= b
+    out += [0] * (-len(out) % 3)
+    ph = [0] * 6 + list(PREAMBLE)
+    for i in range(0, len(out), 3):
+        ph.append((ph[-1] + GRAY.index(out[i] << 2 | out[i + 1] << 1 | out[i + 2])) % 8)
+    return ph + [ph[-1]] * 4
+
+
+def _rc(t, a=0.6):
+    """Nostettu kosini: ei symbolien välistä vaikutusta näytteenottohetkellä."""
+    if abs(t) < 1e-9:
+        return 1.0
+    d = 1 - (2 * a * t) ** 2
+    return math.sin(math.pi * t) / (math.pi * t) * (math.pi / 4 if abs(d) < 1e-9 else math.cos(math.pi * a * t) / d)
+
+
+def vdl2(path, offs_khz):
+    msgs = [("461E2A", "OH-LWA", "AY0007", "H1", "TESTI 1 FL360 ETA 1242"), ("4AC9E1", "SE-RKA", "SK1734", "80", "POSN60120E024560 FL310")]
+    k = [_rc(i / SPS - 4) for i in range(8 * SPS)]
+    n = int(VRATE * 0.6)
+    re, im = [0.0] * n, [0.0] * n
+    for j, off in enumerate(offs_khz):
+        m = msgs[j % 2]
+        ph = _burst(acars_frame(*m, msgno=f"M{j + 1:02d}A"))
+        s0 = int(VRATE * 0.05) + j * int(VRATE * 0.1)
+        w = 2 * math.pi * off * 1000 / VRATE
+        L = (len(ph) + 8) * SPS
+        br, bi = [0.0] * L, [0.0] * L
+        for i, p in enumerate(ph):
+            c, s = math.cos(p * math.pi / 4), math.sin(p * math.pi / 4)
+            for q, v in enumerate(k):
+                br[i * SPS + q] += c * v
+                bi[i * SPS + q] += s * v
+        for i in range(min(L, n - s0)):
+            c, s = math.cos(w * i), math.sin(w * i)
+            re[s0 + i] += br[i] * c - bi[i] * s
+            im[s0 + i] += br[i] * s + bi[i] * c
+    rnd = random.Random(2)
+    out = bytearray(2 * n)
+    for i in range(n):
+        out[2 * i] = max(0, min(255, int(127.5 + 35 * re[i] + rnd.uniform(-4, 4))))
+        out[2 * i + 1] = max(0, min(255, int(127.5 + 35 * im[i] + rnd.uniform(-4, 4))))
+    with open(path, "wb") as f:
+        f.write(out)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 3 or sys.argv[1] != "adsb":
+    if len(sys.argv) >= 3 and sys.argv[1] == "adsb":
+        adsb(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 4.0)
+    elif len(sys.argv) >= 4 and sys.argv[1] == "vdl2":
+        vdl2(sys.argv[2], [float(x) for x in sys.argv[3:]])
+    else:
         sys.exit(__doc__)
-    adsb(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 4.0)

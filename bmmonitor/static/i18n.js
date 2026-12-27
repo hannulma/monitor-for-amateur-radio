@@ -3340,6 +3340,22 @@
     "SDR-ohjelmat puuttuvat tästä asennuksesta (lähdekoodista ajettaessa asenna rtl-sdr ja dump1090)": "The SDR programs are missing from this installation (when running from source, install rtl-sdr and dump1090)",
     "Tikun ajuri puuttuu tai on väärä.": "The dongle's driver is missing or wrong.",
     "Ohjelmalla ei ole oikeutta käyttää tikkua.": "The app has no permission to use the dongle.",
+    "Lentokoneiden viestit (VDL2)": "Aircraft messages (VDL2)",
+    "Lentokoneet ja viestit vuorotellen": "Aircraft and messages in turns",
+    "Avaa viestit": "Open the messages",
+    "Kaksi minuuttia lentokoneita, minuutti viestejä. Koneet pysyvät kartalla viestien ajan. Kahdella tikulla molempia voi kuunnella koko ajan.": "Two minutes of aircraft, one minute of messages. The aircraft stay on the map during the messages. With two dongles you can listen to both all the time.",
+    "Lentoyhtiöiden ja koneiden tekstiviestit. Viestit näkyvät Valvonta-välilehdellä ja koneen tiedoissa kartalla, vain tässä ohjelmassa.": "Text messages between airlines and aircraft. They are shown in the Monitoring tab and in the aircraft's details on the map, only in this app.",
+    "Kuuntelee 137 MHz:n aluetta, ei vielä viestejä": "Listening around 137 MHz, no messages yet",
+    "Kanavilla on liikennettä, mutta ei vielä viestejä": "There is traffic on the channels, but no messages yet",
+    "Lentokoneiden viestit ovat pois päältä Valvonta-välilehdellä.": "Aircraft messages are turned off in the Monitoring tab.",
+    "nyt viestien vuoro": "now messages",
+    "nyt lentokoneiden vuoro": "now aircraft",
+    "Ei lähteitä: valitse SDR-tikku, UDP-portti tai acars_router.": "No sources: choose an SDR dongle, a UDP port or acars_router.",
+    "Pois päältä. Helpoin tapa on SDR-tikku: Ohjelma → SDR-tikku. Myös dekooderi (acarsdec, dumpvdl2, vdlm2dec) tai acars_router voi lähettää viestejä tälle koneelle.": "Off. The easiest way is an SDR dongle: App → SDR dongle. A decoder (acarsdec, dumpvdl2, vdlm2dec) or acars_router can also send messages to this computer.",
+    "SDR-tikku kuuntelee, ei vielä viestejä": "The SDR dongle is listening, no messages yet",
+    "APRS: kahden metrin antenni mahdollisimman korkealla. Lentokoneet: pieni 1090 MHz:n antenni, joka näkee taivaalle. Viestit (137 MHz): ilmailu- tai kahden metrin antenni.": "APRS: a two-metre antenna as high as possible. Aircraft: a small 1090 MHz antenna with a view of the sky. Messages (137 MHz): an airband or two-metre antenna.",
+    "Edullinen USB-tikku (RTL-SDR) kuuntelee APRS-asemia, lentokoneita tai lentokoneiden viestejä ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.": "An inexpensive USB dongle (RTL-SDR) listens to APRS stations, aircraft or aircraft messages without a radio. The dongle only receives, and it does one job at a time.",
+    "SDR-tikku tässä tietokoneessa ei tarvitse näitä asetuksia. Oma SDR-vastaanotin lähiverkossa. ACARS:": "An SDR dongle in this computer does not need these settings. Your own SDR receiver on the local network. ACARS:",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

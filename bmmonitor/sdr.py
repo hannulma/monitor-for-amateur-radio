@@ -5,6 +5,9 @@ Ohjelma ei pura signaaleja itse, vaan käynnistää valmiit erilliset ohjelmat (
 - APRS: rtl_fm (FM-ääni) → Direwolf. Tikku on APRS-osassa vain vastaanottava radio, joten kartta, iGate, kuuluvuus ja
   Kuulunko minä? toimivat kuten muillakin radioilla.
 - Lentokoneet: rtl_sdr (raakanäytteet) → dump1090, jonka aircraft.json luetaan levyltä (ei verkkoporttia).
+- Lentokoneiden viestit (0.54.0b2): rtl_sdr → dumpvdl2, jonka JSON-rivit luetaan sen tulosteesta ACARS-osaan. Viestit näytetään
+  vain tässä ohjelmassa.
+- Vuorottelu: sama tikku kuuntelee vuorotellen lentokoneita ja viestejä, koska niiden taajuudet ovat kaukana toisistaan.
 Ohjelmien välillä on tavallinen putki, eikä näytteitä kierrätetä Pythonin kautta.
 
 Tikut tunnistetaan sarjanumerosta ja tuotenimestä, ei merkistä: mikä tahansa RTL2832U-piirin tikku käy. Käyttö on tikkukohtainen
@@ -32,12 +35,19 @@ from .i18n import tr
 
 log = logging.getLogger("bmmonitor.sdr")
 
-USES = ("off", "aprs", "adsb")
+USES = ("off", "aprs", "adsb", "vdl2", "both")
+AIR_USES, MSG_USES = ("adsb", "both"), ("vdl2", "both")        # käyttö → lentokoneet / viestit
+SLOT = {"adsb": 120, "vdl2": 60}     # s: vuorottelun jaksot. Kone pysyy kartalla 120 s viimeisestä havainnosta
 MAX_STICKS = 4
 EXT = ".exe" if sys.platform == "win32" else ""
 TOOLS = ("rtl_test", "rtl_fm", "rtl_sdr")
 FM_RATE = 24000                      # Hz: rtl_fm:n ääni Direwolfille
 ADSB_HZ, ADSB_RATE, ADSB_GAIN = 1_090_000_000, 2_400_000, 49.6     # heikot pulssit: suurin vahvistus, ellei käyttäjä valitse
+# VDL2-kanavat (MHz, Euroopan ja Pohjois-Amerikan käytössä olevat; 136,975 on yhteinen kutsukanava kaikkialla). Keskitaajuus ei saa
+# olla kanavan kohdalla, koska tikun oma tasajännitepiikki on siinä.
+VDL2_EU = (136_725_000, 136_775_000, 136_825_000, 136_875_000, 136_975_000)
+VDL2_US = (136_650_000, 136_700_000, 136_800_000, 136_975_000)
+VDL2_CENTER, VDL2_RATE, VDL2_GAIN = 136_850_000, 1_050_000, 40.2
 HZ_MIN, HZ_MAX = 24_000_000, 1_766_000_000
 SAT_HZ, SAT_TOL = 145_825_000, 10_000
 RETRY = 10                           # s: uusi yritys, kun tikku puuttuu tai ohjelma pysähtyi
@@ -121,8 +131,10 @@ def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
         use = it.get("use", p.get("use") or "off")
         if use not in USES:
             raise ValueError(tr("Virheellinen valinta"))
-        if use == "adsb" and any(x["use"] == "adsb" for x in out):
+        if use in AIR_USES and any(x["use"] in AIR_USES for x in out):
             raise ValueError(tr("Lentokoneita kuunnellaan yhdellä tikulla kerrallaan"))
+        if use in MSG_USES and any(x["use"] in MSG_USES for x in out):
+            raise ValueError(tr("Lentokoneiden viestejä kuunnellaan yhdellä tikulla kerrallaan"))
         s["use"] = use
         s["hz"] = _num(it.get("hz", p.get("hz")) or 144_800_000, HZ_MIN, HZ_MAX, lambda v: int(round(float(v))))
         g = it.get("gain", p.get("gain"))
@@ -161,6 +173,21 @@ def fm_args(s: dict, index: int) -> list[str]:
 def adsb_args(s: dict, index: int) -> list[str]:
     g = ADSB_GAIN if s.get("gain") is None else max(0.1, s["gain"])         # rtl_sdr: 0 = automaattinen
     return ["-d", str(index), "-f", str(ADSB_HZ), "-s", str(ADSB_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
+
+
+def vdl2_channels(cc: str) -> tuple:
+    from .rigdesk import region
+    return VDL2_US if region(cc) == 2 else VDL2_EU
+
+
+def vdl2_args(s: dict, index: int) -> list[str]:
+    g = VDL2_GAIN if s.get("gain") is None else max(0.1, s["gain"])
+    return ["-d", str(index), "-f", str(VDL2_CENTER), "-s", str(VDL2_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
+
+
+def dumpvdl2_args(channels) -> list[str]:
+    return ["--iq-file", "-", "--sample-format", "U8", "--oversample", str(VDL2_RATE // 105_000), "--centerfreq", str(VDL2_CENTER),
+            "--output", "decoded:json:file:path=-", *map(str, channels)]
 
 
 def dump_args(outdir: Path, home) -> list[str]:
@@ -368,8 +395,12 @@ class SdrHub:
         self.tests: dict[str, dict] = {}
         self.last: dict[str, StickProc] = {}       # tikun viimeisin ohjelma: seuraava odottaa sen loppumista
         self.busy: set[str] = set()                # testattavana: kuuntelu odottaa
-        self.adsb: dict | None = None              # {"id", "sig", "stick": StickProc, "dump": prosessi, "dir", "t0"}
+        self.jobs: dict[str, dict] = {}            # tikku → {"kind": adsb | vdl2, "sig", "stick": StickProc, "dec": purkuohjelma, "dir", "t0"}
+        self.retry_at: dict[str, float] = {}
+        self.t0 = time.time()                      # vuorottelun alkuhetki
         self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None}
+        self.msg = {"n": 0, "frames": 0, "last": None}
+        self.snap: tuple[float, list] = (0.0, [])  # viimeisimmät koneet: pysyvät kartalla viestijakson ajan
 
     @property
     def cfg(self) -> dict:
@@ -410,7 +441,7 @@ class SdrHub:
         return rows
 
     def running_ids(self) -> set[str]:
-        out = {self.adsb["id"]} if self.adsb and self.adsb["stick"].running else set()
+        out = {sid for sid, j in self.jobs.items() if j["stick"].running}
         rx = getattr(self.mon, "aprsrx", None)
         for rid, ln in (rx.links if rx is not None else {}).items():
             if getattr(ln, "stick", None) is not None and ln.stick.running:
@@ -465,81 +496,140 @@ class SdrHub:
         return [{"id": s["id"], "type": "sdr", "name": stick_name(s), "enabled": True, "tx": False, "band": aprs_band(s["hz"]), "host": "127.0.0.1", "port": 0, "sdr": dict(s)}
                 for s in self.sticks() if s["use"] == "aprs" and s["id"] not in self.busy]
 
-    # ---------------- lentokoneet ----------------
+    # ---------------- lentokoneet ja viestit ----------------
     def adsb_stick(self) -> dict | None:
-        return next((s for s in self.sticks() if s["use"] == "adsb" and s["id"] not in self.busy), None)
+        return next((s for s in self.sticks() if s["use"] in AIR_USES), None)
 
     def _home(self):
         loc = self.mon.cfg["services"]["location"]
         return (loc["lat"], loc["lon"]) if loc.get("lat") is not None else None
 
-    def _sig(self, s: dict) -> tuple:
-        return (s["id"], s.get("gain"), s.get("ppm"), s.get("bias"), self._home())
+    def _cc(self) -> str:
+        rx = getattr(self.mon, "aprsrx", None)
+        return rx.desk.cc() if rx is not None else ""
 
-    async def _adsb_start(self, s: dict):
-        exe = find_tool("dump1090")
+    def want(self, s: dict, now: float) -> tuple[str, float]:
+        """Mitä tikku kuuntelee juuri nyt ja kuinka kauan vielä (vuorottelussa jakson loppuun)."""
+        if s["id"] in self.busy:
+            return "", 3600
+        if s["use"] in SLOT:
+            return s["use"], 3600
+        if s["use"] == "both":
+            t = (now - self.t0) % sum(SLOT.values())
+            return ("adsb", SLOT["adsb"] - t) if t < SLOT["adsb"] else ("vdl2", sum(SLOT.values()) - t)
+        return "", 3600
+
+    def _sig(self, kind: str, s: dict) -> tuple:
+        return (kind, s.get("gain"), s.get("ppm"), s.get("bias"), self._home() if kind == "adsb" else vdl2_channels(self._cc()))
+
+    async def _start(self, kind: str, s: dict):
+        tool = {"adsb": "dump1090", "vdl2": "dumpvdl2"}[kind]
+        exe = find_tool(tool)
         if not exe:
-            raise RuntimeError(tr("dump1090-ohjelma puuttuu tästä asennuksesta"))
-        out = self.workdir / "adsb"
+            raise RuntimeError(tr("{p}-ohjelma puuttuu tästä asennuksesta", p=tool))
+        out = self.workdir / kind
         out.mkdir(parents=True, exist_ok=True)
-        pidf = self.workdir / "dump1090.pid"
-        await asyncio.to_thread(kill_stale, pidf, str(out))
-        for f in ("aircraft.json", "stats.json"):
-            (out / f).unlink(missing_ok=True)
-        sp, r = await self.open(s["id"], "rtl_sdr", lambda i: adsb_args(s, i), stick_name(s))
+        pidf = self.workdir / f"{tool}.pid"
+        await asyncio.to_thread(kill_stale, pidf, str(out) if kind == "adsb" else tool)
+        if kind == "adsb":
+            for f in ("aircraft.json", "stats.json"):
+                (out / f).unlink(missing_ok=True)
+        sp, r = await self.open(s["id"], "rtl_sdr", lambda i: (adsb_args if kind == "adsb" else vdl2_args)(s, i), stick_name(s))
         try:
-            dump = await spawn(exe, dump_args(out, self._home()), stdin=r)
+            if kind == "adsb":
+                dec = await spawn(exe, dump_args(out, self._home()), stdin=r)
+            else:
+                dec = await spawn(exe, dumpvdl2_args(vdl2_channels(self._cc())), stdin=r, stdout=asyncio.subprocess.PIPE)
         except BaseException:
             sp.stop()
             raise
         finally:
             os.close(r)
         try:
-            pidf.write_text(str(dump.pid))
+            pidf.write_text(str(dec.pid))
         except OSError:
             pass
-        self.adsb = {"id": s["id"], "sig": self._sig(s), "stick": sp, "dump": dump, "dir": out, "t0": time.time()}
-        self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None}
+        self.jobs[s["id"]] = job = {"kind": kind, "sig": self._sig(kind, s), "stick": sp, "dec": dec, "dir": out, "t0": time.time()}
+        if kind == "vdl2":
+            job["task"] = asyncio.get_running_loop().create_task(self._vdl2_read(dec, stick_name(s)))
+        else:
+            self.air.update(rate=None, total=None, t=None)
         self.note(s["id"], "wait")
 
-    def _adsb_stop(self):
-        a, self.adsb = self.adsb, None
-        if a:
-            a["stick"].stop()
-            end_process(a["dump"])
+    def _stop(self, sid: str):
+        j = self.jobs.pop(sid, None)
+        if j:
+            j["stick"].stop()
+            end_process(j["dec"])
+
+    async def _vdl2_read(self, proc, name: str):
+        """dumpvdl2:n JSON-rivit ACARS-osaan. Kaikki kehykset lasketaan: ne kertovat, kuuluuko kanavilta mitään."""
+        feed = getattr(self.mon, "acars", None)
+        while True:
+            try:
+                raw = await proc.stdout.readline()
+            except ValueError:                     # ylipitkä rivi
+                continue
+            if not raw:
+                return
+            if not raw.startswith(b"{"):
+                continue
+            m = self.msg
+            m["frames"] += 1
+            m["last"] = time.time()
+            if feed is not None:
+                n = feed.count
+                feed.feed_bytes(raw, f"sdr:{name}")
+                m["n"] += feed.count - n
+            self.mon.dirty = True
 
     def aircraft(self) -> dict:
         """dump1090:n viimeisin aircraft.json lentokonetasolle. Virhe on selkokielinen, jos tikku ei kuuntele."""
-        a = self.adsb
         s = self.adsb_stick()
         if s is None:
             raise RuntimeError(tr("Yhtään tikkua ei ole valittu lentokoneiden kuunteluun"))
-        if a is None:
+        a = self.jobs.get(s["id"])
+        if a is None or a["kind"] != "adsb":
             err = (self.state.get(s["id"]) or {}).get("error")
             if err:
                 raise RuntimeError(err)
-            return {"aircraft": []}                # ohjelmat vasta käynnistyvät
+            return self._older()                   # ohjelmat vasta käynnistyvät tai on viestien vuoro
         p = a["dir"] / "aircraft.json"
         try:
-            if time.time() - p.stat().st_mtime > STALE:
+            t = p.stat().st_mtime
+            if time.time() - t > STALE:
                 raise RuntimeError(tr("Tikulta ei tule tietoa"))
-            return json.loads(p.read_text("utf-8", errors="replace"))
+            d = json.loads(p.read_text("utf-8", errors="replace"))
+            old = self._older()["aircraft"] if time.time() - a["t0"] < SLOT["vdl2"] else []     # vasta käynnistynyt purku ei tunne vielä kaikkia
+            seen = {x.get("hex") for x in d.get("aircraft") or [] if x.get("lat") is not None}
+            if s["use"] != "both" or not old:
+                self.snap = (t, d.get("aircraft") or [])
+                return d
+            rows = [*(d.get("aircraft") or []), *(x for x in old if x.get("hex") not in seen)]
+            return {**d, "aircraft": rows}
         except (OSError, ValueError):
             if time.time() - a["t0"] < STALE:
-                return {"aircraft": []}            # ohjelma vasta käynnistyi
+                return self._older()               # ohjelma vasta käynnistyi
             raise RuntimeError(tr("Tikulta ei tule tietoa")) from None
 
-    def _adsb_poll(self, s: dict):
-        a = self.adsb
-        sp = a["stick"]
-        if not sp.running or a["dump"].returncode is not None:
-            err = sp.error or tr("Tikun kuuntelu keskeytyi")
-            self._adsb_stop()
-            raise RuntimeError(err)
+    def _older(self) -> dict:
+        """Edellisen jakson koneet iällä korjattuina: ne pysyvät kartalla vuorottelun yli, kunnes vanhenevat."""
+        t, rows = self.snap
+        dt = time.time() - t
+        return {"aircraft": [{**x, "seen": (x.get("seen") or 0) + dt, "seen_pos": (x.get("seen_pos") or x.get("seen") or 0) + dt}
+                             for x in rows if x.get("lat") is not None] if dt < 180 else []}
+
+    def _poll(self, s: dict):
+        j = self.jobs[s["id"]]
+        sp = j["stick"]
+        if not sp.running or j["dec"].returncode is not None:
+            raise RuntimeError(sp.error or tr("Tikun kuuntelu keskeytyi"))
+        if j["kind"] == "vdl2":
+            self.note(s["id"], "ok" if sp.tuner else "wait", tuner=sp.tuner)
+            return
         try:
             d = self.aircraft()
         except RuntimeError as e:
-            self._adsb_stop()
             raise RuntimeError(sp.error or str(e)) from None
         now, total = time.time(), d.get("messages")
         rows = d.get("aircraft") or []
@@ -554,31 +644,44 @@ class SdrHub:
             self.air.update(n=n[0], pos=n[1])
             self.mon.dirty = True
         self.note(s["id"], "ok" if total is not None else "wait", tuner=sp.tuner)
-        logquiet.ok(log, "SDR")
 
     async def step(self) -> float:
-        """Yksi kierros: lentokonetikun ohjelmat asetusten mukaan. Palauttaa odotusajan."""
-        s = self.adsb_stick()
-        if self.adsb and (s is None or self.adsb["sig"] != self._sig(s)):
-            self._adsb_stop()
-        if s is None:
-            return 3600
-        try:
-            if self.adsb is None:
-                await self._adsb_start(s)
-                return 2
-            self._adsb_poll(s)
-            return 2
-        except (RuntimeError, OSError) as e:
-            self._adsb_stop()
-            self.note(s["id"], "bad", str(e))
-            logquiet.fail(log, "SDR", logging.WARNING, "SDR-tikku: %s", e)
-            return RETRY
+        """Yksi kierros: lentokone- ja viestitikkujen ohjelmat asetusten ja vuoron mukaan. Palauttaa odotusajan."""
+        now, wait = time.time(), 3600.0
+        conf = {s["id"]: s for s in self.sticks()}
+        for sid in list(self.jobs):
+            s = conf.get(sid)
+            kind = self.want(s, now)[0] if s else ""
+            if self.jobs[sid]["kind"] != kind or self.jobs[sid]["sig"] != self._sig(kind, s):
+                self._stop(sid)
+        for sid, s in conf.items():
+            kind, left = self.want(s, now)
+            if not kind:
+                continue
+            if self.retry_at.get(sid, 0) > now:
+                wait = min(wait, self.retry_at[sid] - now)
+                continue
+            try:
+                if sid not in self.jobs:
+                    await self._start(kind, s)
+                else:
+                    self._poll(s)
+                logquiet.ok(log, f"SDR {stick_name(s)}")
+                self.retry_at.pop(sid, None)
+                wait = min(wait, 2, left)
+            except (RuntimeError, OSError) as e:
+                self._stop(sid)
+                self.note(sid, "bad", str(e))
+                self.retry_at[sid] = now + RETRY
+                wait = min(wait, RETRY)
+                logquiet.fail(log, f"SDR {stick_name(s)}", logging.WARNING, "SDR-tikku %s: %s", stick_name(s), e)
+        return max(0.1, wait)
 
     def reconfigure(self):
         for sid in list(self.state):
             if (self.stick(sid) or {}).get("use", "off") == "off":
                 self.state.pop(sid)
+        self.retry_at.clear()
         self.wake.set()
 
     async def run(self):
@@ -590,12 +693,15 @@ class SdrHub:
             while True:
                 self.wake.clear()
                 wait = 3600 if self.demo else await self.step()
+                # wait eikä wait_for: Python 3.10:n wait_for hukkaa peruutuksen, jos herätys tulee samalla hetkellä
+                t = asyncio.ensure_future(self.wake.wait())
                 try:
-                    await asyncio.wait_for(self.wake.wait(), wait)
-                except asyncio.TimeoutError:
-                    pass
+                    await asyncio.wait({t}, timeout=wait)
+                finally:
+                    t.cancel()
         finally:
-            self._adsb_stop()
+            for sid in list(self.jobs):
+                self._stop(sid)
 
     # ---------------- testi ----------------
     async def test(self, sid: str) -> dict:
@@ -645,7 +751,7 @@ class SdrHub:
         body = "\n".join(x for x in res["text"].splitlines() if x.strip() and not x.startswith("lost at least"))
         return "\n".join([f"Monitor for Amateur Radio {__version__} · {platform.system()} {platform.release()} {platform.machine()}",
                           f"rtl_test: {'bundled' if bundled_dir() and find_tool('rtl_test').startswith(str(bundled_dir())) else find_tool('rtl_test') or '-'}",
-                          f"use {s.get('use') or 'off'}, {s.get('hz') or 0} Hz, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}",
+                          f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}",
                           "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
                           f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"]).strip() + "\n"
 
@@ -666,10 +772,15 @@ class SdrHub:
                 ls = ln.status if ln is not None else {}
                 row.update(st="ok" if ls.get("connected") else "bad" if ls.get("error") else "wait", error=ls.get("error") or "", count=ls.get("count") or 0, last=ls.get("last"),
                            tuner=(ln.stick.tuner if ln is not None and ln.stick else "") or row["tuner"], rx_off=not self.mon.cfg["aprsrx"].get("enabled"))
-            elif use == "adsb":
-                row.update(planes=self.air["pos"], count=self.air["n"], rate=self.air["rate"])
+            elif use != "off":
+                job = self.jobs.get(f["id"]) or {}
+                row["now"] = job.get("kind") or ("adsb" if use == "both" else use)
+                if use in AIR_USES:
+                    row.update(planes=self.air["pos"], count=self.air["n"], rate=self.air["rate"])
+                if use in MSG_USES:
+                    row.update(msgs=self.msg["n"], frames=self.msg["frames"], last=self.msg["last"])
             if self.demo and use != "off":
-                row.update(st="ok", error="", tuner="Rafael Micro R820T", planes=7, rate=183.0, count=row.get("count") or 9, last=row.get("last") or time.time() - 20)
+                row.update(st="ok", error="", tuner="Rafael Micro R820T", planes=7, rate=183.0, msgs=14, frames=62, count=row.get("count") or 9, last=row.get("last") or time.time() - 20)
             t = self.tests.get(f["id"])
             if t:
                 row["test"] = {k: t[k] for k in ("ok", "error", "tuner", "lost", "t")}
@@ -677,4 +788,5 @@ class SdrHub:
             row["busy"] = f["id"] in self.busy
             rows.append(row)
         return {"tools": bool(self.demo or find_tool("rtl_test")), "os": "win" if sys.platform == "win32" else "mac" if sys.platform == "darwin" else "linux",
-                "scanned": self.scanned, "error": self.scan_error, "sticks": rows, "aprs": aprs_presets(rx.desk.cc() if rx is not None else "")}
+                "scanned": self.scanned, "error": self.scan_error, "sticks": rows, "aprs": aprs_presets(self._cc()),
+                "vdl2": list(vdl2_channels(self._cc()))}

@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.54.0b2",
+      "date": "2026-12-27",
+      "new": [
+        {
+          "fi": "Lentokoneiden viestit SDR-tikulla: ohjelma purkaa lentokoneiden ja lentoyhtiöiden tekstiviestit (VDL2, noin 137 MHz) itse. Ne näkyvät Valvonta-välilehdellä ja koneen tiedoissa kartalla, vain tässä ohjelmassa.",
+          "en": "Aircraft messages with an SDR dongle: the app decodes the text messages between aircraft and airlines (VDL2, around 137 MHz) itself. They are shown in the Monitoring tab and in the aircraft's details on the map, only in this app."
+        },
+        {
+          "fi": "Lentokoneet ja viestit vuorotellen: yksi tikku kuuntelee kaksi minuuttia lentokoneita ja minuutin viestejä. Koneet pysyvät kartalla viestien ajan. Kahdella tikulla molempia voi kuunnella koko ajan.",
+          "en": "Aircraft and messages in turns: one dongle listens to aircraft for two minutes and to messages for one minute. The aircraft stay on the map during the messages. With two dongles you can listen to both all the time."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.54.0b1",
       "date": "2026-12-27",
       "new": [

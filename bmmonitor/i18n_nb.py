@@ -469,6 +469,8 @@ NB: dict[str, str] = {
     "Set your own callsign in the log settings": "Angi ditt eget kallesignal i logginnstillingene",
     "The reference lists are already being updated": "Referanselistene oppdateres allerede",
     "The list format has changed": "Formatet på listen er endret",
+    "Aircraft messages are listened to with one dongle at a time": "Flymeldinger lyttes på med én dongel om gangen",
+    "The program {p} is missing from this installation": "Programmet {p} mangler i denne installasjonen",
     "The SDR programs are missing from this installation (when running from source, install rtl-sdr and dump1090)": "SDR-programmene mangler i denne installasjonen (installer rtl-sdr og dump1090 når du kjører fra kildekode)",
     "The dongle's driver is missing or wrong.": "Driveren til dongelen mangler eller er feil.",
     "The app has no permission to use the dongle.": "Programmet har ikke tilgang til dongelen.",

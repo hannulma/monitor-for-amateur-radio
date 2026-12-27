@@ -581,6 +581,8 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Lentokoneiden viestejä kuunnellaan yhdellä tikulla kerrallaan": "Aircraft messages are listened to with one dongle at a time",
+    "{p}-ohjelma puuttuu tästä asennuksesta": "The program {p} is missing from this installation",
     "SDR-ohjelmat puuttuvat tästä asennuksesta (lähdekoodista ajettaessa asenna rtl-sdr ja dump1090)": "The SDR programs are missing from this installation (when running from source, install rtl-sdr and dump1090)",
     "Tikun ajuri puuttuu tai on väärä.": "The dongle's driver is missing or wrong.",
     "Ohjelmalla ei ole oikeutta käyttää tikkua.": "The app has no permission to use the dongle.",

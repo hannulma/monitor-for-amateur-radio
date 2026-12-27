@@ -817,12 +817,12 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <section data-sg="cfg-sdr" id="sdrSec" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-sdr">
       <h2>SDR-tikku <span class="count" id="sdrCount"></span></h2>
       <div class="inner">
-        <div class="hint">Edullinen USB-tikku (RTL-SDR) kuuntelee APRS-asemia tai lentokoneita ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.</div>
+        <div class="hint">Edullinen USB-tikku (RTL-SDR) kuuntelee APRS-asemia, lentokoneita tai lentokoneiden viestejä ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.</div>
         <div id="sdrList"></div>
         <div id="sdrHelp"></div>
         <div class="frow" style="align-items:center"><button type="button" id="sdrScan">Etsi tikut</button><span id="sdrErr" role="status"></span></div>
         <details><summary>Antenni ja muut ohjelmat</summary>
-          <ul class="hint"><li>APRS: kahden metrin antenni mahdollisimman korkealla. Lentokoneet: pieni 1090 MHz:n antenni, joka näkee taivaalle.</li>
+          <ul class="hint"><li>APRS: kahden metrin antenni mahdollisimman korkealla. Lentokoneet: pieni 1090 MHz:n antenni, joka näkee taivaalle. Viestit (137 MHz): ilmailu- tai kahden metrin antenni.</li>
             <li>Pidä tikun antenni kaukana lähetysantennista. Voimakas lähetys vierestä voi rikkoa tikun.</li>
             <li>Vain yksi ohjelma voi käyttää tikkua kerrallaan. Sulje muut SDR-ohjelmat, ja pysäytä readsb tai dump1090, jos se on asennettu palveluksi.</li>
             <li>Kaksi tikkua voi kuunnella yhtä aikaa eri asioita.</li></ul></details>
@@ -2670,7 +2670,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="hint">kone:portti, pilkulla erotettuna</div></div>
           <div class="fld"><span class="lbl">&nbsp;</span><button type="button" class="primary" id="acSave">Tallenna</button></div>
         </div>
-        <div class="hint">Oma SDR-vastaanotin lähiverkossa. ACARS: <code>acarsdec -j tämäkone:5550 …</code>. VDL2: <code>dumpvdl2 --output decoded:json:udp:address=tämäkone,port=5555 …</code>
+        <div class="hint">SDR-tikku tässä tietokoneessa ei tarvitse näitä asetuksia. Oma SDR-vastaanotin lähiverkossa. ACARS: <code>acarsdec -j tämäkone:5550 …</code>. VDL2: <code>dumpvdl2 --output decoded:json:udp:address=tämäkone,port=5555 …</code>
           tai <code>vdlm2dec -j tämäkone:5555 …</code>. ACARS Hub -kokonaisuudessa (SDR-Enthusiasts) ohjelma voi lukea acars_routerin TCP-portteja 15550 (ACARS), 15555 (VDL2) ja 15556 (HFDL).
           Jos ACARS Hub on samalla koneella, käytä TCP:tä tai eri UDP-portteja, ettei portti ole varattu. Viestit näytetään vain tässä ohjelmassa, niitä ei välitetä eteenpäin eikä tallenneta levylle.</div>
         <div class="err" id="acErr"></div>

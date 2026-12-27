@@ -63,10 +63,10 @@ function renderAcars() {
   const c = S.config.acars || {}, A = S.acars || {};
   $("acOn").checked = !!c.enabled; $("acOnTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
   const srcs = A.sources || [];
-  $("acState").innerHTML = !c.enabled ? esc(T("Pois päältä. Kytke päälle, kun dekooderi (acarsdec, dumpvdl2, vdlm2dec) tai acars_router lähettää viestejä tälle koneelle."))
-    : srcs.length ? srcs.map(x => `<span class="${x.error ? "bad" : x.n ? "ok" : "muted"}">${x.error ? "✕" : "●"} ${esc(x.src)}${x.error ? ": " + esc(x.error)
+  $("acState").innerHTML = !c.enabled ? esc(T("Pois päältä. Helpoin tapa on SDR-tikku: Ohjelma → SDR-tikku. Myös dekooderi (acarsdec, dumpvdl2, vdlm2dec) tai acars_router voi lähettää viestejä tälle koneelle."))
+    : srcs.length ? srcs.map(x => `<span class="${x.error ? "bad" : x.n ? "ok" : "muted"}">${x.error ? "✕" : "●"} ${esc(x.src.startsWith("sdr:") ? T("SDR-tikku") + " " + x.src.slice(4) : x.src)}${x.error ? ": " + esc(x.error)
       : x.n ? " · " + esc(T("{n} viestiä, viimeisin {a}", {n: x.n, a: ago(x.last)})) : " · " + esc(T("odottaa viestejä"))}</span>`).join(" · ")
-      : `<span class="warn">${esc(T("Ei lähteitä: lisää UDP-portti tai acars_router."))}</span>`;
+      : sdrOn("vdl2", "both") ? `<span class="muted">● ${esc(T("SDR-tikku kuuntelee, ei vielä viestejä"))}</span>` : `<span class="warn">${esc(T("Ei lähteitä: valitse SDR-tikku, UDP-portti tai acars_router."))}</span>`;
   const q = $("acFind").value.trim().toUpperCase();
   const list = ACARS.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text].some(v => String(v || "").toUpperCase().includes(q)));
   $("acCount").textContent = c.enabled && ACARS.length ? `· ${list.length}` : "";

@@ -102,7 +102,7 @@ jobs:
           msystem: UCRT64
           update: false
           install: >-
-            make git tar diffutils gcc
+            make git tar diffutils gcc cmake
             mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-pkgconf
       - name: Direwolf (GPL, separate program bundled with the app)
         shell: msys2 {0}
@@ -324,7 +324,7 @@ jobs:
       - name: SDR programs (GPL, separate programs bundled with the app; universal2)
         run: |
           tools/build_sdr.sh build/sdr
-          for f in rtl_test rtl_fm rtl_sdr dump1090; do lipo -archs build/sdr/$f | grep -q "x86_64 arm64\|arm64 x86_64"; done
+          for f in rtl_test rtl_fm rtl_sdr dump1090 dumpvdl2; do lipo -archs build/sdr/$f | grep -q "x86_64 arm64\|arm64 x86_64"; done
           (build/sdr/rtl_test -d bmm-list 2>&1 || true) | grep -q "No supported devices found"
       - name: Service keys (from GitHub secrets, only into the app packages)
         env:
@@ -359,7 +359,7 @@ jobs:
           # Direwolf lukee radion äänen äänikortilta: macOS kysyy mikrofoniluvan ohjelman nimissä
           plutil -replace NSMicrophoneUsageDescription -string "Monitor for Amateur Radio listens to your radio through the sound card (packet radio / APRS with the built-in Direwolf)." "$APP/Contents/Info.plist"
           find "$APP" -type f -name direwolf -exec chmod 755 {} \; -exec codesign --force --sign - {} \;
-          find "$APP" -type f \( -name "rtl_*" -o -name dump1090 \) -exec chmod 755 {} \; -exec codesign --force --sign - {} \; -exec lipo -archs {} \;
+          find "$APP" -type f \( -name "rtl_*" -o -name dump1090 -o -name dumpvdl2 \) -exec chmod 755 {} \; -exec codesign --force --sign - {} \; -exec lipo -archs {} \;
           find "$APP" -type f -name direwolf -exec lipo -archs {} \;
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict "$APP"

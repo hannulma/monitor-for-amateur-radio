@@ -2,13 +2,15 @@
 # Kääntää SDR-tikun ohjelmat asennuspaketin mukaan (Linux x86_64/arm64, macOS universal2, Windows x86_64):
 #   rtl_test, rtl_fm, rtl_sdr  – osmocom/rtl-sdr (GPL-2.0-or-later): tikun tunnistus, FM-ääni ja raakanäytteet
 #   dump1090                   – flightaware/dump1090 (GPL-2.0-or-later): lentokoneiden ADS-B-purku näytteistä
+#   dumpvdl2                   – szpajder/dumpvdl2 (GPL-3.0-or-later) ja libacars (MIT): lentokoneiden viestit (VDL2)
 # Ne ovat erillisiä ohjelmia, jotka Monitor for Amateur Radio käynnistää (kuten Direwolfin). libusb (LGPL-2.1) ja
 # librtlsdr käännetään staattisiksi, joten käyttäjän koneelle ei tarvitse asentaa kirjastoja.
 #
 # Käyttö: tools/build_sdr.sh <kohdekansio> [fake]
-#   fake = tikun tilalle tools/sdrtest/fake_rtlsdr.c (simuloitu vastaanotin testejä varten; ei koskaan julkaisuun)
-# Windows: rtl_*-ohjelmat UCRT64-kääntäjällä. dump1090 tarvitsee POSIX-rajapinnan, joten se käännetään MSYS-ympäristön
-# omalla gcc:llä (paketti "gcc") ja sen viereen kopioidaan msys-2.0.dll.
+#   fake = tikun tilalle tools/sdrtest/fake_rtlsdr.c (simuloitu vastaanotin testejä varten; ei koskaan julkaisuun).
+#          Purkuohjelmat kopioidaan kansiosta build/sdr, jos ne on jo käännetty.
+# Windows: rtl_*-ohjelmat UCRT64-kääntäjällä. dump1090 ja dumpvdl2 tarvitsevat POSIX-rajapinnan, joten ne käännetään MSYS-
+# ympäristön omilla työkaluilla (paketit "gcc" ja "cmake") ja niiden viereen kopioidaan msys-2.0.dll.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -21,6 +23,10 @@ RTL_REPO=https://github.com/osmocom/rtl-sdr
 RTL_REF=797f8143266d983c56d8f35d2d442527529dd8a5        # 2.0.3 (elokuu 2026)
 D1090_REPO=https://github.com/flightaware/dump1090
 D1090_REF=465e06330372ab0586a6a5063c66b60a8750f2b6      # lokakuu 2026
+ACARS_REPO=https://github.com/szpajder/libacars
+ACARS_REF=88402846bd0521627503e13c7c69e513f37979a0      # 2.2.3 (marraskuu 2026)
+VDL2_REPO=https://github.com/szpajder/dumpvdl2
+VDL2_REF=686e87f2294ef6275855ba7364bd4bb9a0f8f56a      # 2.7.0 (elokuu 2026)
 JOBS=$( (nproc || sysctl -n hw.ncpu) 2>/dev/null || echo 4)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -87,6 +93,11 @@ for t in rtl_test rtl_fm rtl_sdr; do
   $CC -std=gnu11 -O2 -w $ARCHS $DEFS -o "$OUT/$t$EXE" $t.c convenience/convenience.c $([ -f getopt/getopt.c ] && [ "$OS" = Windows ] && echo getopt/getopt.c) $LIBSRC $LINK $LIBS
 done
 cp ../COPYING "$OUT/LICENSE-rtl-sdr.txt"
+if [ "$FAKE" = "fake" ]; then
+  for f in dump1090 dumpvdl2; do [ -f "$HERE/../build/sdr/$f$EXE" ] && cp "$HERE/../build/sdr/$f$EXE" "$OUT/"; done
+  [ "$OS" = Windows ] && cp /usr/bin/msys-2.0.dll "$OUT/"
+  echo "== valmis (simuloitu tikku): $OUT"; exit 0
+fi
 
 echo "== dump1090 $D1090_REF"
 cd "$WORK"
@@ -118,20 +129,46 @@ case "$OS" in
   *)
     build1090 "$(uname -m)" Linux "$CC" ""; cp dump1090 "$OUT/" ;;
 esac
-[ "$OS" = Windows ] || strip "$OUT/dump1090" "$OUT"/rtl_* 2>/dev/null || true
 cp COPYING "$OUT/LICENSE-dump1090.txt"
+
+echo "== libacars $ACARS_REF ja dumpvdl2 $VDL2_REF"
+cd "$WORK"
+fetch "$ACARS_REPO" "$ACARS_REF" libacars
+fetch "$VDL2_REPO" "$VDL2_REF" dumpvdl2
+CM=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.6 -G "Unix Makefiles")
+[ "$OS" = Darwin ] && CM+=(-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0)
+# dumpvdl2 käyttää GLibistä vain jonoja ja tavutaulukkoa: ne ovat kansiossa tools/glib-shim, joten GLibiä ei tarvita käyttäjän koneella
+mkdir -p "$WORK/pc" "$WORK/acars/lib"
+quiet() { "$@" >"$WORK/log" 2>&1 || { grep -E "error|undefined|Error" "$WORK/log" | head -60; tail -20 "$WORK/log"; return 1; }; }
+( # MSYS: C11-tila piilottaa muuten mm. funktion strsep, eikä alloca tule stdlib.h:sta
+  [ "$OS" = Windows ] && { export PATH=/usr/bin CC=/usr/bin/gcc; CM+=("-DCMAKE_C_FLAGS=-D_GNU_SOURCE -include alloca.h"); }
+  # MIAM-pakkaus (zlib), XML ja OHMA jätetään pois: niiden sisältö näkyy viestissä sellaisenaan
+  quiet cmake -S libacars -B acars-build "${CM[@]}" -DZLIB=OFF -DLIBXML2=OFF -DJANSSON=OFF
+  quiet cmake --build acars-build -j"$JOBS" --target acars_static -- -k
+  cp "$(find acars-build -name 'libacars-2.a' | head -1)" acars/lib/
+  mkdir -p acars/include/libacars/asn1; cp libacars/libacars/*.h acars/include/libacars/; cp libacars/libacars/asn1/*.h acars/include/libacars/asn1/; find acars-build -name version.h -exec cp {} acars/include/libacars/ \;
+  printf 'Name: glib-2.0\nDescription: shim\nVersion: 2.80.0\nCflags: -I%s\nLibs: -lpthread\n' "$HERE/glib-shim" > pc/glib-2.0.pc
+  printf 'Name: libacars\nDescription: static\nVersion: 2.2.3\nCflags: -I%s\nLibs: -L%s -lacars-2 -lm\n' "$WORK/acars/include" "$WORK/acars/lib" > pc/libacars-2.pc
+  PKG_CONFIG_PATH="$WORK/pc" PKG_CONFIG_LIBDIR="$WORK/pc" quiet cmake -S dumpvdl2 -B vdl2-build "${CM[@]}" -DRTLSDR=OFF -DMIRISDR=OFF -DSDRPLAY=OFF \
+    -DSDRPLAY3=OFF -DSOAPYSDR=OFF -DETSY_STATSD=OFF -DSQLITE=OFF -DZMQ=OFF -DRAW_BINARY_FORMAT=OFF
+  quiet cmake --build vdl2-build -j"$JOBS" -- -k )
+cp "vdl2-build/src/dumpvdl2$EXE" "$OUT/"
+cp dumpvdl2/LICENSE "$OUT/LICENSE-dumpvdl2.txt"; cp libacars/LICENSE.md "$OUT/LICENSE-libacars.txt"
+[ "$OS" = Windows ] && /usr/bin/strip "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" || strip "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT"/rtl_* 2>/dev/null || true
 { echo "Separate programs started by Monitor for Amateur Radio / ohjelman käynnistämiä erillisiä ohjelmia"
   echo "rtl_test, rtl_fm, rtl_sdr – rtl-sdr (GPL-2.0-or-later): $RTL_REPO/tree/$RTL_REF"
   echo "  Modified / muutettu (tools/build_sdr.sh): convenience.c – empty strings for sticks that cannot be opened; rtl_fm.c – exits when the stick or the reader disappears"
   echo "libusb $LIBUSB_VER (LGPL-2.1-or-later), static: https://github.com/libusb/libusb/releases/tag/v$LIBUSB_VER"
   echo "dump1090 $VER (GPL-2.0-or-later): $D1090_REPO/tree/$D1090_REF"
   echo "  Modified / muutettu (tools/build_sdr.sh): interactive.c – no ncurses table view; SDR libraries left out, samples are read from standard input"
+  echo "dumpvdl2 2.7.0 (GPL-3.0-or-later), unmodified / muuttamaton: $VDL2_REPO/tree/$VDL2_REF"
+  echo "  Built with / käännetty: tools/glib-shim (MIT) in place of GLib / GLibin sijasta; libacars 2.2.3 (MIT), static: $ACARS_REPO/tree/$ACARS_REF"
   [ "$OS" = Windows ] && echo "msys-2.0.dll – MSYS2/Cygwin runtime (LGPL-3.0-or-later with linking exception): https://github.com/msys2/msys2-runtime"
   echo "Build script / käännösskripti: https://github.com/hannulma/monitor-for-amateur-radio/blob/main/tools/build_sdr.sh"; } > "$OUT/SOURCES.txt"
 case "$OS" in
-  Darwin) for f in rtl_test rtl_fm rtl_sdr dump1090; do lipo -archs "$OUT/$f"; done; otool -L "$OUT/rtl_fm" "$OUT/dump1090" ;;
-  Windows) ldd "$OUT/rtl_fm.exe" "$OUT/dump1090.exe" | grep -vi "/c/windows" || true ;;
-  *) ldd "$OUT/rtl_fm" "$OUT/dump1090" || true ;;
+  Darwin) for f in rtl_test rtl_fm rtl_sdr dump1090 dumpvdl2; do lipo -archs "$OUT/$f"; done; otool -L "$OUT/rtl_fm" "$OUT/dump1090" "$OUT/dumpvdl2" ;;
+  Windows) ldd "$OUT/rtl_fm.exe" "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" | grep -vi "/c/windows" || true ;;
+  *) ldd "$OUT/rtl_fm" "$OUT/dump1090" "$OUT/dumpvdl2" || true ;;
 esac
 ls -la "$OUT"
 echo "== valmis: $OUT"

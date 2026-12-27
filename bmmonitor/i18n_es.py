@@ -471,6 +471,8 @@ ES: dict[str, str] = {
     "Set your own callsign in the log settings": "Indica tu indicativo en los ajustes del log",
     "The reference lists are already being updated": "Las listas de referencias ya se están actualizando",
     "The list format has changed": "El formato de la lista ha cambiado",
+    "Aircraft messages are listened to with one dongle at a time": "Los mensajes de aviones se escuchan con un solo receptor a la vez",
+    "The program {p} is missing from this installation": "Falta el programa {p} en esta instalación",
     "The SDR programs are missing from this installation (when running from source, install rtl-sdr and dump1090)": "Faltan los programas SDR en esta instalación (si ejecutas desde el código fuente, instala rtl-sdr y dump1090)",
     "The dongle's driver is missing or wrong.": "Falta el controlador del receptor o no es el correcto.",
     "The app has no permission to use the dongle.": "El programa no tiene permiso para usar el receptor.",

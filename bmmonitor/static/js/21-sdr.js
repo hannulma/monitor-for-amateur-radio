@@ -1,10 +1,11 @@
 // SDR-tikut (0.54): Ohjelma → SDR-tikku. Tikun käyttö valitaan tässä; tila tulee S.sdr:stä, asetukset tallentuvat sdr-osaan (sdr.py).
 const SDR = {sig: "", busy: false, test: "", open: new Set(), rep: {}, err: ""};
-const SDR_USE = {off: "Ei käytössä", aprs: "APRS-asemat", adsb: "Lentokoneet (ADS-B)"};
+const SDR_USE = {off: "Ei käytössä", aprs: "APRS-asemat", adsb: "Lentokoneet (ADS-B)", vdl2: "Lentokoneiden viestit (VDL2)", both: "Lentokoneet ja viestit vuorotellen"};
+const SDR_CHIP = {aprs: "APRS", adsb: "Lentokoneet", vdl2: "VDL2", both: "Lentokoneet"};
 const SDR_GAINS = [0, 8.7, 16.6, 20.7, 25.4, 29.7, 33.8, 38.6, 42.1, 44.5, 49.6];
 const sdrView = () => document.body.classList.contains("viewonly");
 const sdrConf = id => (((S.config || {}).sdr || {}).sticks || []).find(s => s.id === id) || {};
-const sdrOn = use => (((S.config || {}).sdr || {}).sticks || []).some(s => s.use === use);
+const sdrOn = (...use) => (((S.config || {}).sdr || {}).sticks || []).some(s => use.includes(s.use));
 const sdrVisible = () => { const g = $("sdrSec"); return !!S && TAB === "asetukset" && g.classList.contains("on") && g.offsetParent !== null; };
 
 function sdrStatus(r) {      // [luokka, teksti]
@@ -19,7 +20,10 @@ function sdrStatus(r) {      // [luokka, teksti]
     const f = MHZ(sdrConf(r.id).hz || 144800000);
     return ["ok", r.count ? T("Kuuntelee {f}: {n} pakettia, viimeksi {a}", {f, n: r.count, a: ago(r.last)}) : T("Kuuntelee {f}, ei vielä paketteja", {f})];
   }
-  return ["ok", r.count ? T("{n} lentokonetta kuuluu, {m} kartalla", {n: r.count, m: r.planes}) + (r.rate ? " · " + T("{n} viestiä/s", {n: Math.round(r.rate).toLocaleString(LOC())}) : "") : T("Kuuntelee 1090 MHz, ei vielä lentokoneita")];
+  const air = r.count ? T("{n} lentokonetta kuuluu, {m} kartalla", {n: r.count, m: r.planes}) + (r.rate && r.now === "adsb" ? " · " + T("{n} viestiä/s", {n: Math.round(r.rate).toLocaleString(LOC())}) : "") : T("Kuuntelee 1090 MHz, ei vielä lentokoneita");
+  const msg = r.msgs ? T("{n} viestiä, viimeisin {a}", {n: r.msgs, a: ago(r.last)}) : r.frames ? T("Kanavilla on liikennettä, mutta ei vielä viestejä") : T("Kuuntelee 137 MHz:n aluetta, ei vielä viestejä");
+  if (r.use !== "adsb" && !((S.config || {}).acars || {}).enabled) return ["warn", T("Lentokoneiden viestit ovat pois päältä Valvonta-välilehdellä.")];
+  return ["ok", r.use === "adsb" ? air : r.use === "vdl2" ? msg : `${air} · ${msg} · ${T(r.now === "vdl2" ? "nyt viestien vuoro" : "nyt lentokoneiden vuoro")}`];
 }
 function sdrTestLine(t) {
   if (!t) return "";
@@ -34,6 +38,7 @@ function sdrCard(r) {
       ${use === "aprs" ? f("Taajuus", `<select data-s="pre"${dis}>${pre.map(p => opt(p.hz, `${MHZ(p.hz)} · ${T(p.n)}`, p.hz === hz)).join("")}${opt("", T("Muu taajuus…"), own)}</select>`) : ""}
       ${own ? f("MHz", `<input type="text" inputmode="decimal" data-s="mhz" value="${esc(dec(hz / 1e6))}" style="width:100px"${dis}>`) : ""}
     </div>
+    ${use === "both" ? `<div class="hint">${esc(T("Kaksi minuuttia lentokoneita, minuutti viestejä. Koneet pysyvät kartalla viestien ajan. Kahdella tikulla molempia voi kuunnella koko ajan."))}</div>` : use === "vdl2" ? `<div class="hint">${esc(T("Lentoyhtiöiden ja koneiden tekstiviestit. Viestit näkyvät Valvonta-välilehdellä ja koneen tiedoissa kartalla, vain tässä ohjelmassa."))}</div>` : ""}
     ${use === "off" ? "" : `<details data-more="${esc(r.id)}"${SDR.open.has(r.id) ? " open" : ""}><summary>${esc(T("Lisäasetukset"))}</summary><div class="frow">
       ${f("Nimi", `<input type="text" data-s="name" maxlength="40" value="${esc(c.name || "")}" placeholder="${esc(r.name)}" style="width:170px"${dis}>`)}
       ${f("Vahvistus", `<select data-s="gain"${dis}>${opt("", T("Automaattinen"), c.gain == null)}${SDR_GAINS.concat(c.gain != null && !SDR_GAINS.includes(c.gain) ? [c.gain] : []).map(g => opt(g, dec(g) + " dB", c.gain === g)).join("")}</select>`, "Pienennä, jos lähellä on vahvoja lähettimiä.")}
@@ -44,7 +49,8 @@ function sdrCard(r) {
   return `<div class="sdrcard" data-id="${esc(r.id)}"><div class="sdrh"><h3>${esc(r.name)}</h3>${r.serial ? `<span class="muted">${esc(T("sarjanumero {s}", {s: r.serial}))}</span>` : ""}</div>
     <div class="sdrst" data-st role="status"></div>${set}
     <div class="frow sdrb">${r.here && !sdrView() ? `<button type="button" data-act="test">${esc(T("Testaa tikku"))}</button>` : ""}
-      ${use === "aprs" || use === "adsb" ? `<button type="button" data-act="map">${esc(T("Avaa kartta"))}</button>` : ""}
+      ${use === "aprs" || use === "adsb" || use === "both" ? `<button type="button" data-act="map">${esc(T("Avaa kartta"))}</button>` : ""}
+      ${use === "vdl2" || use === "both" ? `<button type="button" data-act="msgs">${esc(T("Avaa viestit"))}</button>` : ""}
       ${!r.here && c.id && !sdrView() ? `<button type="button" data-act="forget">${esc(T("Unohda tikku"))}</button>` : ""}<span data-test></span></div>
     ${SDR.rep[r.id] ? `<details class="sdrrep"><summary>${esc(T("Testin raportti"))}</summary><button type="button" data-act="copy">${esc(T("Kopioi raportti"))}</button><pre>${esc(SDR.rep[r.id])}</pre></details>` : ""}</div>`;
 }
@@ -67,7 +73,7 @@ function sdrHelpHtml() {
 function renderSdr() {
   const x = (S && S.sdr) || {}, rows = x.sticks || [], on = rows.filter(r => r.use !== "off");
   const bad = on.some(r => r.st === "bad") || rows.some(r => r.here && !r.open);
-  const cnt = !rows.length ? "" : bad ? T("vaatii huomiota") : on.length ? on.map(r => r.use === "aprs" ? "APRS" : T("Lentokoneet")).join(", ") : T("Tikku löytyi");
+  const cnt = !rows.length ? "" : bad ? T("vaatii huomiota") : on.length ? on.map(r => T(SDR_CHIP[r.use])).join(", ") : T("Tikku löytyi");
   if ($("sdrCount").textContent !== cnt) $("sdrCount").textContent = cnt;
   if (!sdrVisible()) return;
   const sig = JSON.stringify([((S.config || {}).sdr || {}).sticks, rows.map(r => [r.id, r.here, r.open, r.name]), SDR.rep, x.tools, LANG, sdrView()]);
@@ -91,7 +97,7 @@ async function sdrSave(id, ch) {      // muutos yhteen tikkuun; muut tikut säil
   if (!s) return;
   Object.assign(s, ch); SDR.err = "";
   const j = await saveCfg({sdr: {sticks: list}});
-  if (j.ok) { S.config = j.config; if (ch.use) { fillAdsb(); if (typeof fillRx === "function") fillRx(); } } else SDR.err = j.error || T("Tallennus epäonnistui");
+  if (j.ok) { S.config = j.config; if (ch.use) { fillAdsb(); if (TAB === "valvonta") renderAcars(); if (typeof fillRx === "function") fillRx(); } } else SDR.err = j.error || T("Tallennus epäonnistui");
   SDR.sig = ""; renderSdr();
 }
 $("sdrList").addEventListener("change", e => {
@@ -110,6 +116,7 @@ $("sdrList").addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const id = b.closest(".sdrcard").dataset.id, a = b.dataset.act;
   if (a === "map") { showTab("aprs"); helpGo($("covMap").closest("section").querySelector("h2")); return; }
+  if (a === "msgs") { docGo("valv-acars"); return; }
   if (a === "copy") { const ok = await copyText(SDR.rep[id]); b.textContent = T(ok ? "Kopioitu" : "Kopiointi ei onnistunut"); return; }
   if (a === "forget") { const j = await saveCfg({sdr: {sticks: ((S.config.sdr || {}).sticks || []).filter(s => s.id !== id)}}); if (j.ok) S.config = j.config; else SDR.err = j.error; SDR.sig = ""; renderSdr(); return; }
   if (a === "test") {

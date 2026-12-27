@@ -1,10 +1,11 @@
 """Ohjelman oma SDR-osa simuloiduilla tikuilla ja oikeilla purkuohjelmilla: tunnistus, APRS (Direwolf), lentokoneet (dump1090), testi,
-irrotus, paluu ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
+irrotus, paluu, viestit (dumpvdl2), vuorottelu ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
 
 python tools/sdrtest/app_chain.py <kansio: build_sdr.sh … fake> <Direwolf-kansio>
 """
 import asyncio
 import json
+import logging
 import os
 import subprocess
 import sys
@@ -19,7 +20,7 @@ fake, dw = (Path(p).resolve() for p in sys.argv[1:3])
 tmp = Path(tempfile.mkdtemp())
 os.environ.update(BMM_SDR_DIR=str(fake), BMM_DIREWOLF=str(dw / f"direwolf{EXE}"), FAKE_SDR=str(tmp / "sdr.txt"))
 sys.path.insert(0, str(HERE.parent.parent))
-from bmmonitor import app  # noqa: E402
+from bmmonitor import app, sdr  # noqa: E402
 from bmmonitor.sdr import stick_id  # noqa: E402
 
 
@@ -27,15 +28,17 @@ def signals():
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "adsb", str(tmp / "a.iq"), "3"], check=True)
     (tmp / "m.txt").write_bytes(b"OH2BEA-9>APDW18,WIDE1-1:!6010.00N/02456.00E>Testi\n")
     subprocess.run([str(dw / f"gen_packets{EXE}"), "-r", "48000", "-o", str(tmp / "t.wav"), str(tmp / "m.txt")], check=True, cwd=str(dw), stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, str(HERE / "make_signals.py"), "vdl2", str(tmp / "v.iq"), "125", "-75"], check=True)
     with wave.open(str(tmp / "t.wav")) as w:
         (tmp / "t.raw").write_bytes(w.readframes(w.getnframes()) + b"\0" * 96000)
 
 
+MON = None
 STICKS = ("stick Realtek|RTL2838UHIDIR|00000001\n", "stick Nooelec|NESDR|00000001\n")
 
 
 def setup(sticks=STICKS, extra=""):
-    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\nfm 144800000 {tmp / 't.raw'}\n{extra}", "utf-8")
+    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\nfm 144800000 {tmp / 't.raw'}\n{extra}", "utf-8")
 
 
 async def until(what, fn, secs=40):
@@ -45,14 +48,28 @@ async def until(what, fn, secs=40):
             print(f"ok  {what} ({time.time() - t0:.1f} s)", flush=True)
             return
         await asyncio.sleep(0.1)
-    raise SystemExit(f"VIRHE: {what}")
+    print(f"VIRHE: {what}", hub_state(), sep="\n", flush=True)
+    for t in asyncio.all_tasks():
+        t.cancel()
+    os._exit(1)                                           # heti: jumissa oleva säie ei saa pitää testiä käynnissä
+
+
+def hub_state() -> str:
+    out = [json.dumps(MON.sdr.snapshot(), default=str)]
+    for sid, j in MON.sdr.jobs.items():
+        out += [f"--- {sid} {j['kind']} {j['dec'].returncode}", *j["stick"].lines]
+    for rid, ln in MON.aprsrx.links.items():
+        out += [f"--- {rid} {ln.status} {ln.dwp.state} {ln.dwp.proc and ln.dwp.proc.returncode}", *(ln.stick.lines if ln.stick else []), "Direwolf:", *ln.dwp.lines]
+    return "\n".join(out)
 
 
 async def main():
     signals()
     setup()
+    logging.basicConfig(level=logging.INFO, format="%(relativeCreated)d %(name)s %(message)s", stream=sys.stdout)
     (tmp / "c.json").write_text(json.dumps({"onboarded": True, "services": {"location": {"lat": 60.2, "lon": 24.9}}}), "utf-8")
-    mon = app.Monitor(tmp / "c.json")
+    global MON
+    MON = mon = app.Monitor(tmp / "c.json")
     hub, rx = mon.sdr, mon.aprsrx
     tasks = [asyncio.create_task(x) for x in (hub.run(), rx.run(), mon.adsb.run())]
     await until("tikut löytyivät", lambda: len(hub.found) == 2)
@@ -68,8 +85,8 @@ async def main():
     print(r["report"])
     n = rx.links[a].status["count"] if a in rx.links else 0
     await until("APRS jatkuu testin jälkeen", lambda: a in rx.links and rx.links[a].status["count"] > n)
-    old = [rx.links[a].stick, hub.adsb["stick"]]
-    procs = [rx.links[a].stick.proc, rx.links[a].dwp.proc, hub.adsb["stick"].proc, hub.adsb["dump"]]
+    old = [rx.links[a].stick, hub.jobs[b]["stick"]]
+    procs = [rx.links[a].stick.proc, rx.links[a].dwp.proc, hub.jobs[b]["stick"].proc, hub.jobs[b]["dec"]]
     setup(sticks=())                                     # molemmat irti: simuloitu tikku huomaa sen vasta seuraavassa avauksessa
     for s in old:
         s.proc.kill()
@@ -78,7 +95,23 @@ async def main():
     setup()
     await until("APRS palasi itsestään", lambda: snap(a)["st"] == "ok", 60)
     await until("lentokoneet palasivat itsestään", lambda: snap(b)["st"] == "ok", 60)
-    procs += [rx.links[a].stick.proc, rx.links[a].dwp.proc, hub.adsb["stick"].proc, hub.adsb["dump"]]
+    procs += [rx.links[a].stick.proc, rx.links[a].dwp.proc, hub.jobs[b]["stick"].proc, hub.jobs[b]["dec"]]
+    n = mon.acars.count
+    mon.update_config({"sdr": {"sticks": [{"id": a, "use": "vdl2"}, {"id": b, "use": "adsb"}]}})
+    await until("lentokoneen viesti dumpvdl2:lta", lambda: mon.acars.count > n)
+    m = mon.acars.msgs[0]
+    assert m["reg"] in ("OH-LWA", "SE-RKA") and m["kind"] == "VDL2" and m["freq"] in (136.975, 136.775), m
+    print(m)
+    procs += [hub.jobs[x][k] if k == "dec" else hub.jobs[x][k].proc for x in (a, b) for k in ("stick", "dec")]
+    sdr.SLOT.update(adsb=8, vdl2=5)
+    mon.acars.seen.clear()
+    n = mon.acars.count
+    mon.update_config({"sdr": {"sticks": [{"id": a, "use": "both"}, {"id": b, "use": "off"}]}})
+    seen = set()
+    await until("sama tikku vuorottelee", lambda: seen.add((hub.jobs.get(a) or {}).get("kind")) or {"adsb", "vdl2"} <= seen and mon.acars.count > n, 60)
+    assert len(mon.adsb.planes) == 3                      # koneet pysyvät kartalla viestien vuoron ajan
+    await until("vuoro vaihtuu takaisin", lambda: (hub.jobs.get(a) or {}).get("kind") == "adsb", 30)
+    procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
     mon.update_config({"sdr": {"sticks": []}})
     await until("kaikki ohjelmat sulkeutuivat", lambda: all(p.returncode is not None for p in procs), 20)
     for t in tasks:
