@@ -42,6 +42,7 @@ BANDS = (("160m", 1_810_000, 2_000_000, 1_850_000, "LSB"), ("80m", 3_500_000, 4_
          ("23cm", 1_240_000_000, 1_300_000_000, 1_297_500_000, "FM"))
 BAND = {b[0]: b for b in BANDS}
 HF_BANDS = tuple(b[0] for b in BANDS if b[1] < 60_000_000)
+OWN_BANDS = {"hf": tuple(b[0] for b in BANDS if b[1] < 30_000_000), **{b: (b,) for b in ("6m", "4m", "2m", "70cm", "23cm")}}     # käyttäjän valinta
 # APRS-taajuus maittain (sigidwiki.com/wiki/APRS); muualla ITU-alueella 1 on 144,800
 APRS_2M = {**dict.fromkeys(("US", "CA", "MX", "CO", "CL", "ID", "MY", "TH"), 144_390_000), "NZ": 144_575_000, "CN": 144_640_000,
            "TW": 144_640_000, "JP": 144_660_000, "AR": 144_930_000, "UY": 144_930_000, "AU": 145_175_000, "BR": 145_570_000}
@@ -223,7 +224,11 @@ class RigDesk:
         return have and not self._bad(rid, *{"tone": ("u TONE", "c"), "shift": ("r",), "split": ("s",), "sql": ("l SQL",)}.get(k, ()))
 
     def bands(self, r: dict) -> list[str]:
-        """Bandit, jotka radio kattaa; jos kattavuutta ei tiedetä, radion käytön mukaan."""
+        """Bandit, jotka radio kattaa: käyttäjän valinta, muuten radion ilmoitus ja viimeiseksi radion käyttö. Valinta on tarpeen, kun radio
+        esittäytyy toisena mallina (esim. FM-radion ohjaussilta HF-radiona)."""
+        own = [x for g in r.get("bands") or [] for x in OWN_BANDS.get(g, ())]
+        if own:
+            return [b[0] for b in BANDS if b[0] in own]
         rng = (self.caps.get(r["id"]) or {}).get("ranges") or []
         if rng:
             return [b[0] for b in BANDS if any(lo <= b[3] <= hi for lo, hi in rng)]

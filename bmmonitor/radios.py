@@ -287,6 +287,12 @@ def normalize_radios(items, old: list[dict] | None = None) -> list[dict]:
                 r["rig"] = rig_spec(it.get("rig") or prev.get(rid, {}).get("rig") or {})
             except ValueError:
                 raise ValueError(tr("Radion ohjaus: tarkista osoite tai malli ja CAT-portti ({n})", n=r["name"] or kind)) from None
+            own = it.get("bands", prev.get(rid, {}).get("bands"))
+            if own:
+                from .rigdesk import OWN_BANDS
+                if not isinstance(own, list) or any(b not in OWN_BANDS for b in own):
+                    raise ValueError(tr("Virheellinen valinta"))
+                r["bands"] = [b for b in OWN_BANDS if b in own]
         if isinstance(prev.get(rid, {}).get("mem"), list):
             r["mem"] = prev[rid]["mem"]             # muistipaikat muutetaan vain radiopaneelista
         out.append(r)

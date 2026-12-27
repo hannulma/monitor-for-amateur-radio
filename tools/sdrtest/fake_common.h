@@ -1,7 +1,7 @@
 /* Simuloitujen vastaanottimien (fake_rtlsdr.c, fake_airspy.c) yhteinen osa: asetustiedosto, signaalit ja kello. Vain testeihin. MIT.
  *
  * Asetukset tiedostossa, jonka polku on ympäristömuuttujassa FAKE_SDR (rivejä "avain arvo"):
- *   stick <valmistaja>|<tuote>|<sarjanumero>     yksi rivi RTL-SDR-tikkua kohti
+ *   stick <valmistaja>|<tuote>|<sarjanumero>[|<viritin>]     yksi rivi RTL-SDR-tikkua kohti (viritin: R820T, FC0013, FC0012, E4000, FC2580)
  *   airspy <sarjanumero> [<nopeus> <nopeus>]     yksi rivi Airspyä kohti (oletus 10000000 2500000 = R2)
  *   fm <Hz> <tiedosto>      16-bittinen monoääni (raaka, 48000 Hz) FM-moduloituna taajuudella, toistetaan
  *   ssb <Hz> <tiedosto>     sama ääni yläsivukaistalla (USB)
@@ -28,7 +28,7 @@
 #endif
 
 #define MAXSRC 8
-static struct { char v[64], p[64], s[64]; } sticks[8];
+static struct { char v[64], p[64], s[64], t[16]; } sticks[8];
 static struct { unsigned long long sn; unsigned rates[2]; } spies[4];
 static int n_spies;
 static int n_sticks, loaded, open_err, lose_after = -1, fast, utc, n_src;
@@ -50,8 +50,9 @@ static void load(void) {
 	while (fgets(line, sizeof line, f)) {
 		line[strcspn(line, "\r\n")] = 0;
 		if (!strncmp(line, "stick ", 6) && n_sticks < 8) {
-			char *a = line + 6, *b = strchr(a, '|'), *c = b ? strchr(b + 1, '|') : NULL;
-			if (b && c) { *b = *c = 0; snprintf(sticks[n_sticks].v, 64, "%s", a); snprintf(sticks[n_sticks].p, 64, "%s", b + 1); snprintf(sticks[n_sticks].s, 64, "%s", c + 1); n_sticks++; }
+			char *a = line + 6, *b = strchr(a, '|'), *c = b ? strchr(b + 1, '|') : NULL, *t = c ? strchr(c + 1, '|') : NULL;
+			if (t) *t++ = 0;
+			if (b && c) { *b = *c = 0; snprintf(sticks[n_sticks].t, 16, "%s", t ? t : "R820T"); snprintf(sticks[n_sticks].v, 64, "%s", a); snprintf(sticks[n_sticks].p, 64, "%s", b + 1); snprintf(sticks[n_sticks].s, 64, "%s", c + 1); n_sticks++; }
 		} else if (!strncmp(line, "airspy ", 7) && n_spies < 4) {
 			spies[n_spies].rates[0] = 10000000; spies[n_spies].rates[1] = 2500000;
 			sscanf(line + 7, "%llx %u %u", &spies[n_spies].sn, &spies[n_spies].rates[0], &spies[n_spies].rates[1]); n_spies++;

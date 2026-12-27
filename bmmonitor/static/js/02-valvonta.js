@@ -62,11 +62,12 @@ function acarsFor(a) {     // ADS-B-kortti: saman koneen viimeisimmät viestit
 function renderAcars() {
   const c = S.config.acars || {}, A = S.acars || {};
   $("acOn").checked = !!c.enabled; $("acOnTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
-  const srcs = A.sources || [];
+  const own = ((S.sdr && S.sdr.sticks) || []).some(r => r.use === "vdl2" || r.use === "both");      // tikun tila on omalla rivillään
+  const srcs = (A.sources || []).filter(x => !own || !x.src.startsWith("sdr:"));
   $("acState").innerHTML = !c.enabled ? esc(T("Pois päältä. Helpoin tapa on SDR-tikku: Ohjelma → SDR-tikku. Myös dekooderi (acarsdec, dumpvdl2, vdlm2dec) tai acars_router voi lähettää viestejä tälle koneelle."))
     : srcs.length ? srcs.map(x => `<span class="${x.error ? "bad" : x.n ? "ok" : "muted"}">${x.error ? "✕" : "●"} ${esc(x.src.startsWith("sdr:") ? T("SDR-tikku") + " " + x.src.slice(4) : x.src)}${x.error ? ": " + esc(x.error)
       : x.n ? " · " + esc(T("{n} viestiä, viimeisin {a}", {n: x.n, a: ago(x.last)})) : " · " + esc(T("odottaa viestejä"))}</span>`).join(" · ")
-      : sdrOn("vdl2", "both") ? `<span class="muted">● ${esc(T("SDR-tikku kuuntelee, ei vielä viestejä"))}</span>` : `<span class="warn">${esc(T("Ei lähteitä: valitse SDR-tikku, UDP-portti tai acars_router."))}</span>`;
+      : own ? "" : `<span class="warn">${esc(T("Ei lähteitä: valitse SDR-tikku, UDP-portti tai acars_router."))}</span>`;
   const q = $("acFind").value.trim().toUpperCase();
   const list = ACARS.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text].some(v => String(v || "").toUpperCase().includes(q)));
   $("acCount").textContent = c.enabled && ACARS.length ? `· ${list.length}` : "";
@@ -95,6 +96,7 @@ $("acSave").onclick = async () => {
   S.config = j.config; $("acErr").textContent = ""; $("acUdp").value = j.config.acars.udp; $("acTcp").value = j.config.acars.tcp;
   renderAcars(); setTimeout(() => acLoad(true), 2000);
 };
+const adsbSrcName = () => { const s = (S.config.adsb || {}).source || "adsbfi"; return s === "sdr" ? T("SDR-tikku") : s === "radarcape" ? "Radarcape" : s === "local" ? T("oma vastaanotin") : T("{n} (verkko)", {n: s === "adsblol" ? "adsb.lol" : "adsb.fi"}); };
 function renderValv() {
   if (TAB !== "valvonta" || !S) return;
   safe(renderAcars); acLoad();
@@ -130,10 +132,10 @@ function renderValv() {
   planes.sort((a, b) => (b.emergency ? 1 : 0) - (a.emergency ? 1 : 0) || (a.km ?? 1e9) - (b.km ?? 1e9));
   const ls = [!home ? `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>` : "",
     !dc.enabled ? esc(T("Haku pois päältä")) : P.ok === false ? `<span class="bad">${esc(P.error || "")}</span>`
-      : P.updated ? esc(T("päivitetty {ago}", {ago: ago(P.updated)})) : ""].filter(Boolean).join(" · ");
+      : [esc(T("Lähde: {s}", {s: adsbSrcName()})), P.updated ? esc(T("päivitetty {ago}", {ago: ago(P.updated)})) : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
   if ($("vlState").dataset.h !== ls) { $("vlState").innerHTML = ls; $("vlState").dataset.h = ls; }
   const em = valvPlanes.filter(a => a.emergency).length;
-  gchip("vlChip", [["muted", T("{n} lentokonetta", {n: valvPlanes.length})], em ? ["bad", T("hätäkoodi: {n}", {n: em})] : null,
+  gchip("vlChip", [["muted", T("{n} lentokonetta", {n: valvPlanes.length})], dc.enabled ? ["muted", adsbSrcName()] : null, em ? ["bad", T("hätäkoodi: {n}", {n: em})] : null,
     dc.alert ? ["ok", T("hätäkoodit päällä")] : ["muted", T("hätäkoodit pois")]]);
   const spd = a => a.kmh == null ? "" : IMPERIAL() ? Math.round(a.kmh / 1.609) + " mph" : a.kmh + " km/h";
   const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, planeTxt.get(a).text) : ""}</td>

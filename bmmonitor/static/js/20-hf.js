@@ -29,6 +29,12 @@ function hfRig(band) {        // valittu radio, jos se kattaa bandin; muuten ens
   const l = tuneRigs(band); let id = ""; try { id = localStorage.getItem("bmm.hfRig") || ""; } catch (e) { id = ""; }
   return l.find(r => r.id === id) || l[0] || null;
 }
+// HF-listan valittu laite: radio tai HF:ää kuunteleva SDR-tikku (vain vastaanotto). Lokiin ja aktivointeihin käytetään vain radioita (hfRig).
+const hfStick = () => !hfView() && hrSt() ? {id: "sdr", name: T("{n} (vain vastaanotto)", {n: hrRow().name || T("SDR-tikku")}), hz: hrCur().hz, mode: hrCur().m, rx: true} : null;
+function hfSel() {
+  const l = hfRigs(), st = hfStick(); let id = ""; try { id = localStorage.getItem("bmm.hfRig") || ""; } catch (e) { id = ""; }
+  return st && (id === "sdr" || !l.length) ? st : l.find(r => r.id === id) || l[0] || null;
+}
 const rigLogMode = m => /^PKT/.test(m) ? "" : /^RTTY/.test(m) ? "RTTY" : m === "USB" || m === "LSB" ? "SSB" : m === "CWR" ? "CW" : m === "FMN" ? "FM" : m;
 const hzBand = hz => { const m = hz / 1e6; const r = [["160m", 1.8, 2], ["80m", 3.5, 4], ["60m", 5.25, 5.45], ["40m", 7, 7.3], ["30m", 10.1, 10.15], ["20m", 14, 14.35], ["17m", 18.068, 18.168], ["15m", 21, 21.45], ["12m", 24.89, 24.99],
   ["10m", 28, 29.7], ["6m", 50, 54], ["4m", 70, 71], ["2m", 144, 148], ["70cm", 420, 450], ["23cm", 1240, 1300]].find(x => m >= x[1] && m <= x[2]); return r ? r[0] : ""; };
@@ -75,13 +81,13 @@ function hfBy(r) {
 function hfRow(r, i, rig, canTune) {
   const on = rig && rig.hz && Math.abs(rig.hz - r.tune.hz) <= (r.cls === "PH" ? 1000 : 300);
   const tags = [r.cq ? `<span class="hft cq">CQ</span>` : "", r.need ? `<span class="hft need ${r.need}">${esc(T(HF_NEED[r.need]))}</span>` : "", r.dupe ? `<span class="hft">${esc(T("pidetty"))}</span>` : "", r.friend ? `<span class="hft fr">★ ${esc(T("kaveri"))}</span>` : "",
-    r.ref ? `<span class="prog ${esc(r.ref.prog)}" title="${esc(r.ref.name || "")}">${esc(r.ref.ref)}</span>` : "", on ? `<span class="hft on">${esc(T("radiossa"))}</span>` : ""].join("");
+    r.ref ? `<span class="prog ${esc(r.ref.prog)}" title="${esc(r.ref.name || "")}">${esc(r.ref.ref)}</span>` : "", on ? `<span class="hft on">${esc(T(rig.rx ? "kuuntelussa" : "radiossa"))}</span>` : ""].join("");
   return `<div class="hfrow${on ? " on" : ""}" data-i="${i}">
     <div class="c1"><b>${esc(r.call)}</b> <span class="muted">${esc(r.flag || "")} ${esc(r.name)}</span>${tags ? `<span class="tags">${tags}</span>` : ""}</div>
     <div class="c2"><b>${esc(MHZ(Math.round(r.khz * 1000)))}</b> <span class="hfmd ${r.cls}">${esc(r.md)}</span>${r.split ? `<br><span class="warn">${esc(T("kuuntelee {f}", {f: MHZ(Math.round(r.split * 1000))}))}</span>` : ""}</div>
     <div class="c3">${esc(ago(r.t))} · ${esc(hfBy(r))}${r.cmt ? `<br><span class="muted">${esc(r.cmt)}</span>` : ""}</div>
     <div class="c4 muted" title="${esc(r.exact ? "" : T("sijainti maan tarkkuudella"))}">${esc(hfKm(r.km, r.az))}</div>
-    <div class="c5">${r.reply && !hfView() ? `<button type="button" class="primary" data-hfreply="${esc(r.call)}">${esc(T("Vastaa"))}</button>` : canTune ? `<button type="button" data-hftune="${i}">${esc(T("Viritä"))}</button>` : ""}${hrSt() && !hfView() ? `<button type="button" class="hfear" data-hrspot="${i}" title="${esc(T("Kuuntele SDR-tikulla"))}" aria-label="${esc(T("Kuuntele SDR-tikulla"))}">${ICON_PLAY}</button>` : ""}${hfView() ? "" : `<button type="button" data-hflog="${i}">${esc(T("Kirjaa"))}</button>`}</div></div>`;
+    <div class="c5">${r.reply && !hfView() ? `<button type="button" class="primary" data-hfreply="${esc(r.call)}">${esc(T("Vastaa"))}</button>` : canTune ? `<button type="button" data-hftune="${i}">${esc(T("Viritä"))}</button>` : ""}${hrSt() && !hfView() && !(rig && rig.rx) ? `<button type="button" class="hfear" data-hrspot="${i}" title="${esc(T("Kuuntele SDR-tikulla"))}" aria-label="${esc(T("Kuuntele SDR-tikulla"))}">${ICON_PLAY}</button>` : ""}${hfView() ? "" : `<button type="button" data-hflog="${i}">${esc(T("Kirjaa"))}</button>`}</div></div>`;
 }
 function hfDraw() {
   if (TAB !== "hf") return;
@@ -93,8 +99,8 @@ function hfDraw() {
     const m = mx[b] || {}, n = HF.cls ? m[HF.cls] || 0 : (m.PH || 0) + (m.CW || 0) + (m.DG || 0);
     return `<button type="button" data-hfband="${b}" class="${HF.bands.has(b) ? "on" : ""}${n ? "" : " none"}" aria-pressed="${HF.bands.has(b)}" title="${esc(m.need ? T("tarvitsemiasi: {n}", {n: m.need}) : "")}"><b>${esc(rdBand(b))}</b><span>${n}${m.need ? " ★" : ""}</span></button>`;
   }).join("") + (HF.bands.size ? `<button type="button" class="linkbtn" data-hfband="">${esc(T("Kaikki bandit"))}</button>` : "") : "");
-  const rig = hfRig(""), rigs = {};
-  HF_BANDS_UI.forEach(b => { rigs[b] = tuneRigs(b).length > 0; });
+  const rig = hfSel(), rigs = {};
+  HF_BANDS_UI.forEach(b => { rigs[b] = !!(rig && rig.rx) || tuneRigs(b).length > 0; });
   set("hfRows", rows.map((r, i) => hfRow(r, i, rig, rigs[r.band])).join("") + (d && d.total > rows.length ? `<div class="hint" style="padding:8px 14px">${esc(T("Näytetään {n} uusinta. Rajaa listaa bandin tai lajin mukaan.", {n: rows.length}))}</div>` : ""));
   let e = "";
   if (!h.enabled) e = `<p>${esc(T("Näet yhdestä listasta, mitkä asemat HF-bandeilla kuuluvat juuri nyt lähialueellasi. Ohjelma kirjautuu DX-klusteriin omalla kutsullasi eikä lähetä sinne mitään itsestään."))}</p>${hfView() ? "" : `<button type="button" class="primary" data-hfon="hf">${esc(T("Ota käyttöön"))}</button>`}`;
@@ -115,28 +121,33 @@ function hfState() {
   const tip = [];
   if (h.enabled && d && !d.home) tip.push(esc(T("Aseta kotisijainti, niin ohjelma tietää, mikä on lähialuetta.")) + btn("loc", "Kotisijainti"));
   if (h.enabled && d && !d.log) tip.push(esc(T("Uudet maat ja bandit merkitään, kun lokissa on suoria radioyhteyksiä.")) + btn("log", "Tuo loki (ADIF)"));
-  if (h.enabled && !hfView() && !hfRigs().length) tip.push(esc(T("Viritä-painike tulee näkyviin, kun lisäät radion, jota voi ohjata tietokoneelta (CAT).")) + btn("rig", "Lisää radio"));
+  const sd = hfView() || hrSt() ? null : hfIdle();
+  if (sd) tip.push(sd.use === "off" ? esc(T("SDR-tikku {n} on kiinni.", {n: sd.name})) + btn("sdrhf", "Kuuntele HF:ää tikulla") : esc(T("SDR-tikku {n} on muussa käytössä: {u}.", {n: sd.name, u: T(SDR_USE[sd.use])})) + btn("sdrgo", "Vaihda käyttöä"));
+  if (h.enabled && !hfView() && !hfRigs().length && !hrSt()) tip.push(esc(T("Viritä-painike tulee näkyviin, kun lisäät radion, jota voi ohjata tietokoneelta (CAT).")) + btn("rig", "Lisää radio"));
   const x = out.join(" ") + (tip.length ? `<br>${tip.join("<br>")}` : "");
   if ($("hfStatus").dataset.h !== x) { $("hfStatus").dataset.h = x; $("hfStatus").innerHTML = x; }
 }
 function hfRigNow() {
-  const l = hfRigs(), r = hfRig(""), box = $("hfRigBox");
+  const l = [...hfRigs(), hfStick()].filter(Boolean), r = hfSel(), box = $("hfRigBox");
   box.hidden = !l.length; if (!l.length) return;
   const o = l.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
   if ($("hfRig").dataset.h !== o) { $("hfRig").dataset.h = o; $("hfRig").innerHTML = o; }
   if (document.activeElement !== $("hfRig")) $("hfRig").value = r ? r.id : l[0].id;
-  $("hfRigNow").textContent = r && r.hz ? MHZ(r.hz) + " " + rdMode(r.mode) : "";
+  $("hfRigNow").textContent = r && r.hz ? MHZ(r.hz) + " " + (r.mode === "DIGI" ? T("Digi") : r.rx ? r.mode : rdMode(r.mode)) : "";
 }
 function renderHf() {
   const h = (S && S.hf) || {};
   $("hfEnabled").checked = !!h.enabled; $("hfEnabledTxt").textContent = T(h.enabled ? "Päällä" : "Pois");
   $("qRig").hidden = !hfRigs().length && !tuneRigs("").length;
   if (TAB !== "hf") return;
-  const r = hfRig(""), at = r ? r.id + r.hz : "";
+  const r = hfSel(), at = r ? r.id + r.hz : "";
   if (!!HF.data !== !!h.enabled) hfLoad(true); else if (at !== HF.at || HF.stick !== !!hrSt()) hfDraw(); else { hfState(); hfRigNow(); }
   HF.at = at; HF.stick = !!hrSt();
 }
+const hfIdle = () => { const l = ((S && S.sdr && S.sdr.sticks) || []).filter(r => r.here && r.open); return l.find(r => r.use === "off") || l[0] || null; };
 async function hfOn(k) {
+  if (k === "sdrhf") { const r = hfIdle(); if (r) { await sdrSave(r.id, {use: "hf"}); unfold("hf-rx"); } return; }
+  if (k === "sdrgo") { unfold("hf-rx"); return; }
   if (k === "far") { $("hfNear").checked = false; hfKeep(); hfLoad(true); return; }
   if (k === "cfg") { unfold("hf-settings"); sgShow("hf-cfg", true); $("hfNode").focus(); return; }
   if (k === "loc") { showTab("palvelut"); setTimeout(() => { $("locText").scrollIntoView({behavior: "smooth", block: "center"}); $("locText").focus(); }, 80); return; }
@@ -155,7 +166,7 @@ document.querySelector('[data-fold="hf-list"]').addEventListener("click", e => {
   if (b.dataset.hfcls != null) { HF.cls = b.dataset.hfcls; hfKeep(); hfLoad(true); }
   else if (b.dataset.hfband != null) { const k = b.dataset.hfband; if (!k) HF.bands.clear(); else if (!HF.bands.delete(k)) HF.bands.add(k); hfKeep(); hfLoad(true); }
   else if (b.dataset.hfon) hfOn(b.dataset.hfon);
-  else if (b.dataset.hftune) { const r = rows[+b.dataset.hftune]; if (r) tuneSpot($("hfMsg"), r.band, r.tune, r.call).then(hfDraw); }
+  else if (b.dataset.hftune) { const r = rows[+b.dataset.hftune]; if (r) { const s = hfSel(); if (s && s.rx) hrSpot(r); else tuneSpot($("hfMsg"), r.band, r.tune, r.call).then(hfDraw); } }
   else if (b.dataset.hrspot) { const r = rows[+b.dataset.hrspot]; if (r) hrSpot(r); }
   else if (b.dataset.hfreply) wsReply(b.dataset.hfreply);
   else if (b.dataset.hflog) { const r = rows[+b.dataset.hflog]; if (r) hfLog(r); }
@@ -212,7 +223,7 @@ $("btnHfSave").onclick = async () => {
 };
 
 // ---------- oma spotti ----------
-function rigFreqTo(id) { const r = hfRig(""); if (r && r.hz) $(id).value = (r.hz / 1e6).toFixed(4).replace(/0$/, ""); return r; }
+function rigFreqTo(id) { const r = hfSel(); if (r && r.hz) $(id).value = (r.hz / 1e6).toFixed(4).replace(/0$/, ""); return r; }
 $("hsRig").onclick = () => { if (!rigFreqTo("hsFreq")) $("hsMsg").innerHTML = `<span class="bad">${esc(T("Radion taajuutta ei saatu (radion ohjaus)"))}</span>`; };
 $("hsSend").onclick = async () => {
   const f = parseFloat($("hsFreq").value.trim().replace(",", ".")), out = (c, t) => { $("hsMsg").innerHTML = `<span class="${c}">${esc(t)}</span>`; };

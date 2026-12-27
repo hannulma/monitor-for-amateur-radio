@@ -75,12 +75,13 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   (APRS → Settings → Messages → APRS messages on the radio; route automatic / APRS-IS / radio / radio and APRS-IS, off by default).
   *Show all heard traffic* also lists messages to other stations, bulletins (BLN) and their acks heard on the radio,
   dimmed; they are never acknowledged and raise no alerts.
-- **SDR dongle without a radio** – an inexpensive RTL-SDR USB dongle (RTL2832U chip, any brand), an Airspy R2 or an Airspy Mini listens to APRS (2 m, 70 cm or
+- **SDR dongle without a radio** – an inexpensive RTL-SDR USB dongle (RTL2832U or RTL2838U chip, any brand), an Airspy R2 or an Airspy Mini listens to APRS (2 m, 70 cm or
   the satellite frequency), aircraft (ADS-B, 1090 MHz), aircraft text messages (VDL2, around 137 MHz) or shortwave (see [HF](#hf)). Plug it in, open *App → SDR dongle* and choose what it listens to; the
   app starts the bundled decoders in the background. An APRS dongle works like a receive-only radio: map, iGate, coverage and
   *Am I heard?*. Aircraft appear on the map's aircraft layer and messages in the Monitoring tab and
   in the aircraft's details; one dongle can also do both in turns. One use per dongle at a time, several dongles can run side by
-  side. *Test the dongle* checks it and makes a report you can copy. On Windows an RTL-SDR dongle needs the
+  side. You can see the dongle's status and change its use in the HF and Monitoring tabs too. *Test the dongle* checks it and makes a report
+  you can copy. Older tuners work within their limits: an FC0013 hears aircraft less well and an FC0012 does not reach 1090 MHz; the app tells you. On Windows an RTL-SDR dongle needs the
   WinUSB driver once (the app shows the steps with Zadig); an Airspy needs no separate driver. On Linux the distribution's rtl-sdr or airspy package
   gives the permission. The dongle never transmits.
 - **Sound-card radio without other programs** – radio type *Sound card, packet 1200 (the app's own Direwolf)* for a radio
@@ -448,7 +449,7 @@ and undocumented; the integration follows Pat 1.0.
 - **Listening with the SDR dongle** – when HF listening is chosen as the dongle's use (*App → SDR dongle*), the HF tab has its own
   receiver: frequency, bands and the modes USB, LSB, CW, AM, FT8, FT4 and other digi. You hear the sound in the browser, also on other devices on
   your local network. FT8 and FT4 messages are decoded in the app: the country and new countries and bands are shown at once, and the stations
-  are also added to *Who can be heard now* and the Propagation map. The speaker button in the list tunes the dongle to the station. Shortwave needs
+  are also added to *Who can be heard now* and the Propagation map. The speaker button in the list tunes the dongle to the station, and you can also choose the dongle in the list's *Radio* menu (receive only). Shortwave needs
   an HF antenna and a dongle with an HF input (for example RTL-SDR Blog V3 or V4, or DX Patrol); other dongles only hear frequencies above
   24 MHz (12 m, 10 m and 6 m). An Airspy R2 or Mini needs the SpyVerter converter for shortwave; its offset is taken into account automatically.
   The computer's clock must be right.

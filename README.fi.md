@@ -207,12 +207,14 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   (APRS → Asetukset → Viestit → APRS-viestit radiolla; reitti automaattinen / APRS-IS / radio / radio ja APRS-IS, oletuksena pois).
   Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
   ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
-- **SDR-tikku ilman radiota:** edullinen RTL-SDR-tikku (piiri RTL2832U, merkillä ei ole väliä), Airspy R2 tai Airspy Mini kuuntelee APRS:ää (2 m, 70 cm tai
+- **SDR-tikku ilman radiota:** edullinen RTL-SDR-tikku (piiri RTL2832U tai RTL2838U, merkillä ei ole väliä), Airspy R2 tai Airspy Mini kuuntelee APRS:ää (2 m, 70 cm tai
   satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz), lentokoneiden tekstiviestejä (VDL2, noin 137 MHz) tai lyhytaaltoja (katso [HF](#hf)). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
   ohjelma käynnistää mukana tulevat purkuohjelmat taustalle. APRS-tikku toimii kuin vain vastaanottava radio: kartta, iGate,
   kuuluvuus ja *Kuulunko minä?*. Lentokoneet näkyvät kartan lentokonetasolla ja viestit Valvonta-välilehdellä ja
   koneen tiedoissa; yksi tikku osaa myös vuorotella näitä kahta. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
-  voi toimia rinnakkain. *Testaa tikku* tarkistaa tikun ja tekee kopioitavan raportin. RTL-SDR-tikku tarvitsee Windowsissa kerran
+  voi toimia rinnakkain. Tikun tilan näkee ja käytön voi vaihtaa myös HF- ja Valvonta-välilehdillä. *Testaa tikku* tarkistaa tikun
+  ja tekee kopioitavan raportin. Vanhemmat virittimet toimivat rajoillaan: FC0013 kuulee lentokoneita heikommin, ja FC0012 ei yllä
+  lentokoneiden 1090 MHz:iin; ohjelma kertoo tästä. RTL-SDR-tikku tarvitsee Windowsissa kerran
   WinUSB-ajurin (ohjelma näyttää vaiheet Zadigilla), Airspy ei tarvitse erillistä ajuria. Linuxissa oikeuden antaa jakelun paketti
   rtl-sdr tai airspy. Tikulla ei voi lähettää.
 - **Äänikorttiradio ilman muita ohjelmia:** radiotyyppi *Äänikortti, packet 1200 (ohjelman oma Direwolf)* radiolle, jonka
@@ -502,7 +504,7 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 - **Kuuntelu SDR-tikulla** – kun tikun käytöksi on valittu HF-kuuntelu (*Ohjelma → SDR-tikku*), HF-välilehdellä on oma vastaanotin:
   taajuus, bandit ja lajit USB, LSB, CW, AM, FT8, FT4 ja muu digi. Ääni kuuluu selaimessa, myös lähiverkon muilla laitteilla. FT8- ja FT4-viestit
   puretaan ohjelmassa: maa, uudet maat ja bandit näkyvät heti, ja asemat tulevat myös *Kuka kuuluu nyt* -listaan ja Radiosään kartalle.
-  Listan kaiutinpainike virittää tikun aseman taajuudelle. Lyhytaallot tarvitsevat HF-antennin ja tikun, jossa on HF-tulo (esim. RTL-SDR
+  Listan kaiutinpainike virittää tikun aseman taajuudelle, ja tikun voi valita myös listan *Radio*-valikosta (vain vastaanotto). Lyhytaallot tarvitsevat HF-antennin ja tikun, jossa on HF-tulo (esim. RTL-SDR
   Blog V3 tai V4 tai DX Patrol); muut tikut kuulevat vain yli 24 MHz:n taajuudet (12 m, 10 m ja 6 m).
   Airspy R2 ja Mini tarvitsevat lyhytaalloille SpyVerter-muuntimen, jonka siirto otetaan huomioon itsestään. Tietokoneen kellon pitää olla oikeassa.
 - **SDR-tikku WSJT-X:n, JTDX:n ja JS8Callin vastaanottimena** – ohjelma soittaa tikun äänen virtuaaliseen äänikaapeliin (Linuxissa

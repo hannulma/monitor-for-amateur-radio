@@ -1,5 +1,5 @@
 """Ohjelman oma SDR-osa simuloiduilla tikuilla ja oikeilla purkuohjelmilla: tunnistus, APRS (Direwolf), lentokoneet (dump1090), testi,
-irrotus, paluu, viestit (dumpvdl2), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio), Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
+irrotus, paluu, viestit (dumpvdl2), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio), viritin FC0013, Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
 
 python tools/sdrtest/app_chain.py <kansio: build_sdr.sh … fake> <Direwolf-kansio>
 """
@@ -136,6 +136,24 @@ async def main():
     await hf.tune(m="FT4")
     await until("FT4-viestit toiselta taajuudelta", lambda: any(d["m"] == "FT4" and d["call"] == "OH2BEA" for d in hf.decodes), 60)
     procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
+    # Vanhempi tikku, jossa on viritin FC0013: samat ohjelmat, omat vahvistukset ja raja 1100 MHz:ssä
+    old = ("stick Realtek|RTL2838UHIDIR|00000013|FC0013\n",)
+    setup(sticks=old)
+    mon.update_config({"sdr": {"sticks": [], "wsjtx": {"on": False}}})
+    await hub.scan()
+    o = stick_id("Realtek", "RTL2838UHIDIR", "00000013")
+    r = await hub.test(o)
+    assert r["ok"] and "FC0013" in r["tuner"], r
+    dev = {k: hub.found[0][k] for k in ("id", "vendor", "product", "serial", "n")}
+    hub.air.update(n=0, pos=0, total=None)
+    mon.update_config({"sdr": {"sticks": [{**dev, "use": "adsb"}]}})
+    await until("FC0013: lentokoneet", lambda: hub.air["pos"] == 3)
+    assert "fake: gain 19.7" in hub.jobs[o]["stick"].lines and snap(o)["edge"] and snap(o)["gains"][0] == 19.7, snap(o)
+    procs += [hub.jobs[o]["stick"].proc, hub.jobs[o]["dec"]]
+    mon.update_config({"sdr": {"sticks": [{**dev, "use": "aprs", "gain": -9.9}]}})
+    await until("FC0013: APRS-paketti", lambda: snap(o).get("count"))
+    assert "fake: gain -9.9" in rx.links[o].stick.lines, list(rx.links[o].stick.lines)
+    procs += [rx.links[o].stick.proc, rx.links[o].dwp.proc]
     # Airspy R2: samat käytöt, näytteet airspyrx-ohjelmalta
     setup(sticks=(f"airspy {SPY}\n",))
     mon.update_config({"sdr": {"sticks": [], "wsjtx": {"on": False}}})

@@ -131,7 +131,9 @@ function hrWsHtml(h) {
   return x;
 }
 function hrDraw() {
-  const h = hrSt(), sec = $("hrSec"); sec.hidden = !h; if (!h || TAB !== "hf") return;
+  const h = hrSt(); $("hrSec").hidden = !h && !((S && S.sdr && S.sdr.sticks) || []).some(r => r.here);
+  $("hrMain").hidden = !h; if (!h) $("hrCount").textContent = "";
+  if (!h || TAB !== "hf") return;
   const c = hrCur(), r = hrRow(), v = hfView(), ft = c.m === "FT8" || c.m === "FT4", b = hzBand(c.hz), set = (id, x) => { const e = $(id); if (e.dataset.h !== x) { e.dataset.h = x; e.innerHTML = x; } };
   $("hrCount").textContent = `${MHZ(c.hz)} ${c.m === "DIGI" ? T("Digi") : c.m}`;
   if (document.activeElement !== $("hrHz")) $("hrHz").value = hrKhz(c.hz);
@@ -142,9 +144,9 @@ function hrDraw() {
   set("hrBands", v ? "" : HF_BANDS_UI.map(x => `<button type="button" data-hrb="${x}" class="${x === b ? "on" : ""}" aria-pressed="${x === b}"><b>${esc(rdBand(x))}</b></button>`).join(""));
   set("hrGo", HR.audio ? `${ICON_STOP} ${esc(T("Lopeta kuuntelu"))}` : `${ICON_PLAY} ${esc(T("Kuuntele"))}`); $("hrGo").classList.toggle("primary", !HR.audio);
   const bad = r.st === "bad", wait = !bad && r.st !== "ok";
-  let s = bad ? `<span class="bad">●</span> ${esc(r.error)}` : wait || HR.want ? `<span class="warn">●</span> ${esc(T(r.busy ? "Testataan…" : "Viritetään…"))}` : `<span class="ok">●</span> ${esc(T("Tikku kuuntelee: {n}", {n: r.name || ""}))}`;
-  if (!bad && ft && h.empty >= 4) s += `<br>${esc(T("Minuutin aikana ei ole kuulunut viestejä. Tarkista HF-antenni ja kello, ja kokeile tarvittaessa toista HF-vastaanoton tapaa."))} <button type="button" class="linkbtn" id="hrCfg">${esc(T("Tikun asetukset"))}</button>`;
-  if (HR.audio && HR.ctx && HR.ctx.state !== "running") s += ` · <span class="warn">${esc(T("Selain estää äänen. Paina Kuuntele uudelleen."))}</span>`;
+  let s = !bad && (wait || HR.want) ? `<span class="warn">●</span> ${esc(T(r.busy ? "Testataan…" : "Viritetään…"))}` : "";       // muu tila on tikun omalla rivillä
+  if (!bad && ft && h.empty >= 4) s += `${s ? "<br>" : ""}${esc(T("Minuutin aikana ei ole kuulunut viestejä. Tarkista HF-antenni ja kello, ja kokeile tarvittaessa toista HF-vastaanoton tapaa."))} <button type="button" class="linkbtn" id="hrCfg">${esc(T("Tikun asetukset"))}</button>`;
+  if (HR.audio && HR.ctx && HR.ctx.state !== "running") s += `${s ? " · " : ""}<span class="warn">${esc(T("Selain estää äänen. Paina Kuuntele uudelleen."))}</span>`;
   set("hrState", s);
   const box = $("hrDecBox"); box.hidden = !ft && !HR.dec.length;
   if (!box.hidden) {

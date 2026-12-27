@@ -549,6 +549,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
   </section>
   <section class="wide" data-tab="hf" data-fold="hf-rx" id="hrSec" hidden>
     <h2>Kuuntelu SDR-tikulla <span class="count" id="hrCount"></span></h2>
+    <div class="sdrats" data-sdrat="hf"></div>
+    <div id="hrMain" hidden>
     <div class="hrbar">
       <button type="button" id="hrGo"></button>
       <label class="hrvol" for="hrVol"><span>Voimakkuus</span> <input type="range" id="hrVol" min="0" max="1" step="0.05"></label>
@@ -565,6 +567,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hrdec" id="hrDec"></div>
     </div>
     <details id="hrWsBox" class="hrws"><summary>WSJT-X, JTDX ja JS8Call</summary><div id="hrWs"></div></details>
+    </div>
   </section>
   <section class="wide form" data-tab="hf" data-fold="hf-spot" data-fold-default="closed">
     <h2>Ilmoita asema DX-klusteriin</h2>
@@ -2651,6 +2654,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <label class="switch" title="Hae lentokoneet"><input type="checkbox" id="vlOn"><span class="sl"></span><span class="swtxt" id="vlOnTxt">Pois</span></label></h2>
     <div class="inner">
       <div class="hint" id="vlState"></div>
+      <div class="sdrats" data-sdrat="adsb,both"></div>
       <div class="frow" style="align-items:center;margin:6px 0">
         <label style="margin:0"><input type="checkbox" id="vlEmergOnly"> Vain hätäkoodit</label>
         <label style="margin:0" title="ACARS/VDL2-tekstiviestit omalta vastaanottimelta"><input type="checkbox" id="vlTextOnly"> Vain tekstiviestejä lähettäneet</label>
@@ -2676,6 +2680,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <label class="switch" title="Vastaanota viestit omalta vastaanottimelta"><input type="checkbox" id="acOn"><span class="sl"></span><span class="swtxt" id="acOnTxt">Pois</span></label></h2>
     <div class="inner">
       <div class="hint" id="acState"></div>
+      <div class="sdrats" data-sdrat="vdl2,both"></div>
       <div class="frow" style="align-items:center;margin:6px 0;gap:12px">
         <input type="search" id="acFind" placeholder="Hae: tunnus, lento, label tai teksti" style="min-width:220px" aria-label="Hae viesteistä">
         <label style="margin:0"><input type="checkbox" id="acTextOnly"> Vain viestit, joissa on tekstiä</label>

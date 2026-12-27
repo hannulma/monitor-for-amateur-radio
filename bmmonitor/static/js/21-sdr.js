@@ -17,6 +17,7 @@ function sdrStatus(r) {      // [luokka, teksti]
   if (r.use === "aprs" && r.rx_off) return ["warn", T("APRS-vastaanotto on pois päältä.")];
   if (r.st === "bad") return ["bad", r.error];
   if (r.st !== "ok") return ["warn", T("Käynnistyy…")];
+  if ((r.far || []).includes(r.use) && !r.count && !r.msgs) return ["warn", T("Viritin {t} ei yllä tälle taajuudelle, joten mitään ei todennäköisesti kuulu. Valitse tikulle toinen käyttö tai taajuus.", {t: r.tuner})];
   if (r.use === "aprs") {
     const f = MHZ(sdrConf(r.id).hz || 144800000);
     return ["ok", r.count ? T("Kuuntelee {f}: {n} pakettia, viimeksi {a}", {f, n: r.count, a: ago(r.last)}) : T("Kuuntelee {f}, ei vielä paketteja", {f})];
@@ -31,23 +32,25 @@ function sdrTestLine(t) {
   if (!t) return "";
   return t.ok ? `<span class="ok">${esc(T("Tikku toimii. Viritin: {t}.", {t: t.tuner || "–"}))}</span>` : `<span class="bad">${esc(t.error)}</span>`;
 }
+const sdrUseOpts = (r, use) => Object.keys(SDR_USE).map(k => `<option value="${k}"${k === use ? " selected" : ""}>${esc(T(SDR_USE[k]) + ((r.far || []).includes(k) ? " – " + T("viritin ei yllä") : ""))}</option>`).join("");
 function sdrCard(r) {
-  const air = r.family === "airspy", c = sdrConf(r.id), use = c.use || "off", pre = S.sdr.aprs || [], hz = c.hz || (pre[0] || {}).hz || 144800000, own = use === "aprs" && !pre.some(p => p.hz === hz);
+  const gains = r.gains || SDR_GAINS, air = r.family === "airspy", c = sdrConf(r.id), use = c.use || "off", pre = S.sdr.aprs || [], hz = c.hz || (pre[0] || {}).hz || 144800000, own = use === "aprs" && !pre.some(p => p.hz === hz);
   const dis = sdrView() ? " disabled" : "", f = (l, x, h) => `<div class="fld"><label>${esc(T(l))}</label>${x}${h ? `<div class="hint">${esc(T(h))}</div>` : ""}</div>`;
   const opt = (v, t, s) => `<option value="${esc(v)}"${s ? " selected" : ""}>${esc(t)}</option>`;
   const set = r.open || c.id ? `<div class="frow">
-      ${f("Käyttö", `<select data-s="use"${dis}>${Object.keys(SDR_USE).map(k => opt(k, T(SDR_USE[k]), k === use)).join("")}</select>`)}
+      ${f("Käyttö", `<select data-s="use"${dis}>${sdrUseOpts(r, use)}</select>`)}
       ${use === "aprs" ? f("Taajuus", `<select data-s="pre"${dis}>${pre.map(p => opt(p.hz, `${MHZ(p.hz)} · ${T(p.n)}`, p.hz === hz)).join("")}${opt("", T("Muu taajuus…"), own)}</select>`) : ""}
       ${own ? f("MHz", `<input type="text" inputmode="decimal" data-s="mhz" value="${esc(dec(hz / 1e6))}" style="width:100px"${dis}>`) : ""}
     </div>
     ${use === "both" ? `<div class="hint">${esc(T("Kaksi minuuttia lentokoneita, minuutti viestejä. Koneet pysyvät kartalla viestien ajan. Kahdella tikulla molempia voi kuunnella koko ajan."))}</div>` : use === "vdl2" ? `<div class="hint">${esc(T("Lentoyhtiöiden ja koneiden tekstiviestit. Viestit näkyvät Valvonta-välilehdellä ja koneen tiedoissa kartalla, vain tässä ohjelmassa."))}</div>`
       : use === "hf" && air ? `<div class="hint">${esc(T("Taajuus, ääni ja viestit ovat HF-välilehdellä. Alle 24 MHz:n taajuudet tarvitsevat HF-antennin ja SpyVerter-muuntimen, jonka siirto otetaan huomioon itsestään. SpyVerter voi tarvita virtansa syöttöjännitteestä (Lisäasetukset)."))}</div>`
       : use === "hf" ? `<div class="hint">${esc(T("Taajuus, ääni ja viestit ovat HF-välilehdellä. Lyhytaallot tarvitsevat HF-antennin ja tikun, jossa on HF-tulo (esim. RTL-SDR Blog V3 tai V4 tai DX Patrol). Muut tikut kuulevat vain yli 24 MHz:n taajuudet."))}</div>` : ""}
+    ${r.edge && (use === "adsb" || use === "both") ? `<div class="hint">${esc(T("Viritin {t} kuulee lentokoneita heikommin kuin R820T2, koska 1090 MHz on sen alueen yläreunalla. Antenni kannattaa sijoittaa avoimelle paikalle.", {t: r.tuner.split(" ").pop()}))}</div>` : ""}
     ${use === "off" ? "" : `<details data-more="${esc(r.id)}"${SDR.open.has(r.id) ? " open" : ""}><summary>${esc(T("Lisäasetukset"))}</summary><div class="frow">
       ${f("Nimi", `<input type="text" data-s="name" maxlength="40" value="${esc(c.name || "")}" placeholder="${esc(r.name)}" style="width:170px"${dis}>`)}
       ${air ? f("Vahvistus", `<select data-s="gain"${dis}>${opt("", T("Automaattinen"), c.gain == null)}${SDR_AIR_GAINS.map(g => opt(g, g === 21 ? T("{n} (suurin)", {n: g}) : g, c.gain === g)).join("")}</select>`, "Pienennä, jos lähellä on vahvoja lähettimiä.")
         + f("Näytenopeus", `<select data-s="rate"${dis}>${opt("low", T("Pienin nopeus"), c.rate !== "high")}${opt("high", T("Suurin nopeus"), c.rate === "high")}</select>`, "Suurin nopeus kuormittaa tietokonetta ja USB-väylää enemmän. Kokeile sitä, jos pienimmällä ei kuulu mitään.")
-      : f("Vahvistus", `<select data-s="gain"${dis}>${opt("", T("Automaattinen"), c.gain == null)}${SDR_GAINS.concat(c.gain != null && !SDR_GAINS.includes(c.gain) ? [c.gain] : []).map(g => opt(g, dec(g) + " dB", c.gain === g)).join("")}</select>`, "Pienennä, jos lähellä on vahvoja lähettimiä.")}
+      : gains.length < 2 ? "" : f("Vahvistus", `<select data-s="gain"${dis}>${opt("", T("Automaattinen"), c.gain == null)}${gains.concat(c.gain != null && !gains.includes(c.gain) ? [c.gain] : []).map(g => opt(g, dec(g) + " dB", c.gain === g)).join("")}</select>`, "Pienennä, jos lähellä on vahvoja lähettimiä.")}
       ${f("Taajuuskorjaus (ppm)", `<input type="number" data-s="ppm" min="-200" max="200" step="1" value="${+c.ppm || 0}" style="width:90px"${dis}>`, "Uusissa tikuissa yleensä 0.")}
       ${use === "hf" ? (air ? "" : f("HF-vastaanotto", `<select data-s="ds"${dis}>${[["auto", "Automaattinen"], ["q", "Suora näytteenotto (Q)"], ["i", "Suora näytteenotto (I)"], ["tuner", "Viritin"]].map(([k, t]) => opt(k, T(t), ((c.hf || {}).ds || "auto") === k)).join("")}</select>`, "Vaihda, jos lyhytaalloilla ei kuulu mitään."))
         + f("Ylösmuunnin (MHz)", `<input type="text" inputmode="decimal" data-s="up" value="${esc(dec((c.hf || {}).up || 0))}" style="width:90px"${dis}>`, air ? "0 = SpyVerter (120 MHz) automaattisesti alle 24 MHz:n taajuuksilla." : "Erillisen HF-muuntimen siirtotaajuus, esim. 125. Muuten 0.") : ""}
@@ -85,8 +88,9 @@ function renderSdr() {
   const bad = on.some(r => r.st === "bad") || rows.some(r => r.here && !r.open);
   const cnt = !rows.length ? "" : bad ? T("vaatii huomiota") : on.length ? on.map(r => T(SDR_CHIP[r.use])).join(", ") : T("Tikku löytyi");
   if ($("sdrCount").textContent !== cnt) $("sdrCount").textContent = cnt;
+  sdrAtDraw();
   if (!sdrVisible()) return;
-  const sig = JSON.stringify([((S.config || {}).sdr || {}).sticks, rows.map(r => [r.id, r.here, r.open, r.name, r.why]), SDR.rep, x.tools, LANG, sdrView()]);
+  const sig = JSON.stringify([((S.config || {}).sdr || {}).sticks, rows.map(r => [r.id, r.here, r.open, r.name, r.why, r.gains, r.far, r.edge]), SDR.rep, x.tools, LANG, sdrView()]);
   const box = $("sdrList"), typing = box.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox";
   if (sig !== SDR.sig && !typing) { SDR.sig = sig; box.innerHTML = rows.map(sdrCard).join(""); $("sdrHelp").innerHTML = sdrHelpHtml(); }
   rows.forEach(r => {
@@ -99,6 +103,40 @@ function renderSdr() {
   $("sdrScan").disabled = SDR.busy;
   const e = SDR.err ? `<span class="bad">${esc(SDR.err)}</span>` : SDR.busy ? esc(T("Etsitään…")) : x.error && x.tools ? `<span class="bad">${esc(x.error)}</span>` : "";
   if ($("sdrErr").innerHTML !== e) $("sdrErr").innerHTML = e;
+}
+// ---------- tikku HF- ja Valvonta-välilehdillä: tila ja käytön valinta siellä, missä tikkua käytetään ----------
+function sdrAtDraw() {
+  if (!S || (TAB !== "hf" && TAB !== "valvonta")) return;
+  const rows = (S.sdr && S.sdr.sticks) || [];
+  document.querySelectorAll(`[data-tab="${TAB}"] [data-sdrat]`).forEach(box => {
+    const uses = box.dataset.sdrat.split(","), list = rows.filter(r => r.here || uses.includes(r.use));
+    const sig = JSON.stringify([list.map(r => [r.id, r.name, r.use, r.open, r.far]), sdrView(), LANG]);
+    if (box.dataset.sig !== sig && !(box.contains(document.activeElement) && document.activeElement.tagName === "SELECT" && !SDR.moved)) {
+      box.dataset.sig = sig;
+      box.innerHTML = list.map(r => `<div class="sdrat" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span class="sdrst" role="status"></span>${sdrView() ? "" : `${r.open || r.use !== "off" ? `<label>${esc(T("Käyttö"))} <select data-sdruse>${sdrUseOpts(r, r.use)}</select></label>` : ""}<button type="button" class="linkbtn" data-sdrcfg>${esc(T("Tikun asetukset"))}</button>`}</div>`).join("");
+    }
+    list.forEach(r => {
+      const el = box.querySelector(`.sdrat[data-id="${r.id}"] .sdrst`); if (!el) return;
+      const [k, t] = r.use === "off" || uses.includes(r.use) || !r.open ? sdrStatus(r) : ["muted", T("Muussa käytössä")];
+      const h = `<span class="${k}">●</span> ${esc(t)}` + (SDR.err && SDR.errAt === r.id + box.dataset.sdrat ? `<br><span class="bad">${esc(SDR.err)}</span>` : "");
+      if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+    });
+  });
+  SDR.moved = false;
+}
+document.addEventListener("change", async e => {
+  if (e.target.dataset.sdruse == null) return;
+  const id = e.target.closest(".sdrat").dataset.id, at = e.target.closest("[data-sdrat]").dataset.sdrat; e.target.disabled = true;
+  await sdrSave(id, {use: e.target.value}); SDR.errAt = id + at; SDR.moved = true;
+  document.querySelectorAll("[data-sdrat]").forEach(b => { delete b.dataset.sig; }); sdrAtDraw();
+  if (TAB === "valvonta") { valvPlanes = []; renderValv(); setTimeout(valvLoad, 3000); }      // edellisen lähteen koneet pois heti
+});
+document.addEventListener("click", e => { if (e.target.dataset && e.target.dataset.sdrcfg != null) docGo("cfg-sdr"); });
+async function sdrPeek() {      // välilehti avattiin: juuri kytketty tikku näkyviin ilman Etsi tikut -painiketta
+  if (!S || !S.sdr || !S.sdr.tools || sdrView() || SDR.busy || SDR.test || Date.now() - Math.max(SDR.peek || 0, (S.sdr.scanned || 0) * 1000) < 20000) return;
+  SDR.peek = Date.now();
+  const j = await api("/api/sdr/scan", {});
+  if (j.ok) { S.sdr = j.sdr; renderSdr(); renderHfrx(); }
 }
 async function sdrSave(id, ch) {      // muutos yhteen tikkuun; muut tikut säilyvät
   const list = (((S.config || {}).sdr || {}).sticks || []).map(s => ({...s})), r = (S.sdr.sticks || []).find(x => x.id === id);

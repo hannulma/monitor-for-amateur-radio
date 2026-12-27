@@ -34,7 +34,7 @@ from pathlib import Path
 
 from . import __version__, logquiet
 from .direwolf import NO_WINDOW, _cmdline, _die_with_parent
-from .hfrx import HfRx, iq_args, normalize_hf, normalize_wsjtx, tuned_hz
+from .hfrx import HfRx, direct, iq_args, normalize_hf, normalize_wsjtx, tuned_hz
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.sdr")
@@ -57,6 +57,16 @@ RETRY = 10                           # s: uusi yritys, kun tikku puuttuu tai ohj
 STALE = 20                           # s: lentokonetiedosto ei päivity
 TEST_SECS = 5
 DEFAULT_SDR = {"sticks": []}
+# RTL-tikkujen viritinpiirit rtl-ohjelmien ilmoittamalla nimellä: taajuusalueet MHz (osmocomin taulukko) ja vahvistuksen portaat dB
+# (librtlsdr; pitkistä luetteloista osa). Rajat vaihtelevat yksilöittäin, joten niistä vain kerrotaan eikä kuuntelua estetä.
+TUNERS = {
+    "E4000": (((52, 1100), (1250, 2200)), (42.0, 34.0, 29.0, 24.0, 21.5, 19.0, 16.5, 14.0, 11.5, 9.0, 6.5, 4.0, 1.5, -1.0)),
+    "FC0012": (((22, 948.6),), (19.2, 17.9, 7.1, -4.0, -9.9)),
+    "FC0013": (((22, 1100),), (19.7, 19.1, 18.4, 17.9, 7.1, 6.5, 5.8, -5.4, -9.9)),
+    "2580": (((146, 308), (438, 924)), ()),                                                  # FCI FC2580: ei säädettävää vahvistusta
+    "R820T": (((24, 1766),), None),
+    "R828D": (((24, 1766),), None),
+}
 AIRSPY, AIRSPY_MODEL = "Airspy", "R2 / Mini"
 AIRSPY_GAIN_MAX = 21                 # vahvistuksen portaat 0–21, ei desibelejä
 AIRSPY_OUT = {"aprs": "fm", "adsb": "adsb", "vdl2": "vdl2", "hf": "iq48"}
@@ -107,6 +117,21 @@ def family(s: dict) -> str:
     return "airspy" if s.get("vendor") == AIRSPY else "rtl"
 
 
+def tuner_info(tuner: str) -> tuple:
+    """Viritinpiirin (alueet, vahvistukset). Tuntemattomalla ei ole rajoja, ja vahvistukset None = tavalliset portaat."""
+    return next((v for k, v in TUNERS.items() if k in (tuner or "")), ((), None))
+
+
+def out_of_reach(tuner: str, hz: float) -> bool:
+    rng = tuner_info(tuner)[0]
+    return bool(rng) and not any(lo <= hz / 1e6 <= hi for lo, hi in rng)
+
+
+def at_edge(tuner: str, hz: float) -> bool:
+    """Taajuus on aivan virittimen alueen yläreunalla, joten herkkyys on huono (FC0013 ja lentokoneiden 1090 MHz)."""
+    return any(lo <= hz / 1e6 <= hi < hz / 1e6 * 1.02 for lo, hi in tuner_info(tuner)[0])
+
+
 def _num(v, lo, hi, kind=float):
     try:
         x = kind(str(v).replace(",", "."))
@@ -154,7 +179,7 @@ def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
         s["hz"] = _num(it.get("hz", p.get("hz")) or 144_800_000, HZ_MIN, HZ_MAX, lambda v: int(round(float(v))))
         g = it.get("gain", p.get("gain"))
         air = family(s) == "airspy"
-        s["gain"] = None if g in (None, "", "auto") else int(_num(g, 0, AIRSPY_GAIN_MAX)) if air else round(_num(g, 0, 60), 1)
+        s["gain"] = None if g in (None, "", "auto") else int(_num(g, 0, AIRSPY_GAIN_MAX)) if air else round(_num(g, -10, 60), 1)
         if air:
             s["rate"] = "high" if it.get("rate", p.get("rate")) == "high" else "low"
         s["ppm"] = _num(it.get("ppm", p.get("ppm")) or 0, -200, 200, lambda v: int(round(float(v))))
@@ -189,7 +214,7 @@ def fm_args(s: dict, index: int) -> list[str]:
 
 
 def adsb_args(s: dict, index: int) -> list[str]:
-    g = ADSB_GAIN if s.get("gain") is None else max(0.1, s["gain"])         # rtl_sdr: 0 = automaattinen
+    g = ADSB_GAIN if s.get("gain") is None else s["gain"] or 0.1             # rtl_sdr: 0 = automaattinen, muuten virittimen lähin porras
     return ["-d", str(index), "-f", str(ADSB_HZ), "-s", str(ADSB_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
 
 
@@ -199,7 +224,7 @@ def vdl2_channels(cc: str) -> tuple:
 
 
 def vdl2_args(s: dict, index: int) -> list[str]:
-    g = VDL2_GAIN if s.get("gain") is None else max(0.1, s["gain"])
+    g = VDL2_GAIN if s.get("gain") is None else s["gain"] or 0.1
     return ["-d", str(index), "-f", str(VDL2_CENTER), "-s", str(VDL2_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
 
 
@@ -397,6 +422,7 @@ class StickProc:
         self.lines: collections.deque[str] = collections.deque(maxlen=60)
         self.error = ""
         self.tuner = ""
+        self.on_tuner = None                       # kutsutaan, kun ohjelma kertoo virittimen
 
     async def start(self, tool: str, args: list[str], stdout: int):
         exe = find_tool(tool)
@@ -422,6 +448,8 @@ class StickProc:
             m = TUNER_RE.match(line)
             if m:
                 self.tuner = m[1]
+                if self.on_tuner:
+                    self.on_tuner(m[1])
             e = explain(line)
             if e and not self.error:
                 self.error = e
@@ -502,6 +530,7 @@ class SdrHub:
         self.wake = asyncio.Event()
         self.state: dict[str, dict] = {}           # tikku → {"st", "error", "tuner", "since"}
         self.tests: dict[str, dict] = {}
+        self.tuners = self._load_tuners()          # tikku → viritinpiiri: kerran nähty muistetaan, jotta rajat tiedetään ennen käynnistystä
         self.last: dict[str, StickProc] = {}       # tikun viimeisin ohjelma: seuraava odottaa sen loppumista
         self.busy: set[str] = set()                # testattavana: kuuntelu odottaa
         self.jobs: dict[str, dict] = {}            # tikku → {"kind": adsb | vdl2, "sig", "stick": StickProc, "dec": purkuohjelma, "dir", "t0"}
@@ -522,6 +551,27 @@ class SdrHub:
 
     def stick(self, sid: str) -> dict | None:
         return next((s for s in self.sticks() if s["id"] == sid), None)
+
+    # ---------------- virittimet ----------------
+    def _load_tuners(self) -> dict[str, str]:
+        try:
+            d = json.loads((self.workdir / "tuners.json").read_text("utf-8"))
+            return {str(k): str(v)[:60] for k, v in d.items()} if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def know(self, sid: str, tuner: str):
+        if not tuner or self.tuners.get(sid) == tuner:
+            return
+        self.tuners[sid] = tuner
+        self.mon.dirty = True
+        if self.demo:
+            return
+        try:
+            self.workdir.mkdir(parents=True, exist_ok=True)
+            (self.workdir / "tuners.json").write_text(json.dumps(dict(list(self.tuners.items())[-20:])), "utf-8")
+        except OSError as e:
+            log.info("Virittimen tallennus ei onnistunut: %s", e)
 
     # ---------------- laitteet ----------------
     async def scan(self) -> list[dict]:
@@ -598,6 +648,7 @@ class SdrHub:
             tool, args = rx_cmd(kind, s, await self.device_of(sid))
             r, w = os.pipe()
             sp = self.last[sid] = StickProc(stick_name(s))
+            sp.on_tuner = lambda t: self.know(sid, t)
             try:
                 await sp.start(tool, args, w)
             except BaseException:
@@ -883,6 +934,7 @@ class SdrHub:
             self.wake.set()
             if rx is not None:
                 rx.reconfigure()
+        self.know(sid, res["tuner"])
         self.tests[sid] = {**res, "t": time.time(), "report": self.report(sid, listing, res)}
         self.mon.dirty = True
         return self.tests[sid]
@@ -899,6 +951,23 @@ class SdrHub:
                           f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"])).strip() + "\n"
 
     # ---------------- tila ----------------
+    @staticmethod
+    def _limits(tuner: str, s: dict) -> dict:
+        """Virittimen vaikutus asetuksiin: gains = vahvistuksen portaat (puuttuu = tavalliset), far = käytöt, joiden taajuudelle
+        viritin ei yllä, edge = lentokoneet ovat alueen reunalla."""
+        rng, gains = tuner_info(tuner)
+        if not rng:
+            return {}
+        far = [u for u, hz in (("adsb", ADSB_HZ), ("vdl2", VDL2_CENTER)) if out_of_reach(tuner, hz)]
+        if far:
+            far.append("both")
+        if s.get("use") == "aprs" and out_of_reach(tuner, s.get("hz") or 144_800_000):
+            far.append("aprs")
+        v4 = "Blog V4" in str(s.get("product"))    # ajuri kytkee oman HF-muuntimensa itse
+        if s.get("use") == "hf" and not v4 and not direct(s) and out_of_reach(tuner, tuned_hz(s)):
+            far.append("hf")
+        return {**({"gains": list(gains)} if gains is not None else {}), **({"far": far} if far else {}), **({"edge": True} if at_edge(tuner, ADSB_HZ) else {})}
+
     def snapshot(self) -> dict:
         rx = getattr(self.mon, "aprsrx", None)
         links = rx.links if rx is not None else {}
@@ -931,6 +1000,8 @@ class SdrHub:
             if t:
                 row["test"] = {k: t[k] for k in ("ok", "error", "tuner", "lost", "t")}
                 row["tuner"] = row["tuner"] or t["tuner"]
+            row["tuner"] = row["tuner"] or self.tuners.get(f["id"], "")
+            row.update(self._limits(row["tuner"], s))
             row["busy"] = f["id"] in self.busy
             rows.append(row)
         return {"tools": bool(self.demo or have_tools()), "os": "win" if sys.platform == "win32" else "mac" if sys.platform == "darwin" else "linux",

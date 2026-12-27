@@ -515,6 +515,7 @@ function showTab(tab) {
   if (tab === "seuranta") { netsShow(); fillBmCfg(); fillWatch(); fillDevices(); }
   if (tab === "lokit") { fillLogCfg(); loadLog(); }
   if (tab === "hf") hfShow();
+  if (tab === "hf" || tab === "valvonta" || tab === "asetukset") { sdrAtDraw(); sdrPeek(); }
   if (tab === "winlink") { fillWinlink(); renderWinlink(); }
   if (tab === "valvonta") { updateAlertBadge(); valvStart(); }
   if (tab === "tilastot") loadStats();

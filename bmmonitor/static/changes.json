@@ -2,6 +2,38 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.55.0b2",
+      "date": "2026-12-27",
+      "new": [
+        {
+          "fi": "SDR-tikku näkyy HF- ja Valvonta-välilehdillä heti, kun se on kiinni: näet sen tilan ja voit vaihtaa käyttöä siinä. Juuri kytketty tikku löytyy ilman hakua, kun avaat välilehden.",
+          "en": "The SDR dongle appears in the HF and Monitoring tabs as soon as it is plugged in: you see its status and can change its use there. A newly plugged-in dongle is found without a search when you open the tab."
+        },
+        {
+          "fi": "HF-listan Radio-valikossa voi valita myös HF:ää kuuntelevan tikun (vain vastaanotto). Viritä-painike virittää silloin tikun.",
+          "en": "The Radio menu of the HF list also offers a dongle that listens to HF (receive only). The Tune button then tunes the dongle."
+        },
+        {
+          "fi": "Lentokoneiden kohdalla lukee, mistä tiedot tulevat: verkosta, omasta vastaanottimesta vai SDR-tikulta.",
+          "en": "The aircraft section tells where the data comes from: the network, your own receiver or the SDR dongle."
+        },
+        {
+          "fi": "Vanhemmat RTL-tikut, joissa on viritin FC0013, FC0012, E4000 tai FC2580, saavat omat vahvistusportaansa, ja ohjelma kertoo, jos viritin ei yllä valitulle taajuudelle. FC0013 kuulee lentokoneita heikommin kuin R820T2.",
+          "en": "Older RTL dongles with an FC0013, FC0012, E4000 or FC2580 tuner get their own gain steps, and the app tells you if the tuner does not reach the chosen frequency. An FC0013 hears aircraft less well than an R820T2."
+        },
+        {
+          "fi": "Radion asetuksissa voi valita bandit, joilla radio toimii. Valinta on tarpeen, jos ohjelma tarjoaa radiolle bandeja, joita siinä ei ole, esimerkiksi FM-radiota HF-listaan.",
+          "en": "You can choose the bands a radio works on in its settings. This helps if the app offers bands the radio does not have, for example an FM radio in the HF list."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Lentokoneiden viestejä kuunteleva tikku näkyi lähteissä vasta ensimmäisen viestin jälkeen, jos UDP-portit olivat käytössä.",
+          "en": "A dongle listening to aircraft messages was shown among the sources only after the first message if UDP ports were in use."
+        }
+      ]
+    },
+    {
       "v": "0.55.0b1",
       "date": "2026-12-27",
       "new": [

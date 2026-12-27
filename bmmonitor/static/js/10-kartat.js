@@ -1156,6 +1156,8 @@ function collectRadios() {
             port: g("rigport") ? g("rigport").value.trim() : prev.port || "", speed: g("rigspeed") ? +g("rigspeed").value : prev.speed || 0,
             rts: g("rigrts") ? g("rigrts").checked : !!prev.rts}
         : {kind: "none"};
+      const own = el.querySelectorAll("[data-rband]");
+      r.bands = own.length ? [...own].filter(x => x.checked).map(x => x.dataset.rband) : (radioDraft.find(x => x.id === r.id) || {}).bands || [];
     }
     return r;
   });
@@ -1341,6 +1343,7 @@ $("radioList").addEventListener("click", async e => {
   }
 });
 const rigRtsAuto = r => !!(r.type === "dw_audio" && r.dw && r.dw.ptt === "rts" && r.dw.ptt_dev && r.rig && r.rig.kind === "start" && r.dw.ptt_dev === r.rig.port);
+const RIG_BANDS = [["hf", "HF (160–10 m)"], ["6m", "6 m"], ["4m", "4 m"], ["2m", "2 m"], ["70cm", "70 cm"], ["23cm", "23 cm"]];
 function rigFields(r) {
   const g = r.rig || {kind: "none"};
   let f = "", more = "";
@@ -1363,7 +1366,9 @@ function rigFields(r) {
       <option value="none"${g.kind === "none" ? " selected" : ""}>${esc(T("ei ohjausta"))}</option>
       <option value="rigctld"${g.kind === "rigctld" ? " selected" : ""}>${esc(T("Oma rigctld (osoite)"))}</option>
       <option value="start"${g.kind === "start" ? " selected" : ""}>${esc(T("BM Monitor käynnistää rigctld:n"))}</option></select></div>
-    ${f}${g.kind !== "none" ? `<div class="fld" style="align-self:end"><button data-act="rigtest">${esc(T("Testaa"))}</button></div><div class="fld" style="align-self:end"><span data-rigres class="hint"></span></div>` : ""}</div>${more}`;
+    ${f}${g.kind !== "none" ? `<div class="fld" style="align-self:end"><button data-act="rigtest">${esc(T("Testaa"))}</button></div><div class="fld" style="align-self:end"><span data-rigres class="hint"></span></div>` : ""}</div>${more}${g.kind !== "none" ? `<div class="fld checks" style="margin-top:8px"><span class="lbl">${esc(T("Bandit, joilla radio toimii"))}</span><div class="rbands">${RIG_BANDS.map(([k, t]) =>
+      `<label><input type="checkbox" data-rband="${k}"${(r.bands || []).includes(k) ? " checked" : ""}> ${esc(T(t))}</label>`).join("")}</div>
+      <div class="hint">${esc(T("Jätä tyhjäksi, niin ohjelma käyttää radion omaa ilmoitusta. Valitse bandit, jos ohjelma tarjoaa radiolle bandeja, joita siinä ei ole."))}</div></div>` : ""}`;
 }
 $("btnRadioFind").onclick = async () => {
   const box = $("radioFind"), btn = $("btnRadioFind");

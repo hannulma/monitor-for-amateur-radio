@@ -1033,7 +1033,7 @@
   @media (max-width: 760px) {
     .hfrow { grid-template-columns: minmax(0, 1fr) 128px; } .hfrow .c1 { grid-column: 1; } .hfrow .c2 { grid-column: 2; grid-row: 1; text-align: right; } .hfrow .c3 { grid-column: 1; } .hfrow .c4 { grid-column: 1; } .hfrow .c5 { grid-column: 2; grid-row: 2 / span 2; flex-direction: column; } .hfrow .c5 button { min-height: 36px; }
     .hfmsg { position: fixed; left: 10px; right: 10px; bottom: 12px; margin: 0; z-index: 55; box-shadow: 0 8px 24px var(--shadow); line-height: 1.9; }
-    .hfrig { margin-left: 0; } .hflist { max-height: none; } .hfbands { flex-wrap: nowrap; overflow-x: auto; }
+    .hfrig { margin-left: 0; flex-wrap: wrap; max-width: 100%; } #hfRig { max-width: calc(100vw - 110px); } .hflist { max-height: none; } .hfbands { flex-wrap: nowrap; overflow-x: auto; }
   }
   /* SDR-tikut (0.54) */
   .hrbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 14px 2px; } .hrbar label { margin: 0; } #hrGo { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; } #hrGo svg { width: 18px; height: 18px; fill: currentColor; }
@@ -1045,6 +1045,8 @@
   .hrws { margin: 4px 14px 12px; } .hrws > div { padding-top: 8px; } .hrw { margin: 10px 0; } .hrw ol { margin: 4px 0 0; padding-left: 20px; } .hrw li { margin: 4px 0; }
   .hfrow .hfear { display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; } .hfear svg { width: 16px; height: 16px; fill: currentColor; display: block; }
   @media (max-width: 760px) { .hrd { grid-template-columns: 62px 30px minmax(0, 1fr); } .hrd .df { display: none; } .hrd .muted, .hrd .hft { grid-column: 3; } .hrd .hft { justify-self: start; } .hrsteps button, #hrModes button { min-height: 36px; } }
+  .sdrat { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 8px 0; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 14px; } .sdrat .sdrst { margin: 0; flex: 1 1 220px; min-width: 0; } .sdrat label { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; max-width: 100%; } .sdrat select { min-width: 0; max-width: 100%; height: 32px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; } #hrSec > .sdrats { margin: 10px 14px 0; }
+  .rbands { display: flex; flex-wrap: wrap; gap: 4px 16px; } .rbands label { margin: 0; }
   .sdrcard .fld { min-width: 0; max-width: 100%; } .sdrcard select { max-width: 100%; }
   .sdrcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: var(--bg); }
   .sdrh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; } .sdrh h3 { margin: 0; font-size: 15px; }
