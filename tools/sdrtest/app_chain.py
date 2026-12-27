@@ -1,5 +1,5 @@
 """Ohjelman oma SDR-osa simuloiduilla tikuilla ja oikeilla purkuohjelmilla: tunnistus, APRS (Direwolf), lentokoneet (dump1090), testi,
-irrotus, paluu, viestit (dumpvdl2), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio), viritin FC0013, Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
+irrotus, paluu, viestit (dumpvdl2), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio), viritin FC0013, laivat (AIS-catcher), Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
 
 python tools/sdrtest/app_chain.py <kansio: build_sdr.sh … fake> <Direwolf-kansio>
 """
@@ -30,6 +30,7 @@ def signals():
     (tmp / "m.txt").write_bytes(b"OH2BEA-9>APDW18,WIDE1-1:!6010.00N/02456.00E>Testi\n")
     subprocess.run([str(dw / f"gen_packets{EXE}"), "-r", "48000", "-o", str(tmp / "t.wav"), str(tmp / "m.txt")], check=True, cwd=str(dw), stdout=subprocess.DEVNULL)
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "vdl2", str(tmp / "v.iq"), "125", "-75"], check=True)
+    subprocess.run([sys.executable, str(HERE / "make_signals.py"), "ais", str(tmp / "s.iq"), "6"], check=True)
     for k in ("ft8", "ft4"):
         subprocess.run([sys.executable, str(HERE / "make_signals.py"), k, str(tmp / f"{k}.raw")], check=True)
     with wave.open(str(tmp / "t.wav")) as w:
@@ -42,7 +43,7 @@ STICKS = ("stick Realtek|RTL2838UHIDIR|00000001\n", "stick Nooelec|NESDR|0000000
 
 
 def setup(sticks=STICKS, extra=""):
-    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\nfm 144800000 {tmp / 't.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\nssb 134074000 {tmp / 'ft8.raw'}\n{extra}", "utf-8")
+    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\niq 162000000 {tmp / 's.iq'}\nfm 144800000 {tmp / 't.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\nssb 134074000 {tmp / 'ft8.raw'}\n{extra}", "utf-8")
 
 
 async def until(what, fn, secs=40):
@@ -154,6 +155,15 @@ async def main():
     await until("FC0013: APRS-paketti", lambda: snap(o).get("count"))
     assert "fake: gain -9.9" in rx.links[o].stick.lines, list(rx.links[o].stick.lines)
     procs += [rx.links[o].stick.proc, rx.links[o].dwp.proc]
+    # Laivat: molemmat AIS-kanavat, A- ja B-luokan sijainnit ja nimet. Verkkohaku ei ollut päällä, joten laivataso näyttää vain tikun laivat
+    ships = lambda: {x["mmsi"]: x.get("name") for x in mon.ais.ship_list() if x.get("rf") and x.get("lat") and x.get("name")}      # noqa: E731
+    mon.update_config({"sdr": {"sticks": [{"id": o, "use": "ais"}]}})
+    assert mon.cfg["ais"]["enabled"] and mon.cfg["ais"]["source"] == "none", mon.cfg["ais"]
+    await until("laivat AIS-catcherilta", lambda: len(ships()) == 3)
+    print(ships(), snap(o)["msgs"], "viestiä")
+    assert ships()[230123250] == "FINLANDIA TEST" and snap(o)["ships"] == 3, mon.ais.ship_list()
+    procs += [hub.jobs[o]["stick"].proc, hub.jobs[o]["dec"]]
+    mon.ais.rf_ships.clear()
     # Airspy R2: samat käytöt, näytteet airspyrx-ohjelmalta
     setup(sticks=(f"airspy {SPY}\n",))
     mon.update_config({"sdr": {"sticks": [], "wsjtx": {"on": False}}})
@@ -175,6 +185,11 @@ async def main():
     mon.update_config({"sdr": {"sticks": [{"id": c, "use": "vdl2", "rate": "high"}]}})
     await until("Airspy: lentokoneen viesti suurimmalla nopeudella", lambda: mon.acars.count > n)
     keep()
+    for rate in ("low", "high"):
+        mon.ais.rf_ships.clear()
+        mon.update_config({"sdr": {"sticks": [{"id": c, "use": "ais", "rate": rate}]}})
+        await until(f"Airspy: laivat ({rate})", lambda: len(ships()) == 3)
+        keep()
     mon.update_config({"sdr": {"sticks": [{"id": c, "use": "aprs", "rate": "low"}]}})
     await until("Airspy: APRS-paketti", lambda: snap(c).get("count"))
     procs += [rx.links[c].stick.proc, rx.links[c].dwp.proc]

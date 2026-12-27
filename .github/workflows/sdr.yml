@@ -76,7 +76,7 @@ jobs:
       - name: Whole chain with a simulated stick
         shell: bash
         run: python tools/sdrtest/chain.py build/sdr-fake build/sdr build/direwolf
-      - name: The app runs the chain (detect, receive, test, unplug, return, messages, alternate, HF, Airspy, stop)
+      - name: The app runs the chain (detect, receive, test, unplug, return, messages, alternate, HF, ships, Airspy, stop)
         shell: bash
         timeout-minutes: 12
         env:

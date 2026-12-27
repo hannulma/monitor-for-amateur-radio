@@ -1878,12 +1878,12 @@ function warnLegend() {
   st.style.display = "";
 }
 let aisDirways = [], aisShown = 0;
-let covAis = null, aisData = [], aisTimer = null, aisAttr = "", aisLoadedFor = null, aisBusy = false;
+let covAis = null, aisData = [], aisTimer = null, aisAttr = "", aisLoadedFor = null, aisBusy = false, aisRfFor = null, aisAt = 0;
 // Laivat haetaan, kun palvelimen tieto on päivittynyt (S.ais.updated muuttuu) – ei odoteta seuraavaa kierrosta.
 function aisMaybeLoad() {
   if (!covMap || !covAis || !covMap.hasLayer(covAis) || aisBusy) return;
-  const u = (S && S.ais && S.ais.updated) || 0;
-  if (u && u !== aisLoadedFor) aisLoad();
+  const u = (S && S.ais && S.ais.updated) || 0, rf = ((S && S.ais && S.ais.rf) || {}).last || 0;
+  if ((u && u !== aisLoadedFor) || (rf && rf !== aisRfFor && Date.now() - aisAt > 5000)) aisLoad();      // oman vastaanottimen laivat liikkuvat heti
   else aisStatus();
 }
 function aisStatus() {        // tila kartan selitteeseen: haetaan / virhe / ei laivoja suodattimilla
@@ -1950,17 +1950,17 @@ function renderAis() {
 }
 async function aisLoad() {
   if (!covMap || !covMap.hasLayer(covAis)) return;
-  aisBusy = true;
+  aisBusy = true; aisAt = Date.now();
   let j; try { j = await (await fetchT("/api/ais" + (trailMin("ships") ? "?trail=" + trailMin("ships") : ""), 20000)).json(); } catch (e) { aisBusy = false; return; } finally { aisBusy = false; }
   aisData = j.ships || []; aisDirways = j.dirways || [];
-  aisLoadedFor = (j.state && j.state.updated) || aisLoadedFor;
+  aisLoadedFor = (j.state && j.state.updated) || aisLoadedFor; aisRfFor = ((j.state && j.state.rf) || {}).last || aisRfFor;
   renderAis(); aisStatus();
 }
 function aisSetAttr() {
   if (!covMap) return;
   if (aisAttr) covMap.attributionControl.removeAttribution(aisAttr);
   aisAttr = "";
-  if (covMap.hasLayer(covAis)) {
+  if (covMap.hasLayer(covAis) && aisCfg().source !== "none") {
     aisAttr = aisCfg().source === "aisstream" ? 'AIS: <a href="https://aisstream.io/" target="_blank" rel="noopener">aisstream.io</a>'
       : T("AIS: Fintraffic / digitraffic.fi, lisenssi") + ' <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC 4.0 BY</a>';
     covMap.attributionControl.addAttribution(aisAttr);

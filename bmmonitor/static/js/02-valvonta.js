@@ -26,14 +26,16 @@ async function valvLoad() {
   renderValv();
 }
 function valvStart() { valvLoad(); clearInterval(valvTimer); valvTimer = setInterval(() => { if (TAB === "valvonta") valvLoad(); }, 15000); }
+function covLayerSync(kind) {          // sama asetus kuin APRS-kartan tasovalinnassa
+  const l = covMap && (kind === "ais" ? covAis : covAdsb), on = !!((S.config || {})[kind] || {}).enabled;
+  if (l && on && !covMap.hasLayer(l)) l.addTo(covMap);
+  if (l && !on && covMap.hasLayer(l)) covMap.removeLayer(l);
+}
 async function valvToggle(kind, on) {
   const j = await saveCfg({[kind]: {enabled: on}});
   if (!j.ok) { alert(j.error); return; }
   S.config = j.config;
-  if (covMap) {          // sama asetus kuin APRS-kartan tasovalinnassa
-    const l = kind === "ais" ? covAis : covAdsb;
-    if (l) { if (on && !covMap.hasLayer(l)) l.addTo(covMap); if (!on && covMap.hasLayer(l)) covMap.removeLayer(l); }
-  }
+  covLayerSync(kind);
   setTimeout(valvLoad, 2500); renderValv();
 }
 $("vaOn").onchange = () => valvToggle("ais", $("vaOn").checked);

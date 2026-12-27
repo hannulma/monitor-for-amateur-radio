@@ -185,8 +185,9 @@ fetch "$AIS_REPO" "$AIS_REF" aiscatcher
 ( # Vain purku vakiosyötteestä: laiteajurit, verkkosivu, rajapinnat, tietokannat ja salaus jätetään pois. Mitään ei lähetetä verkkoon.
   AC=(); for o in SOAPYSDR RTLSDR AIRSPY SDRPLAY AIRSPYHF HACKRF HYDRASDR SOXR ZLIB SAMPLERATE ZMQ PSQL SQLITE OPENSSL NMEA2000 WEBVIEWER API DELIVERY; do AC+=("-D$o=OFF"); done
   [ "$OS" = Darwin ] || AC+=("-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc")
-  # MSYS: POSIX-rajapinta kuten dumpvdl2:lla; C++11-tila piilottaa muuten osan C-kirjaston funktioista
-  [ "$OS" = Windows ] && export PATH=/usr/bin CC=/usr/bin/gcc CXX="/usr/bin/g++ -D_GNU_SOURCE"
+  # MSYS: POSIX-rajapinta kuten dumpvdl2:lla; C++11-tila piilottaa muuten osan C-kirjaston funktioista, ja
+  # SO_REUSEPORT puuttuu (sitä käyttää vain TCP-palvelin, jota ohjelma ei käynnistä)
+  [ "$OS" = Windows ] && export PATH=/usr/bin CC=/usr/bin/gcc CXX="/usr/bin/g++ -D_GNU_SOURCE -DSO_REUSEPORT=SO_REUSEADDR"
   quiet cmake -S aiscatcher -B ais-build "${CM[@]}" "${AC[@]}"
   quiet cmake --build ais-build -j"$JOBS" -- -k )
 cp "ais-build/AIS-catcher$EXE" "$OUT/"

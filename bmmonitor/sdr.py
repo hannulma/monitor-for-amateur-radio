@@ -7,6 +7,8 @@ Ohjelma ei pura signaaleja itse, vaan käynnistää valmiit erilliset ohjelmat (
 - Lentokoneet: rtl_sdr (raakanäytteet) → dump1090, jonka aircraft.json luetaan levyltä (ei verkkoporttia).
 - Lentokoneiden viestit (0.54.0b2): rtl_sdr → dumpvdl2, jonka JSON-rivit luetaan sen tulosteesta ACARS-osaan. Viestit näytetään
   vain tässä ohjelmassa.
+- Laivat (0.55.0b3): rtl_sdr → AIS-catcher, jonka NMEA-lauseet luetaan sen tulosteesta oman vastaanottimen laivoiksi (ais.py). Molemmat
+  AIS-kanavat kuunnellaan yhtä aikaa.
 - HF (0.54.0b3): rtl_fm (raaka I/Q) → hfdec, ohjelman oma apuohjelma: puhe selaimeen, FT8/FT4 listaan ja ääni WSJT-X:lle (hfrx.py).
 - Vuorottelu: sama tikku kuuntelee vuorotellen lentokoneita ja viestejä, koska niiden taajuudet ovat kaukana toisistaan.
 Ohjelmien välillä on tavallinen putki, eikä näytteitä kierrätetä Pythonin kautta.
@@ -39,7 +41,7 @@ from .i18n import tr
 
 log = logging.getLogger("bmmonitor.sdr")
 
-USES = ("off", "aprs", "adsb", "vdl2", "both", "hf")
+USES = ("off", "aprs", "adsb", "vdl2", "both", "ais", "hf")
 AIR_USES, MSG_USES = ("adsb", "both"), ("vdl2", "both")        # käyttö → lentokoneet / viestit
 SLOT = {"adsb": 120, "vdl2": 60}     # s: vuorottelun jaksot. Kone pysyy kartalla 120 s viimeisestä havainnosta
 MAX_STICKS = 4
@@ -51,6 +53,8 @@ ADSB_HZ, ADSB_RATE, ADSB_GAIN = 1_090_000_000, 2_400_000, 49.6     # heikot puls
 VDL2_EU = (136_725_000, 136_775_000, 136_825_000, 136_875_000, 136_975_000)
 VDL2_US = (136_650_000, 136_700_000, 136_800_000, 136_975_000)
 VDL2_CENTER, VDL2_RATE, VDL2_GAIN = 136_850_000, 1_050_000, 40.2
+AIS_HZ, AIS_RATE = 162_000_000, 1_536_000        # kanavien 161,975 ja 162,025 MHz puolivälissä
+AIS_WIDE_RATE = 288_000              # airspyrx antaa 16-bittiset näytteet valmiiksi kavennettuina
 HZ_MIN, HZ_MAX = 24_000_000, 1_766_000_000
 SAT_HZ, SAT_TOL = 145_825_000, 10_000
 RETRY = 10                           # s: uusi yritys, kun tikku puuttuu tai ohjelma pysähtyi
@@ -69,7 +73,7 @@ TUNERS = {
 }
 AIRSPY, AIRSPY_MODEL = "Airspy", "R2 / Mini"
 AIRSPY_GAIN_MAX = 21                 # vahvistuksen portaat 0–21, ei desibelejä
-AIRSPY_OUT = {"aprs": "fm", "adsb": "adsb", "vdl2": "vdl2", "hf": "iq48"}
+AIRSPY_OUT = {"aprs": "fm", "adsb": "adsb", "vdl2": "vdl2", "ais": "ais", "hf": "iq48"}
 
 
 # ---------------- ohjelmat ----------------
@@ -171,6 +175,8 @@ def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
             raise ValueError(tr("Lentokoneita kuunnellaan yhdellä tikulla kerrallaan"))
         if use in MSG_USES and any(x["use"] in MSG_USES for x in out):
             raise ValueError(tr("Lentokoneiden viestejä kuunnellaan yhdellä tikulla kerrallaan"))
+        if use == "ais" and any(x["use"] == "ais" for x in out):
+            raise ValueError(tr("Laivoja kuunnellaan yhdellä tikulla kerrallaan"))
         if use == "hf" and any(x["use"] == "hf" for x in out):
             raise ValueError(tr("HF-kuuntelussa on yksi tikku kerrallaan"))
         s["use"] = use
@@ -228,9 +234,15 @@ def vdl2_args(s: dict, index: int) -> list[str]:
     return ["-d", str(index), "-f", str(VDL2_CENTER), "-s", str(VDL2_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
 
 
+def ais_args(s: dict, index: int) -> list[str]:
+    """Ilman -g:tä vahvistus on automaattinen: laivojen signaalit vaihtelevat paljon etäisyyden mukaan."""
+    a = ["-d", str(index), "-f", str(AIS_HZ), "-s", str(AIS_RATE), "-p", str(int(s.get("ppm") or 0))]
+    return a + (["-g", str(s["gain"] or 0.1)] if s.get("gain") is not None else []) + (["-T"] if s.get("bias") else []) + ["-"]
+
+
 def airspy_args(kind: str, s: dict, serial: str) -> list[str]:
     """airspyrx: näytteet valmiiksi purkuohjelman nopeudella. Taajuuskorjaus ja vahvistuksen automatiikka ovat apuohjelmassa."""
-    hz = {"aprs": s["hz"], "adsb": ADSB_HZ, "vdl2": VDL2_CENTER}.get(kind) or tuned_hz(s)
+    hz = {"aprs": s["hz"], "adsb": ADSB_HZ, "vdl2": VDL2_CENTER, "ais": AIS_HZ}.get(kind) or tuned_hz(s)
     a = ["-d", str(serial), "-f", str(int(hz)), "-o", AIRSPY_OUT[kind], "-r", s.get("rate") or "low", "-p", str(int(s.get("ppm") or 0))]
     if s.get("gain") is not None:
         a += ["-g", str(int(s["gain"]))]
@@ -238,16 +250,21 @@ def airspy_args(kind: str, s: dict, serial: str) -> list[str]:
 
 
 def rx_cmd(kind: str, s: dict, dev) -> tuple[str, list[str]]:
-    """Laitetta lukeva ohjelma ja sen valitsimet. kind = aprs | adsb | vdl2 | hf, dev = laitteen tunnus (järjestys- tai sarjanumero)."""
+    """Laitetta lukeva ohjelma ja sen valitsimet. kind = aprs | adsb | vdl2 | ais | hf, dev = laitteen tunnus (järjestys- tai sarjanumero)."""
     if family(s) == "airspy":
         return "airspyrx", airspy_args(kind, s, dev)
-    tool, fn = {"aprs": ("rtl_fm", fm_args), "adsb": ("rtl_sdr", adsb_args), "vdl2": ("rtl_sdr", vdl2_args), "hf": ("rtl_fm", iq_args)}[kind]
+    tool, fn = {"aprs": ("rtl_fm", fm_args), "adsb": ("rtl_sdr", adsb_args), "vdl2": ("rtl_sdr", vdl2_args), "ais": ("rtl_sdr", ais_args), "hf": ("rtl_fm", iq_args)}[kind]
     return tool, fn(s, dev)
 
 
 def dumpvdl2_args(channels, fmt: str = "U8") -> list[str]:
     return ["--iq-file", "-", "--sample-format", fmt, "--oversample", str(VDL2_RATE // 105_000), "--centerfreq", str(VDL2_CENTER),
             "--output", "decoded:json:file:path=-", *map(str, channels)]
+
+
+def catcher_args(wide: bool = False) -> list[str]:
+    """AIS-catcher: näytteet vakiosyötteestä, vain NMEA-lauseet tulosteeseen. Verkkoon se ei lähetä mitään ilman eri valitsimia."""
+    return ["-r", "CS16" if wide else "CU8", ".", "-s", str(AIS_WIDE_RATE if wide else AIS_RATE), "-n"]
 
 
 def dump_args(outdir: Path, home, fmt: str = "UC8") -> list[str]:
@@ -533,11 +550,12 @@ class SdrHub:
         self.tuners = self._load_tuners()          # tikku → viritinpiiri: kerran nähty muistetaan, jotta rajat tiedetään ennen käynnistystä
         self.last: dict[str, StickProc] = {}       # tikun viimeisin ohjelma: seuraava odottaa sen loppumista
         self.busy: set[str] = set()                # testattavana: kuuntelu odottaa
-        self.jobs: dict[str, dict] = {}            # tikku → {"kind": adsb | vdl2, "sig", "stick": StickProc, "dec": purkuohjelma, "dir", "t0"}
+        self.jobs: dict[str, dict] = {}            # tikku → {"kind": adsb | vdl2 | ais | hf, "sig", "stick": StickProc, "dec": purkuohjelma, "dir", "t0"}
         self.retry_at: dict[str, float] = {}
         self.t0 = time.time()                      # vuorottelun alkuhetki
         self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None}
         self.msg = {"n": 0, "frames": 0, "last": None}
+        self.sea = {"n": 0, "last": None}          # AIS-viestit
         self.snap: tuple[float, list] = (0.0, [])  # viimeisimmät koneet: pysyvät kartalla viestijakson ajan
         self.hf = HfRx(self)
         self.hf_synced: tuple | None = None
@@ -682,7 +700,7 @@ class SdrHub:
         """Mitä tikku kuuntelee juuri nyt ja kuinka kauan vielä (vuorottelussa jakson loppuun)."""
         if s["id"] in self.busy:
             return "", 3600
-        if s["use"] in SLOT or s["use"] == "hf":
+        if s["use"] in SLOT or s["use"] in ("ais", "hf"):
             return s["use"], 3600
         if s["use"] == "both":
             t = (now - self.t0) % sum(SLOT.values())
@@ -692,10 +710,12 @@ class SdrHub:
     def _sig(self, kind: str, s: dict) -> tuple:
         if kind == "hf":
             return (kind, *rx_cmd(kind, s, "")[1], *self.hf.dec_args(s))
+        if kind == "ais":
+            return (kind, *rx_cmd(kind, s, "")[1])
         return (kind, s.get("gain"), s.get("ppm"), s.get("bias"), s.get("rate"), self._home() if kind == "adsb" else vdl2_channels(self._cc()))
 
     async def _start(self, kind: str, s: dict):
-        tool = {"adsb": "dump1090", "vdl2": "dumpvdl2", "hf": "hfdec"}[kind]
+        tool = {"adsb": "dump1090", "vdl2": "dumpvdl2", "ais": "AIS-catcher", "hf": "hfdec"}[kind]
         exe = find_tool(tool)
         if not exe:
             raise RuntimeError(tr("{p}-ohjelma puuttuu tästä asennuksesta", p=tool))
@@ -713,6 +733,8 @@ class SdrHub:
         try:
             if kind == "adsb":
                 dec = await spawn(exe, dump_args(out, self._home(), "SC16" if wide else "UC8"), stdin=r)
+            elif kind == "ais":
+                dec = await spawn(exe, catcher_args(wide), stdin=r, stdout=asyncio.subprocess.PIPE)
             elif kind == "hf":
                 dec = await spawn(exe, self.hf.dec_args(s), stdin=r, stdout=asyncio.subprocess.PIPE)
             else:
@@ -729,6 +751,8 @@ class SdrHub:
         self.jobs[s["id"]] = job = {"kind": kind, "sig": sig, "stick": sp, "dec": dec, "dir": out, "t0": time.time()}
         if kind == "vdl2":
             job["task"] = asyncio.get_running_loop().create_task(self._vdl2_read(dec, stick_name(s)))
+        elif kind == "ais":
+            job["task"] = asyncio.get_running_loop().create_task(self._ais_read(dec, stick_name(s)))
         elif kind == "hf":
             job["task"] = asyncio.get_running_loop().create_task(self.hf.read(dec, s))
         else:
@@ -761,6 +785,27 @@ class SdrHub:
                 feed.feed_bytes(raw, f"sdr:{name}")
                 m["n"] += feed.count - n
             self.mon.dirty = True
+
+    async def _ais_read(self, proc, name: str):
+        """AIS-catcherin NMEA-lauseet laivaosaan samaa tietä kuin Direwolfin vastaanottamat."""
+        feed = getattr(self.mon, "ais", None)
+        while True:
+            try:
+                raw = await proc.stdout.readline()
+            except ValueError:                     # ylipitkä rivi
+                continue
+            if not raw:
+                return
+            if not raw.startswith(b"!AIVD") or feed is None:
+                continue
+            n = feed.rf["msgs"]
+            try:
+                feed.feed_nmea(raw.decode("ascii", "replace"), name)
+            except Exception:  # noqa: BLE001 – yksi rikkinäinen lause ei saa pysäyttää lukua
+                log.exception("AIS-lause")
+            if feed.rf["msgs"] > n:
+                self.sea.update(n=self.sea["n"] + feed.rf["msgs"] - n, last=time.time())
+                self.mon.dirty = True
 
     def aircraft(self) -> dict:
         """dump1090:n viimeisin aircraft.json lentokonetasolle. Virhe on selkokielinen, jos tikku ei kuuntele."""
@@ -803,7 +848,7 @@ class SdrHub:
         sp = j["stick"]
         if not sp.running or j["dec"].returncode is not None:
             raise RuntimeError(sp.error or tr("Tikun kuuntelu keskeytyi"))
-        if j["kind"] == "vdl2":
+        if j["kind"] in ("vdl2", "ais"):
             self.note(s["id"], "ok" if sp.tuner else "wait", tuner=sp.tuner)
             return
         if j["kind"] == "hf":
@@ -961,6 +1006,8 @@ class SdrHub:
         far = [u for u, hz in (("adsb", ADSB_HZ), ("vdl2", VDL2_CENTER)) if out_of_reach(tuner, hz)]
         if far:
             far.append("both")
+        if out_of_reach(tuner, AIS_HZ):
+            far.append("ais")
         if s.get("use") == "aprs" and out_of_reach(tuner, s.get("hz") or 144_800_000):
             far.append("aprs")
         v4 = "Blog V4" in str(s.get("product"))    # ajuri kytkee oman HF-muuntimensa itse
@@ -985,6 +1032,9 @@ class SdrHub:
                 ls = ln.status if ln is not None else {}
                 row.update(st="ok" if ls.get("connected") else "bad" if ls.get("error") else "wait", error=ls.get("error") or "", count=ls.get("count") or 0, last=ls.get("last"),
                            tuner=(ln.stick.tuner if ln is not None and ln.stick else "") or row["tuner"], rx_off=not self.mon.cfg["aprsrx"].get("enabled"))
+            elif use == "ais":
+                sea = getattr(self.mon, "ais", None)
+                row.update(msgs=self.sea["n"], last=self.sea["last"], ships=sum(1 for x in sea.rf_ships.values() if x.get("lat") is not None) if sea is not None else 0)
             elif use == "hf":
                 row.update(count=self.hf.count, last=self.hf.decodes[-1]["t"] if self.hf.decodes else None)
             elif use != "off":
@@ -995,7 +1045,7 @@ class SdrHub:
                 if use in MSG_USES:
                     row.update(msgs=self.msg["n"], frames=self.msg["frames"], last=self.msg["last"])
             if self.demo and use != "off":
-                row.update(st="ok", error="", tuner="Rafael Micro R820T", planes=7, rate=183.0, msgs=14, frames=62, count=row.get("count") or 9, last=row.get("last") or time.time() - 20)
+                row.update(st="ok", error="", tuner="Rafael Micro R820T", planes=7, ships=6, rate=183.0, msgs=14, frames=62, count=row.get("count") or 9, last=row.get("last") or time.time() - 20)
             t = self.tests.get(f["id"])
             if t:
                 row["test"] = {k: t[k] for k in ("ok", "error", "tuner", "lost", "t")}

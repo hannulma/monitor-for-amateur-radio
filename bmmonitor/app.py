@@ -635,10 +635,10 @@ class Monitor:
 
     def _update_sdr(self, new: dict):
         """SDR-tikkujen asetukset. Kun tikulle valitaan käyttö, sen tarvitsema osa menee samalla päälle: APRS-vastaanotto tai
-        lentokonetaso lähteenä tikku tai lentokoneiden viestit. Kun tikku poistuu käytöstä, muutos perutaan."""
+        lentokonetaso lähteenä tikku, lentokoneiden viestit tai laivataso. Kun tikku poistuu käytöstä, muutos perutaan."""
         def use(*ks):
             return {s["id"] for s in self.cfg["sdr"].get("sticks") or [] if s["use"] in ks}
-        aprs, adsb, msgs = use("aprs"), use(*AIR_USES), use(*MSG_USES)
+        aprs, adsb, msgs, sea = use("aprs"), use(*AIR_USES), use(*MSG_USES), use("ais")
         self.cfg["sdr"] = normalize_sdr(new, self.cfg["sdr"])
         if use("aprs") - aprs and not self.cfg["aprsrx"].get("enabled"):
             rx = self.cfg["aprsrx"]
@@ -655,6 +655,14 @@ class Monitor:
         elif adsb and not use(*AIR_USES) and a.get("source") == "sdr":
             a["source"] = "adsbfi"
             self.adsb.reconfigure()
+        a = self.cfg["ais"]
+        if use("ais") - sea and not a.get("enabled"):
+            a.update(enabled=True, source="none")      # verkkohaku ei ollut käytössä: näytetään vain tikun kuulemat laivat
+            self.ais.reconfigure()
+        elif sea and not use("ais") and a.get("source") == "none" and not any(
+                r.get("enabled") and (r.get("dw") or {}).get("modem") == "ais" for r in self.cfg["aprsrx"].get("radios") or []):
+            a.update(enabled=False, source=DEFAULT_AIS["source"])
+            self.ais.reconfigure()
         c = self.cfg["acars"]
         if use(*MSG_USES) - msgs and not c.get("enabled"):
             # tikun viestit tulevat suoraan ohjelmaan: UDP-porttia ei avata turhaan (Windowsin palomuuri kysyisi siitä)
