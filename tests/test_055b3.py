@@ -9,7 +9,8 @@ from bmmonitor import sdr
 from bmmonitor.aisdec import decode_bits
 from test_054b1 import _finnish, mon, posix, stick, tools, until  # noqa: F401  (kiinnikkeet)
 
-ROOT = Path(sdr.__file__).parent.parent
+ROOT = Path(__file__).parent.parent                  # lähdekoodi: CI:ssä ohjelma on asennettu muualle
+STATIC = Path(sdr.__file__).parent / "static"
 AIR = {"id": sdr.stick_id(sdr.AIRSPY, sdr.AIRSPY_MODEL, "35AC63DC2D8C7A4F"), "vendor": sdr.AIRSPY, "product": sdr.AIRSPY_MODEL, "serial": "35AC63DC2D8C7A4F", "n": 0}
 
 
@@ -114,12 +115,12 @@ def test_simulated_ships_are_valid_messages():
 
 # ---------------------------------------------------------------- käyttöliittymä ja paketit
 def test_interface_knows_every_use():
-    js = (ROOT / "bmmonitor" / "static" / "js" / "21-sdr.js").read_text("utf-8")
+    js = (STATIC / "js" / "21-sdr.js").read_text("utf-8")
     for name in ("SDR_USE", "SDR_CHIP"):
         row = next(x for x in js.splitlines() if x.startswith(f"const {name} "))
         for u in sdr.USES:
             assert f"{u}:" in row or u == "off", (name, u)
-    assert 'data-sdrat="ais"' in (ROOT / "bmmonitor" / "static" / "index.html").read_text("utf-8")
+    assert 'data-sdrat="ais"' in (STATIC / "index.html").read_text("utf-8")
 
 
 def test_decoder_is_built_and_checked_on_every_platform():
