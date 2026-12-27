@@ -155,6 +155,9 @@ and what is requested, as with any internet connection; their own privacy polici
   locator, published on the PSK Reporter map.
 - **Built-in Direwolf (sound-card radio)** – runs only on your computer and talks to the app over 127.0.0.1; it opens
   the sound card you choose (on macOS this is asked as microphone permission) and makes no network connections.
+- **SDR dongle** (only if you choose a use for it) – the bundled decoders run only on your computer and make no network
+  connections. Aircraft are only shown in the app. APRS packets are handled like those from a radio: they go to APRS-IS only if
+  you have turned the iGate on. The test report is shown in the app and copied only when you press the button.
 - **GPS receiver** (only if you turn it on) – the position is read from your own GPS (serial port, gpsd or a TCP
   address you choose) and stays on your computer unless the beacon sends it.
 - **Car view: device location** – only if you allow location in the browser while the car view is open: the position

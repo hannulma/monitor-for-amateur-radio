@@ -779,6 +779,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="setnavh">Ohjelman asetukset</div>
       <button type="button" data-sgo="cfg-signal"><b>Signaalin reitti</b><span class="gchip" data-sgchip="cfg-signal"></span></button>
       <button type="button" data-sgo="cfg-heard"><b>Kuulunko minä?</b><span class="gchip" data-sgchip="cfg-heard"></span></button>
+      <button type="button" data-sgo="cfg-sdr"><b>SDR-tikku</b><span class="gchip" data-sgchip="cfg-sdr"></span></button>
       <button type="button" data-sgo="cfg-doctor"><b>Asennuksen tarkistus</b><span class="gchip" data-sgchip="cfg-doctor"></span></button>
       <button type="button" data-sgo="cfg-lang"><b>Kieli ja yksiköt</b><span class="gchip" data-sgchip="cfg-lang"></span></button>
       <button type="button" data-sgo="cfg-car"><b>Autonäkymä</b><span class="gchip" data-sgchip="cfg-car"></span></button>
@@ -811,6 +812,20 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <a href="#" data-docgo="cfg-signal">Katso signaalin reitti kaaviona →</a></div>
         <div id="hmBody"></div>
         <div id="hmErr" class="bad" role="status"></div>
+      </div>
+    </section>
+    <section data-sg="cfg-sdr" id="sdrSec" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-sdr">
+      <h2>SDR-tikku <span class="count" id="sdrCount"></span></h2>
+      <div class="inner">
+        <div class="hint">Edullinen USB-tikku (RTL-SDR) kuuntelee APRS-asemia tai lentokoneita ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.</div>
+        <div id="sdrList"></div>
+        <div id="sdrHelp"></div>
+        <div class="frow" style="align-items:center"><button type="button" id="sdrScan">Etsi tikut</button><span id="sdrErr" role="status"></span></div>
+        <details><summary>Antenni ja muut ohjelmat</summary>
+          <ul class="hint"><li>APRS: kahden metrin antenni mahdollisimman korkealla. Lentokoneet: pieni 1090 MHz:n antenni, joka näkee taivaalle.</li>
+            <li>Pidä tikun antenni kaukana lähetysantennista. Voimakas lähetys vierestä voi rikkoa tikun.</li>
+            <li>Vain yksi ohjelma voi käyttää tikkua kerrallaan. Sulje muut SDR-ohjelmat, ja pysäytä readsb tai dump1090, jos se on asennettu palveluksi.</li>
+            <li>Kaksi tikkua voi kuunnella yhtä aikaa eri asioita.</li></ul></details>
       </div>
     </section>
     <section data-sg="cfg-doctor" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-doctor">
@@ -1272,6 +1287,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <div class="frow" style="align-items:center;margin-top:6px">
             <button id="btnRadioAdd" class="localonly">+ Lisää radio</button>
             <button id="btnRadioFind" class="localonly" title="Käy sarjaportit läpi kuuntelemalla – ei lähetä mitään">Etsi radioni</button>
+            <a href="#" data-docgo="cfg-sdr">Ei radiota? Kuuntele SDR-tikulla →</a>
           </div>
           <div id="radioFind"></div>
           <div class="hint" id="bandNote" style="color:var(--warn)"></div>
@@ -1701,6 +1717,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
               <option value="adsbfi">adsb.fi (koko maailma, ei avainta)</option>
               <option value="adsblol">adsb.lol (koko maailma, ei avainta)</option>
               <option value="radarcape">Radarcape (oma laite lähiverkossa)</option>
+              <option value="sdr">SDR-tikku tässä tietokoneessa</option>
               <option value="local">Oma vastaanotin (dump1090, readsb, tar1090)</option></select></div>
             <div class="fld"><label for="adsbKm">Säde kotisijainnista</label><select id="adsbKm" style="width:120px">
               <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
@@ -3095,7 +3112,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="obuse" id="obUse">
         <label><input type="checkbox" data-use="dmr"><span><b>DMR ja BrandMeister</b><small>Puheryhmien liikenne, omat radiot ja hotspotit, kaverit, check-in-netit</small></span></label>
         <label><input type="checkbox" data-use="aprs"><span><b>APRS netin kautta</b><small>Kartta, viestit ja asemat APRS-IS:stä – radiota ei tarvita</small></span></label>
-        <label><input type="checkbox" data-use="aprsrf"><span><b>APRS omalla radiolla</b><small>Radio tai TNC tietokoneeseen: vastaanotto, lähetys, iGate, kuuluvuus</small></span></label>
+        <label><input type="checkbox" data-use="aprsrf"><span><b>APRS omalla radiolla</b><small>Radio, TNC tai SDR-tikku tietokoneeseen: vastaanotto, lähetys, iGate, kuuluvuus</small></span></label>
         <label><input type="checkbox" data-use="car"><span><b>Autossa tai tabletilla</b><small>Autonäkymä ja ohjelman käyttö iPadilta tai puhelimelta lähiverkon kautta</small></span></label>
         <label><input type="checkbox" data-use="log"><span><b>Yhteydet, kelit ja aktivoinnit</b><small>Yhteysloki ja lokipalvelut, eteneminen, POTA/WWFF, satelliitit</small></span></label>
         <label><input type="checkbox" data-use="watch"><span><b>Seuranta ja hälytykset</b><small>Laivat ja lentokoneet, säävaroitukset, salamat ja muut hälytykset</small></span></label>

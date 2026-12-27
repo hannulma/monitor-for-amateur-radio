@@ -1,0 +1,127 @@
+// SDR-tikut (0.54): Ohjelma → SDR-tikku. Tikun käyttö valitaan tässä; tila tulee S.sdr:stä, asetukset tallentuvat sdr-osaan (sdr.py).
+const SDR = {sig: "", busy: false, test: "", open: new Set(), rep: {}, err: ""};
+const SDR_USE = {off: "Ei käytössä", aprs: "APRS-asemat", adsb: "Lentokoneet (ADS-B)"};
+const SDR_GAINS = [0, 8.7, 16.6, 20.7, 25.4, 29.7, 33.8, 38.6, 42.1, 44.5, 49.6];
+const sdrView = () => document.body.classList.contains("viewonly");
+const sdrConf = id => (((S.config || {}).sdr || {}).sticks || []).find(s => s.id === id) || {};
+const sdrOn = use => (((S.config || {}).sdr || {}).sticks || []).some(s => s.use === use);
+const sdrVisible = () => { const g = $("sdrSec"); return !!S && TAB === "asetukset" && g.classList.contains("on") && g.offsetParent !== null; };
+
+function sdrStatus(r) {      // [luokka, teksti]
+  if (r.busy || SDR.test === r.id) return ["warn", T("Testataan…")];
+  if (!r.here && r.use === "off") return ["muted", T("Ei kiinni")];
+  if (!r.open && r.here) return ["bad", T(S.sdr.os === "win" ? "Tikun ajuri puuttuu tai on väärä." : "Ohjelmalla ei ole oikeutta käyttää tikkua.")];
+  if (r.use === "off") return ["muted", T("Valitse, mitä tikku kuuntelee.")];
+  if (r.use === "aprs" && r.rx_off) return ["warn", T("APRS-vastaanotto on pois päältä.")];
+  if (r.st === "bad") return ["bad", r.error];
+  if (r.st !== "ok") return ["warn", T("Käynnistyy…")];
+  if (r.use === "aprs") {
+    const f = MHZ(sdrConf(r.id).hz || 144800000);
+    return ["ok", r.count ? T("Kuuntelee {f}: {n} pakettia, viimeksi {a}", {f, n: r.count, a: ago(r.last)}) : T("Kuuntelee {f}, ei vielä paketteja", {f})];
+  }
+  return ["ok", r.count ? T("{n} lentokonetta kuuluu, {m} kartalla", {n: r.count, m: r.planes}) + (r.rate ? " · " + T("{n} viestiä/s", {n: Math.round(r.rate).toLocaleString(LOC())}) : "") : T("Kuuntelee 1090 MHz, ei vielä lentokoneita")];
+}
+function sdrTestLine(t) {
+  if (!t) return "";
+  return t.ok ? `<span class="ok">${esc(T("Tikku toimii. Viritin: {t}.", {t: t.tuner || "–"}))}</span>` : `<span class="bad">${esc(t.error)}</span>`;
+}
+function sdrCard(r) {
+  const c = sdrConf(r.id), use = c.use || "off", pre = S.sdr.aprs || [], hz = c.hz || (pre[0] || {}).hz || 144800000, own = use === "aprs" && !pre.some(p => p.hz === hz);
+  const dis = sdrView() ? " disabled" : "", f = (l, x, h) => `<div class="fld"><label>${esc(T(l))}</label>${x}${h ? `<div class="hint">${esc(T(h))}</div>` : ""}</div>`;
+  const opt = (v, t, s) => `<option value="${esc(v)}"${s ? " selected" : ""}>${esc(t)}</option>`;
+  const set = r.open || c.id ? `<div class="frow">
+      ${f("Käyttö", `<select data-s="use"${dis}>${Object.keys(SDR_USE).map(k => opt(k, T(SDR_USE[k]), k === use)).join("")}</select>`)}
+      ${use === "aprs" ? f("Taajuus", `<select data-s="pre"${dis}>${pre.map(p => opt(p.hz, `${MHZ(p.hz)} · ${T(p.n)}`, p.hz === hz)).join("")}${opt("", T("Muu taajuus…"), own)}</select>`) : ""}
+      ${own ? f("MHz", `<input type="text" inputmode="decimal" data-s="mhz" value="${esc(dec(hz / 1e6))}" style="width:100px"${dis}>`) : ""}
+    </div>
+    ${use === "off" ? "" : `<details data-more="${esc(r.id)}"${SDR.open.has(r.id) ? " open" : ""}><summary>${esc(T("Lisäasetukset"))}</summary><div class="frow">
+      ${f("Nimi", `<input type="text" data-s="name" maxlength="40" value="${esc(c.name || "")}" placeholder="${esc(r.name)}" style="width:170px"${dis}>`)}
+      ${f("Vahvistus", `<select data-s="gain"${dis}>${opt("", T("Automaattinen"), c.gain == null)}${SDR_GAINS.concat(c.gain != null && !SDR_GAINS.includes(c.gain) ? [c.gain] : []).map(g => opt(g, dec(g) + " dB", c.gain === g)).join("")}</select>`, "Pienennä, jos lähellä on vahvoja lähettimiä.")}
+      ${f("Taajuuskorjaus (ppm)", `<input type="number" data-s="ppm" min="-200" max="200" step="1" value="${+c.ppm || 0}" style="width:90px"${dis}>`, "Uusissa tikuissa yleensä 0.")}
+      <div class="fld checks" style="align-self:end"><label><input type="checkbox" data-s="bias"${c.bias ? " checked" : ""}${dis}> ${esc(T("Syöttöjännite antenniin (bias-T)"))}</label>
+        <div class="hint">${esc(T("Vain antennivahvistimelle, joka tarvitsee sen. Muuten jätä pois: jännite voi vahingoittaa laitteita."))}</div></div>
+    </div></details>`}` : "";
+  return `<div class="sdrcard" data-id="${esc(r.id)}"><div class="sdrh"><h3>${esc(r.name)}</h3>${r.serial ? `<span class="muted">${esc(T("sarjanumero {s}", {s: r.serial}))}</span>` : ""}</div>
+    <div class="sdrst" data-st role="status"></div>${set}
+    <div class="frow sdrb">${r.here && !sdrView() ? `<button type="button" data-act="test">${esc(T("Testaa tikku"))}</button>` : ""}
+      ${use === "aprs" || use === "adsb" ? `<button type="button" data-act="map">${esc(T("Avaa kartta"))}</button>` : ""}
+      ${!r.here && c.id && !sdrView() ? `<button type="button" data-act="forget">${esc(T("Unohda tikku"))}</button>` : ""}<span data-test></span></div>
+    ${SDR.rep[r.id] ? `<details class="sdrrep"><summary>${esc(T("Testin raportti"))}</summary><button type="button" data-act="copy">${esc(T("Kopioi raportti"))}</button><pre>${esc(SDR.rep[r.id])}</pre></details>` : ""}</div>`;
+}
+const SDR_FIX = {
+  win: ["Windows tarvitsee tikulle WinUSB-ajurin. Sen asennus tehdään kerran:", ["Lataa Zadig osoitteesta zadig.akeo.ie ja käynnistä se.", "Valitse Options → List All Devices.",
+    "Valitse listasta tikku: Bulk-In, Interface (Interface 0) tai RTL2838UHIDIR.", "Varmista, että oikealla lukee WinUSB, ja paina Replace Driver tai Install Driver.", "Irrota tikku, kytke se takaisin ja paina Etsi tikut."]],
+  linux: ["Käyttäjälläsi ei ole oikeutta tikkuun. Jakelusi rtl-sdr-paketti antaa sen. Asenna paketti, irrota tikku, kytke se takaisin ja paina Etsi tikut. Debian, Ubuntu ja Raspberry Pi OS:", null],
+  mac: ["Irrota tikku ja kytke se takaisin. Jos se ei auta, sulje muut SDR-ohjelmat.", []]};
+const SDR_APT = "sudo apt install rtl-sdr";
+function sdrHelpHtml() {
+  const x = S.sdr, rows = x.sticks || [];
+  if (rows.some(r => r.here && !r.open)) {
+    const [h, steps] = SDR_FIX[x.os] || SDR_FIX.linux;
+    return `<div class="note">${esc(T(h))}${steps ? steps.length ? `<ol>${steps.map(s => `<li>${esc(T(s)).replace("zadig.akeo.ie", '<a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">zadig.akeo.ie</a>')}</li>`).join("")}</ol>` : "" : `<pre>${esc(SDR_APT)}</pre>`}</div>`;
+  }
+  if (!x.tools) return `<div class="note warn">${esc(T("SDR-ohjelmat puuttuvat tästä asennuksesta (lähdekoodista ajettaessa asenna rtl-sdr ja dump1090)"))}</div>`;
+  if (!rows.length) return `<div class="note">${esc(T("Tikkuja ei löytynyt. Kytke RTL-SDR-tikku USB-porttiin ja paina Etsi tikut. Useimmat edulliset tikut käyvät, kun niiden piiri on RTL2832U."))}</div>`;
+  return "";
+}
+function renderSdr() {
+  const x = (S && S.sdr) || {}, rows = x.sticks || [], on = rows.filter(r => r.use !== "off");
+  const bad = on.some(r => r.st === "bad") || rows.some(r => r.here && !r.open);
+  const cnt = !rows.length ? "" : bad ? T("vaatii huomiota") : on.length ? on.map(r => r.use === "aprs" ? "APRS" : T("Lentokoneet")).join(", ") : T("Tikku löytyi");
+  if ($("sdrCount").textContent !== cnt) $("sdrCount").textContent = cnt;
+  if (!sdrVisible()) return;
+  const sig = JSON.stringify([((S.config || {}).sdr || {}).sticks, rows.map(r => [r.id, r.here, r.open, r.name]), SDR.rep, x.tools, LANG, sdrView()]);
+  const box = $("sdrList"), typing = box.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox";
+  if (sig !== SDR.sig && !typing) { SDR.sig = sig; box.innerHTML = rows.map(sdrCard).join(""); $("sdrHelp").innerHTML = sdrHelpHtml(); }
+  rows.forEach(r => {
+    const el = box.querySelector(`.sdrcard[data-id="${r.id}"]`); if (!el) return;
+    const [k, t] = sdrStatus(r), h = `<span class="${k}">●</span> ${esc(t)}`, s = el.querySelector("[data-st]"), q = el.querySelector("[data-test]"), th = SDR.test === r.id ? esc(T("Testi kestää noin 5 sekuntia.")) : sdrTestLine(r.test);
+    if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; }
+    if (q.dataset.h !== th) { q.dataset.h = th; q.innerHTML = th; }
+    const b = el.querySelector('[data-act="test"]'); if (b) b.disabled = !!(SDR.test || r.busy);
+  });
+  $("sdrScan").disabled = SDR.busy;
+  const e = SDR.err ? `<span class="bad">${esc(SDR.err)}</span>` : SDR.busy ? esc(T("Etsitään…")) : x.error && x.tools ? `<span class="bad">${esc(x.error)}</span>` : "";
+  if ($("sdrErr").innerHTML !== e) $("sdrErr").innerHTML = e;
+}
+async function sdrSave(id, ch) {      // muutos yhteen tikkuun; muut tikut säilyvät
+  const list = (((S.config || {}).sdr || {}).sticks || []).map(s => ({...s})), r = (S.sdr.sticks || []).find(x => x.id === id);
+  let s = list.find(x => x.id === id);
+  if (!s && r) { s = {id, vendor: r.vendor, product: r.product, serial: r.serial, n: r.n, hz: ((S.sdr.aprs || [])[0] || {}).hz}; list.push(s); }
+  if (!s) return;
+  Object.assign(s, ch); SDR.err = "";
+  const j = await saveCfg({sdr: {sticks: list}});
+  if (j.ok) { S.config = j.config; if (ch.use) { fillAdsb(); if (typeof fillRx === "function") fillRx(); } } else SDR.err = j.error || T("Tallennus epäonnistui");
+  SDR.sig = ""; renderSdr();
+}
+$("sdrList").addEventListener("change", e => {
+  const el = e.target.closest(".sdrcard"), k = e.target.dataset.s; if (!el || !k) return;
+  const v = e.target.value, id = el.dataset.id;
+  if (k === "use") sdrSave(id, {use: v});
+  else if (k === "pre") { if (v) sdrSave(id, {hz: +v}); else sdrSave(id, {hz: (sdrConf(id).hz || 144800000) + 1}).then(() => { const i = document.querySelector(`.sdrcard[data-id="${id}"] [data-s="mhz"]`); if (i) { i.focus(); i.select(); } }); }
+  else if (k === "mhz") { const f = parseFloat(v.replace(",", ".")); e.target.blur(); if (f) sdrSave(id, {hz: Math.round(f * 1e6)}); }
+  else if (k === "gain") sdrSave(id, {gain: v === "" ? null : +v});
+  else if (k === "ppm") { e.target.blur(); sdrSave(id, {ppm: +v || 0}); }
+  else if (k === "name") { e.target.blur(); sdrSave(id, {name: v.trim()}); }
+  else if (k === "bias") sdrSave(id, {bias: e.target.checked});
+});
+$("sdrList").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.more; if (k) e.target.open ? SDR.open.add(k) : SDR.open.delete(k); }, true);
+$("sdrList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const id = b.closest(".sdrcard").dataset.id, a = b.dataset.act;
+  if (a === "map") { showTab("aprs"); helpGo($("covMap").closest("section").querySelector("h2")); return; }
+  if (a === "copy") { const ok = await copyText(SDR.rep[id]); b.textContent = T(ok ? "Kopioitu" : "Kopiointi ei onnistunut"); return; }
+  if (a === "forget") { const j = await saveCfg({sdr: {sticks: ((S.config.sdr || {}).sticks || []).filter(s => s.id !== id)}}); if (j.ok) S.config = j.config; else SDR.err = j.error; SDR.sig = ""; renderSdr(); return; }
+  if (a === "test") {
+    SDR.test = id; SDR.err = ""; renderSdr();
+    const j = await api("/api/sdr/test", {id}); SDR.test = "";
+    if (j.ok) { SDR.rep[id] = j.test.report; S.sdr = j.sdr; } else SDR.err = j.error || T("Testi epäonnistui");
+    renderSdr();
+  }
+});
+$("sdrScan").onclick = async () => {
+  SDR.busy = true; SDR.err = ""; renderSdr();
+  const j = await api("/api/sdr/scan", {}); SDR.busy = false;
+  if (j.ok) S.sdr = j.sdr; else SDR.err = j.error || T("Haku epäonnistui");
+  SDR.sig = ""; renderSdr();
+};

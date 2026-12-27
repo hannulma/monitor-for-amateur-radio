@@ -258,6 +258,7 @@ function render() {
   safe(renderQso);
   safe(renderAct);
   safe(renderHf);
+  safe(renderSdr);
   safe(baseCheck);
   if (TAB === "aprs") safe(renderMaps);
 

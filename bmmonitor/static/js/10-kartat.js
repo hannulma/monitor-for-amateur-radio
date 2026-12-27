@@ -2211,6 +2211,7 @@ function adsbSrcUi() {
     adsbfi: "adsb.fi: vapaaehtoisten vastaanottimien verkko. Avoin rajapinta henkilökohtaiseen, ei-kaupalliseen käyttöön; enintään 250 merimailin (noin 460 km) säde.",
     adsblol: "adsb.lol: vapaaehtoisten vastaanottimien avoin verkko; enintään 250 merimailin (noin 460 km) säde.",
     radarcape: "Radarcape lähiverkossa: anna laitteen nimi tai IP-osoite (ohjelma lisää polun /aircraftlist.json). Kokeellinen.",
+    sdr: "RTL-SDR-tikku USB-portissa: ohjelma purkaa lentokoneiden signaalit itse. Valitse tikun käytöksi Lentokoneet kohdassa Ohjelma → SDR-tikku.",
     local: "Oma vastaanotin: dump1090-fa, readsb tai tar1090 lähiverkossa, esim. http://192.168.1.20:8080/data/aircraft.json tai http://piaware.local/skyaware/data/aircraft.json."}[v]);
 }
 $("adsbSource").onchange = adsbSrcUi;

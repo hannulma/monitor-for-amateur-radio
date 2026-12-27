@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.54.0b1",
+      "date": "2026-12-27",
+      "new": [
+        {
+          "fi": "SDR-tikku ilman radiota: edullinen RTL-SDR-tikku USB-portissa kuuntelee APRS-asemia tai lentokoneita. Kytke tikku ja valitse sen käyttö kohdassa Ohjelma → SDR-tikku. Linuxissa ja Macissa muuta ei yleensä tarvitse asentaa; Windowsissa ohjelma neuvoo kerran tehtävän ajurin vaihdon.",
+          "en": "SDR dongle without a radio: an inexpensive RTL-SDR dongle in a USB port listens to APRS stations or aircraft. Plug it in and choose its use under App → SDR dongle. On Linux and Mac you do not usually need to install anything else; on Windows the app guides you through a driver change that is done once."
+        },
+        {
+          "fi": "APRS-tikku toimii kuin vain vastaanottava radio: paketit näkyvät kartalla, ja iGate, kuuluvuus ja Kuulunko minä? käyttävät niitä. Taajuudeksi voi valita kahden metrin tai 70 cm:n APRS:n, satelliitit tai minkä tahansa muun.",
+          "en": "An APRS dongle works like a receive-only radio: packets are shown on the map, and the iGate, coverage and Am I heard? use them. You can choose APRS on 2 metres or 70 cm, the satellites or any other frequency."
+        },
+        {
+          "fi": "Lentokoneet omalta antennilta: ohjelma purkaa 1090 MHz:n signaalit itse, eikä erillistä vastaanotinohjelmaa tarvita.",
+          "en": "Aircraft from your own antenna: the app decodes the 1090 MHz signals itself, and no separate receiver program is needed."
+        },
+        {
+          "fi": "Testaa tikku kertoo, toimiiko tikku ja mikä viritin siinä on, ja tekee raportin, jonka voi kopioida.",
+          "en": "Test the dongle tells whether the dongle works and which tuner it has, and makes a report you can copy."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Windows: äänikorttiradio (ohjelman oma Direwolf) saattoi jäädä ilmoitukseen Direwolf ei käynnistynyt, vaikka Direwolf oli käynnissä.",
+          "en": "Windows: a sound card radio (the app's own Direwolf) could stay at the message Direwolf did not start although Direwolf was running."
+        }
+      ]
+    },
+    {
       "v": "0.53.0b2",
       "date": "2026-12-26",
       "new": [

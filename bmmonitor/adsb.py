@@ -6,6 +6,7 @@ Lähteet:
   henkilökohtainen ei-kaupallinen käyttö, lähdemaininta ja linkki vaaditaan. Haku 15 s välein.
 - Radarcape (lähiverkossa: http://<laite>/aircraftlist.json) ja oma vastaanotin (dump1090-fa / readsb / tar1090:
   .../data/aircraft.json): kaikki antennin kuulemat koneet, säde suodatetaan ohjelmassa. Haku 5 s välein.
+- SDR-tikku tässä koneessa (sdr.py): ohjelman käynnistämän dump1090:n aircraft.json levyltä, 3 s välein.
 
 Koneita vain näytetään kartalla ja niistä voidaan hälyttää (hätäkoodit 7700, 7500 ja valinnaisesti 7600);
 mitään ei lähetetä eteenpäin. Kotisijainti pyöristetään verkkopalveluiden pyynnöissä 0,1 asteeseen.
@@ -26,16 +27,16 @@ from .i18n import tr
 
 log = logging.getLogger("bmmonitor.adsb")
 
-SOURCES = ("adsbfi", "adsblol", "radarcape", "local")
+SOURCES = ("adsbfi", "adsblol", "radarcape", "local", "sdr")
 NET_URL = {"adsbfi": "https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{nm}",
            "adsblol": "https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{nm}"}
-SOURCE_NAME = {"adsbfi": "adsb.fi", "adsblol": "adsb.lol", "radarcape": "Radarcape", "local": ""}
+SOURCE_NAME = {"adsbfi": "adsb.fi", "adsblol": "adsb.lol", "radarcape": "Radarcape", "local": "", "sdr": ""}
 SOURCE_LINK = {"adsbfi": "https://globe.adsb.fi/?icao={hex}", "adsblol": "https://adsb.lol/?icao={hex}"}
 TRAIL_MAX = 6 * 3600                 # jäljen enimmäispituus (s)
 TRAIL_POINTS = 720
 RADII = (25, 50, 100, 200, 450)
 ALT_FILTERS = ("all", "lt3000", "lt1000", "gt6000")
-NET_INTERVAL, LOCAL_INTERVAL = 15, 5
+NET_INTERVAL, LOCAL_INTERVAL, SDR_INTERVAL = 15, 5, 3
 MAX_AGE = 120               # s: tätä vanhempi sijainti ei näy
 EMERGENCY = {"7500": "hijack", "7600": "radio", "7700": "emergency"}
 ALERT_HOLD = 3600           # sama kone ja koodi hälyttää enintään kerran tunnissa
@@ -265,6 +266,8 @@ class AdsbFeed:
         return self.cfg["url"]
 
     async def _fetch(self, home) -> list[dict]:
+        if self.cfg.get("source") == "sdr":
+            return parse_list(await asyncio.to_thread(self.mon.sdr.aircraft), time.time())
         from .messaging import http_session, read_body
         async with http_session(20) as sess:
             async with sess.get(self._url(home), headers={"User-Agent": self._ua(), "Accept": "application/json"}) as r:
@@ -368,7 +371,7 @@ class AdsbFeed:
             self._wake.clear()
             home = self.home()
             src = self.cfg.get("source")
-            wait = LOCAL_INTERVAL if (self.demo or src in ("radarcape", "local")) else NET_INTERVAL
+            wait = SDR_INTERVAL if src == "sdr" and not self.demo else LOCAL_INTERVAL if (self.demo or src in ("radarcape", "local", "sdr")) else NET_INTERVAL
             if self.wanted() and home:
                 try:
                     rows = self._demo_rows(home, time.time()) if self.demo else await self._fetch(home)
@@ -380,7 +383,7 @@ class AdsbFeed:
                     self.state = {"ok": False, "error": friendly_error(e), "updated": self.state.get("updated")}
                     self.mon.dirty = True
                     logquiet.fail(log, "ADS-B", logging.INFO, "ADS-B: %s", e)
-                    wait = 60
+                    wait = 5 if src == "sdr" else 60
             elif self.planes:
                 self.planes.clear()
                 self.mon.dirty = True

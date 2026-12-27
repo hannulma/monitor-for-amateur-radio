@@ -207,6 +207,12 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   (APRS → Asetukset → Viestit → APRS-viestit radiolla; reitti automaattinen / APRS-IS / radio / radio ja APRS-IS, oletuksena pois).
   Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
   ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
+- **SDR-tikku ilman radiota:** edullinen RTL-SDR-tikku (piiri RTL2832U, merkillä ei ole väliä) kuuntelee APRS:ää (2 m, 70 cm tai
+  satelliittitaajuus) tai lentokoneita (ADS-B, 1090 MHz). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
+  ohjelma käynnistää mukana tulevat purkuohjelmat taustalle. APRS-tikku toimii kuin vain vastaanottava radio: kartta, iGate,
+  kuuluvuus ja *Kuulunko minä?*. Lentokoneet näkyvät kartan lentokonetasolla. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
+  voi toimia rinnakkain. *Testaa tikku* tarkistaa tikun ja tekee kopioitavan raportin. Windows tarvitsee kerran WinUSB-ajurin
+  (ohjelma näyttää vaiheet Zadigilla), Linuxissa oikeuden antaa jakelun rtl-sdr-paketti. Tikulla ei voi lähettää.
 - **Äänikorttiradio ilman muita ohjelmia:** radiotyyppi *Äänikortti, packet 1200 (ohjelman oma Direwolf)* radiolle, jonka
   ääni on kytketty tietokoneen äänikorttiin (esim. Yaesu HRI-200, SignaLink, Digirig tai radion USB-ääni). Ohjelma
   käynnistää mukana tulevan [Dire Wolfin](https://github.com/wb2osz/direwolf) taustalle ja kirjoittaa sen asetukset itse:
@@ -357,7 +363,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   (Ilmatieteen laitos, MeteoAlarm, NWS tai Environment Canada), mutta hälytysten ei tarvitse olla päällä. Osa MeteoAlarm-maista käyttää
   aluetunnuksia: silloin ohjelma lataa aluerajat kerran MeteoAlarmin omasta tiedostosta (noin 31 Mt).
   **Lentokoneet (ADS-B)** – valinnainen, koneet kotisijaintisi ympäriltä (25–450 km) adsb.fi:stä tai adsb.lol:sta (koko maailma, ei avainta)
-  tai omasta vastaanottimesta lähiverkossa (Radarcape, dump1090, readsb, tar1090). Kuvake konetyypin mukaan (laajarunko, suihkukone, potkuriturbiini,
+  tai omasta vastaanottimesta lähiverkossa (Radarcape, dump1090, readsb, tar1090) tai tietokoneen SDR-tikulta. Kuvake konetyypin mukaan (laajarunko, suihkukone, potkuriturbiini,
   helikopteri, pienkone, purjekone; koko säädettävissä), vieressä tunnus, konetyyppi ja lentopinta (esim. FL370);
   napsautus avaa kortin (korkeus, nopeus, suunta, nousu, squawk, etäisyys, *Seuraa konetta*). *Lentokoneet*-valikossa korkeussuodatin
   ja maassa olevien piilotus. Valinnainen hälytys hätäkoodeista 7700 (hätä) ja 7500 (kaappaus) sekä erikseen 7600 (radio poikki). Taulukoissa digien osuudet ja yleisimmät polut. Hälytys, kun tuttu digi tai valitsemasi asema
@@ -738,7 +744,7 @@ Hälytykset, lähiverkkokäyttö ja gateway-valvonta toimivat parhaiten, kun ohj
 tai Raspberry Pi:llä ohjelman voi ajaa systemd-käyttäjäpalveluna ilman näyttöä:
 
 1. Asennus: x86_64-koneelle julkaisun `MonitorForBrandMeister-<versio>-linux-x86_64.tar.gz`, Raspberry Pi 4/5:lle
-   (64-bittinen Raspberry Pi OS) `…-linux-arm64.tar.gz` (mukana Direwolf); muille Python-paketti: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<versio>-py3-none-any.whl`.
+   (64-bittinen Raspberry Pi OS) `…-linux-arm64.tar.gz` (mukana Direwolf ja SDR-purkuohjelmat); muille Python-paketti: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<versio>-py3-none-any.whl`.
 2. Palvelu `~/.config/systemd/user/bmmonitor.service`:
 
    ```ini
@@ -895,6 +901,12 @@ Asennuspaketeissa on mukana erillisenä ohjelmana [Dire Wolf](https://github.com
 GPL-2.0) sekä sen käyttämät [Hamlib](https://github.com/Hamlib/Hamlib) (LGPL-2.1) ja macOS:ssä PortAudio (MIT) ja hidapi
 (BSD). Niiden lisenssit ja lähdekoodin tarkka versio ovat paketin direwolf-kansiossa (LICENSE-direwolf.txt, SOURCES.txt);
 käännösohje on tiedostossa tools/build_direwolf.sh.
+
+SDR-tikkuja varten paketeissa ovat myös erillisinä ohjelmina rtl_test, rtl_fm ja rtl_sdr
+([rtl-sdr](https://github.com/osmocom/rtl-sdr), GPL-2.0-or-later, mukana [libusb](https://github.com/libusb/libusb), LGPL-2.1) ja
+[dump1090](https://github.com/flightaware/dump1090) (FlightAwaren versio, GPL-2.0-or-later; Windowsissa MSYS2-ajonaikainen
+kirjasto, LGPL-3.0). Lisenssit, lähdekoodin tarkat versiot ja pienet muutoksemme ovat paketin sdr-kansiossa (SOURCES.txt);
+käännösohje on tiedostossa tools/build_sdr.sh.
 
 APRS-symbolien kuvat ovat Heikki Hannikaisen (OH7LZB) aprs.fi-symbolisarjasta ([hessu/aprs-symbols](https://github.com/hessu/aprs-symbols/)),
 jonka tekijä on antanut kaikkien APRS-ohjelmien vapaaseen käyttöön; yksittäisten symbolien lähteet ja lisenssit ovat

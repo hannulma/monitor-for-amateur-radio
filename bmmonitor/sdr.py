@@ -1,0 +1,680 @@
+"""SDR-tikut (RTL-SDR) suoraan ohjelmassa: tikun tunnistus, testi ja kuuntelu ilman radiota (0.54).
+
+Ohjelma ei pura signaaleja itse, vaan käynnistää valmiit erilliset ohjelmat (GPL, mukana asennuspaketissa kuten Direwolf):
+- rtl_test: laitelista ja tikun testi
+- APRS: rtl_fm (FM-ääni) → Direwolf. Tikku on APRS-osassa vain vastaanottava radio, joten kartta, iGate, kuuluvuus ja
+  Kuulunko minä? toimivat kuten muillakin radioilla.
+- Lentokoneet: rtl_sdr (raakanäytteet) → dump1090, jonka aircraft.json luetaan levyltä (ei verkkoporttia).
+Ohjelmien välillä on tavallinen putki, eikä näytteitä kierrätetä Pythonin kautta.
+
+Tikut tunnistetaan sarjanumerosta ja tuotenimestä, ei merkistä: mikä tahansa RTL2832U-piirin tikku käy. Käyttö on tikkukohtainen
+ja yksi kerrallaan, koska tikku kuuntelee vain kapeaa aluetta. Tikulla ei voi lähettää.
+"""
+from __future__ import annotations
+
+import asyncio
+import collections
+import hashlib
+import json
+import logging
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from . import __version__, logquiet
+from .direwolf import NO_WINDOW, _cmdline, _die_with_parent
+from .i18n import tr
+
+log = logging.getLogger("bmmonitor.sdr")
+
+USES = ("off", "aprs", "adsb")
+MAX_STICKS = 4
+EXT = ".exe" if sys.platform == "win32" else ""
+TOOLS = ("rtl_test", "rtl_fm", "rtl_sdr")
+FM_RATE = 24000                      # Hz: rtl_fm:n ääni Direwolfille
+ADSB_HZ, ADSB_RATE, ADSB_GAIN = 1_090_000_000, 2_400_000, 49.6     # heikot pulssit: suurin vahvistus, ellei käyttäjä valitse
+HZ_MIN, HZ_MAX = 24_000_000, 1_766_000_000
+SAT_HZ, SAT_TOL = 145_825_000, 10_000
+RETRY = 10                           # s: uusi yritys, kun tikku puuttuu tai ohjelma pysähtyi
+STALE = 20                           # s: lentokonetiedosto ei päivity
+TEST_SECS = 5
+DEFAULT_SDR = {"sticks": []}
+
+
+# ---------------- ohjelmat ----------------
+def bundled_dir() -> Path | None:
+    """Asennuspaketin sdr-kansio (PyInstaller) tai lähdekoodin vieressä oleva build/sdr."""
+    base = getattr(sys, "_MEIPASS", None)
+    cands = [Path(base) / "sdr"] if base else []
+    cands.append(Path(__file__).resolve().parent.parent / "build" / "sdr")
+    return next((d for d in cands if (d / f"rtl_test{EXT}").is_file()), None)
+
+
+def find_tool(name: str) -> str:
+    """Ohjelman polku: BMM_SDR_DIR, paketin oma kopio, PATH ja tavalliset asennuspaikat. Tyhjä = ei löydy."""
+    dirs = [Path(d) for d in (os.environ.get("BMM_SDR_DIR", "").strip(),) if d]
+    b = bundled_dir()
+    if b:
+        dirs.append(b)
+    for d in dirs:
+        exe = d / (name + EXT)
+        if exe.is_file():
+            if sys.platform != "win32" and not os.access(exe, os.X_OK):
+                try:                               # paketin purku voi hukata suoritusoikeuden
+                    exe.chmod(0o755)
+                except OSError:
+                    pass
+            return str(exe)
+    for n in ((name, "dump1090-fa") if name == "dump1090" else (name,)):
+        p = shutil.which(n)
+        if p:
+            return p
+        for d in () if sys.platform == "win32" else ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"):
+            if os.path.isfile(f"{d}/{n}"):
+                return f"{d}/{n}"
+    return ""
+
+
+# ---------------- asetukset ----------------
+def stick_id(vendor: str, product: str, serial: str, n: int = 0) -> str:
+    """Pysyvä tunniste: sama tikku saa samat asetukset seuraavallakin kerralla. n erottaa tikut, joilla on sama sarjanumero
+    (halvoissa tikuissa se on usein 00000001)."""
+    return "sdr" + hashlib.sha256(f"{vendor}|{product}|{serial}|{n}".encode()).hexdigest()[:8]
+
+
+def _num(v, lo, hi, kind=float):
+    try:
+        x = kind(str(v).replace(",", "."))
+    except (TypeError, ValueError):
+        raise ValueError(tr("Virheellinen arvo: {x}", x=v)) from None
+    if not lo <= x <= hi:
+        raise ValueError(tr("Arvon pitää olla {a}–{b}", a=lo, b=hi))
+    return x
+
+
+def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
+    """Tikkujen asetukset. Listasta puuttuva tikku poistetaan; tunnistetietoja (nimi, sarjanumero) ei voi muuttaa jälkikäteen."""
+    prev = {s["id"]: s for s in (old or {}).get("sticks") or [] if isinstance(s, dict) and s.get("id")}
+    items = (new or {}).get("sticks")
+    if items is None:
+        return {"sticks": list(prev.values())}
+    if not isinstance(items, list) or len(items) > MAX_STICKS:
+        raise ValueError(tr("Virheellinen valinta"))
+    out: list[dict] = []
+    for it in items:
+        if not isinstance(it, dict):
+            raise ValueError(tr("Virheellinen valinta"))
+        sid = str(it.get("id") or "")
+        if not re.fullmatch(r"sdr[0-9a-f]{8}", sid) or any(s["id"] == sid for s in out):
+            raise ValueError(tr("Virheellinen valinta"))
+        p = prev.get(sid) or {}
+        s = {"id": sid, **{k: str(p.get(k) if p else it.get(k) or "")[:64] for k in ("vendor", "product", "serial")},
+             "n": int(p.get("n") if p else _num(it.get("n") or 0, 0, 7, int))}
+        if stick_id(s["vendor"], s["product"], s["serial"], s["n"]) != sid:
+            raise ValueError(tr("Virheellinen valinta"))
+        s["name"] = re.sub(r"[\x00-\x1f]", "", str(it.get("name", p.get("name")) or "")).strip()[:40]
+        use = it.get("use", p.get("use") or "off")
+        if use not in USES:
+            raise ValueError(tr("Virheellinen valinta"))
+        if use == "adsb" and any(x["use"] == "adsb" for x in out):
+            raise ValueError(tr("Lentokoneita kuunnellaan yhdellä tikulla kerrallaan"))
+        s["use"] = use
+        s["hz"] = _num(it.get("hz", p.get("hz")) or 144_800_000, HZ_MIN, HZ_MAX, lambda v: int(round(float(v))))
+        g = it.get("gain", p.get("gain"))
+        s["gain"] = None if g in (None, "", "auto") else round(_num(g, 0, 60), 1)
+        s["ppm"] = _num(it.get("ppm", p.get("ppm")) or 0, -200, 200, lambda v: int(round(float(v))))
+        s["bias"] = bool(it.get("bias", p.get("bias")))
+        out.append(s)
+    return {"sticks": out}
+
+
+def aprs_presets(cc: str) -> list[dict]:
+    """Taajuusvalinnat käyttäjän maan mukaan: kahden metrin APRS, 70 cm:n APRS (ITU-alue 1) ja satelliitit."""
+    from .rigdesk import default_mem
+    rows = [m for use in ("vhf", "uhf") for m in default_mem(use, cc) if m.get("aprs")]
+    return [{"hz": m["hz"], "n": "APRS 70 cm" if m["hz"] > 400_000_000 else m["n"] if m["n"] != "APRS" else "APRS 2 m"} for m in rows] + [{"hz": SAT_HZ, "n": "Satelliitit ja ISS"}]
+
+
+def aprs_band(hz: int) -> str:
+    if abs(hz - SAT_HZ) <= SAT_TOL:
+        return "sat"
+    return "uhf" if hz >= 300_000_000 else "hf" if hz < 50_000_000 else "vhf"
+
+
+def stick_name(s: dict) -> str:
+    return s.get("name") or " ".join(x for x in (s.get("vendor"), s.get("product")) if x) or tr("SDR-tikku")
+
+
+def fm_args(s: dict, index: int) -> list[str]:
+    """rtl_fm: FM-ääni 24 kHz:n näytteinä. -F 9 vaimentaa viereiset kanavat, dc poistaa taajuusvirheen tasajännitteen."""
+    a = ["-d", str(index), "-f", str(int(s["hz"])), "-M", "fm", "-s", str(FM_RATE), "-F", "9", "-E", "dc", "-p", str(int(s.get("ppm") or 0))]
+    if s.get("gain") is not None:
+        a += ["-g", str(s["gain"])]
+    return a + (["-T"] if s.get("bias") else []) + ["-"]
+
+
+def adsb_args(s: dict, index: int) -> list[str]:
+    g = ADSB_GAIN if s.get("gain") is None else max(0.1, s["gain"])         # rtl_sdr: 0 = automaattinen
+    return ["-d", str(index), "-f", str(ADSB_HZ), "-s", str(ADSB_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
+
+
+def dump_args(outdir: Path, home) -> list[str]:
+    a = ["--ifile", "-", "--iformat", "UC8", "--write-json", str(outdir), "--write-json-every", "1", "--quiet"]
+    return a + (["--lat", f"{home[0]:.3f}", "--lon", f"{home[1]:.3f}"] if home else [])      # maassa olevien koneiden sijainti
+
+
+# ---------------- tulosteen tulkinta ----------------
+LIST_RE = re.compile(r"^\s+(\d+):\s\s(.*), (.*), SN: (.*)$")
+TUNER_RE = re.compile(r"^Found (.+?) tuner\s*$")
+LOST_RE = re.compile(r"lost at least (\d+) bytes")
+
+
+def _clean(s: str) -> str:
+    return re.sub(r"[^\x20-\x7e\xa0-\uffff]", "", s).strip()[:64]
+
+
+def parse_list(text: str) -> list[dict]:
+    """rtl_testin laitelista. Tikku, jota ei voi avata (ajuri tai käyttöoikeus), näkyy ilman nimeä ja sarjanumeroa: "open": False."""
+    out, seen = [], collections.Counter()
+    for line in text.splitlines():
+        m = LIST_RE.match(line)
+        if not m:
+            continue
+        v, p, s = (_clean(x) for x in m.groups()[1:])
+        n = seen[(v, p, s)]
+        seen[(v, p, s)] += 1
+        out.append({"index": int(m[1]), "vendor": v, "product": p, "serial": s, "n": n, "id": stick_id(v, p, s, n), "open": bool(v or p or s)})
+    return out
+
+
+def explain(line: str) -> str:
+    """Tikkuohjelman tulosterivi → selkokielinen virhe tai ""."""
+    if re.search(r"No supported devices found|No matching devices found", line):
+        return tr("Tikkua ei löydy. Onko se kiinni tietokoneessa?")
+    if re.search(r"usb_open error -3|LIBUSB_ERROR_ACCESS|Please fix the device permissions", line):
+        return tr("Ohjelmalla ei ole oikeutta käyttää tikkua.")
+    if re.search(r"usb_open error -(12|5)\b|LIBUSB_ERROR_NOT_SUPPORTED", line):
+        return tr("Tikun ajuri puuttuu tai on väärä.")
+    if re.search(r"usb_claim_interface error|usb_open error -6|Kernel driver is active|Resource busy", line):
+        return tr("Toinen ohjelma käyttää tikkua (esim. readsb, dump1090 tai SDR-ohjelma). Sulje se.")
+    if "No supported tuner found" in line:
+        return tr("Tikun viritinpiiriä ei tunnistettu.")
+    if re.search(r"cb transfer status|Device error detected|Library error|Failed to submit transfer", line):
+        return tr("Tikku irtosi tai lakkasi vastaamasta. Kokeile toista USB-porttia.")
+    return ""
+
+
+def run_list(timeout: float = 15) -> tuple[list[dict], str]:
+    """Kytketyt tikut (rtl_test tulostaa listan ja lopettaa avaamatta tikkua, koska pyydettyä laitetta ei ole). → (tikut, tuloste)"""
+    exe = find_tool("rtl_test")
+    if not exe:
+        raise RuntimeError(tr("SDR-ohjelmat puuttuvat tästä asennuksesta (lähdekoodista ajettaessa asenna rtl-sdr ja dump1090)"))
+    kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
+    try:
+        r = subprocess.run([exe, "-d", "bmm-list"], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, cwd=str(Path(exe).parent), **kw)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise RuntimeError(tr("Tikkujen haku epäonnistui: {e}", e=str(e) or e.__class__.__name__)) from None
+    text = (r.stderr + r.stdout).decode("utf-8", "replace")
+    return parse_list(text), text
+
+
+def run_test(index: int, secs: float = TEST_SECS) -> dict:
+    """Lukee tikkua muutaman sekunnin (rtl_test) ja kertoo virittimen, kadonneet näytteet ja virheet."""
+    exe = find_tool("rtl_test")
+    kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
+    p = subprocess.Popen([exe, "-d", str(index), "-s", str(ADSB_RATE)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         cwd=str(Path(exe).parent), **kw)
+    try:
+        out, _ = p.communicate(timeout=secs)
+        alive = False                              # loppui itse: tikkua ei saatu auki tai se irtosi
+    except subprocess.TimeoutExpired:
+        alive = True
+        p.terminate()
+        try:
+            out, _ = p.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            out, _ = p.communicate()
+    text = out.decode("utf-8", "replace")
+    lost = sum(int(x) for x in LOST_RE.findall(text))
+    pct = 100 * lost / (2 * ADSB_RATE * secs)
+    tuner = next((m[1] for m in map(TUNER_RE.match, text.splitlines()) if m), "")
+    err = "" if alive else next((e for e in map(explain, text.splitlines()) if e), "") or tr("Tikku ei vastannut")
+    if not err and pct > 0.5:
+        err = tr("Näytteitä katoaa ({p} %). Kokeile toista USB-porttia ilman jakajaa.", p=f"{pct:.1f}")
+    return {"ok": not err, "error": err, "tuner": tuner, "lost": round(pct, 2), "text": text}
+
+
+# ---------------- prosessit ----------------
+class StickProc:
+    """Tikkua lukeva ohjelma (rtl_fm tai rtl_sdr), jonka näytteet menevät putkeen. Tuloste kerätään tilaksi ja virheeksi."""
+
+    def __init__(self, name: str):
+        self.name = name
+        self.proc: asyncio.subprocess.Process | None = None
+        self.old: asyncio.subprocess.Process | None = None
+        self.lines: collections.deque[str] = collections.deque(maxlen=60)
+        self.error = ""
+        self.tuner = ""
+
+    async def start(self, tool: str, args: list[str], stdout: int):
+        exe = find_tool(tool)
+        if not exe:
+            raise RuntimeError(tr("SDR-ohjelmat puuttuvat tästä asennuksesta (lähdekoodista ajettaessa asenna rtl-sdr ja dump1090)"))
+        self.error = ""
+        self.proc = await spawn(exe, args, stdout=stdout, stderr=asyncio.subprocess.PIPE)
+        log.info("SDR %s: %s käynnistetty", self.name, tool)
+        asyncio.get_running_loop().create_task(self._read(self.proc))
+
+    async def _read(self, proc):
+        while True:
+            try:
+                raw = await proc.stderr.readline()
+            except ValueError:                     # ylipitkä rivi
+                continue
+            if not raw:
+                break
+            line = raw.decode("utf-8", "replace").strip()
+            if not line:
+                continue
+            self.lines.append(line)
+            m = TUNER_RE.match(line)
+            if m:
+                self.tuner = m[1]
+            e = explain(line)
+            if e and not self.error:
+                self.error = e
+                log.warning("SDR %s: %s", self.name, line)
+        code = await proc.wait()
+        log.info("SDR %s: tikkuohjelma pysähtyi, koodi %s", self.name, code)
+
+    @property
+    def running(self) -> bool:
+        return self.proc is not None and self.proc.returncode is None
+
+    def stop(self):
+        p, self.proc = self.proc, None
+        self.old = p or self.old
+        end_process(p)
+
+    async def gone(self, timeout: float = 5):
+        """Odottaa, että pysäytetty ohjelma on vapauttanut tikun."""
+        if self.old is not None and self.old.returncode is None:
+            try:
+                await asyncio.wait_for(self.old.wait(), timeout)
+            except asyncio.TimeoutError:
+                pass
+
+
+async def spawn(exe: str, args: list[str], stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL):
+    kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
+    if sys.platform.startswith("linux"):
+        kw["preexec_fn"] = _die_with_parent
+    return await asyncio.create_subprocess_exec(exe, *args, stdin=stdin, stdout=stdout, stderr=stderr, cwd=str(Path(exe).parent), **kw)
+
+
+def end_process(p):
+    if p is None or p.returncode is not None:
+        return
+    try:
+        p.terminate()
+    except ProcessLookupError:
+        return
+    try:
+        asyncio.get_running_loop().call_later(3, lambda: p.returncode is None and p.kill())
+    except RuntimeError:                           # silmukka on jo suljettu (ohjelman lopetus)
+        pass
+
+
+def kill_stale(pidfile: Path, marker: str):
+    """Lopettaa edellisestä kerrasta jääneen purkuohjelman (ohjelma kaatui): pid-tiedosto ja tuloskansio komentorivillä."""
+    try:
+        pid = int(pidfile.read_text().strip())
+    except (OSError, ValueError):
+        return
+    if pid > 1 and marker in _cmdline(pid):
+        log.info("Lopetetaan aiempi purkuohjelma (pid %d)", pid)
+        try:
+            if sys.platform == "win32":
+                subprocess.run(["taskkill", "/PID", str(pid), "/F"], capture_output=True, timeout=10, creationflags=NO_WINDOW)
+            else:
+                os.kill(pid, 15)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    try:
+        pidfile.unlink()
+    except OSError:
+        pass
+
+
+class SdrHub:
+    """Tikut ja niiden käyttö. Lentokonetikun ohjelmat ovat tämän hoidossa; APRS-tikut näkyvät radioina APRS-osalle (radios())."""
+
+    def __init__(self, mon, workdir: Path, demo: bool = False):
+        self.mon = mon
+        self.workdir = workdir
+        self.demo = demo
+        self.found: list[dict] = []
+        self.scanned: float | None = None
+        self.scan_error = ""
+        self.lock = asyncio.Lock()                 # yksi ohjelma kerrallaan etsii tai avaa tikkua
+        self.wake = asyncio.Event()
+        self.state: dict[str, dict] = {}           # tikku → {"st", "error", "tuner", "since"}
+        self.tests: dict[str, dict] = {}
+        self.last: dict[str, StickProc] = {}       # tikun viimeisin ohjelma: seuraava odottaa sen loppumista
+        self.busy: set[str] = set()                # testattavana: kuuntelu odottaa
+        self.adsb: dict | None = None              # {"id", "sig", "stick": StickProc, "dump": prosessi, "dir", "t0"}
+        self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None}
+
+    @property
+    def cfg(self) -> dict:
+        return self.mon.cfg["sdr"]
+
+    def sticks(self) -> list[dict]:
+        return self.cfg.get("sticks") or []
+
+    def stick(self, sid: str) -> dict | None:
+        return next((s for s in self.sticks() if s["id"] == sid), None)
+
+    # ---------------- laitteet ----------------
+    async def scan(self) -> list[dict]:
+        """Etsii kytketyt tikut. Oman ohjelman jo käyttämää tikkua ei Windowsissa voi avata toiseen kertaan, joten sen nimi säilyy."""
+        if self.demo:
+            v, p, s = "Realtek", "RTL2838UHIDIR", "00000001"
+            self.found = [{"index": 0, "vendor": v, "product": p, "serial": s, "n": 0, "id": stick_id(v, p, s), "open": True}]
+            self.scanned, self.scan_error = time.time(), ""
+            self.mon.dirty = True
+            return self.found
+        async with self.lock:
+            return await self._scan()
+
+    async def _scan(self) -> list[dict]:
+        try:
+            rows, _ = await asyncio.to_thread(run_list)
+            self.scan_error = ""
+        except RuntimeError as e:
+            rows, self.scan_error = [], str(e)
+        live = [f for f in self.found if f["id"] in self.running_ids()]
+        for r in rows:
+            if not r["open"] and live:
+                old = next((f for f in live if f["index"] == r["index"]), None)
+                if old:
+                    r.update({k: old[k] for k in ("vendor", "product", "serial", "n", "id", "open")})
+        self.found, self.scanned = rows, time.time()
+        self.mon.dirty = True
+        return rows
+
+    def running_ids(self) -> set[str]:
+        out = {self.adsb["id"]} if self.adsb and self.adsb["stick"].running else set()
+        rx = getattr(self.mon, "aprsrx", None)
+        for rid, ln in (rx.links if rx is not None else {}).items():
+            if getattr(ln, "stick", None) is not None and ln.stick.running:
+                out.add(rid)
+        return out
+
+    async def index_of(self, sid: str) -> int:
+        """Tikun järjestysnumero juuri nyt (kutsuja pitää lukkoa). Sarjanumeroa ei anneta ohjelmille: 00000001 tulkittaisiin numeroksi."""
+        rows = await self._scan()
+        r = next((x for x in rows if x["id"] == sid and x["open"]), None)
+        if r:
+            return r["index"]
+        if self.scan_error:
+            raise RuntimeError(self.scan_error)
+        if any(not x["open"] for x in rows):
+            raise RuntimeError(self.no_access())
+        raise RuntimeError(tr("Tikku ei ole kiinni tietokoneessa"))
+
+    @staticmethod
+    def no_access() -> str:
+        return tr("Tikun ajuri puuttuu tai on väärä.") if sys.platform == "win32" else tr("Ohjelmalla ei ole oikeutta käyttää tikkua.")
+
+    def note(self, sid: str, st: str, error: str = "", tuner: str = ""):
+        old = self.state.get(sid) or {}
+        new = {"st": st, "error": error, "tuner": tuner or old.get("tuner") or "", "since": old.get("since") if old.get("st") == st else time.time()}
+        if new != old:
+            self.state[sid] = new
+            self.mon.dirty = True
+
+    async def open(self, sid: str, tool: str, args, name: str) -> tuple[StickProc, int]:
+        """Käynnistää tikkuohjelman. Palauttaa prosessin ja putken lukupään, jonka kutsuja antaa purkuohjelmalle ja sulkee."""
+        async with self.lock:
+            if sid in self.last:
+                await self.last[sid].gone()
+            index = await self.index_of(sid)
+            r, w = os.pipe()
+            sp = self.last[sid] = StickProc(name)
+            try:
+                await sp.start(tool, args(index), w)
+            except BaseException:
+                os.close(r)
+                raise
+            finally:
+                os.close(w)
+        return sp, r
+
+    # ---------------- APRS ----------------
+    def radios(self) -> list[dict]:
+        """APRS-tikut radioina (vain vastaanotto). Eivät ole APRS-asetusten radiolistassa: tikun asetukset ovat vain täällä."""
+        if self.demo:
+            return []                              # demo ei käynnistä ohjelmia
+        return [{"id": s["id"], "type": "sdr", "name": stick_name(s), "enabled": True, "tx": False, "band": aprs_band(s["hz"]), "host": "127.0.0.1", "port": 0, "sdr": dict(s)}
+                for s in self.sticks() if s["use"] == "aprs" and s["id"] not in self.busy]
+
+    # ---------------- lentokoneet ----------------
+    def adsb_stick(self) -> dict | None:
+        return next((s for s in self.sticks() if s["use"] == "adsb" and s["id"] not in self.busy), None)
+
+    def _home(self):
+        loc = self.mon.cfg["services"]["location"]
+        return (loc["lat"], loc["lon"]) if loc.get("lat") is not None else None
+
+    def _sig(self, s: dict) -> tuple:
+        return (s["id"], s.get("gain"), s.get("ppm"), s.get("bias"), self._home())
+
+    async def _adsb_start(self, s: dict):
+        exe = find_tool("dump1090")
+        if not exe:
+            raise RuntimeError(tr("dump1090-ohjelma puuttuu tästä asennuksesta"))
+        out = self.workdir / "adsb"
+        out.mkdir(parents=True, exist_ok=True)
+        pidf = self.workdir / "dump1090.pid"
+        await asyncio.to_thread(kill_stale, pidf, str(out))
+        for f in ("aircraft.json", "stats.json"):
+            (out / f).unlink(missing_ok=True)
+        sp, r = await self.open(s["id"], "rtl_sdr", lambda i: adsb_args(s, i), stick_name(s))
+        try:
+            dump = await spawn(exe, dump_args(out, self._home()), stdin=r)
+        except BaseException:
+            sp.stop()
+            raise
+        finally:
+            os.close(r)
+        try:
+            pidf.write_text(str(dump.pid))
+        except OSError:
+            pass
+        self.adsb = {"id": s["id"], "sig": self._sig(s), "stick": sp, "dump": dump, "dir": out, "t0": time.time()}
+        self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None}
+        self.note(s["id"], "wait")
+
+    def _adsb_stop(self):
+        a, self.adsb = self.adsb, None
+        if a:
+            a["stick"].stop()
+            end_process(a["dump"])
+
+    def aircraft(self) -> dict:
+        """dump1090:n viimeisin aircraft.json lentokonetasolle. Virhe on selkokielinen, jos tikku ei kuuntele."""
+        a = self.adsb
+        s = self.adsb_stick()
+        if s is None:
+            raise RuntimeError(tr("Yhtään tikkua ei ole valittu lentokoneiden kuunteluun"))
+        if a is None:
+            err = (self.state.get(s["id"]) or {}).get("error")
+            if err:
+                raise RuntimeError(err)
+            return {"aircraft": []}                # ohjelmat vasta käynnistyvät
+        p = a["dir"] / "aircraft.json"
+        try:
+            if time.time() - p.stat().st_mtime > STALE:
+                raise RuntimeError(tr("Tikulta ei tule tietoa"))
+            return json.loads(p.read_text("utf-8", errors="replace"))
+        except (OSError, ValueError):
+            if time.time() - a["t0"] < STALE:
+                return {"aircraft": []}            # ohjelma vasta käynnistyi
+            raise RuntimeError(tr("Tikulta ei tule tietoa")) from None
+
+    def _adsb_poll(self, s: dict):
+        a = self.adsb
+        sp = a["stick"]
+        if not sp.running or a["dump"].returncode is not None:
+            err = sp.error or tr("Tikun kuuntelu keskeytyi")
+            self._adsb_stop()
+            raise RuntimeError(err)
+        try:
+            d = self.aircraft()
+        except RuntimeError as e:
+            self._adsb_stop()
+            raise RuntimeError(sp.error or str(e)) from None
+        now, total = time.time(), d.get("messages")
+        rows = d.get("aircraft") or []
+        if isinstance(total, int):
+            o = self.air
+            if o["total"] is not None and total >= o["total"] and o["t"] and now > o["t"]:
+                rate = (total - o["total"]) / (now - o["t"])
+                o["rate"] = round(rate if o["rate"] is None else 0.7 * o["rate"] + 0.3 * rate, 1)
+            o.update(total=total, t=now)
+        n = (len(rows), sum(1 for x in rows if x.get("lat") is not None))
+        if n != (self.air["n"], self.air["pos"]):
+            self.air.update(n=n[0], pos=n[1])
+            self.mon.dirty = True
+        self.note(s["id"], "ok" if total is not None else "wait", tuner=sp.tuner)
+        logquiet.ok(log, "SDR")
+
+    async def step(self) -> float:
+        """Yksi kierros: lentokonetikun ohjelmat asetusten mukaan. Palauttaa odotusajan."""
+        s = self.adsb_stick()
+        if self.adsb and (s is None or self.adsb["sig"] != self._sig(s)):
+            self._adsb_stop()
+        if s is None:
+            return 3600
+        try:
+            if self.adsb is None:
+                await self._adsb_start(s)
+                return 2
+            self._adsb_poll(s)
+            return 2
+        except (RuntimeError, OSError) as e:
+            self._adsb_stop()
+            self.note(s["id"], "bad", str(e))
+            logquiet.fail(log, "SDR", logging.WARNING, "SDR-tikku: %s", e)
+            return RETRY
+
+    def reconfigure(self):
+        for sid in list(self.state):
+            if (self.stick(sid) or {}).get("use", "off") == "off":
+                self.state.pop(sid)
+        self.wake.set()
+
+    async def run(self):
+        if self.demo:
+            await self.scan()
+        elif self.sticks() or (find_tool("rtl_test") and not self.scanned):
+            await self.scan()                      # kerran käynnistyksessä: uusi tikku näkyy asetuksissa ilman hakua
+        try:
+            while True:
+                self.wake.clear()
+                wait = 3600 if self.demo else await self.step()
+                try:
+                    await asyncio.wait_for(self.wake.wait(), wait)
+                except asyncio.TimeoutError:
+                    pass
+        finally:
+            self._adsb_stop()
+
+    # ---------------- testi ----------------
+    async def test(self, sid: str) -> dict:
+        """Lukee tikkua hetken ja koostaa raportin, jonka voi kopioida. Tikun oma kuuntelu keskeytetään testin ajaksi."""
+        if sid in self.busy:
+            raise ValueError(tr("Testi on jo käynnissä"))
+        if self.demo:
+            res = {"ok": True, "error": "", "tuner": "Rafael Micro R820T", "lost": 0.0, "text": "Found Rafael Micro R820T tuner\nReading samples in async mode..."}
+            self.tests[sid] = {**res, "t": time.time(), "report": self.report(sid, "", res)}
+            return self.tests[sid]
+        self.busy.add(sid)
+        rx = getattr(self.mon, "aprsrx", None)
+        try:
+            self.wake.set()
+            if rx is not None:
+                rx.reconfigure()
+            for _ in range(40):                    # oma ohjelma vapauttaa tikun
+                if sid not in self.running_ids():
+                    break
+                await asyncio.sleep(0.2)
+            if sid in self.last:
+                await self.last[sid].gone()
+            async with self.lock:
+                try:
+                    rows, listing = await asyncio.to_thread(run_list)
+                except RuntimeError as e:
+                    rows, listing = [], str(e)
+                r = next((x for x in rows if x["id"] == sid), None)
+                if r is None:
+                    err = self.no_access() if any(not x["open"] for x in rows) else tr("Tikku ei ole kiinni tietokoneessa")
+                    res = {"ok": False, "error": err, "tuner": "", "lost": 0.0, "text": ""}
+                else:
+                    res = await asyncio.to_thread(run_test, r["index"])
+                    if not r["open"] and not res["ok"]:
+                        res["error"] = self.no_access()
+        finally:
+            self.busy.discard(sid)
+            self.wake.set()
+            if rx is not None:
+                rx.reconfigure()
+        self.tests[sid] = {**res, "t": time.time(), "report": self.report(sid, listing, res)}
+        self.mon.dirty = True
+        return self.tests[sid]
+
+    def report(self, sid: str, listing: str, res: dict) -> str:
+        s = self.stick(sid) or {}
+        body = "\n".join(x for x in res["text"].splitlines() if x.strip() and not x.startswith("lost at least"))
+        return "\n".join([f"Monitor for Amateur Radio {__version__} · {platform.system()} {platform.release()} {platform.machine()}",
+                          f"rtl_test: {'bundled' if bundled_dir() and find_tool('rtl_test').startswith(str(bundled_dir())) else find_tool('rtl_test') or '-'}",
+                          f"use {s.get('use') or 'off'}, {s.get('hz') or 0} Hz, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}",
+                          "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
+                          f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"]).strip() + "\n"
+
+    # ---------------- tila ----------------
+    def snapshot(self) -> dict:
+        rx = getattr(self.mon, "aprsrx", None)
+        links = rx.links if rx is not None else {}
+        conf = {s["id"]: s for s in self.sticks()}
+        rows = []
+        for f in [*self.found, *({**s, "index": None, "open": False} for s in conf.values() if not any(f["id"] == s["id"] for f in self.found))]:
+            s = conf.get(f["id"]) or {}
+            use = s.get("use") or "off"
+            st = dict(self.state.get(f["id"]) or {})
+            row = {**{k: f.get(k) for k in ("id", "vendor", "product", "serial", "n")}, "here": f.get("index") is not None, "open": bool(f.get("open")),
+                   "name": stick_name({**f, **s}), "use": use, "st": st.get("st") or ("off" if use == "off" else "wait"), "error": st.get("error") or "", "tuner": st.get("tuner") or ""}
+            if use == "aprs":
+                ln = links.get(f["id"])
+                ls = ln.status if ln is not None else {}
+                row.update(st="ok" if ls.get("connected") else "bad" if ls.get("error") else "wait", error=ls.get("error") or "", count=ls.get("count") or 0, last=ls.get("last"),
+                           tuner=(ln.stick.tuner if ln is not None and ln.stick else "") or row["tuner"], rx_off=not self.mon.cfg["aprsrx"].get("enabled"))
+            elif use == "adsb":
+                row.update(planes=self.air["pos"], count=self.air["n"], rate=self.air["rate"])
+            if self.demo and use != "off":
+                row.update(st="ok", error="", tuner="Rafael Micro R820T", planes=7, rate=183.0, count=row.get("count") or 9, last=row.get("last") or time.time() - 20)
+            t = self.tests.get(f["id"])
+            if t:
+                row["test"] = {k: t[k] for k in ("ok", "error", "tuner", "lost", "t")}
+                row["tuner"] = row["tuner"] or t["tuner"]
+            row["busy"] = f["id"] in self.busy
+            rows.append(row)
+        return {"tools": bool(self.demo or find_tool("rtl_test")), "os": "win" if sys.platform == "win32" else "mac" if sys.platform == "darwin" else "linux",
+                "scanned": self.scanned, "error": self.scan_error, "sticks": rows, "aprs": aprs_presets(rx.desk.cc() if rx is not None else "")}

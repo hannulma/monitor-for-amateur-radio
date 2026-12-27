@@ -38,6 +38,7 @@ from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
 from .rptmap import RepeaterMap
 from .qso import CALL_RE, DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .acars import DEFAULT_ACARS, AcarsFeed, normalize_acars
+from .sdr import DEFAULT_SDR, SdrHub, normalize_sdr
 from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from .gps import DEFAULT_GPS, Gps, normalize_gps
@@ -300,6 +301,10 @@ class Monitor:
             self.cfg["winlink"]["radio"] = normalize_radio({}, {})
         self.cfg["propagation"] = {**DEFAULT_PROP, **(self.cfg.get("propagation") or {})}
         self.cfg["hf"] = {**DEFAULT_HF, **(self.cfg.get("hf") or {})}
+        try:
+            self.cfg["sdr"] = normalize_sdr(self.cfg.get("sdr") or {})
+        except ValueError:                         # käsin muutettu tai uudemman version asetus
+            self.cfg["sdr"] = dict(DEFAULT_SDR)
         self.cfg["activations"] = {**DEFAULT_ACT, **(self.cfg.get("activations") or {})}
         if "update_beta" not in self.cfg:
             # beta-asennuksen käyttäjä pysyy testiversioissa myös vakaan version jälkeen; uusi vakaa asennus ei
@@ -385,6 +390,7 @@ class Monitor:
         self.repeaterbook = RepeaterBook(self, demo=demo)      # RepeaterBook-haku CHIRP-tiedostoa varten (vain käsin)
         from .dapnet import Dapnet
         self.dapnet = Dapnet(self, demo=demo)                  # DAPNET-hakulaiteviestit omilla tunnuksilla (vain pyynnöstä)
+        self.sdr = SdrHub(self, cfg_path.parent / "sdr", demo=demo)      # SDR-tikut: APRS ja lentokoneet ilman radiota
         self.acars = AcarsFeed(self, demo=demo)                # ACARS/VDL2/HFDL omalta vastaanottimelta (lähiverkko)
         from .roadinfo import RoadInfo
         self.roadinfo = RoadInfo(self, demo=demo)              # junat, ajokeli ja kelikamerat (Digitraffic, pyynnöstä)
@@ -626,6 +632,32 @@ class Monitor:
     def save_config(self):
         self.cfg_path.write_text(json.dumps(self.cfg, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    def _update_sdr(self, new: dict):
+        """SDR-tikkujen asetukset. Kun tikulle valitaan käyttö, sen tarvitsema osa menee samalla päälle: APRS-vastaanotto tai
+        lentokonetaso lähteenä tikku. Kun tikku poistuu käytöstä, muutos perutaan: lentokoneet haetaan taas verkosta."""
+        def use(k):
+            return {s["id"] for s in self.cfg["sdr"].get("sticks") or [] if s["use"] == k}
+        aprs, adsb = use("aprs"), use("adsb")
+        self.cfg["sdr"] = normalize_sdr(new, self.cfg["sdr"])
+        if use("aprs") - aprs and not self.cfg["aprsrx"].get("enabled"):
+            rx = self.cfg["aprsrx"]
+            rx["enabled"] = True
+            r = (rx.get("radios") or [None])[0]
+            if r and len(rx["radios"]) == 1 and r.get("id") == "graywolf" and (r.get("host"), r.get("port")) == ("127.0.0.1", 8001):
+                r["enabled"] = False               # oletusrivi, jota ei ole otettu käyttöön: ei turhaa yhteysvirhettä
+        elif aprs and not use("aprs") and not any(r.get("enabled") for r in self.cfg["aprsrx"].get("radios") or []):
+            self.cfg["aprsrx"]["enabled"] = False      # ei enää yhtään radiota: vastaanotto pois, ei jäävää virhettä
+        a = self.cfg["adsb"]
+        if use("adsb") - adsb:
+            a.update(source="sdr", enabled=True)
+            self.adsb.reconfigure()
+        elif adsb and not use("adsb") and a.get("source") == "sdr":
+            a["source"] = "adsbfi"
+            self.adsb.reconfigure()
+        self.sdr.reconfigure()
+        self.aprsrx.reconfigure()
+        self.dirty = True
+
     def update_config(self, new: dict):
         if "talkgroups" in new:
             pats = parse_patterns(new["talkgroups"])
@@ -759,6 +791,8 @@ class Monitor:
             if old != {k: self.cfg["adsb"].get(k) for k in keys}:
                 self.adsb.reconfigure()
             self.dirty = True
+        if "sdr" in new:
+            self._update_sdr(new["sdr"] or {})
         if "acars" in new:
             old = dict(self.cfg["acars"])
             self.cfg["acars"] = normalize_acars(dict(new["acars"] or {}), self.cfg["acars"])
@@ -1139,6 +1173,7 @@ class Monitor:
             "wsjtx": self.wsjtx.snapshot(),
             "adsb": self.adsb.snapshot(),
             "acars": self.acars.snapshot(),
+            "sdr": self.sdr.snapshot(),
             "winlink": self.winlink.snapshot(),
             "prop": self.prop.snapshot(),
             "hf": self.hf.snapshot(),
@@ -2709,6 +2744,21 @@ def make_app(mon: Monitor) -> web.Application:
         except (OSError, ValueError) as e:
             return web.json_response({"ok": False, "error": str(e)})
 
+    async def sdr_scan(request):
+        await mon.sdr.scan()
+        return web.json_response({"ok": True, "sdr": mon.sdr.snapshot()})
+
+    async def sdr_test(request):
+        """Lukee tikkua muutaman sekunnin ja palauttaa kopioitavan raportin."""
+        b = await request.json()
+        sid = str(b.get("id") or "")
+        if not any(f["id"] == sid for f in mon.sdr.found) and mon.sdr.stick(sid) is None:
+            return web.json_response({"ok": False, "error": tr("Tikku ei ole kiinni tietokoneessa")})
+        try:
+            return web.json_response({"ok": True, "test": await mon.sdr.test(sid), "sdr": mon.sdr.snapshot()})
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)})
+
     async def tropo_data(request):
         try:
             h = max(0, min(71, int(request.query.get("h", 0))))
@@ -2840,7 +2890,7 @@ def make_app(mon: Monitor) -> web.Application:
     def radio_q(request) -> str | None:
         """APRS-kartan radiovalinta: vain asetuksissa oleva radio, muuten kaikki."""
         r = request.query.get("radio") or ""
-        return r if r and any(x.get("id") == r for x in mon.cfg["aprsrx"].get("radios") or []) else None
+        return r if r and any(x.get("id") == r for x in mon.aprsrx.all_radios()) else None
 
     async def aprsrx_summary(request):
         period = request.query.get("period", "24h")
@@ -3256,6 +3306,8 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/winlink/rmslist", wl_rmslist)
     app.router.add_get("/api/winlink/radio/models", wl_rig_models)
     app.router.add_get("/api/prop", prop_data)
+    app.router.add_post("/api/sdr/scan", sdr_scan)
+    app.router.add_post("/api/sdr/test", sdr_test)
     app.router.add_get("/api/hf", hf_list)
     app.router.add_post("/api/hf/spot", hf_spot)
     app.router.add_post("/api/wsjtx/reply", wsjtx_reply)
@@ -3742,6 +3794,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.rptmap.run()))
     tasks.append(asyncio.create_task(mon.openspot.run()))
     tasks.append(asyncio.create_task(mon.acars.run()))
+    tasks.append(asyncio.create_task(mon.sdr.run()))
     start_loop_watchdog(asyncio.get_running_loop())
     if not args.demo:
         tasks.append(asyncio.create_task(mon.updater.run()))

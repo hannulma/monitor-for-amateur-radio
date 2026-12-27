@@ -28,6 +28,7 @@ function obTodo() {
     it.push([!!(m.enabled && m.login), "Ota APRS-viestit käyttöön ja anna APRS-IS-tunnus (kutsu ja SSID, esim. OH2ABC-10).", "#mLogin"]);
   if (u.has("aprsrf")) {
     it.push([(rx.radios || []).some(r => r.active), "Kytke radio tai TNC tietokoneeseen ja paina Etsi radioni.", "#rxEnabled"]);
+    it.push([sdrOn("aprs") || null, "Ei radiota tietokoneen lähellä? APRS:ää voi kuunnella myös edullisella SDR-tikulla.", "cfg-sdr"]);
     it.push([null, "Yhteensopivat radiot ja ohjeet (FTM-310 + SCU-20, Direwolf + Digirig).", "doc:COMPATIBILITY"]);
   }
   if (u.has("car")) {
@@ -37,6 +38,7 @@ function obTodo() {
   if (u.has("log")) it.push([null, "Oma kutsu lokiin ja lokipalvelut (QRZ, Club Log, eQSL …).", "log-settings"]);
   if (u.has("watch")) {
     it.push([!!((c.ais || {}).enabled || (c.adsb || {}).enabled), "Valitse laivojen ja lentokoneiden tietolähde.", "valv-ais"]);
+    it.push([sdrOn("adsb") || null, "Lentokoneet voi kuunnella myös omalla SDR-tikulla (vapaaehtoinen).", "cfg-sdr"]);
     it.push([null, "Valitse säävaroitukset ja muut hälytykset.", "tab:palvelut"]);
   }
   if (u.has("winlink")) it.push([!!W.running, "Asenna Pat ja anna sen osoite Winlink-asetuksiin.", "wl-cfg"]);
@@ -412,6 +414,10 @@ function doctorItems() {
   for (const d of ((S.openspot || {}).devices || [])) {
     if (d.online) add("dev", true, T("{n}: yhteys toimii.", {n: d.name || d.host}));
     else if (upMin > 1) add("dev", false, T("{n}: ei yhteyttä{e}.", {n: d.name || d.host, e: d.error ? " – " + d.error : ""}), T("Tarkista, että laite on päällä ja samassa verkossa, ja sen osoite."), "tool-osp");
+  }
+  for (const r of (S.sdr || {}).sticks || []) {
+    const [k, t] = sdrStatus(r);
+    if (r.use !== "off" || (r.here && !r.open)) add("dev", k === "ok" ? true : k === "bad" ? false : null, `${T("SDR-tikku")} (${r.name}): ${t}`, "", "cfg-sdr");
   }
   // valvonta
   for (const [k, nm, go] of [["ais", T("Laivat (AIS)"), "#aisSource"], ["adsb", T("Lentokoneet (ADS-B)"), "#adsbSource"]]) {

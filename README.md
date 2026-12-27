@@ -75,6 +75,12 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   (APRS → Settings → Messages → APRS messages on the radio; route automatic / APRS-IS / radio / radio and APRS-IS, off by default).
   *Show all heard traffic* also lists messages to other stations, bulletins (BLN) and their acks heard on the radio,
   dimmed; they are never acknowledged and raise no alerts.
+- **SDR dongle without a radio** – an inexpensive RTL-SDR USB dongle (RTL2832U chip, any brand) listens to APRS (2 m, 70 cm or
+  the satellite frequency) or to aircraft (ADS-B, 1090 MHz). Plug it in, open *App → SDR dongle* and choose what it listens to; the
+  app starts the bundled decoders in the background. An APRS dongle works like a receive-only radio: map, iGate, coverage and
+  *Am I heard?*. Aircraft appear on the map's aircraft layer. One use per dongle at a time, several dongles can run side by
+  side. *Test the dongle* checks it and makes a report you can copy. Windows needs the WinUSB driver once (the app shows the
+  steps with Zadig); on Linux the distribution's rtl-sdr package gives the permission. The dongle never transmits.
 - **Sound-card radio without other programs** – radio type *Sound card, packet 1200 (the app's own Direwolf)* for a radio
   whose audio is connected to the computer's sound card (e.g. Yaesu HRI-200, SignaLink, Digirig or the radio's USB audio).
   The app starts the bundled [Dire Wolf](https://github.com/wb2osz/direwolf) in the background and writes its settings:
@@ -223,7 +229,7 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   MeteoAlarm, NWS or Environment Canada); the alerts themselves do not have to be on. Some MeteoAlarm countries use area codes: the app
   then downloads the area boundaries once from MeteoAlarm's own file (about 31 MB).
   **Aircraft (ADS-B)** – optional, aircraft around your home (25–450 km) from adsb.fi or adsb.lol (worldwide, no key) or from your
-  own receiver on the local network (Radarcape, dump1090, readsb, tar1090). The icon follows the aircraft type (wide-body, jet, turboprop,
+  own receiver on the local network (Radarcape, dump1090, readsb, tar1090) or an SDR dongle in the computer. The icon follows the aircraft type (wide-body, jet, turboprop,
   helicopter, light aircraft, glider; adjustable size), with the callsign, type and flight level (e.g. FL370) next to it;
   clicking opens a card (altitude, speed, track, climb, squawk, distance, *Follow aircraft*). The *Aircraft* menu has an altitude filter
   and hides aircraft on the ground. Optional alert on emergency squawks 7700 (emergency) and 7500 (hijack), and separately 7600 (radio failure). Tables of digipeater shares and the most
@@ -611,7 +617,7 @@ Alerts, LAN access and gateway monitoring work best when the program runs all th
 Raspberry Pi it can run as a systemd user service without a screen:
 
 1. Install: on x86_64 the release `MonitorForBrandMeister-<version>-linux-x86_64.tar.gz`, on a Raspberry Pi 4/5
-   (64-bit Raspberry Pi OS) `…-linux-arm64.tar.gz` (Direwolf included); on others the Python package: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<version>-py3-none-any.whl`.
+   (64-bit Raspberry Pi OS) `…-linux-arm64.tar.gz` (Direwolf and the SDR decoders included); on others the Python package: `python3 -m venv ~/bmm && ~/bmm/bin/pip install monitor_for_brandmeister-<version>-py3-none-any.whl`.
 2. Service `~/.config/systemd/user/bmmonitor.service`:
 
    ```ini
@@ -817,6 +823,12 @@ The installation packages include, as a separate program, [Dire Wolf](https://gi
 Langner WB2OSZ, GPL-2.0) and the libraries it uses: [Hamlib](https://github.com/Hamlib/Hamlib) (LGPL-2.1) and on macOS
 PortAudio (MIT) and hidapi (BSD). Their licences and the exact source version are in the package's direwolf folder
 (LICENSE-direwolf.txt, SOURCES.txt); the build recipe is tools/build_direwolf.sh.
+
+For SDR dongles the packages also include, as separate programs, rtl_test, rtl_fm and rtl_sdr from
+[rtl-sdr](https://github.com/osmocom/rtl-sdr) (GPL-2.0-or-later, with [libusb](https://github.com/libusb/libusb), LGPL-2.1) and
+[dump1090](https://github.com/flightaware/dump1090) (FlightAware's version, GPL-2.0-or-later; on Windows with the MSYS2 runtime,
+LGPL-3.0). Their licences, exact source versions and our small changes are in the package's sdr folder (SOURCES.txt); the build
+recipe is tools/build_sdr.sh.
 
 The APRS symbol graphics are the aprs.fi symbol set by Heikki Hannikainen, OH7LZB ([hessu/aprs-symbols](https://github.com/hessu/aprs-symbols/)),
 which its author has made free for any APRS application; sources and licences of individual symbols are in

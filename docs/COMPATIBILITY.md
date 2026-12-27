@@ -26,6 +26,7 @@ issues, and the table will grow. Please mention the radio model, cable or TNC, o
 | Dire Wolf (separate) | KISS TCP or AGWPE | ✔ | ✔ | all | ✅ (the same Direwolf ships with the app) |
 | Digirig Mobile | Sound card, packet 1200, PTT via the serial RTS line; CAT on the same port | ✔ | ✔ | all | 🧪 – guide: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.md) |
 | Digirig Lite / CM108 sound card | Sound card, packet 1200, PTT via sound-card GPIO | ✔ | ✔ | all | 🧪 – guide: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.md) |
+| RTL-SDR dongle (RTL2832U chip, any brand) | App → SDR dongle: APRS or aircraft | ✔ | – | all | 🧪 |
 | SignaLink USB | Sound card, packet 1200, VOX | ✔ | ✔ | all | 🧪 |
 | LoRa APRS device: ESP32 board with CA2RXU's iGate firmware (KISS turned on in its TNC settings) | KISS TCP (port 8001) or KISS TNC on a serial port (115200), use LoRa APRS | ✔ | ✔ | all | 🧪 |
 | Mobilinkd TNC (USB or Bluetooth) | KISS TNC on a serial port | ✔ | ✔ | all | 🧪 |

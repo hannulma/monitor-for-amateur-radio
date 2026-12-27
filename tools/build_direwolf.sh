@@ -79,6 +79,18 @@ sed -i.orig -e 's/getaddrinfo(NULL, tcp_port_str/getaddrinfo("127.0.0.1", tcp_po
 grep -q 'getaddrinfo("127.0.0.1", tcp_port_str' src/kissnet.c && grep -q 'htonl(INADDR_LOOPBACK)' src/kissnet.c \
   || { echo "kissnet.c-muutos epäonnistui"; exit 1; }
 rm -f src/kissnet.c.orig
+# Muutos 2 (Windows): lähtölaite "null" = ei äänikorttia ulospäin. SDR-tikulla on vain vastaanotto, ja alkuperäinen vaatii
+# silloinkin äänilähdön (Linuxissa ALSAn null-laite ja macOS:ssä standardisyöte eivät avaa lähtöä).
+sed -i.orig -e 's/WAVE_MAPPER \&\& strlen(pa->adev\[a\].adevice_out) >= 1) {/WAVE_MAPPER \&\& strlen(pa->adev[a].adevice_out) >= 1 \&\& strcasecmp(pa->adev[a].adevice_out, "null") != 0) {/' \
+  -e 's/err = waveOutOpen (/err = strcasecmp(pa->adev[a].adevice_out, "null") == 0 ? MMSYSERR_NOERROR : waveOutOpen (/' src/audio_win.c
+grep -q '"null") != 0) {' src/audio_win.c && grep -q 'MMSYSERR_NOERROR : waveOutOpen' src/audio_win.c \
+  || { echo "audio_win.c-muutos epäonnistui"; exit 1; }
+rm -f src/audio_win.c.orig
+# Muutos 3 (Windows): tuloste heti eikä 4 kt:n erissä, kun se menee ohjelmalle putkessa. Muuten ohjelma ei näe, että Direwolf on
+# käynnissä, eikä äänitasoa. Muissa järjestelmissä alkuperäinen tekee tämän itse (setlinebuf).
+sed -i.orig 's|^\t//setlinebuf (stdout);   setvbuf???|\tsetvbuf (stdout, NULL, _IONBF, 0);|' src/direwolf.c
+grep -q 'setvbuf (stdout, NULL, _IONBF, 0);' src/direwolf.c || { echo "direwolf.c-muutos epäonnistui"; exit 1; }
+rm -f src/direwolf.c.orig
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"
 EXTRA_LIBS=""
 [ "$OS" = "Windows" ] && EXTRA_LIBS="-lws2_32 -lwinmm -liphlpapi -lsetupapi -lhid"
@@ -95,6 +107,8 @@ cp data/tocalls.yaml data/symbols-new.txt data/symbolsX.txt "$OUT/"
 cp LICENSE "$OUT/LICENSE-direwolf.txt"
 { echo "Dire Wolf – https://github.com/wb2osz/direwolf (GPL-2.0)"; echo "Lähdekoodi / source: $DW_REPO/tree/$DW_REF";
   echo "Muutettu / modified: src/kissnet.c – KISS TCP kuuntelee vain 127.0.0.1 / listens on localhost only (tools/build_direwolf.sh)";
+  echo "Muutettu / modified: src/audio_win.c – lähtölaite null ei avaa äänikorttia / output device null opens no sound card (tools/build_direwolf.sh)";
+  echo "Muutettu / modified: src/direwolf.c – Windowsissa tuloste ilman puskurointia / unbuffered output on Windows (tools/build_direwolf.sh)";
   echo "Hamlib $HAMLIB_VER – https://github.com/Hamlib/Hamlib (LGPL-2.1)";
   [ "$OS" = "Darwin" ] && echo "PortAudio $PORTAUDIO_TAG – https://github.com/PortAudio/portaudio (MIT)" &&
     echo "hidapi $HIDAPI_TAG – https://github.com/libusb/hidapi (BSD)"; true; } > "$OUT/SOURCES.txt"

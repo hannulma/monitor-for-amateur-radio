@@ -441,7 +441,7 @@ class AprsFollow:
             track = [track[int(i * k)] for i in range(600)] + [track[-1]]
         if not track and pos:
             track = [[None, pos[0], pos[1], "rf", None]]
-        names = {r["id"]: r.get("name") or r["id"] for r in self.rx.cfg.get("radios") or []}
+        names = {r["id"]: r.get("name") or r["id"] for r in self.rx.all_radios()}
         how = Counter("" if d else v for _, v, d, *_ in rows)
         base = call.split("-")[0]
         sym = next((r[6] for r in rows if r[6]), None) or next((e[5] for e in ex if e[5]), None)

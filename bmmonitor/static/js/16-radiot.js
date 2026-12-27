@@ -16,7 +16,8 @@ const rdIsHf = r => r.use === "hf" || (r.use !== "vhf" && r.use !== "uhf" && r.u
 function rdConf() {          // käytössä olevat radiot tilaviestistä: {id, name, st: ok | wait | bad, hz}
   const c = (S.config && S.config.aprsrx) || {}, st = {};
   ((S.aprsrx && S.aprsrx.radios) || []).forEach(r => { st[r.id] = r; });
-  return (c.radios || []).filter(r => r.enabled !== false && (c.enabled || r.type === "rig") && st[r.id]).map(r => {
+  const sdr = Object.values(st).filter(r => r.type === "sdr").map(r => ({id: r.id, type: "sdr", tx: false}));      // SDR-tikut eivät ole radiolistassa
+  return [...(c.radios || []), ...sdr].filter(r => r.enabled !== false && (c.enabled || r.type === "rig") && st[r.id]).map(r => {
     const x = st[r.id], g = x.rig, up = r.type === "rig" ? !!(g && g.ok) : x.connected;
     return {id: r.id, name: x.name, hz: g && g.hz, live: !!(g && g.ok), st: !up || (g && !g.ok) ? "bad" : x.aprs === false && r.tx ? "wait" : "ok"};
   });
@@ -249,7 +250,7 @@ const rdBars = (g, n, max) => { const s = rdSmeter(g), k = s == null ? 0 : Math.
 function rdPlainText(r) {                 // radio ilman ohjausta tai ohjaus ei vastaa
   const g = r.rig, bad = g && !g.ok;
   return `<b>${esc(bad ? rdRigErr(g) : r.tx ? T("Taajuus vaihdetaan radiosta") : T("Vain kuuntelu"))}</b><span class="big">${r.type === "rig" ? "–" : esc(r.last ? T("Paketti {t}", {t: ago(r.last)}) : T("Ei vielä paketteja"))}</span>
-    <span>${r.type === "rig" ? "" : esc(T("{n} pakettia", {n: r.count})) + ". "}${bad ? esc(T(g.error === "no-rigctld" ? "Asenna Hamlib, niin ohjaus alkaa toimia." : "Tarkista, että radio on päällä ja CAT-portti, malli ja nopeus ovat oikein.")) : esc(T("Radiolla ei ole tässä ohjelmassa CAT-ohjausta."))}</span>`;
+    <span>${r.type === "rig" ? "" : esc(T("{n} pakettia", {n: r.count})) + ". "}${bad ? esc(T(g.error === "no-rigctld" ? "Asenna Hamlib, niin ohjaus alkaa toimia." : "Tarkista, että radio on päällä ja CAT-portti, malli ja nopeus ovat oikein.")) : esc(T(r.type === "sdr" ? "Taajuus valitaan kohdassa Ohjelma → SDR-tikku." : "Radiolla ei ole tässä ohjelmassa CAT-ohjausta."))}</span>`;
 }
 function rdUnit(r) {
   const u = `.rd-unit[data-u="${CSS.escape(r.id)}"] `, g = r.rig, [cl, t] = rdState(r), use = BAND_NAME[r.use] || r.use.toUpperCase();
@@ -373,7 +374,7 @@ function rdEvents(d) {
     else if (go === "ecancel") { RD.edit = null; rdPopDraw(); }
     else if (go === "esave") { rdEditRead(); rdSaveMem(id, RD.edit); }
     else if (go === "ereset") rdSaveMem(id, null);
-    else if (go === "cfg") { rdClose(); docGo("radio:" + id); }
+    else if (go === "cfg") { rdClose(); docGo((RD.list.find(x => x.id === id) || {}).type === "sdr" ? "cfg-sdr" : "radio:" + id); }
     else if (go === "add") { rdClose(); showTab("aprs"); unfold("aprs-g-conn"); }
   });
   d.addEventListener("submit", e => {

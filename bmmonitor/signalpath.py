@@ -60,7 +60,7 @@ def radio_nodes(rx: dict, cfg: dict, up: float) -> list[dict]:
                 st, code = "warn", "quiet"
         out.append(_node("radio:" + str(r["id"]), "radio", "in", st, name=r.get("name"), code=code, err=r.get("error"),
                          rx=r.get("count"), tx=r.get("tx"), last_rx=r.get("last"),
-                         can_tx=bool(c.get("tx")) and r.get("type") not in ("yaesu_rx",), go="#radioList",
+                         can_tx=bool(c.get("tx")) and r.get("type") not in ("yaesu_rx", "sdr"), go="cfg-sdr" if r.get("type") == "sdr" else "#radioList",
                          type=r.get("type"), level=lvl.get("avg") if lvl.get("n") else None,
                          hz=(r.get("rig") or {}).get("hz")))
     return out

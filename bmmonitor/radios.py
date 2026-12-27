@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import os
 import random
 import re
 import struct
@@ -23,11 +24,12 @@ from .i18n import tr
 log = logging.getLogger("bmmonitor.radios")
 
 TYPES = ("dw_audio", "kiss_tcp", "kiss_serial", "kenwood", "kpc3", "tnc2", "yaesu_rx", "agwpe", "sim", "rig")
+# lisäksi "sdr": SDR-tikku, jonka asetukset ovat sdr-osassa eivätkä radiolistassa (sdr.SdrHub.radios)
 CONTROL_ONLY = ("rig",)              # vain radion ohjaus (esim. HF-radio): ei pakettiyhteyttä, ei lähetystä
 SERIAL_TYPES = ("kiss_serial", "kenwood", "kpc3", "tnc2", "yaesu_rx")
 # Vain vastaanotto: Yaesu FTM (FTM-100/300/310/400/500) COM PORT → OUTPUT: PACKET tulostaa radion kuulemat
 # APRS-paketit tekstinä. Radiolle ei kirjoiteta mitään (ei käskyjä eikä paketteja); RTS ja DTR pidetään alhaalla.
-RX_ONLY: tuple = ("yaesu_rx",)                           # 0.39: TNC-2-tekstitila lähettää UNPROTO/CONV-käskyillä (kokeellinen)
+RX_ONLY: tuple = ("yaesu_rx", "sdr")                           # 0.39: TNC-2-tekstitila lähettää UNPROTO/CONV-käskyillä (kokeellinen)
 TNC2_TX_DELAY = 0.4                                      # käskyjen väli lähetettäessä tekstitilassa (s)
 # TNC-2-tekstitila (Kenwood TH-D7, TM-D700, TS-2000 ym.): monitorointi päälle, otsake ja tieto samalle riville.
 # Tuntemattomat käskyt TNC ohittaa virheilmoituksella (?EH), joten mukana on yleisimmät nimet.
@@ -309,6 +311,8 @@ def describe(r: dict) -> str:
     if k == "dw_audio":
         dw = r.get("dw") or {}
         return f"Direwolf {dw.get('modem') or 1200} · {dw.get('adev_in') or tr('äänikortti valitsematta')}"
+    if k == "sdr":
+        return tr("SDR-tikku")
     return tr("simuloitu")
 
 
@@ -775,11 +779,73 @@ class DirewolfLink(KissTcpLink):
         finally:
             self.dwp.stop()
 
-
     def close(self):
         super().close()
         self.dwp.stop()
 
 
-LINKS = {"dw_audio": DirewolfLink, "kiss_tcp": KissTcpLink, "agwpe": AgwpeLink, "kiss_serial": KissSerialLink, "kenwood": KissSerialLink,
+class SdrLink(DirewolfLink):
+    """SDR-tikku APRS-vastaanottimena: rtl_fm kuuntelee taajuutta, Direwolf purkaa paketit putkesta. Ei lähetystä."""
+    retry = 10
+
+    def __init__(self, *a, hub=None, **kw):
+        super().__init__(*a, **kw)
+        self.hub = hub
+        self.stick = None                           # sdr.StickProc
+
+    def signature(self) -> tuple:
+        s = self.cfg.get("sdr") or {}
+        return (self.cfg.get("type"), *(s.get(k) for k in ("id", "hz", "gain", "ppm", "bias")))
+
+    def explain(self, e):
+        return self.stick.error if self.stick is not None and self.stick.error else super().explain(e)
+
+    async def session(self):
+        from .direwolf import build_conf, find_binary
+        from .sdr import FM_RATE, fm_args
+        s = self.cfg["sdr"]
+        if not find_binary():
+            raise LinkError(tr("Direwolf puuttuu tästä asennuksesta (lähdekoodista ajettaessa asenna direwolf)"))
+        self.dwp.stop()
+        self.stick, fd = await self.hub.open(s["id"], "rtl_fm", lambda i: fm_args(s, i), self.name)
+        try:
+            try:
+                await self.dwp.start(lambda port: build_conf({"adev_in": "stdin", "adev_out": "null", "modem": 1200}, port, rate=FM_RATE), stdin=fd)
+            finally:
+                os.close(fd)
+            if not await self.dwp.wait_ready():
+                raise LinkError(self.stick.error or self.dwp.state.get("error") or tr("Direwolf ei käynnistynyt"))
+            self.cfg["host"], self.cfg["port"] = "127.0.0.1", self.dwp.port
+            await asyncio.sleep(0.3)
+            watch = asyncio.get_running_loop().create_task(self._watch())
+            try:
+                await KissTcpLink.session(self)
+            except (LinkError, OSError):
+                await asyncio.sleep(0.3)             # tikkuohjelman viimeiset rivit kertovat syyn
+                raise LinkError(self.stick.error or tr("Tikun kuuntelu keskeytyi")) from None
+            finally:
+                watch.cancel()
+        finally:
+            self.dwp.stop()
+            self.stick.stop()
+
+    async def _watch(self):
+        """Direwolf raportoi äänen näytetaajuuden 30 s välein. Jos ääntä ei tule, tikku on jumissa: käynnistetään uudelleen."""
+        while True:
+            await asyncio.sleep(20)
+            if time.time() - (self.dwp.state.get("audio_at") or self.dwp.state["started"]) > 100:
+                self.stick.error = tr("Tikulta ei tule tietoa")
+                self.stick.stop()
+                return
+
+    def transmit(self, ax25: bytes):
+        raise ConnectionError(tr("Radio {n} on vain vastaanottoon", n=self.name))
+
+    def close(self):
+        super().close()
+        if self.stick is not None:
+            self.stick.stop()
+
+
+LINKS = {"sdr": SdrLink, "dw_audio": DirewolfLink, "kiss_tcp": KissTcpLink, "agwpe": AgwpeLink, "kiss_serial": KissSerialLink, "kenwood": KissSerialLink,
          "kpc3": KissSerialLink, "tnc2": KissSerialLink, "yaesu_rx": KissSerialLink, "sim": SimLink}

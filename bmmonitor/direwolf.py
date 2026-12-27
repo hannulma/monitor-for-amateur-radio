@@ -105,8 +105,9 @@ def _q(s: str) -> str:
     return '"' + s.replace('"', '""') + '"'
 
 
-def build_conf(dw: dict, kiss_port: int, rig_addr: str = "") -> str:
-    """Direwolfin asetustiedosto. Vain KISS-portti paikallisesti; ei AGW-porttia, ei iGatea, ei majakoita."""
+def build_conf(dw: dict, kiss_port: int, rig_addr: str = "", rate: int = 0) -> str:
+    """Direwolfin asetustiedosto. Vain KISS-portti paikallisesti; ei AGW-porttia, ei iGatea, ei majakoita.
+    rate = näytetaajuus, kun ääni ei tule äänikortilta vaan putkesta (SDR-tikku: adev_in "stdin", adev_out "null")."""
     din, dout = dw.get("adev_in") or "", dw.get("adev_out") or ""
     if not din:
         raise ValueError(tr("Valitse äänikortti"))
@@ -117,6 +118,8 @@ def build_conf(dw: dict, kiss_port: int, rig_addr: str = "") -> str:
              "MODEM 300 1600:1800 7@30" if int(dw.get("modem") or 1200) == 300 else f"MODEM {int(dw.get('modem') or 1200)}"]
     if dw.get("modem") == "ais":
         lines.insert(2, "ARATE 48000")      # 9600 bps vaatii suuren näytetaajuuden
+    elif rate:
+        lines.insert(2, f"ARATE {int(rate)}")
     ptt, dev = ("none", "") if dw.get("modem") == "ais" else (dw.get("ptt") or "none", dw.get("ptt_dev") or "")
     if ptt == "rig":
         if not rig_addr:
@@ -345,7 +348,7 @@ class DirewolfProcess:
         self.state = {"running": False, "ready": False, "level": None, "error": None, "started": None}
         self.levels: collections.deque[int] = collections.deque(maxlen=10)
 
-    async def start(self, conf_text_for_port, exe: str = ""):
+    async def start(self, conf_text_for_port, exe: str = "", stdin: int = asyncio.subprocess.DEVNULL):
         exe = exe or find_binary()
         if not exe:
             raise RuntimeError(tr("Direwolf puuttuu tästä asennuksesta (lähdekoodista ajettaessa asenna direwolf)"))
@@ -358,10 +361,10 @@ class DirewolfProcess:
         kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
         if sys.platform.startswith("linux"):
             kw["preexec_fn"] = _die_with_parent
-        self.state.update(running=True, ready=False, error=None, level=None, started=time.time())
+        self.state.update(running=True, ready=False, error=None, level=None, audio_at=None, started=time.time())
         self.proc = await asyncio.create_subprocess_exec(
             exe, "-c", str(conf), "-t", "0", "-a", "30", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
-            stdin=asyncio.subprocess.DEVNULL, cwd=str(Path(exe).parent), **kw)
+            stdin=stdin, cwd=str(Path(exe).parent), **kw)
         try:
             (self.workdir / "direwolf.pid").write_text(str(self.proc.pid))
         except OSError:
@@ -388,6 +391,8 @@ class DirewolfProcess:
                 self.state["level"] = info["level"]
             elif info.get("ready"):
                 self.state["ready"] = True
+            elif "avg" in info:
+                self.state["audio_at"] = time.time()        # ääntä tulee
             elif not HEARD_RE.match(line):
                 log.debug("Direwolf (%s): %s", self.name, line)
         code = await proc.wait()

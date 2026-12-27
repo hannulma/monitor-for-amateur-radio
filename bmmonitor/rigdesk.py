@@ -283,7 +283,8 @@ class RigDesk:
 
     def all(self) -> list[dict]:
         on = bool(self.rx.cfg.get("enabled"))
-        return [self.state(r) for r in self.rx.cfg.get("radios") or [] if r.get("enabled") and (on or r["type"] == "rig")]
+        rows = self.rx.all_radios() if hasattr(self.rx, "all_radios") else self.rx.cfg.get("radios") or []      # myös SDR-tikut
+        return [self.state(r) for r in rows if r.get("enabled") and (on or r["type"] == "rig")]
 
     # ---------------- lukeminen ----------------
     def lock(self, rid: str) -> asyncio.Lock:

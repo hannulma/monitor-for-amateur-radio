@@ -1035,3 +1035,12 @@
     .hfmsg { position: fixed; left: 10px; right: 10px; bottom: 12px; margin: 0; z-index: 55; box-shadow: 0 8px 24px var(--shadow); line-height: 1.9; }
     .hfrig { margin-left: 0; } .hflist { max-height: none; } .hfbands { flex-wrap: nowrap; overflow-x: auto; }
   }
+  /* SDR-tikut (0.54) */
+  .sdrcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: var(--bg); }
+  .sdrh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; } .sdrh h3 { margin: 0; font-size: 15px; }
+  .sdrst { margin: 4px 0 8px; } .sdrst .ok, .sdrb .ok { color: var(--live); }
+  .sdrcard .frow { align-items: flex-start; } .sdrcard details { margin: 6px 0; } .sdrcard details > .frow { margin-top: 8px; }
+  .sdrcard .fld .hint { max-width: 260px; } .sdrb { align-items: center !important; }
+  .sdrcard pre, #sdrHelp pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin: 8px 0; max-height: 260px; overflow: auto; }
+  #sdrSec > .inner > details { margin-top: 12px; } #sdrSec > .inner > details ul { padding-left: 20px; }
+  #sdrHelp ol { margin: 6px 0 0; padding-left: 20px; } #sdrHelp li { margin: 3px 0; }

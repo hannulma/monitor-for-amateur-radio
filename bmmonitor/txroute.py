@@ -90,7 +90,8 @@ class TxRoutes:
 
     # ---------------- kaistat ----------------
     def _radio(self, rid: str) -> dict:
-        return next((r for r in self.rx.cfg.get("radios") or [] if r.get("id") == rid), {})
+        rows = self.rx.all_radios() if hasattr(self.rx, "all_radios") else self.rx.cfg.get("radios") or []
+        return next((r for r in rows if r.get("id") == rid), {})
 
     def set_band(self, rid: str) -> str:
         b = self._radio(rid).get("band")

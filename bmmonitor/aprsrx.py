@@ -620,7 +620,14 @@ class AprsRx:
         if rcfg["type"] == "dw_audio":
             rid = rcfg["id"]
             kw = {"rig_addr": lambda: self.rig_addr(rid), "workdir": self.db_path.parent / "direwolf" / rid}
+        elif rcfg["type"] == "sdr":
+            kw = {"hub": self.mon.sdr, "workdir": self.db_path.parent / "direwolf" / rcfg["id"]}
         return cls(rcfg, self._on_frame, self._update_status, **kw)
+
+    def all_radios(self) -> list[dict]:
+        """Radiolistan radiot ja APRS:ää kuuntelevat SDR-tikut."""
+        sdr = getattr(self.mon, "sdr", None)
+        return [*(self.cfg.get("radios") or []), *(sdr.radios() if sdr is not None else [])]
 
     def _home(self):
         try:
@@ -633,7 +640,7 @@ class AprsRx:
         """Käynnistää, pysäyttää ja päivittää radioyhteydet asetusten mukaan."""
         want = {}
         if self.cfg.get("enabled"):
-            want = {r["id"]: r for r in self.cfg.get("radios") or [] if r.get("enabled") and r["type"] not in CONTROL_ONLY}
+            want = {r["id"]: r for r in self.all_radios() if r.get("enabled") and r["type"] not in CONTROL_ONLY}
         for rid in list(self.links):
             ln = self.links[rid]
             r = want.get(rid)
@@ -1093,13 +1100,13 @@ class AprsRx:
     def snapshot(self) -> dict:
         s = self.status
         radios = []
-        for r in self.cfg.get("radios") or []:
+        for r in self.all_radios():
             ln = self.links.get(r["id"])
             st = ln.status if ln else {}
             radios.append({"id": r["id"], "name": r.get("name") or describe(r), "type": r["type"],
                            "connected": bool(st.get("connected")), "error": st.get("error"),
                            "count": st.get("count", 0), "last": st.get("last"), "tx": st.get("tx", 0),
-                           "active": ln is not None, "band": self.routes.band(r["id"]), "aprs": self.desk.aprs(r["id"]), "covers": self.desk.bands(r) if r.get("rig", {}).get("kind", "none") != "none" else [], "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
+                           "active": ln is not None, "band": self.routes.band(r["id"]), "aprs": self.desk.aprs(r["id"]), "covers": self.desk.bands(r) if r.get("rig", {}).get("kind", "none") != "none" else [], "level": (ln.dwp.level_info() if ln and hasattr(ln, "dwp") and r["type"] != "sdr" else None), "rig": self.rig_state.get(r["id"]) if r.get("rig", {}).get("kind", "none") != "none" else None})
         return {"enabled": bool(self.cfg.get("enabled")), "connected": s["connected"], "error": s["error"],
                 "last": s["last"], "count": s["count"], "silent": sorted(self.silent), "radios": radios,
                 **self.follow.snapshot(), "can_tx": self.can_transmit(), "routes": self.routes.snapshot(), "kiss": self.kiss.snapshot()}
@@ -1130,7 +1137,7 @@ class AprsRx:
         db = self._reader()
         try:
             now = time.time()
-            other = [f",{r['id']}," for r in self.cfg.get("radios") or [] if r.get("band") in ("hf", "sat", "lora")]     # kantama ei kerro VHF-kelistä
+            other = [f",{r['id']}," for r in self.all_radios() if r.get("band") in ("hf", "sat", "lora")]     # kantama ei kerro VHF-kelistä
             rows = db.execute("SELECT ts, src, lat, lon FROM packets WHERE direct = 1 AND +lat IS NOT NULL AND ts > ?"
                               + "".join(" AND (radios IS NULL OR radios != ?)" for _ in other), (now - 15 * 86400, *other)).fetchall()
         finally:
@@ -1174,7 +1181,7 @@ class AprsRx:
     def _compare(self, db, period: str, home) -> dict | None:
         """Radioiden vertailu: mitä kukin radio kuuli ja mitä kuuli vain se. Vertailu alkaa hetkestä, jolloin viimeisinkin radio
         kuuli ensimmäisen pakettinsa (30 vrk:n tiedoista), jotta myöhemmin lisätty radio ei näytä huonommalta."""
-        conf = [(r["id"], r.get("name") or describe(r)) for r in self.cfg.get("radios") or []
+        conf = [(r["id"], r.get("name") or describe(r)) for r in self.all_radios()
                 if r.get("enabled") and r["type"] not in CONTROL_ONLY]
         if len(conf) < 2:
             return None
