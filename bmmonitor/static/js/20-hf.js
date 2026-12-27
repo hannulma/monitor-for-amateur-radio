@@ -81,7 +81,7 @@ function hfRow(r, i, rig, canTune) {
     <div class="c2"><b>${esc(MHZ(Math.round(r.khz * 1000)))}</b> <span class="hfmd ${r.cls}">${esc(r.md)}</span>${r.split ? `<br><span class="warn">${esc(T("kuuntelee {f}", {f: MHZ(Math.round(r.split * 1000))}))}</span>` : ""}</div>
     <div class="c3">${esc(ago(r.t))} · ${esc(hfBy(r))}${r.cmt ? `<br><span class="muted">${esc(r.cmt)}</span>` : ""}</div>
     <div class="c4 muted" title="${esc(r.exact ? "" : T("sijainti maan tarkkuudella"))}">${esc(hfKm(r.km, r.az))}</div>
-    <div class="c5">${r.reply && !hfView() ? `<button type="button" class="primary" data-hfreply="${esc(r.call)}">${esc(T("Vastaa"))}</button>` : canTune ? `<button type="button" data-hftune="${i}">${esc(T("Viritä"))}</button>` : ""}${hfView() ? "" : `<button type="button" data-hflog="${i}">${esc(T("Kirjaa"))}</button>`}</div></div>`;
+    <div class="c5">${r.reply && !hfView() ? `<button type="button" class="primary" data-hfreply="${esc(r.call)}">${esc(T("Vastaa"))}</button>` : canTune ? `<button type="button" data-hftune="${i}">${esc(T("Viritä"))}</button>` : ""}${hrSt() && !hfView() ? `<button type="button" class="hfear" data-hrspot="${i}" title="${esc(T("Kuuntele SDR-tikulla"))}" aria-label="${esc(T("Kuuntele SDR-tikulla"))}">${ICON_PLAY}</button>` : ""}${hfView() ? "" : `<button type="button" data-hflog="${i}">${esc(T("Kirjaa"))}</button>`}</div></div>`;
 }
 function hfDraw() {
   if (TAB !== "hf") return;
@@ -133,8 +133,8 @@ function renderHf() {
   $("qRig").hidden = !hfRigs().length && !tuneRigs("").length;
   if (TAB !== "hf") return;
   const r = hfRig(""), at = r ? r.id + r.hz : "";
-  if (!!HF.data !== !!h.enabled) hfLoad(true); else if (at !== HF.at) hfDraw(); else { hfState(); hfRigNow(); }
-  HF.at = at;
+  if (!!HF.data !== !!h.enabled) hfLoad(true); else if (at !== HF.at || HF.stick !== !!hrSt()) hfDraw(); else { hfState(); hfRigNow(); }
+  HF.at = at; HF.stick = !!hrSt();
 }
 async function hfOn(k) {
   if (k === "far") { $("hfNear").checked = false; hfKeep(); hfLoad(true); return; }
@@ -156,6 +156,7 @@ document.querySelector('[data-fold="hf-list"]').addEventListener("click", e => {
   else if (b.dataset.hfband != null) { const k = b.dataset.hfband; if (!k) HF.bands.clear(); else if (!HF.bands.delete(k)) HF.bands.add(k); hfKeep(); hfLoad(true); }
   else if (b.dataset.hfon) hfOn(b.dataset.hfon);
   else if (b.dataset.hftune) { const r = rows[+b.dataset.hftune]; if (r) tuneSpot($("hfMsg"), r.band, r.tune, r.call).then(hfDraw); }
+  else if (b.dataset.hrspot) { const r = rows[+b.dataset.hrspot]; if (r) hrSpot(r); }
   else if (b.dataset.hfreply) wsReply(b.dataset.hfreply);
   else if (b.dataset.hflog) { const r = rows[+b.dataset.hflog]; if (r) hfLog(r); }
 });

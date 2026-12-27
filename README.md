@@ -76,7 +76,7 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   *Show all heard traffic* also lists messages to other stations, bulletins (BLN) and their acks heard on the radio,
   dimmed; they are never acknowledged and raise no alerts.
 - **SDR dongle without a radio** – an inexpensive RTL-SDR USB dongle (RTL2832U chip, any brand) listens to APRS (2 m, 70 cm or
-  the satellite frequency), aircraft (ADS-B, 1090 MHz) or aircraft text messages (VDL2, around 137 MHz). Plug it in, open *App → SDR dongle* and choose what it listens to; the
+  the satellite frequency), aircraft (ADS-B, 1090 MHz), aircraft text messages (VDL2, around 137 MHz) or shortwave (see [HF](#hf)). Plug it in, open *App → SDR dongle* and choose what it listens to; the
   app starts the bundled decoders in the background. An APRS dongle works like a receive-only radio: map, iGate, coverage and
   *Am I heard?*. Aircraft appear on the map's aircraft layer and messages in the Monitoring tab and
   in the aircraft's details; one dongle can also do both in turns. One use per dongle at a time, several dongles can run side by
@@ -444,6 +444,16 @@ and undocumented; the integration follows Pat 1.0.
 - **Tune** – one button tunes a CAT-controlled radio to the spot in the right mode (LSB/USB for voice, CW, the radio's data mode for digi).
   If the station listens elsewhere (*UP 5*, *QSX 14210*), the app turns split on when the radio supports it, or tells you the transmit
   frequency. The previous station's split is turned off. The Activations list has the same button. The app never keys the transmitter.
+- **Listening with the SDR dongle** – when HF listening is chosen as the dongle's use (*App → SDR dongle*), the HF tab has its own
+  receiver: frequency, bands and the modes USB, LSB, CW, AM, FT8, FT4 and other digi. You hear the sound in the browser, also on other devices on
+  your local network. FT8 and FT4 messages are decoded in the app: the country and new countries and bands are shown at once, and the stations
+  are also added to *Who can be heard now* and the Propagation map. The speaker button in the list tunes the dongle to the station. Shortwave needs
+  an HF antenna and a dongle with an HF input (for example RTL-SDR Blog V3 or V4, or DX Patrol); other dongles only hear frequencies above
+  24 MHz (12 m, 10 m and 6 m). The computer's clock must be right.
+- **The SDR dongle as a receiver for WSJT-X, JTDX and JS8Call** – the app plays the dongle's sound into a virtual audio cable (on Linux the
+  app creates it, on Windows [VB-CABLE](https://vb-audio.com/Cable/), on macOS [BlackHole 2ch](https://existential.audio/blackhole/)), and the
+  digital mode program changes the frequency with the radio type *Hamlib NET rigctl* at 127.0.0.1:4542. The settings are shown in the HF tab.
+  The dongle cannot transmit.
 - **I still need** – new country, new band and new type (voice, CW, digi) are marked from your own log; *not yet confirmed* can be chosen
   instead. Alerts for a new country or band are optional (the same one at most once in 12 hours, at most six an hour).
 - **Log QSO** opens the log form filled in, and **↺ from radio** reads the frequency and mode from the radio for any contact.
@@ -829,7 +839,8 @@ For SDR dongles the packages also include, as separate programs, rtl_test, rtl_f
 [rtl-sdr](https://github.com/osmocom/rtl-sdr) (GPL-2.0-or-later, with [libusb](https://github.com/libusb/libusb), LGPL-2.1) and
 [dump1090](https://github.com/flightaware/dump1090) (FlightAware's version, GPL-2.0-or-later; on Windows with the MSYS2 runtime,
 LGPL-3.0) and [dumpvdl2](https://github.com/szpajder/dumpvdl2) (GPL-3.0-or-later, with
-[libacars](https://github.com/szpajder/libacars), MIT). Their licences, exact source versions and our small changes are in the package's sdr folder (SOURCES.txt); the build
+[libacars](https://github.com/szpajder/libacars), MIT). *hfdec* for HF listening is this app's own helper (MIT, tools/hfdec) and includes
+[ft8_lib](https://github.com/kgoba/ft8_lib) (© Kārlis Goba YL3JG, MIT), KISS FFT (BSD) and [miniaudio](https://github.com/mackron/miniaudio) (public domain / MIT-0). Their licences, exact source versions and our small changes are in the package's sdr folder (SOURCES.txt); the build
 recipe is tools/build_sdr.sh.
 
 The APRS symbol graphics are the aprs.fi symbol set by Heikki Hannikainen, OH7LZB ([hessu/aprs-symbols](https://github.com/hessu/aprs-symbols/)),

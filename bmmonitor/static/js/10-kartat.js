@@ -177,7 +177,7 @@ function propPopup(p) {
     : T("{c} kuuli asemaa {n}", {c: p.call, n: p.near});
   const f = p.f ? ` · ${dec((p.f / 1e6).toFixed(4))} MHz` : "";
   const src = p.src === "rbn" ? "Reverse Beacon Network · " + T("sijainti maan tarkkuudella")
-    : p.src === "wsjtx" ? "WSJT-X" + (p.loc ? "" : " · " + T("sijainti maan tarkkuudella")) : "PSK Reporter";
+    : p.src === "wsjtx" || p.src === "sdr" ? (p.src === "sdr" ? T("Oma SDR-tikku") : "WSJT-X") + (p.loc ? "" : " · " + T("sijainti maan tarkkuudella")) : "PSK Reporter";
   return `<b>${esc(who)}</b><br>${esc(p.b)} · ${esc(p.md || "?")}${f}${p.rp != null ? ` · ${p.rp > 0 ? "+" : ""}${p.rp} dB` : ""}`
     + `${p.wpm ? ` · ${p.wpm} ${p.md === "RTTY" ? "Bd" : "WPM"}` : ""}<br>`
     + `${esc(D(p.km))} · ${p.az}° ${esc(DIRS8()[Math.round(p.az / 45) % 8])}<br><span class="muted">${esc(ago(p.t))} · ${esc(src)}</span>`;

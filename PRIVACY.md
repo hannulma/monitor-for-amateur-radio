@@ -156,7 +156,7 @@ and what is requested, as with any internet connection; their own privacy polici
 - **Built-in Direwolf (sound-card radio)** – runs only on your computer and talks to the app over 127.0.0.1; it opens
   the sound card you choose (on macOS this is asked as microphone permission) and makes no network connections.
 - **SDR dongle** (only if you choose a use for it) – the bundled decoders run only on your computer and make no network
-  connections. Aircraft and their messages are only shown in the app; messages are kept in memory only. APRS packets are handled like those from a radio: they go to APRS-IS only if
+  connections. Aircraft and their messages are only shown in the app; messages are kept in memory only. HF sound is sent only to browsers that are open to the app and, if you turn it on, to the audio device you choose; nothing is recorded, and decoded FT8/FT4 messages are kept in memory only. The frequency control for WSJT-X answers only on this computer (127.0.0.1). APRS packets are handled like those from a radio: they go to APRS-IS only if
   you have turned the iGate on. The test report is shown in the app and copied only when you press the button.
 - **GPS receiver** (only if you turn it on) – the position is read from your own GPS (serial port, gpsd or a TCP
   address you choose) and stays on your computer unless the beacon sends it.

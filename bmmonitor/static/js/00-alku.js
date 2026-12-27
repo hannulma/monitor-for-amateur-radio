@@ -248,6 +248,7 @@ function render() {
       : T("Ei yhteyttä") + (st.error ? ` (${st.error})` : ""));
   $("watching").textContent = T("Seurataan: {list}", {list: S.config.talkgroups.join(", ") || "–"});
   safe(renderRigMarks);
+  safe(renderHfrx);
   safe(renderGate);
   safe(renderUpdate);
   safe(renderDoctor);

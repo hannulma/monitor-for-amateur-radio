@@ -1,8 +1,10 @@
 """Testisignaalit simuloidulle tikulle (tools/sdrtest/fake_rtlsdr.c) ilman ulkoisia kirjastoja (8-bittinen I/Q).
 
 python3 tools/sdrtest/make_signals.py adsb <tiedosto> [sekuntia]   → kolme lentokonetta Etelä-Suomen yllä, 2,4 MS/s
+python3 tools/sdrtest/make_signals.py ft8|ft4 <tiedosto>   → kolmen aseman viestit äänenä (raaka, 48 kHz, 16-bittinen mono, 15 s)
 python3 tools/sdrtest/make_signals.py vdl2 <tiedosto> <kHz> [<kHz> …]  → ACARS-viesti VDL2-kanavalla näin kaukana keskitaajuudesta, 1,05 MS/s
 """
+import array
 import math
 import random
 import sys
@@ -215,9 +217,42 @@ def vdl2(path, offs_khz):
         f.write(out)
 
 
+# ---------------------------------------------------------------- FT8 ja FT4 (GFSK); sävelet laskettu ft8_libillä
+FTX = {"ft8": (7680, 2.0, 15.0, (("3140652000000001121052502411530034213140652442354114132567503705647626333140652", 700, 0.25),       # CQ OH2BEA KP20
+                                 ("3140652000577647657031415410604323673140652177667267467426452134364726013140652", 1234, 0.12),      # CQ POTA SM0ABC JO89
+                                 ("3140652655314017045316505410577537273140652726220304736463254152347540333140652", 2100, 0.06))),     # OH2BEA DL1XYZ JO62
+       "ft4": (2304, 1.0, 7.5, (("001321033112330313101030131131213110230133323031101332232311002203223102023310003330100113121323312032010", 700, 0.25),
+                                ("001321033010113121003200000101033110230102230130212120212120031102023100213030312332210230322023302232010", 1234, 0.12),
+                                ("001322230122100301112221023131333110230103001331131133111333200233023102003011121301231330121211212032010", 2100, 0.06)))}
+
+
+def ftx(path, kind):
+    n, bt, per, msgs = FTX[kind]
+    rate, k = 48000, math.pi * math.sqrt(2 / math.log(2))
+    pulse = [(math.erf(k * bt * (i / n - 1)) - math.erf(k * bt * (i / n - 2))) / 2 for i in range(3 * n)]
+    slot = [0.0] * int(per * rate)
+    for tones, f0, amp in msgs:
+        t = [int(tones[0]), *map(int, tones), int(tones[-1])]
+        ph, at, end = 0.0, rate // 2, len(tones) * n
+        for i in range(end):
+            s, j = divmod(i, n)
+            # kolmen peräkkäisen symbolin pulssit limittyvät
+            dev = t[s] * pulse[2 * n + j] + t[s + 1] * pulse[n + j] + (t[s + 2] if s + 2 < len(t) else t[-1]) * pulse[j]
+            ph += 2 * math.pi * (f0 / rate + dev / n)
+            env = min(1.0, i / (n / 8), (end - i) / (n / 8))
+            slot[at + i] += amp * env * math.sin(ph)
+    out = array.array("h", (int(max(-1, min(1, x)) * 32767) for x in slot)) * round(15 / per)
+    if sys.byteorder == "big":
+        out.byteswap()
+    with open(path, "wb") as f:
+        f.write(out.tobytes())
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "adsb":
         adsb(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 4.0)
+    elif len(sys.argv) >= 3 and sys.argv[1] in FTX:
+        ftx(sys.argv[2], sys.argv[1])
     elif len(sys.argv) >= 4 and sys.argv[1] == "vdl2":
         vdl2(sys.argv[2], [float(x) for x in sys.argv[3:]])
     else:

@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.54.0b3",
+      "date": "2026-12-27",
+      "new": [
+        {
+          "fi": "HF-kuuntelu SDR-tikulla: valitse taajuus ja laji (USB, LSB, CW, AM, FT8, FT4) HF-välilehdellä ja kuuntele selaimessa, myös lähiverkon muilla laitteilla. Lyhytaallot tarvitsevat HF-antennin ja tikun, jossa on HF-tulo.",
+          "en": "HF listening with an SDR dongle: choose the frequency and mode (USB, LSB, CW, AM, FT8, FT4) in the HF tab and listen in the browser, also on other devices on your local network. Shortwave needs an HF antenna and a dongle with an HF input."
+        },
+        {
+          "fi": "FT8 ja FT4 ilman muita ohjelmia: ohjelma purkaa viestit itse ja näyttää maan sekä uudet maat ja bandit oman lokisi perusteella. Kuullut asemat tulevat myös HF-listaan ja Radiosään kartalle.",
+          "en": "FT8 and FT4 without other programs: the app decodes the messages itself and shows the country and, based on your own log, new countries and bands. The stations heard are also added to the HF list and the Propagation map."
+        },
+        {
+          "fi": "WSJT-X, JTDX ja JS8Call voivat käyttää tikkua: ohjelma antaa niille äänen virtuaalisen äänikaapelin kautta, ja ne vaihtavat taajuutta kuin radiosta. Linuxissa äänikaapeli syntyy itsestään.",
+          "en": "WSJT-X, JTDX and JS8Call can use the dongle: the app gives them the sound through a virtual audio cable, and they change the frequency as they would on a radio. On Linux the audio cable is created automatically."
+        },
+        {
+          "fi": "HF-listan rivistä voi kuunnella asemaa tikulla yhdellä painikkeella.",
+          "en": "One button on a row of the HF list lets you listen to the station with the dongle."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Ranskankieliset SDR-tikun tekstit teitittelevät nyt kuten muu ohjelma.",
+          "en": "The French texts about the SDR dongle now use the same polite form as the rest of the app."
+        }
+      ]
+    },
+    {
       "v": "0.54.0b2",
       "date": "2026-12-27",
       "new": [

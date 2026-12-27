@@ -38,6 +38,7 @@ from .nets import DEFAULT_NETS, NetCalendar, normalize_nets
 from .rptmap import RepeaterMap
 from .qso import CALL_RE, DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .acars import DEFAULT_ACARS, AcarsFeed, normalize_acars
+from .hfrx import Listener
 from .sdr import AIR_USES, DEFAULT_SDR, MSG_USES, SdrHub, normalize_sdr
 from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
@@ -2767,6 +2768,50 @@ def make_app(mon: Monitor) -> web.Application:
         except ValueError as e:
             return web.json_response({"ok": False, "error": str(e)})
 
+    async def hfrx_data(_):
+        """SDR-tikun HF-kuuntelun puretut viestit, uusin viimeisenä."""
+        return web.json_response({"ok": True, "dec": list(mon.sdr.hf.decodes), "hf": mon.sdr.hf.snapshot()})
+
+    async def hfrx_tune(request):
+        b = await request.json()
+        try:
+            await mon.sdr.hf.tune(b.get("hz"), b.get("m"))
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)})
+        return web.json_response({"ok": True, "hf": mon.sdr.hf.snapshot(), "config": mon.public_config()})
+
+    async def hfrx_devices(_):
+        """Äänilähdöt WSJT-X:n virtuaalikaapelin valintaan."""
+        from .hfrx import list_devices
+        from .sdr import find_tool
+        exe = "" if mon.sdr.demo else find_tool("hfdec")
+        rows = await asyncio.to_thread(list_devices, exe) if exe else [{"name": "CABLE Input (VB-Audio Virtual Cable)", "cable": True}] if mon.sdr.demo else []
+        return web.json_response({"ok": True, "devices": rows})
+
+    async def hfrx_ws(request):
+        """HF-kuuntelu selaimeen: signaalin taso ja puretut viestit JSON-tekstinä, ääni (?audio=1) 12 kHz:n 16-bittisinä näytteinä."""
+        rx = mon.sdr.hf
+        if len(rx.listeners) >= 8:
+            return web.Response(status=429, text="too many listeners")
+        ws = web.WebSocketResponse(heartbeat=30, max_msg_size=1024)
+        await ws.prepare(request)
+        me = Listener(request.query.get("audio") == "1")
+        rx.listeners.add(me)
+
+        async def pump():
+            while True:
+                x = await me.q.get()
+                await (ws.send_bytes(x) if isinstance(x, bytes) else ws.send_json(x))
+        t = asyncio.create_task(pump())
+        try:
+            async for m in ws:
+                if m.type != aiohttp.WSMsgType.TEXT:
+                    break
+        finally:
+            rx.listeners.discard(me)
+            t.cancel()
+        return ws
+
     async def tropo_data(request):
         try:
             h = max(0, min(71, int(request.query.get("h", 0))))
@@ -3316,6 +3361,10 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/prop", prop_data)
     app.router.add_post("/api/sdr/scan", sdr_scan)
     app.router.add_post("/api/sdr/test", sdr_test)
+    app.router.add_get("/api/hfrx", hfrx_data)
+    app.router.add_get("/api/hfrx/devices", hfrx_devices)
+    app.router.add_post("/api/hfrx/tune", hfrx_tune)
+    app.router.add_get("/ws/hfrx", hfrx_ws)
     app.router.add_get("/api/hf", hf_list)
     app.router.add_post("/api/hf/spot", hf_spot)
     app.router.add_post("/api/wsjtx/reply", wsjtx_reply)

@@ -1,5 +1,5 @@
 """Ohjelman oma SDR-osa simuloiduilla tikuilla ja oikeilla purkuohjelmilla: tunnistus, APRS (Direwolf), lentokoneet (dump1090), testi,
-irrotus, paluu, viestit (dumpvdl2), vuorottelu ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
+irrotus, paluu, viestit (dumpvdl2), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio) ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
 
 python tools/sdrtest/app_chain.py <kansio: build_sdr.sh … fake> <Direwolf-kansio>
 """
@@ -21,6 +21,7 @@ tmp = Path(tempfile.mkdtemp())
 os.environ.update(BMM_SDR_DIR=str(fake), BMM_DIREWOLF=str(dw / f"direwolf{EXE}"), FAKE_SDR=str(tmp / "sdr.txt"))
 sys.path.insert(0, str(HERE.parent.parent))
 from bmmonitor import app, sdr  # noqa: E402
+from bmmonitor.hfrx import Listener  # noqa: E402
 from bmmonitor.sdr import stick_id  # noqa: E402
 
 
@@ -29,6 +30,8 @@ def signals():
     (tmp / "m.txt").write_bytes(b"OH2BEA-9>APDW18,WIDE1-1:!6010.00N/02456.00E>Testi\n")
     subprocess.run([str(dw / f"gen_packets{EXE}"), "-r", "48000", "-o", str(tmp / "t.wav"), str(tmp / "m.txt")], check=True, cwd=str(dw), stdout=subprocess.DEVNULL)
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "vdl2", str(tmp / "v.iq"), "125", "-75"], check=True)
+    for k in ("ft8", "ft4"):
+        subprocess.run([sys.executable, str(HERE / "make_signals.py"), k, str(tmp / f"{k}.raw")], check=True)
     with wave.open(str(tmp / "t.wav")) as w:
         (tmp / "t.raw").write_bytes(w.readframes(w.getnframes()) + b"\0" * 96000)
 
@@ -38,7 +41,7 @@ STICKS = ("stick Realtek|RTL2838UHIDIR|00000001\n", "stick Nooelec|NESDR|0000000
 
 
 def setup(sticks=STICKS, extra=""):
-    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\nfm 144800000 {tmp / 't.raw'}\n{extra}", "utf-8")
+    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\nfm 144800000 {tmp / 't.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\n{extra}", "utf-8")
 
 
 async def until(what, fn, secs=40):
@@ -112,7 +115,27 @@ async def main():
     assert len(mon.adsb.planes) == 3                      # koneet pysyvät kartalla viestien vuoron ajan
     await until("vuoro vaihtuu takaisin", lambda: (hub.jobs.get(a) or {}).get("kind") == "adsb", 30)
     procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
-    mon.update_config({"sdr": {"sticks": []}})
+    hf = hub.hf
+    mon.update_config({"sdr": {"sticks": [{"id": a, "use": "hf"}, {"id": b, "use": "off"}], "wsjtx": {"on": True, "port": 4599}}})
+    me = Listener(True)
+    hf.listeners.add(me)
+    await until("FT8-viestit HF:ltä", lambda: {"OH2BEA", "SM0ABC", "DL1XYZ"} <= {d["call"] for d in hf.decodes}, 60)
+    print(*hf.decodes, sep="\n")
+    assert all(abs(d["dt"]) < 0.6 for d in hf.decodes), "kello"
+    sound = 0
+    while not me.q.empty():
+        x = me.q.get_nowait()
+        sound += len(x) if isinstance(x, bytes) else 0
+    assert sound > 20000, sound
+    procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
+    r, w = await asyncio.open_connection("127.0.0.1", 4599)      # kuten WSJT-X: Hamlib NET rigctl
+    w.write(b"f\nF 14080000.000000\nf\nT 1\n")
+    assert [(await r.readline()).decode().strip() for _ in range(4)] == ["14074000", "RPRT 0", "14080000", "RPRT -11"]
+    w.close()
+    await hf.tune(m="FT4")
+    await until("FT4-viestit toiselta taajuudelta", lambda: any(d["m"] == "FT4" and d["call"] == "OH2BEA" for d in hf.decodes), 60)
+    procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
+    mon.update_config({"sdr": {"sticks": [], "wsjtx": {"on": False}}})
     await until("kaikki ohjelmat sulkeutuivat", lambda: all(p.returncode is not None for p in procs), 20)
     for t in tasks:
         t.cancel()

@@ -7,6 +7,7 @@ Ohjelma ei pura signaaleja itse, vaan käynnistää valmiit erilliset ohjelmat (
 - Lentokoneet: rtl_sdr (raakanäytteet) → dump1090, jonka aircraft.json luetaan levyltä (ei verkkoporttia).
 - Lentokoneiden viestit (0.54.0b2): rtl_sdr → dumpvdl2, jonka JSON-rivit luetaan sen tulosteesta ACARS-osaan. Viestit näytetään
   vain tässä ohjelmassa.
+- HF (0.54.0b3): rtl_fm (raaka I/Q) → hfdec, ohjelman oma apuohjelma: puhe selaimeen, FT8/FT4 listaan ja ääni WSJT-X:lle (hfrx.py).
 - Vuorottelu: sama tikku kuuntelee vuorotellen lentokoneita ja viestejä, koska niiden taajuudet ovat kaukana toisistaan.
 Ohjelmien välillä on tavallinen putki, eikä näytteitä kierrätetä Pythonin kautta.
 
@@ -31,11 +32,12 @@ from pathlib import Path
 
 from . import __version__, logquiet
 from .direwolf import NO_WINDOW, _cmdline, _die_with_parent
+from .hfrx import HfRx, iq_args, normalize_hf, normalize_wsjtx
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.sdr")
 
-USES = ("off", "aprs", "adsb", "vdl2", "both")
+USES = ("off", "aprs", "adsb", "vdl2", "both", "hf")
 AIR_USES, MSG_USES = ("adsb", "both"), ("vdl2", "both")        # käyttö → lentokoneet / viestit
 SLOT = {"adsb": 120, "vdl2": 60}     # s: vuorottelun jaksot. Kone pysyy kartalla 120 s viimeisestä havainnosta
 MAX_STICKS = 4
@@ -111,8 +113,9 @@ def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
     """Tikkujen asetukset. Listasta puuttuva tikku poistetaan; tunnistetietoja (nimi, sarjanumero) ei voi muuttaa jälkikäteen."""
     prev = {s["id"]: s for s in (old or {}).get("sticks") or [] if isinstance(s, dict) and s.get("id")}
     items = (new or {}).get("sticks")
+    wsjtx = normalize_wsjtx((new or {}).get("wsjtx"), (old or {}).get("wsjtx"))
     if items is None:
-        return {"sticks": list(prev.values())}
+        return {"sticks": list(prev.values()), "wsjtx": wsjtx}
     if not isinstance(items, list) or len(items) > MAX_STICKS:
         raise ValueError(tr("Virheellinen valinta"))
     out: list[dict] = []
@@ -135,14 +138,18 @@ def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
             raise ValueError(tr("Lentokoneita kuunnellaan yhdellä tikulla kerrallaan"))
         if use in MSG_USES and any(x["use"] in MSG_USES for x in out):
             raise ValueError(tr("Lentokoneiden viestejä kuunnellaan yhdellä tikulla kerrallaan"))
+        if use == "hf" and any(x["use"] == "hf" for x in out):
+            raise ValueError(tr("HF-kuuntelussa on yksi tikku kerrallaan"))
         s["use"] = use
+        if use == "hf" or p.get("hf") or it.get("hf"):
+            s["hf"] = normalize_hf(it.get("hf"), p.get("hf"))
         s["hz"] = _num(it.get("hz", p.get("hz")) or 144_800_000, HZ_MIN, HZ_MAX, lambda v: int(round(float(v))))
         g = it.get("gain", p.get("gain"))
         s["gain"] = None if g in (None, "", "auto") else round(_num(g, 0, 60), 1)
         s["ppm"] = _num(it.get("ppm", p.get("ppm")) or 0, -200, 200, lambda v: int(round(float(v))))
         s["bias"] = bool(it.get("bias", p.get("bias")))
         out.append(s)
-    return {"sticks": out}
+    return {"sticks": out, "wsjtx": wsjtx}
 
 
 def aprs_presets(cc: str) -> list[dict]:
@@ -401,6 +408,8 @@ class SdrHub:
         self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None}
         self.msg = {"n": 0, "frames": 0, "last": None}
         self.snap: tuple[float, list] = (0.0, [])  # viimeisimmät koneet: pysyvät kartalla viestijakson ajan
+        self.hf = HfRx(self)
+        self.hf_synced: tuple | None = None
 
     @property
     def cfg(self) -> dict:
@@ -512,7 +521,7 @@ class SdrHub:
         """Mitä tikku kuuntelee juuri nyt ja kuinka kauan vielä (vuorottelussa jakson loppuun)."""
         if s["id"] in self.busy:
             return "", 3600
-        if s["use"] in SLOT:
+        if s["use"] in SLOT or s["use"] == "hf":
             return s["use"], 3600
         if s["use"] == "both":
             t = (now - self.t0) % sum(SLOT.values())
@@ -520,10 +529,12 @@ class SdrHub:
         return "", 3600
 
     def _sig(self, kind: str, s: dict) -> tuple:
+        if kind == "hf":
+            return (kind, *iq_args(s, 0), *self.hf.dec_args(s))
         return (kind, s.get("gain"), s.get("ppm"), s.get("bias"), self._home() if kind == "adsb" else vdl2_channels(self._cc()))
 
     async def _start(self, kind: str, s: dict):
-        tool = {"adsb": "dump1090", "vdl2": "dumpvdl2"}[kind]
+        tool = {"adsb": "dump1090", "vdl2": "dumpvdl2", "hf": "hfdec"}[kind]
         exe = find_tool(tool)
         if not exe:
             raise RuntimeError(tr("{p}-ohjelma puuttuu tästä asennuksesta", p=tool))
@@ -534,10 +545,15 @@ class SdrHub:
         if kind == "adsb":
             for f in ("aircraft.json", "stats.json"):
                 (out / f).unlink(missing_ok=True)
-        sp, r = await self.open(s["id"], "rtl_sdr", lambda i: (adsb_args if kind == "adsb" else vdl2_args)(s, i), stick_name(s))
+        src = {"adsb": adsb_args, "vdl2": vdl2_args, "hf": iq_args}[kind]
+        sig = self._sig(kind, s)                   # taajuus voi vaihtua kesken käynnistyksen: silloin seuraava kierros aloittaa alusta
+        s = {**s, **({"hf": dict(s["hf"])} if s.get("hf") else {})}
+        sp, r = await self.open(s["id"], "rtl_fm" if kind == "hf" else "rtl_sdr", lambda i: src(s, i), stick_name(s))
         try:
             if kind == "adsb":
                 dec = await spawn(exe, dump_args(out, self._home()), stdin=r)
+            elif kind == "hf":
+                dec = await spawn(exe, self.hf.dec_args(s), stdin=r, stdout=asyncio.subprocess.PIPE)
             else:
                 dec = await spawn(exe, dumpvdl2_args(vdl2_channels(self._cc())), stdin=r, stdout=asyncio.subprocess.PIPE)
         except BaseException:
@@ -549,9 +565,11 @@ class SdrHub:
             pidf.write_text(str(dec.pid))
         except OSError:
             pass
-        self.jobs[s["id"]] = job = {"kind": kind, "sig": self._sig(kind, s), "stick": sp, "dec": dec, "dir": out, "t0": time.time()}
+        self.jobs[s["id"]] = job = {"kind": kind, "sig": sig, "stick": sp, "dec": dec, "dir": out, "t0": time.time()}
         if kind == "vdl2":
             job["task"] = asyncio.get_running_loop().create_task(self._vdl2_read(dec, stick_name(s)))
+        elif kind == "hf":
+            job["task"] = asyncio.get_running_loop().create_task(self.hf.read(dec, s))
         else:
             self.air.update(rate=None, total=None, t=None)
         self.note(s["id"], "wait")
@@ -627,6 +645,11 @@ class SdrHub:
         if j["kind"] == "vdl2":
             self.note(s["id"], "ok" if sp.tuner else "wait", tuner=sp.tuner)
             return
+        if j["kind"] == "hf":
+            if self.hf.lvl is None and time.time() - j["t0"] > STALE:
+                raise RuntimeError(tr("Tikulta ei tule tietoa"))
+            self.note(s["id"], "ok" if self.hf.lvl is not None else "wait", tuner=sp.tuner)
+            return
         try:
             d = self.aircraft()
         except RuntimeError as e:
@@ -648,6 +671,10 @@ class SdrHub:
     async def step(self) -> float:
         """Yksi kierros: lentokone- ja viestitikkujen ohjelmat asetusten ja vuoron mukaan. Palauttaa odotusajan."""
         now, wait = time.time(), 3600.0
+        w = self.hf.wsjtx
+        if self.hf_synced != (key := (w["on"], w["dev"], w["port"], self.hf.stick() is not None)):
+            self.hf_synced = key
+            await self.hf.sync()
         conf = {s["id"]: s for s in self.sticks()}
         for sid in list(self.jobs):
             s = conf.get(sid)
@@ -682,6 +709,7 @@ class SdrHub:
             if (self.stick(sid) or {}).get("use", "off") == "off":
                 self.state.pop(sid)
         self.retry_at.clear()
+        self.hf_synced = None
         self.wake.set()
 
     async def run(self):
@@ -702,6 +730,7 @@ class SdrHub:
         finally:
             for sid in list(self.jobs):
                 self._stop(sid)
+            await self.hf.rig.sync(False, 0)
 
     # ---------------- testi ----------------
     async def test(self, sid: str) -> dict:
@@ -751,7 +780,7 @@ class SdrHub:
         body = "\n".join(x for x in res["text"].splitlines() if x.strip() and not x.startswith("lost at least"))
         return "\n".join([f"Monitor for Amateur Radio {__version__} · {platform.system()} {platform.release()} {platform.machine()}",
                           f"rtl_test: {'bundled' if bundled_dir() and find_tool('rtl_test').startswith(str(bundled_dir())) else find_tool('rtl_test') or '-'}",
-                          f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}",
+                          f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ', ' + str(s['hf']) if s.get('use') == 'hf' and s.get('hf') else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}",
                           "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
                           f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"]).strip() + "\n"
 
@@ -772,6 +801,8 @@ class SdrHub:
                 ls = ln.status if ln is not None else {}
                 row.update(st="ok" if ls.get("connected") else "bad" if ls.get("error") else "wait", error=ls.get("error") or "", count=ls.get("count") or 0, last=ls.get("last"),
                            tuner=(ln.stick.tuner if ln is not None and ln.stick else "") or row["tuner"], rx_off=not self.mon.cfg["aprsrx"].get("enabled"))
+            elif use == "hf":
+                row.update(count=self.hf.count, last=self.hf.decodes[-1]["t"] if self.hf.decodes else None)
             elif use != "off":
                 job = self.jobs.get(f["id"]) or {}
                 row["now"] = job.get("kind") or ("adsb" if use == "both" else use)
@@ -789,4 +820,4 @@ class SdrHub:
             rows.append(row)
         return {"tools": bool(self.demo or find_tool("rtl_test")), "os": "win" if sys.platform == "win32" else "mac" if sys.platform == "darwin" else "linux",
                 "scanned": self.scanned, "error": self.scan_error, "sticks": rows, "aprs": aprs_presets(self._cc()),
-                "vdl2": list(vdl2_channels(self._cc()))}
+                "vdl2": list(vdl2_channels(self._cc())), "hf": self.hf.snapshot()}

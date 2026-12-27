@@ -1036,6 +1036,15 @@
     .hfrig { margin-left: 0; } .hflist { max-height: none; } .hfbands { flex-wrap: nowrap; overflow-x: auto; }
   }
   /* SDR-tikut (0.54) */
+  .hrbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 14px 2px; } .hrbar label { margin: 0; } #hrGo { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; } #hrGo svg { width: 18px; height: 18px; fill: currentColor; }
+  .hrvol { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; } .hrvol input { width: 110px; padding: 0; } .hrf { display: inline-flex; align-items: center; gap: 6px; } .hrf label { order: 2; font-size: 14px; }
+  #hrHz { width: 118px; height: 36px; padding: 0 8px; font: 600 18px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; text-align: right; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+  .hrsteps { display: inline-flex; flex-wrap: wrap; gap: 4px; } .hrsteps:empty { display: none; } .hrmeter { position: relative; width: 120px; height: 8px; border-radius: 4px; background: var(--btn); overflow: hidden; } .hrmeter span { display: block; height: 100%; width: 0; background: var(--live); transition: width .3s; } #hrLvlTxt { font-size: 12px; min-width: 48px; font-variant-numeric: tabular-nums; }
+  .hrdec { max-height: 340px; overflow-y: auto; margin: 6px 14px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; } .hrdec:empty { display: none; }
+  .hrd { display: grid; grid-template-columns: 66px 34px 42px minmax(170px, 1fr) minmax(90px, .8fr) auto; gap: 0 10px; align-items: baseline; padding: 3px 10px; } .hrd.sep { border-top: 1px solid var(--line); } .hrd .tm, .hrd .sn, .hrd .df { font-variant-numeric: tabular-nums; color: var(--muted); } .hrd .sn, .hrd .df { text-align: right; } .hrd b { font-weight: 500; } .hrd.cq b { font-weight: 700; color: var(--live); }
+  .hrws { margin: 4px 14px 12px; } .hrws > div { padding-top: 8px; } .hrw { margin: 10px 0; } .hrw ol { margin: 4px 0 0; padding-left: 20px; } .hrw li { margin: 4px 0; }
+  .hfrow .hfear { display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; } .hfear svg { width: 16px; height: 16px; fill: currentColor; display: block; }
+  @media (max-width: 760px) { .hrd { grid-template-columns: 62px 30px minmax(0, 1fr); } .hrd .df { display: none; } .hrd .muted, .hrd .hft { grid-column: 3; } .hrd .hft { justify-self: start; } .hrsteps button, #hrModes button { min-height: 36px; } }
   .sdrcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: var(--bg); }
   .sdrh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; } .sdrh h3 { margin: 0; font-size: 15px; }
   .sdrst { margin: 4px 0 8px; } .sdrst .ok, .sdrb .ok { color: var(--live); }

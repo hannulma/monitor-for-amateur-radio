@@ -208,7 +208,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
   ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
 - **SDR-tikku ilman radiota:** edullinen RTL-SDR-tikku (piiri RTL2832U, merkillä ei ole väliä) kuuntelee APRS:ää (2 m, 70 cm tai
-  satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz) tai lentokoneiden tekstiviestejä (VDL2, noin 137 MHz). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
+  satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz), lentokoneiden tekstiviestejä (VDL2, noin 137 MHz) tai lyhytaaltoja (katso [HF](#hf)). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
   ohjelma käynnistää mukana tulevat purkuohjelmat taustalle. APRS-tikku toimii kuin vain vastaanottava radio: kartta, iGate,
   kuuluvuus ja *Kuulunko minä?*. Lentokoneet näkyvät kartan lentokonetasolla ja viestit Valvonta-välilehdellä ja
   koneen tiedoissa; yksi tikku osaa myös vuorotella näitä kahta. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
@@ -498,6 +498,14 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 - **Viritä** – yksi painike virittää CAT-ohjatun radion spotin taajuudelle oikealla moodilla (puhe LSB/USB, CW, digi radion
   datamoodilla). Jos asema kuuntelee muualla (*UP 5*, *QSX 14210*), ohjelma kytkee splitin, kun radio tukee sitä; muuten se kertoo
   lähetystaajuuden. Edellisen aseman split kytketään pois. Sama painike on Aktivoinnit-listassa. Lähetintä ohjelma ei avaa.
+- **Kuuntelu SDR-tikulla** – kun tikun käytöksi on valittu HF-kuuntelu (*Ohjelma → SDR-tikku*), HF-välilehdellä on oma vastaanotin:
+  taajuus, bandit ja lajit USB, LSB, CW, AM, FT8, FT4 ja muu digi. Ääni kuuluu selaimessa, myös lähiverkon muilla laitteilla. FT8- ja FT4-viestit
+  puretaan ohjelmassa: maa, uudet maat ja bandit näkyvät heti, ja asemat tulevat myös *Kuka kuuluu nyt* -listaan ja Radiosään kartalle.
+  Listan kaiutinpainike virittää tikun aseman taajuudelle. Lyhytaallot tarvitsevat HF-antennin ja tikun, jossa on HF-tulo (esim. RTL-SDR
+  Blog V3 tai V4 tai DX Patrol); muut tikut kuulevat vain yli 24 MHz:n taajuudet (12 m, 10 m ja 6 m). Tietokoneen kellon pitää olla oikeassa.
+- **SDR-tikku WSJT-X:n, JTDX:n ja JS8Callin vastaanottimena** – ohjelma soittaa tikun äänen virtuaaliseen äänikaapeliin (Linuxissa
+  ohjelma luo sen itse, Windowsissa [VB-CABLE](https://vb-audio.com/Cable/), macOS:ssä [BlackHole 2ch](https://existential.audio/blackhole/)),
+  ja digiohjelma vaihtaa taajuutta radiotyypillä *Hamlib NET rigctl* osoitteessa 127.0.0.1:4542. Asetukset näkyvät HF-välilehdellä. Tikulla ei voi lähettää.
 - **Tarvitsen vielä** – uusi maa, uusi bandi ja uusi laji (puhe, CW, digi) merkitään oman lokisi perusteella; valittavissa myös *ei
   vielä vahvistettu*. Hälytys uudesta maasta tai bandista on valinnainen (enintään kerran 12 tunnissa samasta, enintään kuusi tunnissa).
 - **Kirjaa** avaa lokilomakkeen valmiiksi täytettynä, ja **↺ radiosta** hakee taajuuden ja tilan radiosta mihin tahansa yhteyteen.
@@ -907,7 +915,8 @@ SDR-tikkuja varten paketeissa ovat myös erillisinä ohjelmina rtl_test, rtl_fm 
 ([rtl-sdr](https://github.com/osmocom/rtl-sdr), GPL-2.0-or-later, mukana [libusb](https://github.com/libusb/libusb), LGPL-2.1) ja
 [dump1090](https://github.com/flightaware/dump1090) (FlightAwaren versio, GPL-2.0-or-later; Windowsissa MSYS2-ajonaikainen
 kirjasto, LGPL-3.0) ja [dumpvdl2](https://github.com/szpajder/dumpvdl2) (GPL-3.0-or-later, mukana
-[libacars](https://github.com/szpajder/libacars), MIT). Lisenssit, lähdekoodin tarkat versiot ja pienet muutoksemme ovat paketin sdr-kansiossa (SOURCES.txt);
+[libacars](https://github.com/szpajder/libacars), MIT). HF-kuuntelun *hfdec* on tämän ohjelman oma apuohjelma (MIT, tools/hfdec), jossa ovat mukana
+[ft8_lib](https://github.com/kgoba/ft8_lib) (© Kārlis Goba YL3JG, MIT), KISS FFT (BSD) ja [miniaudio](https://github.com/mackron/miniaudio) (public domain / MIT-0). Lisenssit, lähdekoodin tarkat versiot ja pienet muutoksemme ovat paketin sdr-kansiossa (SOURCES.txt);
 käännösohje on tiedostossa tools/build_sdr.sh.
 
 APRS-symbolien kuvat ovat Heikki Hannikaisen (OH7LZB) aprs.fi-symbolisarjasta ([hessu/aprs-symbols](https://github.com/hessu/aprs-symbols/)),

@@ -11,6 +11,7 @@
  *   open -3                 tikun avaus epäonnistuu tällä libusb-virheellä
  *   lose <n>                tikku irtoaa n puskurin jälkeen
  *   fast 1                  ei tahdisteta reaaliaikaan
+ *   utc 1                   fm- ja ssb-äänen toisto kellon mukaan: 15 s:n tiedosto alkaa aina UTC-ajan 15 s:n jaksosta (FT8)
  */
 #include <errno.h>
 #include <math.h>
@@ -31,7 +32,7 @@ enum rtlsdr_tuner { RTLSDR_TUNER_UNKNOWN = 0, RTLSDR_TUNER_R820T = 5 };
 
 #define MAXSRC 8
 static struct { char v[64], p[64], s[64]; } sticks[8];
-static int n_sticks, loaded, open_err, lose_after = -1, fast, n_src;
+static int n_sticks, loaded, open_err, lose_after = -1, fast, utc, n_src;
 static double noise_amp = 6.0;
 static struct { int kind; double hz; int16_t *a; uint8_t *iq; long n; double phase, pos; double carrier; } src[MAXSRC];
 
@@ -57,7 +58,7 @@ static void load(void) {
 			src[n_src].kind = line[0]; src[n_src].hz = hz;
 			if (line[0] == 'i') { src[n_src].iq = d; src[n_src].n = n; } else { src[n_src].a = d; src[n_src].n = n / 2; }
 			n_src++;
-		} else if (sscanf(line, "noise %lf", &noise_amp) == 1 || sscanf(line, "open %d", &open_err) == 1 || sscanf(line, "lose %d", &lose_after) == 1 || sscanf(line, "fast %d", &fast) == 1) { }
+		} else if (sscanf(line, "noise %lf", &noise_amp) == 1 || sscanf(line, "open %d", &open_err) == 1 || sscanf(line, "lose %d", &lose_after) == 1 || sscanf(line, "fast %d", &fast) == 1 || sscanf(line, "utc %d", &utc) == 1) { }
 	}
 	fclose(f);
 }
@@ -149,6 +150,15 @@ static void nap(double s) {
 int rtlsdr_read_async(rtlsdr_dev_t *d, rtlsdr_read_async_cb_t cb, void *ctx, uint32_t num, uint32_t len) {
 	uint8_t *b; double t0 = now(), sent = 0; long n = 0;
 	(void)num; if (!len) len = 262144;
+	if (utc) {
+		int s; double u;
+#ifdef _WIN32
+		FILETIME f; GetSystemTimeAsFileTime(&f); u = (((uint64_t)f.dwHighDateTime << 32 | f.dwLowDateTime) - 116444736000000000ULL) / 1e7;
+#else
+		struct timespec t; clock_gettime(CLOCK_REALTIME, &t); u = t.tv_sec + t.tv_nsec / 1e9;
+#endif
+		for (s = 0; s < n_src; s++) if (src[s].a) src[s].pos = fmod(u * 48000.0, (double)src[s].n);
+	}
 	b = malloc(len);
 	while (!d->stop) {
 		if (lose_after >= 0 && n >= lose_after) { fprintf(stderr, "cb transfer status: 5, canceling...\n"); break; }

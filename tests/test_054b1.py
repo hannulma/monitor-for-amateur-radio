@@ -64,7 +64,7 @@ def test_normalize():
     # osittainen muutos säilyttää muut arvot; tunnistetietoja ei voi vaihtaa
     d = sdr.normalize_sdr({"sticks": [{"id": a["id"], "gain": None, "serial": "muu"}, {"id": b["id"]}]}, c)
     assert d["sticks"][0]["gain"] is None and d["sticks"][0]["serial"] == "00000001" and d["sticks"][0]["hz"] == 432500000 and d["sticks"][1]["use"] == "adsb"
-    assert sdr.normalize_sdr({"sticks": []}, c) == {"sticks": []} and sdr.normalize_sdr({}, c) == c
+    assert sdr.normalize_sdr({"sticks": []}, c)["sticks"] == [] and sdr.normalize_sdr({}, c) == c
 
 
 @pytest.mark.parametrize("bad", [[{"id": "x"}], [stick(use="tx")], [stick(use="adsb"), stick(1, use="adsb")], [stick(hz=1000)], [stick(gain=99)], [stick(ppm=5000)], [stick(), stick()],

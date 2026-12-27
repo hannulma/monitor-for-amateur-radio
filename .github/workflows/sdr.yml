@@ -61,7 +61,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/sdr
-          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*') }}
+          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*', 'tools/hfdec/*') }}
       - name: Build SDR programs
         if: steps.sdr.outputs.cache-hit != 'true'
         run: tools/build_sdr.sh build/sdr
@@ -70,13 +70,13 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: build/sdr
-          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*') }}
+          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*', 'tools/hfdec/*') }}
       - name: Build with a simulated stick (tests only)
         run: tools/build_sdr.sh build/sdr-fake fake
       - name: Whole chain with a simulated stick
         shell: bash
         run: python tools/sdrtest/chain.py build/sdr-fake build/sdr build/direwolf
-      - name: The app runs the chain (detect, receive, test, unplug, return, messages, alternate, stop)
+      - name: The app runs the chain (detect, receive, test, unplug, return, messages, alternate, HF, stop)
         shell: bash
         timeout-minutes: 8
         env:

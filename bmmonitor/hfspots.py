@@ -264,8 +264,8 @@ class HfSpots:
         """PSK Reporterin tai WSJT-X:n raportti, jossa oma ruutu tai oma asema on kuulija."""
         if self.cfg.get("enabled") and s.get("f"):
             r = self.add(s["sc"], s["f"] / 1000, s["md"], mode_class("SSB" if s["md"] == "FREEDV" else s["md"]), s["rc"], s["t"], s["src"], pos=s["r"], snr=s["rp"],
-                     grid=s.get("sl") or "", audio=s["src"] in ("pskr", "wsjtx"))
-            if r is not None and s["src"] == "wsjtx":
+                     grid=s.get("sl") or "", audio=s["src"] in ("pskr", "wsjtx", "sdr"))
+            if r is not None and s["src"] in ("wsjtx", "sdr"):
                 r["cq"] = s["t"] if s.get("cq") else 0 if r["t"] == s["t"] else r.get("cq", 0)
 
     def _merge_act(self):
@@ -347,7 +347,7 @@ class HfSpots:
                         "km": round(km) if km is not None else None, "az": round(az) if az is not None else None, "exact": bool(s["grid"]),
                         "by": {"call": best[0], "km": best[2], "snr": best[3], "src": best[4]} if best else None, "n": len(by), "near": len(close),
                         "need": nn, "dupe": nd.dupe(s["call"], s["band"], s["cls"]), "friend": base_call(s["call"]) in watch, "src": sorted(s["src"]),
-                        "ref": s["ref"], "split": split, "cq": now - s.get("cq", 0) < 120, "own": "wsjtx" in {x[4] for x in by},
+                        "ref": s["ref"], "split": split, "cq": now - s.get("cq", 0) < 120, "own": bool({"wsjtx", "sdr"} & {x[4] for x in by}),
                         "reply": bool(wx is not None and s["cls"] == "DG" and wx.can_reply(s["call"], s["band"])), "tune": {"hz": round(s["tune"] * 1000), "m": s["md"], **({"tx": round(split * 1000)} if split else {})}})
         return {"rows": out, "total": len(rows), "all": n_all, "matrix": {b: matrix[b] for b in HF_LIST if b in matrix}, "need": n_need, "log": nd.n,
                 "home": bool(home), "near_km": lim, "now": now}
