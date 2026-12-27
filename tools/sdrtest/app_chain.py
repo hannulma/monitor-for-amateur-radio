@@ -1,5 +1,5 @@
 """Ohjelman oma SDR-osa simuloiduilla tikuilla ja oikeilla purkuohjelmilla: tunnistus, APRS (Direwolf), lentokoneet (dump1090), testi,
-irrotus, paluu, viestit (dumpvdl2), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio) ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
+irrotus, paluu, viestit (dumpvdl2), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio), Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
 
 python tools/sdrtest/app_chain.py <kansio: build_sdr.sh … fake> <Direwolf-kansio>
 """
@@ -37,11 +37,12 @@ def signals():
 
 
 MON = None
+SPY = "35AC63DC2D8C7A4F"
 STICKS = ("stick Realtek|RTL2838UHIDIR|00000001\n", "stick Nooelec|NESDR|00000001\n")
 
 
 def setup(sticks=STICKS, extra=""):
-    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\nfm 144800000 {tmp / 't.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\n{extra}", "utf-8")
+    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\nfm 144800000 {tmp / 't.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\nssb 134074000 {tmp / 'ft8.raw'}\n{extra}", "utf-8")
 
 
 async def until(what, fn, secs=40):
@@ -135,7 +136,42 @@ async def main():
     await hf.tune(m="FT4")
     await until("FT4-viestit toiselta taajuudelta", lambda: any(d["m"] == "FT4" and d["call"] == "OH2BEA" for d in hf.decodes), 60)
     procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
+    # Airspy R2: samat käytöt, näytteet airspyrx-ohjelmalta
+    setup(sticks=(f"airspy {SPY}\n",))
     mon.update_config({"sdr": {"sticks": [], "wsjtx": {"on": False}}})
+    await hub.scan()
+    c = stick_id(sdr.AIRSPY, sdr.AIRSPY_MODEL, SPY)
+    assert [(f["id"], f["open"]) for f in hub.found] == [(c, True)], hub.found
+    r = await hub.test(c)
+    print(r["report"])
+    assert r["ok"] and "R820T2" in r["tuner"], r
+    sdr.SLOT.update(adsb=120, vdl2=60)
+    hub.air.update(n=0, pos=0, total=None)
+    air = {k: hub.found[0][k] for k in ("id", "vendor", "product", "serial", "n")}
+    keep = lambda: procs.extend([hub.jobs[c]["stick"].proc, hub.jobs[c]["dec"]])      # noqa: E731
+    mon.update_config({"sdr": {"sticks": [{**air, "use": "adsb"}]}})
+    await until("Airspy: lentokoneet", lambda: hub.air["pos"] == 3)
+    keep()
+    mon.acars.seen.clear()
+    n = mon.acars.count
+    mon.update_config({"sdr": {"sticks": [{"id": c, "use": "vdl2", "rate": "high"}]}})
+    await until("Airspy: lentokoneen viesti suurimmalla nopeudella", lambda: mon.acars.count > n)
+    keep()
+    mon.update_config({"sdr": {"sticks": [{"id": c, "use": "aprs", "rate": "low"}]}})
+    await until("Airspy: APRS-paketti", lambda: snap(c).get("count"))
+    procs += [rx.links[c].stick.proc, rx.links[c].dwp.proc]
+    hf.decodes.clear()
+    mon.update_config({"sdr": {"sticks": [{"id": c, "use": "hf", "hf": {"hz": 14074000, "m": "FT8"}}]}})
+    await until("Airspy ja SpyVerter: FT8-viestit", lambda: {"OH2BEA", "SM0ABC", "DL1XYZ"} <= {d["call"] for d in hf.decodes}, 60)
+    keep()
+    setup(sticks=())
+    procs[-2].kill()
+    await until("Airspyn irrotus huomattiin", lambda: snap(c)["st"] == "bad", 60)
+    print(snap(c)["error"])
+    setup(sticks=(f"airspy {SPY}\n",))
+    await until("Airspy palasi itsestään", lambda: snap(c)["st"] == "ok", 60)
+    keep()
+    mon.update_config({"sdr": {"sticks": []}})
     await until("kaikki ohjelmat sulkeutuivat", lambda: all(p.returncode is not None for p in procs), 20)
     for t in tasks:
         t.cancel()

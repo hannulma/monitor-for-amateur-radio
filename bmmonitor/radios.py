@@ -795,19 +795,19 @@ class SdrLink(DirewolfLink):
 
     def signature(self) -> tuple:
         s = self.cfg.get("sdr") or {}
-        return (self.cfg.get("type"), *(s.get(k) for k in ("id", "hz", "gain", "ppm", "bias")))
+        return (self.cfg.get("type"), *(s.get(k) for k in ("id", "hz", "gain", "ppm", "bias", "rate")))
 
     def explain(self, e):
         return self.stick.error if self.stick is not None and self.stick.error else super().explain(e)
 
     async def session(self):
         from .direwolf import build_conf, find_binary
-        from .sdr import FM_RATE, fm_args
+        from .sdr import FM_RATE
         s = self.cfg["sdr"]
         if not find_binary():
             raise LinkError(tr("Direwolf puuttuu tästä asennuksesta (lähdekoodista ajettaessa asenna direwolf)"))
         self.dwp.stop()
-        self.stick, fd = await self.hub.open(s["id"], "rtl_fm", lambda i: fm_args(s, i), self.name)
+        self.stick, fd = await self.hub.open(s, "aprs")
         try:
             try:
                 await self.dwp.start(lambda port: build_conf({"adev_in": "stdin", "adev_out": "null", "modem": 1200}, port, rate=FM_RATE), stdin=fd)

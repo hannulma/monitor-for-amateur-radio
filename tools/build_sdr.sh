@@ -3,12 +3,13 @@
 #   rtl_test, rtl_fm, rtl_sdr  – osmocom/rtl-sdr (GPL-2.0-or-later): tikun tunnistus, FM-ääni ja raakanäytteet
 #   dump1090                   – flightaware/dump1090 (GPL-2.0-or-later): lentokoneiden ADS-B-purku näytteistä
 #   dumpvdl2                   – szpajder/dumpvdl2 (GPL-3.0-or-later) ja libacars (MIT): lentokoneiden viestit (VDL2)
+#   airspyrx                   – oma apuohjelma tools/airspyrx (MIT): Airspy R2:n ja Minin näytteet, mukana libairspy (BSD ja MIT)
 #   hfdec                      – oma apuohjelma tools/hfdec (MIT): HF-puhe ja FT8/FT4, mukana ft8_lib (MIT) ja miniaudio (public domain)
 # Ne ovat erillisiä ohjelmia, jotka Monitor for Amateur Radio käynnistää (kuten Direwolfin). libusb (LGPL-2.1) ja
 # librtlsdr käännetään staattisiksi, joten käyttäjän koneelle ei tarvitse asentaa kirjastoja.
 #
 # Käyttö: tools/build_sdr.sh <kohdekansio> [fake]
-#   fake = tikun tilalle tools/sdrtest/fake_rtlsdr.c (simuloitu vastaanotin testejä varten; ei koskaan julkaisuun).
+#   fake = laitteiden tilalle tools/sdrtest/fake_rtlsdr.c ja fake_airspy.c (simuloidut vastaanottimet testejä varten; ei koskaan julkaisuun).
 #          Purkuohjelmat kopioidaan kansiosta build/sdr, jos ne on jo käännetty.
 # Windows: rtl_*-ohjelmat UCRT64-kääntäjällä. dump1090 ja dumpvdl2 tarvitsevat POSIX-rajapinnan, joten ne käännetään MSYS-
 # ympäristön omilla työkaluilla (paketit "gcc" ja "cmake") ja niiden viereen kopioidaan msys-2.0.dll.
@@ -32,6 +33,8 @@ FT8_REPO=https://github.com/kgoba/ft8_lib
 FT8_REF=9fec6ca39886edbf96f4f5e71edc76da5074e871        # MIT
 MA_REPO=https://github.com/mackron/miniaudio
 MA_REF=877ea4a7c2601c7b0f2a44e83dfac42e6470fea6         # 0.11.26, public domain tai MIT-0
+AIRSPY_REPO=https://github.com/airspy/airspyone_host
+AIRSPY_REF=fc61ab6be57ed61f0e2bdd9c6dfae74cacef57d0     # libairspy 1.0.12 (heinäkuu 2026)
 JOBS=$( (nproc || sysctl -n hw.ncpu) 2>/dev/null || echo 4)
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -98,6 +101,21 @@ for t in rtl_test rtl_fm rtl_sdr; do
   $CC -std=gnu11 -O2 -w $ARCHS $DEFS -o "$OUT/$t$EXE" $t.c convenience/convenience.c $([ -f getopt/getopt.c ] && [ "$OS" = Windows ] && echo getopt/getopt.c) $LIBSRC $LINK $LIBS
 done
 cp ../COPYING "$OUT/LICENSE-rtl-sdr.txt"
+
+echo "== airspyrx ja libairspy $AIRSPY_REF"
+cd "$WORK"
+fetch "$AIRSPY_REPO" "$AIRSPY_REF" airspy
+AL=airspy/libairspy/src
+ALIBS="-lpthread -lm"
+if [ "$FAKE" = "fake" ]; then
+  ASRC="$HERE/sdrtest/fake_airspy.c"
+else
+  ASRC="$HERE/airspyrx/usblist.c $AL/airspy.c $AL/iqconverter_float.c $AL/iqconverter_int16.c"
+  ALIBS="$LIBS"
+fi
+# shellcheck disable=SC2086
+$CC -std=gnu11 -O3 -w $ARCHS -DSTATIC_AIRSPY -I$AL -I"$HERE/airspyrx" -I"$HERE/sdrtest" -I"$PREFIX/include/libusb-1.0" -I"$PREFIX/include" -o "$OUT/airspyrx$EXE" "$HERE/airspyrx/airspyrx.c" $ASRC $LINK $ALIBS
+{ echo "airspyrx: Monitor for Amateur Radio (MIT), tools/airspyrx"; echo; echo "== libairspy"; cat airspy/libairspy/LICENSE.md; } > "$OUT/LICENSE-airspyrx.txt"
 if [ "$FAKE" = "fake" ]; then
   for f in dump1090 dumpvdl2 hfdec; do [ -f "$HERE/../build/sdr/$f$EXE" ] && cp "$HERE/../build/sdr/$f$EXE" "$OUT/"; done
   [ "$OS" = Windows ] && cp /usr/bin/msys-2.0.dll "$OUT/"
@@ -173,12 +191,13 @@ $CC -std=gnu11 -O3 -w $ARCHS $HFD -Ift8_lib -Iminiaudio -o "$OUT/hfdec$EXE" "$HE
 { echo "hfdec: Monitor for Amateur Radio (MIT), tools/hfdec/hfdec.c"; echo; echo "== ft8_lib"; cat ft8_lib/LICENSE; echo; echo "== KISS FFT (ft8_lib/fft)"; sed -n '1,/\*\//p' ft8_lib/fft/kiss_fft.c
   echo; echo "== miniaudio"; cat miniaudio/LICENSE; } > "$OUT/LICENSE-hfdec.txt"
 
-[ "$OS" = Windows ] && strip "$OUT/hfdec.exe"
-[ "$OS" = Windows ] && /usr/bin/strip "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" || strip "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" "$OUT"/rtl_* 2>/dev/null || true
+[ "$OS" = Windows ] && strip "$OUT/hfdec.exe" "$OUT/airspyrx.exe"
+[ "$OS" = Windows ] && /usr/bin/strip "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" || strip "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" "$OUT/airspyrx" "$OUT"/rtl_* 2>/dev/null || true
 { echo "Separate programs started by Monitor for Amateur Radio / ohjelman käynnistämiä erillisiä ohjelmia"
   echo "rtl_test, rtl_fm, rtl_sdr – rtl-sdr (GPL-2.0-or-later): $RTL_REPO/tree/$RTL_REF"
   echo "  Modified / muutettu (tools/build_sdr.sh): convenience.c – empty strings for sticks that cannot be opened; rtl_fm.c – exits when the stick or the reader disappears"
   echo "libusb $LIBUSB_VER (LGPL-2.1-or-later), static: https://github.com/libusb/libusb/releases/tag/v$LIBUSB_VER"
+  echo "airspyrx (MIT), Monitor for Amateur Radio: tools/airspyrx; libairspy (BSD-3-Clause and MIT), static: $AIRSPY_REPO/tree/$AIRSPY_REF"
   echo "dump1090 $VER (GPL-2.0-or-later): $D1090_REPO/tree/$D1090_REF"
   echo "  Modified / muutettu (tools/build_sdr.sh): interactive.c – no ncurses table view; SDR libraries left out, samples are read from standard input"
   echo "dumpvdl2 2.7.0 (GPL-3.0-or-later), unmodified / muuttamaton: $VDL2_REPO/tree/$VDL2_REF"
@@ -187,9 +206,9 @@ $CC -std=gnu11 -O3 -w $ARCHS $HFD -Ift8_lib -Iminiaudio -o "$OUT/hfdec$EXE" "$HE
   [ "$OS" = Windows ] && echo "msys-2.0.dll – MSYS2/Cygwin runtime (LGPL-3.0-or-later with linking exception): https://github.com/msys2/msys2-runtime"
   echo "Build script / käännösskripti: https://github.com/hannulma/monitor-for-amateur-radio/blob/main/tools/build_sdr.sh"; } > "$OUT/SOURCES.txt"
 case "$OS" in
-  Darwin) for f in rtl_test rtl_fm rtl_sdr dump1090 dumpvdl2 hfdec; do lipo -archs "$OUT/$f"; done; otool -L "$OUT/rtl_fm" "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" ;;
-  Windows) ldd "$OUT/rtl_fm.exe" "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" "$OUT/hfdec.exe" | grep -vi "/c/windows" || true ;;
-  *) ldd "$OUT/rtl_fm" "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" || true ;;
+  Darwin) for f in rtl_test rtl_fm rtl_sdr airspyrx dump1090 dumpvdl2 hfdec; do lipo -archs "$OUT/$f"; done; otool -L "$OUT/rtl_fm" "$OUT/airspyrx" "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" ;;
+  Windows) ldd "$OUT/rtl_fm.exe" "$OUT/airspyrx.exe" "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" "$OUT/hfdec.exe" | grep -vi "/c/windows" || true ;;
+  *) ldd "$OUT/rtl_fm" "$OUT/airspyrx" "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/hfdec" || true ;;
 esac
 ls -la "$OUT"
 echo "== valmis: $OUT"

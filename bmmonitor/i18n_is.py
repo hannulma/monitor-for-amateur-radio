@@ -469,6 +469,7 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "Samples are being lost ({p} %). Try another sample rate or another USB port without a hub.": "Sýni tapast ({p} %). Prófaðu annan sýnatökuhraða eða annað USB-tengi án deilis.",
     "The port must be between 1024 and 65535": "Gáttin þarf að vera á bilinu 1024–65535",
     "Port {p} cannot be opened: {e}": "Ekki er hægt að opna gátt {p}: {e}",
     "Only one dongle at a time can listen to HF": "Aðeins einn lykill í einu getur hlustað á HF",

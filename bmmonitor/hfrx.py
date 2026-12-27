@@ -27,6 +27,7 @@ DIGI = ("DIGI", "FT8", "FT4")
 DS = ("auto", "q", "i", "tuner")
 HF_MIN, HF_MAX = 100_000, 1_766_000_000
 DS_MAX = 24_000_000              # Hz: tätä ylempänä tavallinen viritin toimii, suora näytteenotto ei (näytetaajuus 28,8 MHz)
+SPYVERTER = 120.0                # MHz: Airspyn ylösmuuntimen siirto
 IQ_RATE = 48_000
 CW_HZ = 700                      # CW-sävel; sama kuin hfdecin suodattimen keskikohta
 NET_PORT = 4542                  # Hamlibin oletus 4532 on usein oikean radion käytössä
@@ -87,6 +88,8 @@ def normalize_wsjtx(new: dict | None, old: dict | None = None) -> dict:
 def direct(s: dict) -> str:
     """Miten tikku kuulee tämän taajuuden: "q" / "i" = suora näytteenotto, "" = viritin (myös V4 ja muunnin)."""
     h = s.get("hf") or DEFAULT_HF
+    if s.get("vendor") == "Airspy":
+        return ""
     if h["ds"] in ("q", "i"):
         return h["ds"]
     if h["ds"] == "tuner" or h.get("up") or h["hz"] > DS_MAX or "Blog V4" in str(s.get("product")):
@@ -94,10 +97,21 @@ def direct(s: dict) -> str:
     return "q"
 
 
+def upconverter(s: dict) -> float:
+    """Ylösmuuntimen siirto MHz. Airspy R2 ja Mini kuulevat lyhytaallot vain SpyVerterillä, joten sen siirto on niillä oletus."""
+    h = s.get("hf") or DEFAULT_HF
+    return h.get("up") or (SPYVERTER if s.get("vendor") == "Airspy" and h["hz"] < DS_MAX else 0)
+
+
+def tuned_hz(s: dict) -> int:
+    """Taajuus, jolle tikku viritetään: CW:n näytössä on kantoaallon taajuus kuten radioissa, ja ylösmuunnin siirtää kaiken."""
+    h = s.get("hf") or DEFAULT_HF
+    return int(h["hz"] - (CW_HZ if h["m"] == "CW" else 0) + upconverter(s) * 1e6)
+
+
 def iq_args(s: dict, index: int) -> list[str]:
-    h, d = s.get("hf") or DEFAULT_HF, direct(s)
-    hz = h["hz"] - (CW_HZ if h["m"] == "CW" else 0)      # CW: näytössä kantoaallon taajuus kuten radioissa
-    a = ["-d", str(index), "-f", str(int(hz + (h.get("up") or 0) * 1e6)), "-M", "raw", "-s", str(IQ_RATE), "-F", "9", "-p", str(int(s.get("ppm") or 0))]
+    d = direct(s)
+    a = ["-d", str(index), "-f", str(tuned_hz(s)), "-M", "raw", "-s", str(IQ_RATE), "-F", "9", "-p", str(int(s.get("ppm") or 0))]
     if d:
         a += ["-E", "direct2" if d == "q" else "direct"]
     if s.get("gain") is not None:

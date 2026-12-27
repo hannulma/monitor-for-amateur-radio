@@ -471,6 +471,7 @@ FR: dict[str, str] = {
     "Set your own callsign in the log settings": "Indiquez votre indicatif dans les réglages du log",
     "The reference lists are already being updated": "Les listes de références sont déjà en cours de mise à jour",
     "The list format has changed": "Le format de la liste a changé",
+    "Samples are being lost ({p} %). Try another sample rate or another USB port without a hub.": "Des échantillons se perdent ({p} %). Essayez une autre fréquence d'échantillonnage ou un autre port USB sans hub.",
     "Port {p} cannot be opened: {e}": "Impossible d'ouvrir le port {p} : {e}",
     "Only one dongle at a time can listen to HF": "Une seule clé à la fois peut écouter la HF",
     "The audio device was not found or cannot be opened: {n}": "Périphérique audio introuvable ou impossible à ouvrir : {n}",

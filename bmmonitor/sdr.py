@@ -1,4 +1,4 @@
-"""SDR-tikut (RTL-SDR) suoraan ohjelmassa: tikun tunnistus, testi ja kuuntelu ilman radiota (0.54).
+"""SDR-tikut (RTL-SDR ja Airspy) suoraan ohjelmassa: tikun tunnistus, testi ja kuuntelu ilman radiota (0.54, Airspy 0.55).
 
 Ohjelma ei pura signaaleja itse, vaan käynnistää valmiit erilliset ohjelmat (GPL, mukana asennuspaketissa kuten Direwolf):
 - rtl_test: laitelista ja tikun testi
@@ -11,7 +11,9 @@ Ohjelma ei pura signaaleja itse, vaan käynnistää valmiit erilliset ohjelmat (
 - Vuorottelu: sama tikku kuuntelee vuorotellen lentokoneita ja viestejä, koska niiden taajuudet ovat kaukana toisistaan.
 Ohjelmien välillä on tavallinen putki, eikä näytteitä kierrätetä Pythonin kautta.
 
-Tikut tunnistetaan sarjanumerosta ja tuotenimestä, ei merkistä: mikä tahansa RTL2832U-piirin tikku käy. Käyttö on tikkukohtainen
+Laiteperheet (family): "rtl" = mikä tahansa RTL2832U-piirin tikku merkistä riippumatta (rtl-sdr-ohjelmat), "airspy" = Airspy R2 ja Mini
+(ohjelman oma airspyrx, joka muuntaa näytteet samojen purkuohjelmien muotoon). Muu koodi ei tunne eroa: rx_cmd() antaa komentorivin.
+Tikut tunnistetaan sarjanumerosta ja tuotenimestä. Käyttö on tikkukohtainen
 ja yksi kerrallaan, koska tikku kuuntelee vain kapeaa aluetta. Tikulla ei voi lähettää.
 """
 from __future__ import annotations
@@ -32,7 +34,7 @@ from pathlib import Path
 
 from . import __version__, logquiet
 from .direwolf import NO_WINDOW, _cmdline, _die_with_parent
-from .hfrx import HfRx, iq_args, normalize_hf, normalize_wsjtx
+from .hfrx import HfRx, iq_args, normalize_hf, normalize_wsjtx, tuned_hz
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.sdr")
@@ -42,7 +44,6 @@ AIR_USES, MSG_USES = ("adsb", "both"), ("vdl2", "both")        # käyttö → le
 SLOT = {"adsb": 120, "vdl2": 60}     # s: vuorottelun jaksot. Kone pysyy kartalla 120 s viimeisestä havainnosta
 MAX_STICKS = 4
 EXT = ".exe" if sys.platform == "win32" else ""
-TOOLS = ("rtl_test", "rtl_fm", "rtl_sdr")
 FM_RATE = 24000                      # Hz: rtl_fm:n ääni Direwolfille
 ADSB_HZ, ADSB_RATE, ADSB_GAIN = 1_090_000_000, 2_400_000, 49.6     # heikot pulssit: suurin vahvistus, ellei käyttäjä valitse
 # VDL2-kanavat (MHz, Euroopan ja Pohjois-Amerikan käytössä olevat; 136,975 on yhteinen kutsukanava kaikkialla). Keskitaajuus ei saa
@@ -56,6 +57,9 @@ RETRY = 10                           # s: uusi yritys, kun tikku puuttuu tai ohj
 STALE = 20                           # s: lentokonetiedosto ei päivity
 TEST_SECS = 5
 DEFAULT_SDR = {"sticks": []}
+AIRSPY, AIRSPY_MODEL = "Airspy", "R2 / Mini"
+AIRSPY_GAIN_MAX = 21                 # vahvistuksen portaat 0–21, ei desibelejä
+AIRSPY_OUT = {"aprs": "fm", "adsb": "adsb", "vdl2": "vdl2", "hf": "iq48"}
 
 
 # ---------------- ohjelmat ----------------
@@ -97,6 +101,10 @@ def stick_id(vendor: str, product: str, serial: str, n: int = 0) -> str:
     """Pysyvä tunniste: sama tikku saa samat asetukset seuraavallakin kerralla. n erottaa tikut, joilla on sama sarjanumero
     (halvoissa tikuissa se on usein 00000001)."""
     return "sdr" + hashlib.sha256(f"{vendor}|{product}|{serial}|{n}".encode()).hexdigest()[:8]
+
+
+def family(s: dict) -> str:
+    return "airspy" if s.get("vendor") == AIRSPY else "rtl"
 
 
 def _num(v, lo, hi, kind=float):
@@ -145,7 +153,10 @@ def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
             s["hf"] = normalize_hf(it.get("hf"), p.get("hf"))
         s["hz"] = _num(it.get("hz", p.get("hz")) or 144_800_000, HZ_MIN, HZ_MAX, lambda v: int(round(float(v))))
         g = it.get("gain", p.get("gain"))
-        s["gain"] = None if g in (None, "", "auto") else round(_num(g, 0, 60), 1)
+        air = family(s) == "airspy"
+        s["gain"] = None if g in (None, "", "auto") else int(_num(g, 0, AIRSPY_GAIN_MAX)) if air else round(_num(g, 0, 60), 1)
+        if air:
+            s["rate"] = "high" if it.get("rate", p.get("rate")) == "high" else "low"
         s["ppm"] = _num(it.get("ppm", p.get("ppm")) or 0, -200, 200, lambda v: int(round(float(v))))
         s["bias"] = bool(it.get("bias", p.get("bias")))
         out.append(s)
@@ -192,13 +203,30 @@ def vdl2_args(s: dict, index: int) -> list[str]:
     return ["-d", str(index), "-f", str(VDL2_CENTER), "-s", str(VDL2_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
 
 
-def dumpvdl2_args(channels) -> list[str]:
-    return ["--iq-file", "-", "--sample-format", "U8", "--oversample", str(VDL2_RATE // 105_000), "--centerfreq", str(VDL2_CENTER),
+def airspy_args(kind: str, s: dict, serial: str) -> list[str]:
+    """airspyrx: näytteet valmiiksi purkuohjelman nopeudella. Taajuuskorjaus ja vahvistuksen automatiikka ovat apuohjelmassa."""
+    hz = {"aprs": s["hz"], "adsb": ADSB_HZ, "vdl2": VDL2_CENTER}.get(kind) or tuned_hz(s)
+    a = ["-d", str(serial), "-f", str(int(hz)), "-o", AIRSPY_OUT[kind], "-r", s.get("rate") or "low", "-p", str(int(s.get("ppm") or 0))]
+    if s.get("gain") is not None:
+        a += ["-g", str(int(s["gain"]))]
+    return a + (["-b"] if s.get("bias") else [])
+
+
+def rx_cmd(kind: str, s: dict, dev) -> tuple[str, list[str]]:
+    """Laitetta lukeva ohjelma ja sen valitsimet. kind = aprs | adsb | vdl2 | hf, dev = laitteen tunnus (järjestys- tai sarjanumero)."""
+    if family(s) == "airspy":
+        return "airspyrx", airspy_args(kind, s, dev)
+    tool, fn = {"aprs": ("rtl_fm", fm_args), "adsb": ("rtl_sdr", adsb_args), "vdl2": ("rtl_sdr", vdl2_args), "hf": ("rtl_fm", iq_args)}[kind]
+    return tool, fn(s, dev)
+
+
+def dumpvdl2_args(channels, fmt: str = "U8") -> list[str]:
+    return ["--iq-file", "-", "--sample-format", fmt, "--oversample", str(VDL2_RATE // 105_000), "--centerfreq", str(VDL2_CENTER),
             "--output", "decoded:json:file:path=-", *map(str, channels)]
 
 
-def dump_args(outdir: Path, home) -> list[str]:
-    a = ["--ifile", "-", "--iformat", "UC8", "--write-json", str(outdir), "--write-json-every", "1", "--quiet"]
+def dump_args(outdir: Path, home, fmt: str = "UC8") -> list[str]:
+    a = ["--ifile", "-", "--iformat", fmt, "--write-json", str(outdir), "--write-json-every", "1", "--quiet"]
     return a + (["--lat", f"{home[0]:.3f}", "--lon", f"{home[1]:.3f}"] if home else [])      # maassa olevien koneiden sijainti
 
 
@@ -226,8 +254,24 @@ def parse_list(text: str) -> list[dict]:
     return out
 
 
+AIRSPY_ERR = re.compile(r"^airspyrx error: (\w+)")
+
+
+def usb_reason(err: int) -> str:
+    """libusb-virhe laitteen avauksessa selkokielellä. Windowsissa laitteen voi avata vain yksi ohjelma, ja muut saavat virheen -3."""
+    if err == -6 or (err == -3 and sys.platform == "win32"):
+        return tr("Toinen ohjelma käyttää tikkua (esim. readsb, dump1090 tai SDR-ohjelma). Sulje se.")
+    return tr("Ohjelmalla ei ole oikeutta käyttää tikkua.") if err == -3 else tr("Tikun ajuri puuttuu tai on väärä.")
+
+
 def explain(line: str) -> str:
     """Tikkuohjelman tulosterivi → selkokielinen virhe tai ""."""
+    m = AIRSPY_ERR.match(line)
+    if m:
+        code = m[1]
+        return (usb_reason({"access": -3, "busy": -6, "driver": -12}[code]) if code in ("access", "busy", "driver")
+                else tr("Tikkua ei löydy. Onko se kiinni tietokoneessa?") if code == "nodev"
+                else tr("Tikku irtosi tai lakkasi vastaamasta. Kokeile toista USB-porttia.") if code == "lost" else tr("Tikku ei vastannut"))
     if re.search(r"No supported devices found|No matching devices found", line):
         return tr("Tikkua ei löydy. Onko se kiinni tietokoneessa?")
     if re.search(r"usb_open error -3|LIBUSB_ERROR_ACCESS|Please fix the device permissions", line):
@@ -243,18 +287,76 @@ def explain(line: str) -> str:
     return ""
 
 
-def run_list(timeout: float = 15) -> tuple[list[dict], str]:
-    """Kytketyt tikut (rtl_test tulostaa listan ja lopettaa avaamatta tikkua, koska pyydettyä laitetta ei ole). → (tikut, tuloste)"""
-    exe = find_tool("rtl_test")
-    if not exe:
-        raise RuntimeError(tr("SDR-ohjelmat puuttuvat tästä asennuksesta (lähdekoodista ajettaessa asenna rtl-sdr ja dump1090)"))
+def parse_airspy(text: str) -> list[dict]:
+    """airspyrx --list → samanlaiset rivit kuin parse_list. Laitteella, jota ei voi avata, ei ole sarjanumeroa; "err" kertoo syyn."""
+    try:
+        rows = [x for x in json.loads(text or "[]") if isinstance(x, dict)]
+    except ValueError:
+        return []
+    out, seen = [], collections.Counter()
+    for i, x in enumerate(rows):
+        err = int(x.get("err") or 0)
+        sn = "" if err else _clean(str(x.get("serial") or ""))
+        n = seen[sn]
+        seen[sn] += 1
+        out.append({"index": f"a{i}", "dev": sn, "vendor": AIRSPY, "product": AIRSPY_MODEL, "serial": sn, "n": n,
+                    "id": stick_id(AIRSPY, AIRSPY_MODEL, sn, n), "open": not err, "err": err})
+    return out
+
+
+def _output(exe: str, args: list[str], timeout: float) -> tuple[str, str]:
     kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
     try:
-        r = subprocess.run([exe, "-d", "bmm-list"], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, cwd=str(Path(exe).parent), **kw)
+        r = subprocess.run([exe, *args], stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout, cwd=str(Path(exe).parent), **kw)
     except (OSError, subprocess.SubprocessError) as e:
         raise RuntimeError(tr("Tikkujen haku epäonnistui: {e}", e=str(e) or e.__class__.__name__)) from None
-    text = (r.stderr + r.stdout).decode("utf-8", "replace")
-    return parse_list(text), text
+    return r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
+
+
+def have_tools() -> bool:
+    return bool(find_tool("rtl_test") or find_tool("airspyrx"))
+
+
+def run_list(timeout: float = 15) -> tuple[list[dict], str]:
+    """Kytketyt tikut (rtl_test tulostaa listan ja lopettaa avaamatta tikkua, koska pyydettyä laitetta ei ole). → (tikut, tuloste)"""
+    if not have_tools():
+        raise RuntimeError(tr("SDR-ohjelmat puuttuvat tästä asennuksesta (lähdekoodista ajettaessa asenna rtl-sdr ja dump1090)"))
+    rows, text = [], ""
+    exe = find_tool("rtl_test")
+    if exe:
+        out, err = _output(exe, ["-d", "bmm-list"], timeout)
+        text = err + out
+        rows = parse_list(text)
+    exe = find_tool("airspyrx")
+    if exe:
+        out, _ = _output(exe, ["--list"], timeout)
+        air = parse_airspy(out)
+        if air:
+            rows += air
+            text = (text if len(rows) > len(air) else "") + "\nAirspy: " + ", ".join(x["serial"] or f"usb {x['err']}" for x in air) + "\n"
+    return rows, text
+
+
+AIRSPY_TEST = re.compile(r"^test (\d+) S/s: received ([\d.]+) % in [\d.]+ s, dropped ([\d.]+) %", re.M)
+
+
+def run_airspy_test(serial: str, rate: str = "low", secs: float = 3) -> dict:
+    """Airspyn testi kummallakin näytenopeudella. Kadonneet näytteet lasketaan käytössä olevasta nopeudesta."""
+    exe = find_tool("airspyrx")
+    try:
+        _, text = _output(exe, ["-d", serial, "--test", str(secs)], secs * 2 + 20)
+    except RuntimeError as e:
+        text, err = "", str(e)
+    else:
+        err = next((e for e in map(explain, text.splitlines()) if e), "")
+    rows = sorted((int(a), max(100 - float(b) - 1, float(c), 0)) for a, b, c in AIRSPY_TEST.findall(text))      # 1 %: palojen saapumisajan tarkkuus
+    lost = rows[-1 if rate == "high" else 0][1] if rows else 0.0
+    if not err and not rows:
+        err = tr("Tikku ei vastannut")
+    if not err and lost > 0.5:
+        err = tr("Näytteitä katoaa ({p} %). Kokeile toista näytenopeutta tai toista USB-porttia ilman jakajaa.", p=f"{lost:.1f}")
+    tuner = next((m[1] for m in map(TUNER_RE.match, text.splitlines()) if m), "")
+    return {"ok": not err, "error": err, "tuner": tuner, "lost": round(lost, 2), "text": text}
 
 
 def run_test(index: int, secs: float = TEST_SECS) -> dict:
@@ -444,7 +546,7 @@ class SdrHub:
             if not r["open"] and live:
                 old = next((f for f in live if f["index"] == r["index"]), None)
                 if old:
-                    r.update({k: old[k] for k in ("vendor", "product", "serial", "n", "id", "open")})
+                    r.update({k: old[k] for k in ("vendor", "product", "serial", "n", "id", "open", "dev") if k in old})
         self.found, self.scanned = rows, time.time()
         self.mon.dirty = True
         return rows
@@ -457,20 +559,27 @@ class SdrHub:
                 out.add(rid)
         return out
 
-    async def index_of(self, sid: str) -> int:
-        """Tikun järjestysnumero juuri nyt (kutsuja pitää lukkoa). Sarjanumeroa ei anneta ohjelmille: 00000001 tulkittaisiin numeroksi."""
+    async def device_of(self, sid: str):
+        """Tikun tunnus ohjelmalle juuri nyt (kutsuja pitää lukkoa): RTL-tikulla järjestysnumero, koska rtl-ohjelmat tulkitsisivat
+        sarjanumeron 00000001 numeroksi, Airspyllä sarjanumero."""
         rows = await self._scan()
         r = next((x for x in rows if x["id"] == sid and x["open"]), None)
         if r:
-            return r["index"]
+            return r.get("dev", r["index"])
         if self.scan_error:
             raise RuntimeError(self.scan_error)
-        if any(not x["open"] for x in rows):
-            raise RuntimeError(self.no_access())
-        raise RuntimeError(tr("Tikku ei ole kiinni tietokoneessa"))
+        raise RuntimeError(self.missing(sid, rows))
+
+    def missing(self, sid: str, rows: list[dict]) -> str:
+        """Miksi tikkua ei löydy listasta: samanlainen laite on kiinni, mutta sitä ei voi avata, tai tikku ei ole kiinni."""
+        s = self.stick(sid) or next((f for f in self.found if f["id"] == sid), None) or {}
+        x = next((x for x in rows if not x["open"] and family(x) == family(s)), None)
+        return self.no_access(x) if x else tr("Tikku ei ole kiinni tietokoneessa")
 
     @staticmethod
-    def no_access() -> str:
+    def no_access(row: dict | None = None) -> str:
+        if (row or {}).get("err"):
+            return usb_reason(row["err"])
         return tr("Tikun ajuri puuttuu tai on väärä.") if sys.platform == "win32" else tr("Ohjelmalla ei ole oikeutta käyttää tikkua.")
 
     def note(self, sid: str, st: str, error: str = "", tuner: str = ""):
@@ -480,16 +589,17 @@ class SdrHub:
             self.state[sid] = new
             self.mon.dirty = True
 
-    async def open(self, sid: str, tool: str, args, name: str) -> tuple[StickProc, int]:
+    async def open(self, s: dict, kind: str) -> tuple[StickProc, int]:
         """Käynnistää tikkuohjelman. Palauttaa prosessin ja putken lukupään, jonka kutsuja antaa purkuohjelmalle ja sulkee."""
+        sid = s["id"]
         async with self.lock:
             if sid in self.last:
                 await self.last[sid].gone()
-            index = await self.index_of(sid)
+            tool, args = rx_cmd(kind, s, await self.device_of(sid))
             r, w = os.pipe()
-            sp = self.last[sid] = StickProc(name)
+            sp = self.last[sid] = StickProc(stick_name(s))
             try:
-                await sp.start(tool, args(index), w)
+                await sp.start(tool, args, w)
             except BaseException:
                 os.close(r)
                 raise
@@ -530,8 +640,8 @@ class SdrHub:
 
     def _sig(self, kind: str, s: dict) -> tuple:
         if kind == "hf":
-            return (kind, *iq_args(s, 0), *self.hf.dec_args(s))
-        return (kind, s.get("gain"), s.get("ppm"), s.get("bias"), self._home() if kind == "adsb" else vdl2_channels(self._cc()))
+            return (kind, *rx_cmd(kind, s, "")[1], *self.hf.dec_args(s))
+        return (kind, s.get("gain"), s.get("ppm"), s.get("bias"), s.get("rate"), self._home() if kind == "adsb" else vdl2_channels(self._cc()))
 
     async def _start(self, kind: str, s: dict):
         tool = {"adsb": "dump1090", "vdl2": "dumpvdl2", "hf": "hfdec"}[kind]
@@ -545,17 +655,17 @@ class SdrHub:
         if kind == "adsb":
             for f in ("aircraft.json", "stats.json"):
                 (out / f).unlink(missing_ok=True)
-        src = {"adsb": adsb_args, "vdl2": vdl2_args, "hf": iq_args}[kind]
         sig = self._sig(kind, s)                   # taajuus voi vaihtua kesken käynnistyksen: silloin seuraava kierros aloittaa alusta
         s = {**s, **({"hf": dict(s["hf"])} if s.get("hf") else {})}
-        sp, r = await self.open(s["id"], "rtl_fm" if kind == "hf" else "rtl_sdr", lambda i: src(s, i), stick_name(s))
+        sp, r = await self.open(s, kind)
+        wide = family(s) == "airspy"               # 16-bittiset näytteet, RTL-tikulla 8-bittiset
         try:
             if kind == "adsb":
-                dec = await spawn(exe, dump_args(out, self._home()), stdin=r)
+                dec = await spawn(exe, dump_args(out, self._home(), "SC16" if wide else "UC8"), stdin=r)
             elif kind == "hf":
                 dec = await spawn(exe, self.hf.dec_args(s), stdin=r, stdout=asyncio.subprocess.PIPE)
             else:
-                dec = await spawn(exe, dumpvdl2_args(vdl2_channels(self._cc())), stdin=r, stdout=asyncio.subprocess.PIPE)
+                dec = await spawn(exe, dumpvdl2_args(vdl2_channels(self._cc()), "S16_LE" if wide else "U8"), stdin=r, stdout=asyncio.subprocess.PIPE)
         except BaseException:
             sp.stop()
             raise
@@ -715,7 +825,7 @@ class SdrHub:
     async def run(self):
         if self.demo:
             await self.scan()
-        elif self.sticks() or (find_tool("rtl_test") and not self.scanned):
+        elif self.sticks() or (have_tools() and not self.scanned):
             await self.scan()                      # kerran käynnistyksessä: uusi tikku näkyy asetuksissa ilman hakua
         try:
             while True:
@@ -760,8 +870,10 @@ class SdrHub:
                     rows, listing = [], str(e)
                 r = next((x for x in rows if x["id"] == sid), None)
                 if r is None:
-                    err = self.no_access() if any(not x["open"] for x in rows) else tr("Tikku ei ole kiinni tietokoneessa")
-                    res = {"ok": False, "error": err, "tuner": "", "lost": 0.0, "text": ""}
+                    res = {"ok": False, "error": self.missing(sid, rows), "tuner": "", "lost": 0.0, "text": ""}
+                elif family(r) == "airspy":
+                    res = (await asyncio.to_thread(run_airspy_test, r["serial"], (self.stick(sid) or {}).get("rate") or "low") if r["open"]
+                           else {"ok": False, "error": self.no_access(r), "tuner": "", "lost": 0.0, "text": ""})
                 else:
                     res = await asyncio.to_thread(run_test, r["index"])
                     if not r["open"] and not res["ok"]:
@@ -777,10 +889,12 @@ class SdrHub:
 
     def report(self, sid: str, listing: str, res: dict) -> str:
         s = self.stick(sid) or {}
+        fam = family(s or next((f for f in self.found if f["id"] == sid), {}))
+        tool = find_tool("airspyrx" if fam == "airspy" else "rtl_test")
         body = "\n".join(x for x in res["text"].splitlines() if x.strip() and not x.startswith("lost at least"))
         return "\n".join([f"Monitor for Amateur Radio {__version__} · {platform.system()} {platform.release()} {platform.machine()}",
-                          f"rtl_test: {'bundled' if bundled_dir() and find_tool('rtl_test').startswith(str(bundled_dir())) else find_tool('rtl_test') or '-'}",
-                          f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ', ' + str(s['hf']) if s.get('use') == 'hf' and s.get('hf') else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}",
+                          f"{'airspyrx' if fam == 'airspy' else 'rtl_test'}: {'bundled' if bundled_dir() and tool.startswith(str(bundled_dir())) else tool or '-'}",
+                          f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ', ' + str(s['hf']) if s.get('use') == 'hf' and s.get('hf') else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}{', rate ' + s['rate'] if s.get('rate') else ''}",
                           "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
                           f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"]).strip() + "\n"
 
@@ -794,7 +908,8 @@ class SdrHub:
             s = conf.get(f["id"]) or {}
             use = s.get("use") or "off"
             st = dict(self.state.get(f["id"]) or {})
-            row = {**{k: f.get(k) for k in ("id", "vendor", "product", "serial", "n")}, "here": f.get("index") is not None, "open": bool(f.get("open")),
+            row = {**{k: f.get(k) for k in ("id", "vendor", "product", "serial", "n")}, "here": f.get("index") is not None, "open": bool(f.get("open")), "family": family(f),
+                   "why": self.no_access(f) if f.get("index") is not None and not f.get("open") else "",
                    "name": stick_name({**f, **s}), "use": use, "st": st.get("st") or ("off" if use == "off" else "wait"), "error": st.get("error") or "", "tuner": st.get("tuner") or ""}
             if use == "aprs":
                 ln = links.get(f["id"])
@@ -818,6 +933,6 @@ class SdrHub:
                 row["tuner"] = row["tuner"] or t["tuner"]
             row["busy"] = f["id"] in self.busy
             rows.append(row)
-        return {"tools": bool(self.demo or find_tool("rtl_test")), "os": "win" if sys.platform == "win32" else "mac" if sys.platform == "darwin" else "linux",
+        return {"tools": bool(self.demo or have_tools()), "os": "win" if sys.platform == "win32" else "mac" if sys.platform == "darwin" else "linux",
                 "scanned": self.scanned, "error": self.scan_error, "sticks": rows, "aprs": aprs_presets(self._cc()),
                 "vdl2": list(vdl2_channels(self._cc())), "hf": self.hf.snapshot()}

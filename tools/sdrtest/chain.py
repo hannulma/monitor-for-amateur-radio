@@ -21,6 +21,9 @@ def main(fake: Path, real: Path, dw: Path) -> int:
     r = subprocess.run([str(real / f"rtl_test{EXE}"), "-d", "bmm-list"], capture_output=True, text=True, timeout=30)
     print("oikea rtl_test:", (r.stderr or r.stdout).strip())
     assert "No supported devices found" in r.stderr, r
+    r = subprocess.run([str(real / f"airspyrx{EXE}"), "--list"], capture_output=True, text=True, timeout=30)
+    print("oikea airspyrx:", r.stdout.strip())
+    assert json.loads(r.stdout) == [], r
     iq, js = tmp / "adsb.iq", tmp / "json"
     js.mkdir()
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "adsb", str(iq), "3"], check=True)

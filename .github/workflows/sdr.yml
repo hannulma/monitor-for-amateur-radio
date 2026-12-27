@@ -1,6 +1,6 @@
 name: SDR
 
-# SDR-tikun ohjelmien (rtl_test, rtl_fm, rtl_sdr, dump1090) käännös samalla skriptillä kuin julkaisussa ja koko ketjun testi
+# SDR-tikun ohjelmien (rtl_test, rtl_fm, rtl_sdr, airspyrx, dump1090 …) käännös samalla skriptillä kuin julkaisussa ja koko ketjun testi
 # simuloidulla tikulla kolmella alustalla. Ajetaan käsin tai sdr-*-haarasta ennen julkaisua, kun skriptit muuttuvat.
 on:
   workflow_dispatch:
@@ -61,7 +61,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/sdr
-          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*', 'tools/hfdec/*') }}
+          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*', 'tools/hfdec/*', 'tools/airspyrx/*') }}
       - name: Build SDR programs
         if: steps.sdr.outputs.cache-hit != 'true'
         run: tools/build_sdr.sh build/sdr
@@ -70,15 +70,15 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: build/sdr
-          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*', 'tools/hfdec/*') }}
+          key: sdr-${{ matrix.name }}-${{ hashFiles('tools/build_sdr.sh', 'tools/glib-shim/*', 'tools/hfdec/*', 'tools/airspyrx/*') }}
       - name: Build with a simulated stick (tests only)
         run: tools/build_sdr.sh build/sdr-fake fake
       - name: Whole chain with a simulated stick
         shell: bash
         run: python tools/sdrtest/chain.py build/sdr-fake build/sdr build/direwolf
-      - name: The app runs the chain (detect, receive, test, unplug, return, messages, alternate, HF, stop)
+      - name: The app runs the chain (detect, receive, test, unplug, return, messages, alternate, HF, Airspy, stop)
         shell: bash
-        timeout-minutes: 8
+        timeout-minutes: 12
         env:
           PYTHONUTF8: "1"
         run: |
