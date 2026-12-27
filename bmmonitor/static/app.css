@@ -1045,6 +1045,7 @@
   .hrws { margin: 4px 14px 12px; } .hrws > div { padding-top: 8px; } .hrw { margin: 10px 0; } .hrw ol { margin: 4px 0 0; padding-left: 20px; } .hrw li { margin: 4px 0; }
   .hfrow .hfear { display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; } .hfear svg { width: 16px; height: 16px; fill: currentColor; display: block; }
   @media (max-width: 760px) { .hrd { grid-template-columns: 62px 30px minmax(0, 1fr); } .hrd .df { display: none; } .hrd .muted, .hrd .hft { grid-column: 3; } .hrd .hft { justify-self: start; } .hrsteps button, #hrModes button { min-height: 36px; } }
+  .sdrcard .fld { min-width: 0; max-width: 100%; } .sdrcard select { max-width: 100%; }
   .sdrcard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; background: var(--bg); }
   .sdrh { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; } .sdrh h3 { margin: 0; font-size: 15px; }
   .sdrst { margin: 4px 0 8px; } .sdrst .ok, .sdrb .ok { color: var(--live); }

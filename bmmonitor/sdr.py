@@ -892,11 +892,11 @@ class SdrHub:
         fam = family(s or next((f for f in self.found if f["id"] == sid), {}))
         tool = find_tool("airspyrx" if fam == "airspy" else "rtl_test")
         body = "\n".join(x for x in res["text"].splitlines() if x.strip() and not x.startswith("lost at least"))
-        return "\n".join([f"Monitor for Amateur Radio {__version__} · {platform.system()} {platform.release()} {platform.machine()}",
+        return re.sub(r"\n{3,}", "\n\n", "\n".join([f"Monitor for Amateur Radio {__version__} · {platform.system()} {platform.release()} {platform.machine()}",
                           f"{'airspyrx' if fam == 'airspy' else 'rtl_test'}: {'bundled' if bundled_dir() and tool.startswith(str(bundled_dir())) else tool or '-'}",
                           f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ', ' + str(s['hf']) if s.get('use') == 'hf' and s.get('hf') else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}{', rate ' + s['rate'] if s.get('rate') else ''}",
                           "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
-                          f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"]).strip() + "\n"
+                          f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"])).strip() + "\n"
 
     # ---------------- tila ----------------
     def snapshot(self) -> dict:

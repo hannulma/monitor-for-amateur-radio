@@ -27,7 +27,8 @@ GitHubin issueissa, niin taulukko täydentyy. Mainitse radion malli, kaapeli tai
 | Dire Wolf (erillinen) | KISS TCP tai AGWPE | ✔ | ✔ | kaikki | ✅ (sama Direwolf on ohjelman mukana) |
 | Digirig Mobile | Äänikortti, packet 1200, avaus sarjaportin RTS-linjalla; CAT samasta portista | ✔ | ✔ | kaikki | 🧪 – ohje: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.fi.md) |
 | Digirig Lite / CM108-äänikortti | Äänikortti, packet 1200, avaus äänikortin GPIO:lla | ✔ | ✔ | kaikki | 🧪 – ohje: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.fi.md) |
-| RTL-SDR-tikku (piiri RTL2832U, merkillä ei ole väliä) | Ohjelma → SDR-tikku: APRS, lentokoneet, niiden viestit tai HF-kuuntelu (HF-tulolla varustettu tikku) | ✔ | – | kaikki | 🧪 |
+| RTL-SDR-tikku (piiri RTL2832U, viritin esim. R820T2, R828D tai E4000; merkillä ei ole väliä) | Ohjelma → SDR-tikku: APRS, lentokoneet, niiden viestit tai HF-kuuntelu (HF-tulolla varustettu tikku) | ✔ | – | kaikki | 🧪 |
+| Airspy R2, Airspy Mini | Ohjelma → SDR-tikku: APRS, lentokoneet, niiden viestit tai HF-kuuntelu (alle 24 MHz SpyVerter-muuntimella) | ✔ | – | kaikki | 🧪 |
 | SignaLink USB | Äänikortti, packet 1200, VOX | ✔ | ✔ | kaikki | 🧪 |
 | LoRa-APRS-laite: ESP32-levy ja CA2RXU:n iGate-ohjelma (TNC-asetuksissa KISS päälle) | KISS TCP (portti 8001) tai KISS TNC sarjaportissa (115200), käyttö LoRa-APRS | ✔ | ✔ | kaikki | 🧪 |
 | Mobilinkd TNC (USB tai Bluetooth) | KISS TNC sarjaportissa | ✔ | ✔ | kaikki | 🧪 |

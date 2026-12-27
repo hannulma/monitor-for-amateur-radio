@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.55.0b1",
+      "date": "2026-12-27",
+      "new": [
+        {
+          "fi": "Airspy R2 ja Airspy Mini toimivat SDR-tikkujen rinnalla: APRS, lentokoneet, lentokoneiden viestit ja HF-kuuntelu FT8- ja FT4-viesteineen. Kytke laite, avaa Ohjelma → SDR-tikku ja valitse käyttö. Muita ohjelmia ei tarvitse asentaa.",
+          "en": "Airspy R2 and Airspy Mini work alongside SDR dongles: APRS, aircraft, aircraft messages and HF listening with FT8 and FT4 messages. Plug the device in, open App → SDR dongle and choose the use. No other programs need to be installed."
+        },
+        {
+          "fi": "Airspy kuulee alle 24 MHz:n taajuudet SpyVerter-muuntimella. Ohjelma ottaa muuntimen siirron (120 MHz) huomioon itsestään.",
+          "en": "With the SpyVerter converter an Airspy hears frequencies below 24 MHz. The app takes the converter's offset (120 MHz) into account automatically."
+        },
+        {
+          "fi": "Testaa tikku tarkistaa Airspyn molemmat näytenopeudet ja tekee kopioitavan raportin. Oikealla laitteella tukea ei ole vielä kokeiltu, joten raportti on tervetullut.",
+          "en": "Test the dongle checks both sample rates of the Airspy and makes a report you can copy. The support has not been tried with a real device yet, so a report is welcome."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "SDR-tikun asetukset mahtuvat puhelimen näytölle.",
+          "en": "The SDR dongle settings fit on a phone screen."
+        }
+      ]
+    },
+    {
       "v": "0.54.0b3",
       "date": "2026-12-27",
       "new": [

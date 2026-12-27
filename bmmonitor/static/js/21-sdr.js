@@ -71,11 +71,11 @@ const SDR_FIX = {
 const SDR_FIX_AIR = "Irrota Airspy, kytke se takaisin ja odota hetki: Windows asentaa sen ajurin itse. Jos se ei auta, sulje muut SDR-ohjelmat ja paina Etsi tikut.";
 function sdrHelpHtml() {
   const x = S.sdr, rows = x.sticks || [];
-  const shut = rows.find(r => r.here && !r.open);
-  if (shut) {
-    const air = shut.family === "airspy", p = air ? "airspy" : "rtl-sdr", [h, steps] = air && x.os === "win" ? [SDR_FIX_AIR, []] : SDR_FIX[x.os] || SDR_FIX.linux;
+  const shut = [...new Set(rows.filter(r => r.here && !r.open).map(r => r.family))];
+  if (shut.length) return shut.map(fam => {
+    const air = fam === "airspy", p = air ? "airspy" : "rtl-sdr", [h, steps] = air && x.os === "win" ? [SDR_FIX_AIR, []] : SDR_FIX[x.os] || SDR_FIX.linux;
     return `<div class="note">${esc(T(h, {p}))}${steps ? steps.length ? `<ol>${steps.map(s => `<li>${esc(T(s)).replace("zadig.akeo.ie", '<a href="https://zadig.akeo.ie/" target="_blank" rel="noopener">zadig.akeo.ie</a>')}</li>`).join("")}</ol>` : "" : `<pre>${esc("sudo apt install " + p)}</pre>`}</div>`;
-  }
+  }).join("");
   if (!x.tools) return `<div class="note warn">${esc(T("SDR-ohjelmat puuttuvat tästä asennuksesta (lähdekoodista ajettaessa asenna rtl-sdr ja dump1090)"))}</div>`;
   if (!rows.length) return `<div class="note">${esc(T("Tikkuja ei löytynyt. Kytke RTL-SDR-tikku USB-porttiin ja paina Etsi tikut. Useimmat edulliset tikut käyvät, kun niiden piiri on RTL2832U. Myös Airspy R2 ja Airspy Mini käyvät."))}</div>`;
   return "";
