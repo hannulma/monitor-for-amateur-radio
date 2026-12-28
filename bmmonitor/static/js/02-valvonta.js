@@ -1,5 +1,5 @@
 // ---------------- Valvonta: laivat ja lentokoneet listoina ----------------
-let valvShips = [], valvPlanes = [], valvTimer = null, valvBusy = false;
+let valvShips = [], valvAtons = [], valvOther = [], valvPlanes = [], valvTimer = null, valvBusy = false;
 function kmFrom(home, lat, lon) {
   const r = Math.PI / 180, dLa = (lat - home[0]) * r, dLo = (lon - home[1]) * r;
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(home[0] * r) * Math.cos(lat * r) * Math.sin(dLo / 2) ** 2;
@@ -8,16 +8,59 @@ function kmFrom(home, lat, lon) {
 try { $("vaRfOnly").checked = localStorage.getItem("bmm.vaRfOnly") === "1"; $("vlEmergOnly").checked = localStorage.getItem("bmm.vlEmerg") === "1"; } catch (e) { /* */ }
 $("vaRfOnly").onchange = () => { try { localStorage.setItem("bmm.vaRfOnly", $("vaRfOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
 $("vlEmergOnly").onchange = () => { try { localStorage.setItem("bmm.vlEmerg", $("vlEmergOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
-let vaView = "";                                      // laivaosion näkymä: "" = kaikki, ships, texts
-try { const v = localStorage.getItem("bmm.vaView"); if (v === "ships" || v === "texts") vaView = v; } catch (e) { /* */ }
+let vaView = "";                                      // laivaosion näkymä: "" = kaikki, ships, texts, atons, other
+try { const v = localStorage.getItem("bmm.vaView"); if (["ships", "texts", "atons", "other"].includes(v)) vaView = v; } catch (e) { /* */ }
 $("vaView").onclick = e => {
   const b = e.target.closest("[data-va]"); if (!b) return;
   vaView = b.dataset.va;
   try { localStorage.setItem("bmm.vaView", vaView); } catch (err) { /* */ }
   renderValv();
 };
-const AIS_KINDS = {pos: "sijainti {n}", static: "alustiedot {n}", text: "tekstiviestit {n}", base: "tukiasemat {n}", aton: "turvalaitteet {n}", other: "muut {n}"};
+const AIS_KINDS = {pos: "sijainti {n}", sar: "pelastusilma-alukset {n}", static: "alustiedot {n}", text: "tekstiviestit {n}", base: "tukiasemat {n}", aton: "turvalaitteet {n}", other: "muut {n}"};
 const AIS_SENDERS = {coast: "rannikkoasema", sar: "pelastusilma-alus", sart: "hätälähetin", aton: "turvalaite"};
+const aisWho = (mmsi, name) => name || "MMSI " + String(mmsi).padStart(9, "0");
+// muiden viestien lajit (ais.py: rf_other, aisasm.py)
+const AIS_OTHER = {met: "Sää", shipwx: "Aluksen säähavainto", area: "Aluetiedote", signal: "Liikennevalo", berth: "Laituripaikka", clearance: "Tuloaika satamaan",
+  fairway: "Väylä suljettu", tide: "Vuorovesi", route: "Reittitieto", cargo: "Vaarallinen lasti", persons: "Henkilöitä aluksella", shipinfo: "Aluksen lisätiedot",
+  vts: "Meriliikenteen ohjauksen kohde", inland: "Sisävesiliikenteen tieto", atonmon: "Turvalaitteen valvontatieto", binary: "Binääriviesti", base: "Tukiasema",
+  dgnss: "Satelliittipaikannuksen korjaus", channel: "Kanavien ohjaus", assign: "Lähetysvälin ohjaus", query: "Tietopyyntö", time_q: "Kellonajan kysely",
+  time_a: "Vastaus kellonajan kyselyyn", ack: "Kuittaus", slots: "Lähetysaikojen varaus"};
+const AIS_SIGNAL = {1: "hätätilanne: pysähdy tai väistä", 2: "kulku kielletty", 3: "kulku sallittu, yksi suunta kerrallaan", 4: "kulku sallittu molempiin suuntiin",
+  5: "kulku vain luvalla", 6: "kulku kielletty, paitsi pääväylän ulkopuolella", 7: "kulku vain luvalla, paitsi pääväylän ulkopuolella"};
+const aisSignal = n => AIS_SIGNAL[n] ? T(AIS_SIGNAL[n]) : T("koodi {n}", {n});
+function aisDay(d) {          // viestin päivä (kk-pp, UTC) käyttäjän muodossa; vuosi ei kulje viestissä
+  return d ? new Date(`2024-${d}T12:00:00Z`).toLocaleDateString(LOC(), {day: "numeric", month: "numeric", timeZone: "UTC"}) : "";
+}
+function aisOtherText(x) {
+  const d = x.data || {}, r = [], ms = k => k * 0.514444, C = t => IMPERIAL() ? Math.round(t * 9 / 5 + 32) + " °F" : dec(t.toFixed(1)) + " °C";
+  if (d.station) r.push(d.station);
+  if (x.what === "met") {
+    const sp = v => IMPERIAL() ? Math.round(v * 1.15078) + " mph" : dec(ms(v).toFixed(1)) + " m/s";
+    if (d.wind != null) r.push(T("tuuli {v}", {v: sp(d.wind)}) + (d.wdir != null ? ` (${d.wdir}°)` : "") + (d.gust != null ? ", " + T("puuskat {g}", {g: sp(d.gust)}) : ""));
+    if (d.temp != null) r.push(T("ilma {t}", {t: C(d.temp)}));
+    if (d.water != null) r.push(T("vesi {t}", {t: C(d.water)}));
+    if (d.wave != null) r.push(T("aallot {n} m", {n: dec(d.wave.toFixed(1))}) + (d.wavedir != null ? ` (${d.wavedir}°)` : ""));
+    if (d.level != null) r.push(T("vedenkorkeus {n} m", {n: dec(d.level.toFixed(2))}));
+    if (d.vis != null) r.push(T("näkyvyys {d}", {d: D(d.vis * 1.852, 1)}));
+    if (d.press != null) r.push(dec(String(d.press)) + " hPa");
+    if (d.at) r.push(d.at + " UTC");
+  } else if (x.what === "signal") {
+    if (d.signal) r.push(aisSignal(d.signal));
+    if (d.next) r.push(T("klo {t} UTC: {s}", {t: d.at, s: aisSignal(d.next)}));
+  } else if (x.what === "berth") {
+    if (d.length) r.push(T("Pituus") + " " + d.length + " m");
+    if (d.depth) r.push(T("syvyys {n} m", {n: dec(String(d.depth))}));
+    if (d.date) r.push(aisDay(d.date) + (d.at ? " " + d.at + " UTC" : ""));
+  } else if (x.what === "area") {
+    if (d.text) r.push(d.text);
+    if (d.date) r.push(T("alkaen {t}", {t: aisDay(d.date) + (d.at ? " " + d.at + " UTC" : "")}));
+    if (d.minutes) r.push(T("kesto {n} min", {n: d.minutes}));
+  } else if (x.what === "slots") r.push(T("{n} lähetysaikaa {m} minuutiksi", {n: d.count, m: d.minutes}));
+  else if (x.what === "persons") { if (d.count) r.push(String(d.count)); }
+  else if (x.what === "base") { if (d.at) r.push(T("kello {t} UTC", {t: d.at})); }
+  else if (x.what === "binary" && d.dac != null) r.push(`DAC ${d.dac}, FI ${d.fi}`);
+  return r.join(" · ");
+}
 for (const id of ["vlTextOnly"]) {                    // vain tekstiviestejä lähettäneet koneet
   try { $(id).checked = localStorage.getItem("bmm." + id) === "1"; } catch (e) { /* */ }
   $(id).onchange = () => { try { localStorage.setItem("bmm." + id, $(id).checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
@@ -30,7 +73,7 @@ async function valvLoad() {
   try {
     const [a, p] = await Promise.all([fetchT("/api/ais", 20000).then(r => r.json()).catch(() => null),
       fetchT("/api/adsb", 20000).then(r => r.json()).catch(() => null)]);
-    if (a) valvShips = a.ships || [];
+    if (a) { valvShips = a.ships || []; valvAtons = a.atons || []; valvOther = a.other || []; }
     if (p) valvPlanes = p.planes || [];
   } finally { valvBusy = false; }
   renderValv();
@@ -109,6 +152,22 @@ $("acSave").onclick = async () => {
   renderAcars(); setTimeout(() => acLoad(true), 2000);
 };
 const adsbSrcName = () => { const s = (S.config.adsb || {}).source || "adsbfi"; return s === "sdr" ? T("SDR-tikku") : s === "radarcape" ? "Radarcape" : s === "local" ? T("oma vastaanotin") : T("{n} (verkko)", {n: s === "adsblol" ? "adsb.lol" : "adsb.fi"}); };
+function renderAisRest(home) {           // turvalaitteet ja muut viestit
+  const put = (id, rows, view) => {
+    const h = rows.join("");
+    if ($(id).dataset.h !== h) { $(id).innerHTML = h; $(id).dataset.h = h; }
+    $(id + "Wrap").style.display = vaView === view || (!vaView && rows.length) ? "" : "none";
+    $(id + "Box").style.maxHeight = vaView === view ? "460px" : "240px";
+    $(id + "Empty").style.display = rows.length ? "none" : "";
+  };
+  const km = o => home && o.lat != null ? kmFrom(home, o.lat, o.lon) : null, dist = k => k != null ? D(k, k < 10 ? 1 : 0) : "";
+  const atons = valvAtons.map(a => ({...a, _km: km(a)})).sort((a, b) => (b.bad ? 1 : 0) - (a.bad ? 1 : 0) || (a._km ?? 1e9) - (b._km ?? 1e9));
+  put("vaAtons", atons.map(a => `<tr><td><b>${esc(aisWho(a.mmsi, a.name))}</b><div class="muted">${esc(aisAtonType(a))}</div></td><td>${aisAtonState(a)}</td>
+    <td class="num">${esc(dist(a._km))}</td><td class="muted">${esc(fmtTime(a.time))}</td></tr>`), "atons");
+  put("vaOther", valvOther.map(x => { const k = km(x), txt = aisOtherText(x); return `<tr><td class="muted">${esc(fmtTime(x.time))}${x.n > 1 ? `<div>×${x.n}</div>` : ""}</td>
+    <td>${esc(aisWho(x.mmsi, x.name))}${AIS_SENDERS[x.kind] && !x.name ? ` <span class="muted">${esc(T(AIS_SENDERS[x.kind]))}</span>` : ""}<div class="muted">${esc([x.to ? "→ " + aisWho(x.to, x.to_name) : "", dist(k)].filter(Boolean).join(" · "))}</div></td>
+    <td><b>${esc(T(AIS_OTHER[x.what] || AIS_OTHER.binary))}</b>${txt ? `<div>${esc(txt)}</div>` : ""}</td></tr>`; }), "other");
+}
 function renderValv() {
   if (TAB !== "valvonta" || !S) return;
   safe(renderAcars); acLoad();
@@ -128,9 +187,10 @@ function renderValv() {
       : esc(T("Oma AIS-vastaanotin: ei vastaanotettuja viestejä"))].filter(Boolean).join(" · ");
   if ($("vaState").dataset.h !== vs) { $("vaState").innerHTML = vs; $("vaState").dataset.h = vs; }
   const texts = (A.rf_texts || []);
-  gchip("vaChip", [["muted", T("{n} laivaa", {n: ships.length})], rf.ships ? ["ok", T("radio {n}", {n: rf.ships})] : null, texts.length ? ["ok", T("tekstiviestit {n}", {n: texts.length})] : null]);
+  gchip("vaChip", [["muted", T("{n} laivaa", {n: ships.length})], rf.ships ? ["ok", T("radio {n}", {n: rf.ships})] : null, texts.length ? ["ok", T("tekstiviestit {n}", {n: texts.length})] : null,
+    rf.aton_bad ? ["bad", T("viallisia turvalaitteita {n}", {n: rf.aton_bad})] : null]);
   document.querySelectorAll("#vaView button").forEach(b => { b.classList.toggle("on", b.dataset.va === vaView); b.setAttribute("aria-pressed", b.dataset.va === vaView); });
-  $("vaRfOnlyL").style.display = $("vaShipsBox").style.display = vaView === "texts" ? "none" : "";
+  $("vaRfOnlyL").style.display = $("vaShipsBox").style.display = !vaView || vaView === "ships" ? "" : "none";
   const kd = rf.kinds || {}, ks = !rf.msgs ? "" : T("Vastaanotetut viestit: {l}", {l: Object.keys(AIS_KINDS).filter(k => kd[k] || k === "text").map(k => T(AIS_KINDS[k], {n: kd[k] || 0})).join(" · ")});
   if ($("vaKinds").textContent !== ks) $("vaKinds").textContent = ks;
   const sh = ships.slice(0, 200).map(s => `<tr title="${esc(s.ts ? T("Sijainti {a}", {a: ago(s.ts)}) : "")}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}${!vaView && shipTxt.has(String(s.mmsi)) ? valvMsgLine(shipTxt.get(String(s.mmsi)).time, shipTxt.get(String(s.mmsi)).text) : ""}</td>
@@ -141,9 +201,10 @@ function renderValv() {
   $("vaEmpty").style.display = ships.length ? "none" : "";
   $("vaTextsWrap").style.display = vaView === "texts" || (!vaView && texts.length) ? "" : "none";
   $("vaTextsBox").style.maxHeight = vaView === "texts" ? "460px" : "200px";
-  $("vaShipsH").style.display = !vaView && texts.length ? "" : "none";
+  $("vaShipsH").style.display = !vaView && (texts.length || valvAtons.length || valvOther.length) ? "" : "none";
+  renderAisRest(home);
   $("vaTextsEmpty").style.display = texts.length ? "none" : "";
-  const th = texts.map(t => `<tr><td class="muted">${esc(fmtTime(t.time))}</td><td><b>${esc(t.name || "MMSI " + t.mmsi)}</b>${AIS_SENDERS[t.kind] ? ` <span class="${t.kind === "sart" ? "bad" : "muted"}">${esc(T(AIS_SENDERS[t.kind]))}</span>` : ""}<div class="muted">→ ${esc(t.to ? t.to_name || "MMSI " + t.to : T("kaikille"))}</div></td><td>${esc(t.text)}${t.n > 1 ? ` <span class="muted">×${t.n}</span>` : ""}</td></tr>`).join("");
+  const th = texts.map(t => `<tr><td class="muted">${esc(fmtTime(t.time))}</td><td><b>${esc(aisWho(t.mmsi, t.name))}</b>${AIS_SENDERS[t.kind] ? ` <span class="${t.kind === "sart" ? "bad" : "muted"}">${esc(T(AIS_SENDERS[t.kind]))}</span>` : ""}<div class="muted">→ ${esc(t.to ? aisWho(t.to, t.to_name) : T("kaikille"))}</div></td><td>${esc(t.text)}${t.n > 1 ? ` <span class="muted">×${t.n}</span>` : ""}</td></tr>`).join("");
   if ($("vaTexts").dataset.h !== th) { $("vaTexts").innerHTML = th; $("vaTexts").dataset.h = th; }
   // lentokoneet
   const planeTxt = new Map(valvPlanes.map(a => [a, acarsFor(a)[0]]).filter(x => x[1]));

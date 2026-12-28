@@ -45,10 +45,15 @@ DEFAULT_AIS = {
     "km": 100,
     "types": list(DEFAULT_TYPES),
     "hide_moored": False,   # piilota laiturissa (navStat 5) ja ankkurissa (1) olevat
+    "atons": True,          # oman vastaanottimen kuulemat turvalaitteet kartalla
     # "key": aisstream.io-avain salasanavarastossa (aisstream-api-key)
 }
 
 
+RF_KEEP = 6 * 3600         # s: turvalaitteet ja muut viestit näkyvät tämän ajan viimeisestä kuulemisesta
+OTHER_MAX = 200            # muiden viestien rivejä enintään
+OTHER_ORDER = ("met", "shipwx", "area", "signal", "berth", "clearance", "fairway", "tide", "route", "cargo", "persons", "shipinfo", "vts",
+               "inland", "atonmon", "binary", "base", "dgnss", "channel", "assign", "query", "time_q", "time_a", "ack", "slots")
 TEXT_REPEAT = 30 * 60      # s: saman lähettäjän sama teksti on toisto, ei uusi viesti
 
 
@@ -57,6 +62,11 @@ def mmsi_kind(mmsi: int) -> str:
     s = f"{mmsi:09d}"
     return ("coast" if s.startswith("00") else "sar" if s.startswith("111") else "sart" if s[:3] in ("970", "972", "974")
             else "aton" if s.startswith("99") else "ship")
+
+
+def aton_bad(a: dict) -> bool:
+    """Turvalaite ilmoittaa viasta tai siitä, että se on pois paikaltaan."""
+    return bool(a.get("off") or a.get("alarm") or a.get("light") == 3 or a.get("racon") == 3)
 
 
 def ship_group(t) -> str:
@@ -80,6 +90,12 @@ def ship_group(t) -> str:
     return "other"
 
 
+def _group(s: dict) -> str:
+    """Pelastusilma-alukset ja hätälähettimet tunnistetaan numerosta, muut alustyypistä."""
+    k = mmsi_kind(s.get("mmsi") or 0)
+    return k if k in ("sar", "sart") else ship_group(s.get("type"))
+
+
 def normalize_ais(new: dict, old: dict) -> dict:
     out = {**DEFAULT_AIS, **(old or {})}
     out.pop("key", None)
@@ -87,6 +103,8 @@ def normalize_ais(new: dict, old: dict) -> dict:
         out["enabled"] = bool(new["enabled"])
     if "hide_moored" in new:
         out["hide_moored"] = bool(new["hide_moored"])
+    if "atons" in new:
+        out["atons"] = bool(new["atons"])
     if "source" in new:
         if new["source"] not in SOURCES:
             raise ValueError(tr("Virheellinen valinta"))
@@ -148,7 +166,9 @@ class AisFeed:
         # oma vastaanotin (Direwolf MODEM AIS tai muu NMEA): erillään verkkolähteestä, yhdistetään listassa
         self.rf_ships: dict[int, dict] = {}
         self.rf_texts: list[dict] = []           # turvallisuusviestit (tyypit 12 ja 14), uusin ensin
-        self.rf = {"msgs": 0, "last": None, "radio": "", "kinds": {}}      # kinds: pos, static, text, base, aton, other
+        self.rf = {"msgs": 0, "last": None, "radio": "", "kinds": {}}      # kinds: pos, sar, static, text, base, aton, other
+        self.rf_atons: dict[int, dict] = {}      # MMSI → turvalaite (viesti 21)
+        self.rf_other: dict[tuple, dict] = {}    # (MMSI, laji, asema) → viimeisin tieto ja kertojen määrä
         self._asm = None
         # Fintraffic-lisätiedot laivatasolle: satamakäynnit ja talvimerenkulku (ei avainta)
         self.ports: dict[str, dict] = {}         # "imo:N" / "mmsi:N" → seuraava tai nykyinen satamakäynti
@@ -490,14 +510,19 @@ class AisFeed:
         if m["kind"] == "text":
             self._text(m, now)
             return True
-        if m["kind"] not in ("pos", "static"):
-            return False                             # tukiasemat, turvalaitteet ja binääriviestit: vain laskuri
+        if m["kind"] == "aton":
+            self._aton(m, now)
+            return True
+        if m["kind"] in ("base", "other"):
+            for x in (m, *m.pop("more", ())):
+                self._other({**x, "mmsi": mmsi}, now)
+            return True
         s = self.rf_ships.get(mmsi) or {"mmsi": mmsi}
         s["seen"] = now
-        if m["kind"] == "pos":
+        if m["kind"] in ("pos", "sar"):
             if m.get("lat") is None:
                 return False
-            s.update({k: m[k] for k in ("lat", "lon", "sog", "cog", "heading", "nav") if k in m and m[k] is not None})
+            s.update({k: m[k] for k in ("lat", "lon", "sog", "cog", "heading", "nav", "alt") if k in m and m[k] is not None})
             s["ts"] = now
             self._trail_add(s)
         if m.get("name"):
@@ -513,7 +538,34 @@ class AisFeed:
         return True
 
     def _name(self, mmsi) -> str:
-        return next((n for d in (self.rf_ships, self.ships, self.meta) if (n := (d.get(mmsi) or {}).get("name"))), "") if mmsi else ""
+        return next((n for d in (self.rf_ships, self.ships, self.meta, self.rf_atons) if (n := (d.get(mmsi) or {}).get("name"))), "") if mmsi else ""
+
+    def _aton(self, m: dict, now: float):
+        old = self.rf_atons.get(m["mmsi"]) or {}
+        new = {k: m[k] for k in ("mmsi", "name", "aid", "lat", "lon", "virtual", "off", "racon", "light", "alarm")}
+        if new["lat"] is None:                       # sijainti puuttuu: edellinen jää voimaan
+            new.update(lat=old.get("lat"), lon=old.get("lon"))
+        self.rf_atons[m["mmsi"]] = {**new, "name": new["name"] or old.get("name", ""), "time": now, "n": old.get("n", 0) + 1}
+
+    def _other(self, m: dict, now: float):
+        """Muu viesti: yksi rivi lähettäjää ja lajia kohti; ympäristöviestin tiedot täydentävät toisiaan."""
+        key = (m["mmsi"], m["what"], m.get("site"), m.get("station") if m["what"] in ("signal", "berth") else None, m.get("dac"), m.get("fi"))
+        old = self.rf_other.get(key)
+        data = {k: v for k, v in m.items() if k not in ("type", "kind", "mmsi", "what", "dest_mmsi", "lat", "lon", "site") and v not in (None, "")}
+        if old and "site" in m:
+            data = {**old["data"], **data}
+        self.rf_other[key] = {"mmsi": m["mmsi"], "what": m["what"], "to": m.get("dest_mmsi"), "time": now, "n": (old or {}).get("n", 0) + 1, "data": data,
+                              **{k: m[k] if m.get(k) is not None else (old or {}).get(k) for k in ("lat", "lon")}}
+        if len(self.rf_other) > OTHER_MAX:
+            del self.rf_other[min(self.rf_other, key=lambda k: self.rf_other[k]["time"])]
+
+    def aton_list(self) -> list[dict]:
+        return [{**a, "bad": aton_bad(a)} for a in self.rf_atons.values()]
+
+    def other_list(self) -> list[dict]:
+        rank = {w: i for i, w in enumerate(OTHER_ORDER)}
+        rows = sorted(self.rf_other.values(), key=lambda x: (rank.get(x["what"], len(rank)), x["mmsi"], str(x["data"].get("station") or "")))
+        return [{**x, "name": self._name(x["mmsi"]), "to_name": self._name(x["to"]), "kind": mmsi_kind(x["mmsi"])} for x in rows]
 
     def _text(self, m: dict, now: float):
         """Tekstiviesti uusimmaksi. Sama teksti samalta lähettäjältä (molemmat kanavat, toistot) pysyy yhtenä rivinä."""
@@ -528,6 +580,8 @@ class AisFeed:
         now = time.time()
         for k in [k for k, s in self.rf_ships.items() if now - (s.get("seen") or 0) > MAX_AGE]:
             del self.rf_ships[k]
+        self.rf_atons = {k: a for k, a in self.rf_atons.items() if now - a["time"] < RF_KEEP}
+        self.rf_other = {k: x for k, x in self.rf_other.items() if now - x["time"] < RF_KEEP}
         self.trails = {k: v for k, v in self.trails.items() if v and now - v[-1][0] < TRAIL_MAX}
         for k in [k for k, s in self.ships.items() if now - (s.get("ts") or 0) > MAX_AGE]:
             del self.ships[k]
@@ -535,7 +589,7 @@ class AisFeed:
     async def run(self):
         while True:
             self._wake.clear()
-            if self.rf_ships:
+            if self.rf_ships or self.rf_atons or self.rf_other:
                 self.prune()
             home = self.home()
             wait = LOC_INTERVAL
@@ -576,7 +630,8 @@ class AisFeed:
         rf_pos = sum(1 for s in self.rf_ships.values() if s.get("lat") is not None)
         return {**self.state, "enabled": bool(self.cfg.get("enabled")), "source": self.cfg.get("source"),
                 "key": bool(self.key), "count": len(self.merged()), "home": bool(self.home()),
-                "rf": {**self.rf, "ships": rf_pos, "texts": len(self.rf_texts)},
+                "rf": {**self.rf, "ships": rf_pos, "texts": len(self.rf_texts), "atons": len(self.rf_atons),
+                       "aton_bad": sum(map(aton_bad, self.rf_atons.values()))},
                 "rf_texts": [{**x, "name": self._name(x["mmsi"]), "to_name": self._name(x["to"])} for x in self.rf_texts]}
 
     def merged(self) -> dict[int, dict]:
@@ -597,7 +652,7 @@ class AisFeed:
         for s in self.merged().values():
             if s.get("lat") is None:
                 continue
-            item = {**s, **self.extras_for(s), "group": ship_group(s.get("type"))}
+            item = {**s, **self.extras_for(s), "group": _group(s)}
             if trail_min:
                 item["trail"] = self.trail_for(s["mmsi"], trail_min)
             out.append(item)

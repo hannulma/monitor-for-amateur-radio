@@ -1182,6 +1182,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <label><input type="checkbox" data-aisg="pleasure"> Huviveneet ja purjeveneet</label>
           <label><input type="checkbox" data-aisg="other"> Muut ja tuntemattomat</label>
           <hr><label><input type="checkbox" id="aisMoored"> Piilota laiturissa ja ankkurissa olevat</label>
+          <label><input type="checkbox" id="aisAtons"> Näytä turvalaitteet (oma vastaanotin)</label>
           <hr><label>Jälki <select class="filter" data-trail="ships" autocomplete="off"><option value="0">ei jälkeä</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="180">3 h</option><option value="360">6 h</option></select></label>
         </div></span>
       <span class="aisfilt" id="adsbFilt" style="display:none"><button class="filter" id="adsbFiltBtn" aria-expanded="false">Lentokoneet ▾</button>
@@ -2638,7 +2639,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="vaState"></div>
       <div class="sdrats" data-sdrat="ais"></div>
       <div class="frow" style="align-items:center;margin:6px 0">
-        <span class="seg" id="vaView" role="group" aria-label="Näkymä"><button type="button" data-va="">Kaikki</button><button type="button" data-va="ships">Laivat</button><button type="button" data-va="texts">Tekstiviestit</button></span>
+        <span class="seg" id="vaView" role="group" aria-label="Näkymä"><button type="button" data-va="">Kaikki</button><button type="button" data-va="ships">Laivat</button><button type="button" data-va="texts">Tekstiviestit</button><button type="button" data-va="atons">Turvalaitteet</button><button type="button" data-va="other">Muut</button></span>
         <label style="margin:0" id="vaRfOnlyL"><input type="checkbox" id="vaRfOnly"> Vain oma vastaanotin</label>
         <a href="#" id="vaCfg" class="muted" style="margin-left:auto" title="AIS-asetukset (lähde, säde, oma vastaanotin)">AIS-asetukset</a>
       </div>
@@ -2651,6 +2652,14 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="scroll" id="vaShipsBox" style="max-height:460px">
         <table><thead><tr><th>Alus</th><th>Tyyppi</th><th class="num">Nopeus</th><th class="num">Etäisyys</th><th>Lähde</th></tr></thead><tbody id="vaBody"></tbody></table>
         <div class="empty" id="vaEmpty">Ei laivoja.</div>
+      </div>
+      <div id="vaAtonsWrap" style="display:none"><h3 style="margin-top:12px">Turvalaitteet</h3>
+        <div class="scroll" id="vaAtonsBox"><table class="aistxt"><thead><tr><th>Turvalaite</th><th>Tila</th><th class="num">Etäisyys</th><th>Kuultu</th></tr></thead><tbody id="vaAtons"></tbody></table>
+        <div class="empty" id="vaAtonsEmpty">Turvalaitteita ei ole vielä kuultu. Ne lähettävät yleensä kolmen minuutin välein.</div></div>
+      </div>
+      <div id="vaOtherWrap" style="display:none"><h3 style="margin-top:12px">Muut viestit</h3>
+        <div class="scroll" id="vaOtherBox"><table class="aistxt"><thead><tr><th>Kuultu</th><th>Keneltä → kenelle</th><th>Viesti</th></tr></thead><tbody id="vaOther"></tbody></table>
+        <div class="empty" id="vaOtherEmpty">Muita viestejä ei ole vielä kuultu.</div></div>
       </div>
     </div>
   </section>

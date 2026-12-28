@@ -1751,9 +1751,29 @@ $("btnMapSave").onclick = async () => { $("mapErr").textContent = ""; const ok =
 // ---------------- laivat (AIS) ----------------
 const AIS_GROUPS = {cargo: ["Rahtialukset", "#43a047"], tanker: ["Säiliöalukset", "#e53935"], passenger: ["Matkustaja-alukset ja lautat", "#1e88e5"],
   special: ["Hinaajat, luotsit ja erikoisalukset", "#fb8c00"], fishing: ["Kalastusalukset", "#a1887f"],
-  pleasure: ["Huviveneet ja purjeveneet", "#ab47bc"], other: ["Muut ja tuntemattomat", "#9e9e9e"]};
+  pleasure: ["Huviveneet ja purjeveneet", "#ab47bc"], other: ["Muut ja tuntemattomat", "#9e9e9e"],
+  sar: ["Pelastusilma-alukset", "#ffd54f"], sart: ["Hätälähettimet", "#ff1744"]};
+const AIS_ALWAYS = ["sar", "sart"];          // näkyvät alustyyppien suodattimesta riippumatta
+const AIS_ATON_COLOR = "#26a69a";
+const AIS_ATON = {0: "tyyppi ei tiedossa", 1: "vertailupiste", 2: "tutkamajakka", 3: "kiinteä merirakenne", 4: "hylyn hätämerkki", 5: "loisto", 6: "sektoriloisto",
+  7: "linjaloisto", 8: "linjaloisto", 9: "pohjoismerkki", 10: "itämerkki", 11: "etelämerkki", 12: "länsimerkki", 13: "vasemman puolen merkki",
+  14: "oikean puolen merkki", 15: "väylän haaran merkki", 16: "väylän haaran merkki", 17: "karimerkki", 18: "turvavesimerkki", 19: "erikoismerkki",
+  20: "pohjoismerkki", 21: "itämerkki", 22: "etelämerkki", 23: "länsimerkki", 24: "vasemman puolen merkki", 25: "oikean puolen merkki", 26: "väylän haaran merkki",
+  27: "väylän haaran merkki", 28: "karimerkki", 29: "turvavesimerkki", 30: "erikoismerkki", 31: "majakkalaiva tai suurpoiju"};
+const aisAtonType = a => T(AIS_ATON[a.aid] || AIS_ATON[0]) + (a.virtual ? " · " + T("virtuaalinen") : "");
+function aisAtonState(a) {
+  const bad = [a.off ? T("pois paikaltaan") : "", a.light === 3 ? T("valossa vika") : "", a.racon === 3 ? T("tutkamajakassa vika") : "", a.alarm ? T("laite ilmoittaa viasta") : ""].filter(Boolean);
+  const ok = [a.off === false ? T("paikallaan") : "", a.light === 1 ? T("valo palaa") : a.light === 2 ? T("valo ei pala") : ""].filter(Boolean);
+  return bad.map(x => `<b class="bad">${esc(x)}</b>`).concat(ok.map(esc)).join("<br>") || `<span class="muted">${esc(T("ei tilatietoa"))}</span>`;
+}
+function aisAtonIcon(a) {
+  const c = a.bad ? col("--bad") : AIS_ATON_COLOR;
+  return L.divIcon({className: "stamark", iconSize: [16, 16], iconAnchor: [8, 8], html: `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1 L15 8 L8 15 L1 8 Z" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="1.8"${a.virtual ? ' stroke-dasharray="3 2"' : ""}/><path d="M8 5 V11 M5 8 H11" stroke="${c}" stroke-width="1.8"/></svg>`});
+}
+const aisAtonPopup = a => [`<b>${esc(aisWho(a.mmsi, a.name))}</b> <span class="muted">${esc(T("Turvalaite"))}</span>`, esc(aisAtonType(a)), aisAtonState(a),
+  `<span class="muted">MMSI ${esc(a.mmsi)} · ${esc(T("kuultu {a}", {a: ago(a.time)}))} · ${esc(T("oma vastaanotin"))}</span>`].join("<br>");
 const AIS_NAV = {0: "kulussa konevoimalla", 1: "ankkurissa", 2: "ei ohjailtavissa", 3: "rajoitettu ohjailukyky", 4: "syväyksen rajoittama",
-  5: "laiturissa", 6: "karilla", 7: "kalastamassa", 8: "kulussa purjein"};
+  5: "laiturissa", 6: "karilla", 7: "kalastamassa", 8: "kulussa purjein", 14: "hätälähetys käynnissä"};
 // ---------- tieliikennetiedotteet kartalle (Digitraffic; sama haku kuin Palvelut-välilehdellä) ----------
 let covTrf = null, trfLoadedFor = null, trfAt = 0;
 const TRF_STYLE = {TRAFFIC_ANNOUNCEMENT: ["#e65100", "!"], ROAD_WORK: ["#f9a825", "⚒"], WEIGHT_RESTRICTION: ["#6a1b9a", "t"], EXEMPTED_TRANSPORT: ["#1565c0", "⇄"]};
@@ -1878,7 +1898,7 @@ function warnLegend() {
   st.style.display = "";
 }
 let aisDirways = [], aisShown = 0;
-let covAis = null, aisData = [], aisTimer = null, aisAttr = "", aisLoadedFor = null, aisBusy = false, aisRfFor = null, aisAt = 0;
+let covAis = null, aisData = [], aisAtonData = [], aisTimer = null, aisAttr = "", aisLoadedFor = null, aisBusy = false, aisRfFor = null, aisAt = 0;
 // Laivat haetaan, kun palvelimen tieto on päivittynyt (S.ais.updated muuttuu) – ei odoteta seuraavaa kierrosta.
 function aisMaybeLoad() {
   if (!covMap || !covAis || !covMap.hasLayer(covAis) || aisBusy) return;
@@ -1900,6 +1920,9 @@ function aisStatus() {        // tila kartan selitteeseen: haetaan / virhe / ei 
 function aisCfg() { return (S.config && S.config.ais) || {}; }
 function aisIcon(s) {
   const c = (AIS_GROUPS[s.group] || AIS_GROUPS.other)[1];
+  if (s.group === "sar") return L.divIcon({className: "stamark", iconSize: [26, 26], iconAnchor: [13, 13], html: acSvg("heli", c, 26, s.cog != null ? s.cog : 0)});
+  if (s.group === "sart") return L.divIcon({className: "stamark", iconSize: [20, 20], iconAnchor: [10, 10],
+    html: `<svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="${col("--bg")}" fill-opacity=".6" stroke="${c}" stroke-width="2.4"/><path d="M4.5 4.5 L15.5 15.5 M15.5 4.5 L4.5 15.5" stroke="${c}" stroke-width="2.4"/></svg>`});
   const dir = s.heading != null ? s.heading : s.cog;
   const moving = (s.sog || 0) >= 0.5 && dir != null;
   const svg = moving
@@ -1915,6 +1938,7 @@ function aisPopup(s) {
   r.push(`<b>${esc(s.name || "MMSI " + s.mmsi)}</b> <span class="muted">${esc(T(g[0]))}${s.type ? " (" + esc(s.type) + ")" : ""}</span>`);
   r.push(`MMSI ${esc(s.mmsi)}${s.call ? " · " + esc(T("Kutsu")) + " " + esc(s.call) : ""}${s.imo ? " · IMO " + esc(s.imo) : ""}`);
   if (s.sog != null) r.push(`${esc(T("Nopeus"))}: ${esc(dec(s.sog.toFixed(1)))} kn${s.cog != null ? " · " + esc(T("Suunta")) + " " + Math.round(s.cog) + "°" : ""}`);
+  if (s.alt != null) r.push(`${esc(T("Korkeus"))}: ${esc(IMPERIAL() ? Math.round(s.alt * 3.28084) + " ft" : Math.round(s.alt) + " m")}`);
   if (s.nav != null && AIS_NAV[s.nav]) r.push(esc(T(AIS_NAV[s.nav])));
   const dims = [s.length ? `${esc(T("Pituus"))} ${esc(s.length)} m` : "", s.draught ? `${esc(T("Syväys"))} ${esc(dec(String(s.draught)))} m` : ""].filter(Boolean);
   if (dims.length) r.push(dims.join(" · "));
@@ -1932,7 +1956,7 @@ function aisPopup(s) {
 function renderAis() {
   if (!covAis) return;
   const c = aisCfg(), types = new Set(c.types || []);
-  const shown = aisData.filter(s => types.has(s.group) && !(c.hide_moored && (s.nav === 1 || s.nav === 5)));
+  const shown = aisData.filter(s => (types.has(s.group) || AIS_ALWAYS.includes(s.group)) && !(c.hide_moored && (s.nav === 1 || s.nav === 5)));
   aisShown = shown.length;
   const lines = [];
   (aisDirways || []).forEach((f, i) => {       // talvimerenkulun avustusreitit
@@ -1941,10 +1965,13 @@ function renderAis() {
       make: () => L.polyline(l.map(c => [c[1], c[0]]), {color: "#29b6f6", weight: 2, dashArray: "6 5", opacity: 0.85, interactive: true}).bindTooltip(esc(name), {sticky: true})}));
   });
   shown.forEach(s => { if (s.trail && s.trail.length) lines.push(markTrail(s.mmsi, [...s.trail, [s.lat, s.lon]], (AIS_GROUPS[s.group] || AIS_GROUPS.other)[1])); });
-  markSync(covMap, covAis, shown.map(s => ({id: s.mmsi, at: [s.lat, s.lon], icon: () => aisIcon(s), off: 8, cls: "covlbl",
-    label: esc(s.name || String(s.mmsi)), perm: covLabels, popup: () => aisPopup(s)})), lines);
+  const atons = c.atons === false ? [] : aisAtonData.filter(a => a.lat != null);
+  markSync(covMap, covAis, shown.map(s => ({id: s.mmsi, at: [s.lat, s.lon], icon: () => aisIcon(s), off: 8, cls: "covlbl", z: AIS_ALWAYS.includes(s.group) ? 1000 : 0,
+    label: esc(s.name || String(s.mmsi)), perm: covLabels, popup: () => aisPopup(s)})).concat(atons.map(a => ({id: "a" + a.mmsi, at: [a.lat, a.lon],
+    icon: () => aisAtonIcon(a), off: 8, cls: "covlbl", label: esc(aisWho(a.mmsi, a.name)), perm: covLabels && a.bad, popup: () => aisAtonPopup(a)}))), lines);
   const on = covMap && covMap.hasLayer(covAis);
-  $("covAisLegend").innerHTML = on ? `<span class="stalegend">` + Object.entries(AIS_GROUPS).filter(([k]) => types.has(k)).map(([k, v]) =>
+  $("covAisLegend").innerHTML = on ? `<span class="stalegend">` + Object.entries(AIS_GROUPS).filter(([k]) => types.has(k) || (AIS_ALWAYS.includes(k) && shown.some(s => s.group === k)))
+    .concat(atons.length ? [["aton", ["Turvalaitteet", AIS_ATON_COLOR]]] : []).map(([k, v]) =>
     `<span><svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="2" transform="rotate(45 6 6)" fill="${v[1]}"/></svg> ${esc(T(v[0]))}</span>`).join("") + `</span>` : "";
   aisStatus();
 }
@@ -1952,7 +1979,7 @@ async function aisLoad() {
   if (!covMap || !covMap.hasLayer(covAis)) return;
   aisBusy = true; aisAt = Date.now();
   let j; try { j = await (await fetchT("/api/ais" + (trailMin("ships") ? "?trail=" + trailMin("ships") : ""), 20000)).json(); } catch (e) { aisBusy = false; return; } finally { aisBusy = false; }
-  aisData = j.ships || []; aisDirways = j.dirways || [];
+  aisData = j.ships || []; aisDirways = j.dirways || []; aisAtonData = j.atons || [];
   aisLoadedFor = (j.state && j.state.updated) || aisLoadedFor; aisRfFor = ((j.state && j.state.rf) || {}).last || aisRfFor;
   renderAis(); aisStatus();
 }
@@ -1974,22 +2001,22 @@ function aisLayerChanged() {
   clearInterval(aisTimer);
   aisLoadedFor = null;
   if (on) { aisLoad(); aisTimer = setInterval(() => { if (TAB === "aprs") aisLoad(); }, 60000); }   // varalla; yleensä tilan päivitys hakee
-  else { aisData = []; renderAis(); }
+  else { aisData = []; aisAtonData = []; renderAis(); }
   aisStatus();
   if (!!aisCfg().enabled !== on) saveCfg({ais: {enabled: on}}).then(j => { if (j.ok) { S.config = j.config; aisLoad(); } });
 }
 function fillAisFilter() {
   const c = aisCfg(), t = new Set(c.types || []);
   document.querySelectorAll("[data-aisg]").forEach(cb => { cb.checked = t.has(cb.dataset.aisg); });
-  $("aisMoored").checked = !!c.hide_moored;
+  $("aisMoored").checked = !!c.hide_moored; $("aisAtons").checked = c.atons !== false;
 }
 async function saveAisFilter() {
   const types = [...document.querySelectorAll("[data-aisg]")].filter(cb => cb.checked).map(cb => cb.dataset.aisg);
-  const j = await saveCfg({ais: {types, hide_moored: $("aisMoored").checked}});
+  const j = await saveCfg({ais: {types, hide_moored: $("aisMoored").checked, atons: $("aisAtons").checked}});
   if (j.ok) { S.config = j.config; renderAis(); }
 }
 document.querySelectorAll("[data-aisg]").forEach(cb => { cb.onchange = saveAisFilter; });
-$("aisMoored").onchange = saveAisFilter;
+$("aisMoored").onchange = $("aisAtons").onchange = saveAisFilter;
 $("aisFiltBtn").onclick = e => { e.stopPropagation(); fillAisFilter(); $("aisPanel").hidden = !$("aisPanel").hidden;
   $("aisFiltBtn").setAttribute("aria-expanded", String(!$("aisPanel").hidden)); };
 document.addEventListener("click", e => { if (!$("aisPanel").hidden && !e.target.closest("#aisFilt")) { $("aisPanel").hidden = true; $("aisFiltBtn").setAttribute("aria-expanded", "false"); } });

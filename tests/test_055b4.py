@@ -99,6 +99,6 @@ def test_filter_in_the_ship_section():
         assert v in html
     assert "vaTextOnly" not in html + js
     f = feed()
-    for k in ("pos", "static", "text", "base", "aton", "other"):
+    for k in ("pos", "sar", "static", "text", "base", "aton", "other"):
         assert f"{k}: " in next(x for x in js.splitlines() if x.startswith("const AIS_KINDS")), k
     assert f.rf["kinds"] == {}

@@ -411,10 +411,15 @@ and undocumented; the integration follows Pat 1.0.
   aisstream.io) and/or your **own AIS receiver**: a radio on a sound card, radio type *Sound card (app's own Direwolf)*
   with speed *AIS (ships, 9600)*. The radio needs a 9600 bps data output (not speaker audio) and the AIS channel
   161.975 or 162.025 MHz. Ships from your own receiver are also shown on the APRS map. The filter
-  *All / Ships / Text messages* shows the ships and the text messages heard by your own receiver together or separately.
+  *All / Ships / Text messages / Navigation aids / Other* shows the ships and the messages heard by your own receiver
+  together or separately.
   Text messages include safety messages (AIS messages 12 and 14) and international texts sent as binary messages (6 and
   8). The line *Messages received* tells what else the receiver has heard: positions, ship details, base stations and
-  navigation aids. Aircraft have the emergency squawk alert (7700, 7500, optionally 7600). *Only those that sent text
+  navigation aids. *Navigation aids* are lights, buoys and other marks: the list and the map show the name, type and
+  status, with a mark that is off position or has a light fault in red. *Other* shows in plain language, for example,
+  weather data, port traffic signals, berths, area notices and base stations, if they are transmitted in your area.
+  Rescue helicopters and aircraft and distress transmitters are always shown on the map when they are heard. The app does
+  not replace navigation equipment. Aircraft have the emergency squawk alert (7700, 7500, optionally 7600). *Only those that sent text
   messages* shows only aircraft that sent an ACARS/VDL2 text message, with the latest message on the row. The tab also holds the alert log.
 - **Aircraft messages (ACARS/VDL2)** from your own SDR receiver on the local network: acarsdec, dumpvdl2 or vdlm2dec sends
   JSON messages to the app over UDP (default ports 5550 and 5555), or the app reads the TCP ports of acars_router in an

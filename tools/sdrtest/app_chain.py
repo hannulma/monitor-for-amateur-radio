@@ -161,11 +161,15 @@ async def main():
     assert mon.cfg["ais"]["enabled"] and mon.cfg["ais"]["source"] == "none", mon.cfg["ais"]
     await until("laivat AIS-catcherilta", lambda: len(ships()) == 3)
     print(ships(), snap(o)["msgs"], "viestiä")
-    assert ships()[230123250] == "FINLANDIA TEST" and snap(o)["ships"] == 3, mon.ais.ship_list()
+    assert ships()[230123250] == "FINLANDIA TEST" and snap(o)["ships"] in (3, 4), mon.ais.ship_list()
     await until("laivojen tekstiviestit", lambda: len(mon.ais.rf_texts) == 3)
     print({x["name"] or x["mmsi"]: (x["text"], x["to_name"], x["n"]) for x in mon.ais.snapshot()["rf_texts"]}, mon.ais.rf["kinds"])
     assert {x["text"] for x in mon.ais.rf_texts} == {"GALE WARNING GULF OF FINLAND", "PASSING ON YOUR PORT SIDE", "HELLO FROM MERI"}
-    assert mon.ais.rf["kinds"].get("base"), mon.ais.rf
+    await until("turvalaitteet, pelastushelikopteri ja sää", lambda: len(mon.ais.rf_atons) == 2 and 111230001 in mon.ais.rf_ships
+                and {"met", "base", "slots"} <= {x["what"] for x in mon.ais.other_list()})
+    print(mon.ais.aton_list(), mon.ais.other_list())
+    assert [a["name"] for a in mon.ais.aton_list() if a["bad"]] == ["POIJU 12 TEST"] and mon.ais.snapshot()["rf"]["aton_bad"] == 1
+    assert next(x for x in mon.ais.other_list() if x["what"] == "met")["data"]["temp"] == -3.5
     procs += [hub.jobs[o]["stick"].proc, hub.jobs[o]["dec"]]
     mon.ais.rf_ships.clear()
     # Airspy R2: samat käytöt, näytteet airspyrx-ohjelmalta

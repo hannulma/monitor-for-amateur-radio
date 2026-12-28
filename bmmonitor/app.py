@@ -2710,7 +2710,7 @@ def make_app(mon: Monitor) -> web.Application:
 
     async def ais_ships(request):
         return web.json_response({"ok": True, "ships": mon.ais.ship_list(trail_q(request)), "state": mon.ais.snapshot(),
-                                  "dirways": mon.ais.dirways})
+                                  "dirways": mon.ais.dirways, "atons": mon.ais.aton_list(), "other": mon.ais.other_list()})
 
     async def prop_data(request):
         q = request.query

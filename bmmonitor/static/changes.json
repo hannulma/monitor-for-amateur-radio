@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b1",
+      "date": "2026-12-28",
+      "new": [
+        {
+          "fi": "Turvalaitteet eli loistot, poijut ja muut merimerkit näkyvät omassa näkymässään Valvonta-välilehdellä ja APRS-kartalla. Merkki, joka on pois paikaltaan tai jonka valossa on vika, näkyy punaisena.",
+          "en": "Navigation aids (lights, buoys and other marks) have their own view in the Monitoring tab and are shown on the APRS map. A mark that is off position or has a light fault is shown in red."
+        },
+        {
+          "fi": "Muut-näkymä kertoo selkokielellä, mitä muuta AIS-vastaanotin kuulee: säätiedot, sataman liikennevalot, laituripaikat, aluetiedotteet, tukiasemat ja niiden aikavaraukset.",
+          "en": "The Other view tells in plain language what else the AIS receiver hears: weather data, port traffic signals, berths, area notices, base stations and their slot reservations."
+        },
+        {
+          "fi": "Kartan Laivat-valikossa voi piilottaa turvalaitteet.",
+          "en": "You can hide the navigation aids in the Ships menu of the map."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Pelastushelikopterit ja -lentokoneet jäivät pois laivalistalta ja kartalta, vaikka oma vastaanotin kuuli ne. Nyt ne näkyvät aina, samoin AIS-hätälähettimet, joita alustyyppien suodatin saattoi piilottaa kartalta.",
+          "en": "Rescue helicopters and aircraft were missing from the ship list and the map although your own receiver heard them. They are now always shown, and so are AIS distress transmitters, which the ship type filter could hide on the map."
+        }
+      ]
+    },
+    {
       "v": "0.55.0",
       "date": "2026-12-27",
       "stable": true,

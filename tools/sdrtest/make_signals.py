@@ -283,7 +283,30 @@ def ais_texts():
     return [pad(head(14, 2300050) + text("GALE WARNING GULF OF FINLAND")),
             pad(head(12, SHIPS[0][0]) + bits(SHIPS[1][0], 30) + [0, 0] + text("PASSING ON YOUR PORT SIDE")),
             pad(head(8, SHIPS[2][0]) + bits(1, 10) + bits(0, 6) + [0] + bits(1, 11) + text("HELLO FROM MERI")),
-            bits(4, 6) + [0, 0] + bits(2300050, 30) + [0] * 130]
+            bits(4, 6) + [0, 0] + bits(2300050, 30) + bits(2026, 14) + bits(12, 4) + bits(28, 5) + bits(9, 5) + bits(30, 6) + bits(15, 6) + [1]
+            + _ll(60.155, 24.955) + bits(7, 4) + [0] * 30]
+
+
+def _ll(lat, lon, nlon=28, div=600000):
+    """Pituus- ja leveysaste AIS:n järjestyksessä (pituus ensin)."""
+    return bits(int(round(lon * div)) % (1 << nlon), nlon) + bits(int(round(lat * div)) % (1 << (nlon - 1)), nlon - 1)
+
+
+def ais_more():
+    """Pelastusilma-alus (9), kaksi turvalaitetta (21, jälkimmäinen pois paikaltaan ja valossa vika), sää (8, DAC 1 FI 31) ja aikavaraus (20)."""
+    head = lambda t, mmsi: bits(t, 6) + [0, 0] + bits(mmsi, 30)                               # noqa: E731
+
+    def aton(mmsi, aid, name, lat, lon, off=0, status=0, virtual=0):
+        return (head(21, mmsi) + bits(aid, 5) + _six(name, 20) + [1] + _ll(lat, lon) + [0] * 30 + bits(1, 4) + bits(20, 6) + [off] + bits(status, 8)
+                + [0, virtual, 0, 0])
+    met = (head(8, 2300050) + [0, 0] + bits(1, 10) + bits(31, 6) + _ll(60.105, 24.975, 25, 60000) + [0] + bits(28, 5) + bits(9, 5) + bits(20, 6)
+           + bits(16, 7) + bits(23, 7) + bits(220, 9) + bits(230, 9) + bits(-35 % 2048, 11) + bits(87, 7) + bits(501, 10) + bits(1008 - 799, 9) + bits(1, 2)
+           + [0] + bits(54, 7) + bits(1035, 12) + bits(0, 2) + bits(255, 8) + bits(360, 9) + (bits(255, 8) + bits(360, 9) + bits(31, 5)) * 2
+           + bits(12, 8) + bits(5, 6) + bits(210, 9) + bits(255, 8) + bits(63, 6) + bits(360, 9) + bits(13, 4) + bits(8, 10) + bits(7, 3) + bits(510, 9) + bits(3, 2) + [0] * 10)
+    return [head(9, 111230001) + bits(300, 12) + bits(118, 10) + [1] + _ll(60.19, 24.80) + bits(850, 12) + bits(20, 6) + [0] * 34,
+            aton(992300011, 6, "HARMAJA TEST", 60.105, 24.975, status=0b11100010),
+            aton(992300012, 24, "POIJU 12 TEST", 60.12, 24.93, off=1, status=0b11100110), met,
+            head(20, 2300050) + [0, 0] + bits(200, 12) + bits(5, 4) + bits(7, 3) + bits(750, 11)]
 
 
 def ais_burst(payload, off, rate=ARATE):
@@ -327,12 +350,12 @@ def ais_burst(payload, off, rate=ARATE):
 
 
 def ais(path, secs=6.0):
-    """Kolme laivaa ja kolme tekstiviestiä Helsingin edustalla, lähetykset vuorotellen kanavilla A (161,975) ja B (162,025), keskitaajuus 162,000 MHz."""
+    """Kolme laivaa, tekstiviestejä, turvalaitteita ja muita viestejä Helsingin edustalla, lähetykset vuorotellen kanavilla A (161,975) ja B (162,025), keskitaajuus 162,000 MHz."""
     rnd = random.Random(3)
     n = int(ARATE * secs)
     block = bytes(127 + rnd.randint(-1, 2) for _ in range(65521))
     out = bytearray((block * (2 * n // len(block) + 1))[:2 * n])
-    msgs, step = ais_messages() + ais_texts(), 0.09
+    msgs, step = ais_messages() + ais_texts() + ais_more(), 0.09
     for k in range(int((secs - 0.2) / step)):
         ph = ais_burst(msgs[k % len(msgs)], -25000 if (k + k // len(msgs)) % 2 else 25000)
         s0 = int((0.05 + k * step) * ARATE)

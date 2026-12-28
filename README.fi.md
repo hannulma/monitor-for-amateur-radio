@@ -405,10 +405,14 @@ Kaksi saraketta: **Laivat (AIS)** ja **Lentokoneet** listoina etäisyyden mukaan
 (Digitraffic tai aisstream.io) ja/tai **omalta AIS-vastaanottimelta**: radio äänikortin kautta, radiotyypiksi
 *Äänikortti (ohjelman oma Direwolf)* ja nopeudeksi *AIS (laivat, 9600)*. Radiosta tarvitaan 9600 bps -datalähtö
 (ei kaiutinääni) ja AIS-kanava 161,975 tai 162,025 MHz. Oman vastaanottimen laivat näkyvät myös APRS-kartalla.
-Laivojen suodatin *Kaikki / Laivat / Tekstiviestit* näyttää laivat ja oman vastaanottimen kuulemat tekstiviestit yhdessä
-tai erikseen. Tekstiviesteihin kuuluvat turvallisuusviestit (AIS-viestit 12 ja 14) sekä binääriviesteinä lähetetyt
+Laivojen suodatin *Kaikki / Laivat / Tekstiviestit / Turvalaitteet / Muut* näyttää laivat ja oman vastaanottimen kuulemat
+viestit yhdessä tai erikseen. Tekstiviesteihin kuuluvat turvallisuusviestit (AIS-viestit 12 ja 14) sekä binääriviesteinä lähetetyt
 kansainväliset tekstit (6 ja 8). Rivi *Vastaanotetut viestit* kertoo, mitä muuta vastaanotin on kuullut: sijainteja,
-alustietoja, tukiasemia ja turvalaitteita. Lentokoneiden kohdalla on hätäkoodihälytys (7700, 7500, valinnaisesti 7600).
+alustietoja, tukiasemia ja turvalaitteita. *Turvalaitteet* ovat loistoja, poijuja ja muita merimerkkejä: listalla ja
+kartalla näkyvät nimi, tyyppi ja tila, ja punaisella merkki, joka on pois paikaltaan tai jonka valossa on vika. *Muut*
+näyttää selkokielellä esimerkiksi säätiedot, sataman liikennevalot, laituripaikat, aluetiedotteet ja tukiasemat, jos
+niitä lähetetään alueellasi. Pelastushelikopterit ja -lentokoneet sekä hätälähettimet näkyvät kartalla aina, kun ne
+kuuluvat. Ohjelma ei korvaa navigointilaitteita. Lentokoneiden kohdalla on hätäkoodihälytys (7700, 7500, valinnaisesti 7600).
 Valinta *Vain tekstiviestejä lähettäneet* näyttää vain koneet, joilta on tullut ACARS/VDL2-tekstiviesti; viimeisin
 viesti näkyy rivillä.
 **Lentokoneiden viestit (ACARS/VDL2)**: omalta SDR-vastaanottimelta lähiverkosta – acarsdec, dumpvdl2 tai vdlm2dec
