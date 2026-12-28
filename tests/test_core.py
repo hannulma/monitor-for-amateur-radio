@@ -2145,10 +2145,12 @@ def test_splash_in_page(tmp_path):
         await web.TCPSite(runner, "127.0.0.1", port).start()
         loop = asyncio.get_running_loop()
         body = await loop.run_in_executor(None, lambda: urllib.request.urlopen(
-            f"http://127.0.0.1:{port}/", timeout=5).read().decode("utf-8"))
-        r = await loop.run_in_executor(None, lambda: urllib.request.urlopen(
-            f"http://127.0.0.1:{port}/static/app.js?v=x", timeout=5))
-        js = (r.read().decode("utf-8"), r.headers.get("Content-Type"), r.headers.get("Cache-Control"))
+            f"http://127.0.0.1:{port}/", timeout=20).read().decode("utf-8"))
+
+        def script():        # luku omassa säikeessä: silmukassa se estäisi palvelinta lähettämästä loppua
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/static/app.js?v=x", timeout=20) as r:
+                return r.read().decode("utf-8"), r.headers.get("Content-Type"), r.headers.get("Cache-Control")
+        js = await loop.run_in_executor(None, script)
         await runner.cleanup()
         return body, js
     html, (js, ctype, cc) = asyncio.run(run())
