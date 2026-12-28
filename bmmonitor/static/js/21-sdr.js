@@ -37,9 +37,11 @@ function sdrTestLine(t) {
   return t.ok ? `<span class="ok">${esc(T("Tikku toimii. Viritin: {t}.", {t: t.tuner || "–"}))}</span>` : `<span class="bad">${esc(t.error)}</span>`;
 }
 const sdrUseOpts = (r, use) => Object.keys(SDR_USE).map(k => `<option value="${k}"${k === use ? " selected" : ""}>${esc(T(SDR_USE[k]) + ((r.far || []).includes(k) ? " – " + T("viritin ei yllä") : ""))}</option>`).join("");
-// lentokoneita on kuunneltu yli 5 minuuttia kuulematta yhtään: todennäköisin syy on antenni
+// lentokoneita on kuunneltu yli 5 minuuttia kuulematta yhtään: todennäköisin syy on antenni; pienennetty vahvistus kerrotaan ensin
+const sdrLowGain = r => { const g = sdrConf(r.id).gain, a = r.gains || SDR_GAINS; return r.family !== "airspy" && g != null && a.length > 1 && g < Math.max(...a) ? g : null; };
 const sdrQuiet = r => (r.use === "adsb" || r.use === "both") && r.st === "ok" && r.quiet >= 5
-  ? T("Yhtään lentokonetta ei ole kuulunut {n} minuuttiin. Lentokoneet lähettävät 1090 MHz:llä, jota VHF-antenni ja pitkä kaapeli vaimentavat. Kokeile noin 7 cm:n piiska-antennia ikkunan ääressä.", {n: r.quiet}) : "";
+  ? (sdrLowGain(r) == null ? "" : T("Vahvistus on {g} dB. Valitse Vahvistus: Automaattinen, niin lentokoneille käytetään suurinta vahvistusta.", {g: dec(sdrLowGain(r))}) + " ")
+    + T("Yhtään lentokonetta ei ole kuulunut {n} minuuttiin. Lentokoneet lähettävät 1090 MHz:llä, jota VHF-antenni ja pitkä kaapeli vaimentavat. Kokeile noin 7 cm:n piiska-antennia ikkunan ääressä.", {n: r.quiet}) : "";
 function sdrCard(r) {
   const gains = r.gains || SDR_GAINS, air = r.family === "airspy", c = sdrConf(r.id), use = c.use || "off", pre = S.sdr.aprs || [], hz = c.hz || (pre[0] || {}).hz || 144800000, own = use === "aprs" && !pre.some(p => p.hz === hz);
   const dis = sdrView() ? " disabled" : "", f = (l, x, h) => `<div class="fld"><label>${esc(T(l))}</label>${x}${h ? `<div class="hint">${esc(T(h))}</div>` : ""}</div>`;

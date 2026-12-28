@@ -3527,6 +3527,7 @@
     "SDR-tikku kuuntelee lentokoneita, mutta lähteeksi on valittu muu.": "The SDR dongle is listening to aircraft, but another source is selected.",
     "Käytä tikkua": "Use the dongle",
     "Yhtään lentokonetta ei ole kuulunut {n} minuuttiin. Lentokoneet lähettävät 1090 MHz:llä, jota VHF-antenni ja pitkä kaapeli vaimentavat. Kokeile noin 7 cm:n piiska-antennia ikkunan ääressä.": "No aircraft heard for {n} minutes. Aircraft transmit on 1090 MHz, which a VHF antenna and a long cable weaken. Try a whip antenna of about 7 cm by a window.",
+    "Vahvistus on {g} dB. Valitse Vahvistus: Automaattinen, niin lentokoneille käytetään suurinta vahvistusta.": "The gain is {g} dB. Select Gain: Automatic to use the highest gain for aircraft.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -3722,5 +3722,6 @@ window.I18N_LANGS.de = {
     "The SDR dongle is listening to aircraft, but another source is selected.": "Der SDR-Stick hört Flugzeuge ab, aber es ist eine andere Quelle gewählt.",
     "Use the dongle": "Stick verwenden",
     "No aircraft heard for {n} minutes. Aircraft transmit on 1090 MHz, which a VHF antenna and a long cable weaken. Try a whip antenna of about 7 cm by a window.": "Seit {n} Minuten kein Flugzeug gehört. Flugzeuge senden auf 1090 MHz, das eine VHF-Antenne und ein langes Kabel dämpfen. Probiere eine etwa 7 cm lange Stabantenne am Fenster.",
+    "The gain is {g} dB. Select Gain: Automatic to use the highest gain for aircraft.": "Die Verstärkung beträgt {g} dB. Wähle Verstärkung: Automatisch, dann wird für Flugzeuge die höchste Verstärkung verwendet.",
 
 };

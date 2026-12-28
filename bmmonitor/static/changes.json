@@ -6,8 +6,8 @@
       "date": "2026-12-28",
       "new": [
         {
-          "fi": "Jos SDR-tikku ei kuule yhtään lentokonetta viiteen minuuttiin, ohjelma kertoo todennäköisimmän syyn: VHF-antenni kuulee 1090 MHz:n signaaleja huonosti.",
-          "en": "If the SDR dongle hears no aircraft for five minutes, the app tells the most likely reason: a VHF antenna hears 1090 MHz signals poorly."
+          "fi": "Jos SDR-tikku ei kuule yhtään lentokonetta viiteen minuuttiin, ohjelma kertoo todennäköisimmät syyt: VHF-antenni kuulee 1090 MHz:n signaaleja huonosti, tai tikun vahvistus on säädetty pieneksi.",
+          "en": "If the SDR dongle hears no aircraft for five minutes, the app tells the most likely reasons: a VHF antenna hears 1090 MHz signals poorly, or the dongle's gain has been set low."
         },
         {
           "fi": "Tikun testiraportti kertoo myös lentokoneiden vastaanotosta: näytteet, kohinan ja viestit viimeisen minuutin ajalta.",

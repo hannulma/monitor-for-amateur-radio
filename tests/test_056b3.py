@@ -59,3 +59,4 @@ def test_guidance_in_the_page():
     html, m, s = ((STATIC / p).read_text("utf-8") for p in ("index.html", "js/10-kartat.js", "js/21-sdr.js"))
     assert "Toinen vastaanotin lähiverkossa (dump1090, readsb, tar1090)" in html and "adsbUseSdr" in m
     assert s.count("sdrQuiet(r)") == 2 and "r.quiet >= 5" in s
+    assert "sdrLowGain" in s and 'r.family !== "airspy"' in s   # Airspyn vahvistus on eri asteikolla

@@ -3700,5 +3700,6 @@ window.I18N_LANGS.nb = {
     "The SDR dongle is listening to aircraft, but another source is selected.": "SDR-dongelen lytter på fly, men en annen kilde er valgt.",
     "Use the dongle": "Bruk dongelen",
     "No aircraft heard for {n} minutes. Aircraft transmit on 1090 MHz, which a VHF antenna and a long cable weaken. Try a whip antenna of about 7 cm by a window.": "Ingen fly hørt på {n} minutter. Fly sender på 1090 MHz, som en VHF-antenne og en lang kabel demper. Prøv en omtrent 7 cm lang piskantenne ved et vindu.",
+    "The gain is {g} dB. Select Gain: Automatic to use the highest gain for aircraft.": "Forsterkningen er {g} dB. Velg Forsterkning: Automatisk, så brukes høyeste forsterkning for fly.",
 
 };

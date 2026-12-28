@@ -3714,5 +3714,6 @@ window.I18N_LANGS.it = {
     "The SDR dongle is listening to aircraft, but another source is selected.": "La chiavetta SDR ascolta gli aerei, ma è selezionata un'altra fonte.",
     "Use the dongle": "Usa la chiavetta",
     "No aircraft heard for {n} minutes. Aircraft transmit on 1090 MHz, which a VHF antenna and a long cable weaken. Try a whip antenna of about 7 cm by a window.": "Nessun aereo ricevuto da {n} minuti. Gli aerei trasmettono a 1090 MHz, frequenza che un'antenna VHF e un cavo lungo attenuano. Prova un'antenna a stilo di circa 7 cm vicino a una finestra.",
+    "The gain is {g} dB. Select Gain: Automatic to use the highest gain for aircraft.": "Il guadagno è di {g} dB. Scegli Guadagno: Automatico per usare il guadagno massimo per gli aerei.",
 
 };

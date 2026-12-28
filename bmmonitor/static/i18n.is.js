@@ -3700,5 +3700,6 @@ window.I18N_LANGS.is = {
     "The SDR dongle is listening to aircraft, but another source is selected.": "SDR-lykillinn hlustar á flugvélar en annar uppruni er valinn.",
     "Use the dongle": "Nota lykilinn",
     "No aircraft heard for {n} minutes. Aircraft transmit on 1090 MHz, which a VHF antenna and a long cable weaken. Try a whip antenna of about 7 cm by a window.": "Engin flugvél hefur heyrst í {n} mínútur. Flugvélar senda á 1090 MHz sem VHF-loftnet og langur kapall deyfa. Prófaðu um 7 cm stangarloftnet við glugga.",
+    "The gain is {g} dB. Select Gain: Automatic to use the highest gain for aircraft.": "Mögnunin er {g} dB. Veldu Mögnun: Sjálfvirkt svo mesta mögnun sé notuð fyrir flugvélar.",
 
 };
