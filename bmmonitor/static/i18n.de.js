@@ -3633,8 +3633,6 @@ window.I18N_LANGS.de = {
     "Navigation aids": "Seezeichen",
     "Navigation aid": "Seezeichen",
     "Other messages": "Andere Nachrichten",
-    "No navigation aids heard yet. They usually transmit every three minutes.": "Noch keine Seezeichen gehört. Sie senden meist alle drei Minuten.",
-    "No other messages heard yet.": "Noch keine anderen Nachrichten gehört.",
     "Show navigation aids (own receiver)": "Seezeichen anzeigen (eigener Empfänger)",
     "rescue aircraft {n}": "Rettungsflugzeuge {n}",
     "faulty navigation aids {n}": "gestörte Seezeichen {n}",
@@ -3712,5 +3710,14 @@ window.I18N_LANGS.de = {
     "duration {n} min": "Dauer {n} min",
     "{n} transmission slots for {m} minutes": "{n} Sendezeiten für {m} Minuten",
     "clock {t} UTC": "Uhrzeit {t} UTC",
+    "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.": "Noch keine Seezeichen gehört. Ihre Daten sendet oft eine Küstenfunkstelle, die deine Antenne vielleicht nicht hört.",
+    "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.": "Noch keine anderen Nachrichten gehört. Die meisten kommen von Küstenfunkstellen, die deine Antenne vielleicht nicht hört.",
+    "Only those heard by your own receiver": "Nur vom eigenen Empfänger gehörte",
+    "Also aircraft from the internet": "Auch Flugzeuge aus dem Internet",
+    "no, own receiver only": "nein, nur eigener Empfänger",
+    "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).": "Dein Empfänger hört gerade keine Schiffe. Die Karte zeigt nur von ihm gehörte Schiffe (Schiffe ▾).",
+    "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).": "Dein Empfänger hört gerade keine Flugzeuge. Die Karte zeigt nur von ihm gehörte Flugzeuge (Flugzeuge ▾).",
+    "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.": "Die Flugzeuge kommen jetzt nur aus dem Internet. Wähle Flugzeuge als Verwendung des Sticks oder den eigenen Empfänger als Quelle.",
+    "own receiver hears {n}": "eigener Empfänger hört {n}",
 
 };

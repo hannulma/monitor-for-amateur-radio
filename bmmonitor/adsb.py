@@ -8,6 +8,9 @@ Lähteet:
   .../data/aircraft.json): kaikki antennin kuulemat koneet, säde suodatetaan ohjelmassa. Haku 5 s välein.
 - SDR-tikku tässä koneessa (sdr.py): ohjelman käynnistämän dump1090:n aircraft.json levyltä, 3 s välein.
 
+Oman vastaanottimen rinnalle voi valita verkon koneet (own_only = False, net = palvelu): molemmat haetaan omaan tahtiinsa
+ja yhdistetään ICAO-tunnuksen mukaan. rf = kone on kuultu omalla vastaanottimella.
+
 Koneita vain näytetään kartalla ja niistä voidaan hälyttää (hätäkoodit 7700, 7500 ja valinnaisesti 7600);
 mitään ei lähetetä eteenpäin. Kotisijainti pyöristetään verkkopalveluiden pyynnöissä 0,1 asteeseen.
 """
@@ -37,6 +40,8 @@ TRAIL_POINTS = 720
 RADII = (25, 50, 100, 200, 450)
 ALT_FILTERS = ("all", "lt3000", "lt1000", "gt6000")
 NET_INTERVAL, LOCAL_INTERVAL, SDR_INTERVAL = 15, 5, 3
+OWN = ("radarcape", "local", "sdr")
+OWN_LEAD = 10               # s: oma havainto voittaa verkon, ellei se ole tätä enempää vanhempi
 MAX_AGE = 120               # s: tätä vanhempi sijainti ei näy
 EMERGENCY = {"7500": "hijack", "7600": "radio", "7700": "emergency"}
 ALERT_HOLD = 3600           # sama kone ja koodi hälyttää enintään kerran tunnissa
@@ -44,6 +49,8 @@ FT, KT = 0.3048, 1.852
 DEFAULT_ADSB = {
     "enabled": False,        # lentokonetaso päällä (kartan tasovalinta)
     "source": "adsbfi",
+    "own_only": True,        # oma vastaanotin lähteenä: vain sen kuulemat koneet; False = myös verkon koneet
+    "net": "adsbfi",         # palvelu, josta verkon koneet haetaan oman vastaanottimen rinnalle
     "url": "",               # Radarcape / oma vastaanotin: osoite lähiverkossa
     "km": 100,
     "alt": "all",            # korkeussuodatin
@@ -58,13 +65,17 @@ DEFAULT_ADSB = {
 
 def normalize_adsb(new: dict, old: dict) -> dict:
     out = {**DEFAULT_ADSB, **(old or {})}
-    for k in ("enabled", "hide_ground", "labels", "alert", "alert_7600", "sms"):
+    for k in ("enabled", "hide_ground", "labels", "alert", "alert_7600", "sms", "own_only"):
         if k in new:
             out[k] = bool(new[k])
     if "source" in new:
         if new["source"] not in SOURCES:
             raise ValueError(tr("Virheellinen valinta"))
         out["source"] = new["source"]
+    if "net" in new:
+        if new["net"] not in NET_URL:
+            raise ValueError(tr("Virheellinen valinta"))
+        out["net"] = new["net"]
     if "icon" in new:
         if new["icon"] not in ("small", "normal", "large"):
             raise ValueError(tr("Virheellinen valinta"))
@@ -209,6 +220,23 @@ def parse_list(data, now: float) -> list[dict]:
     return out
 
 
+def merge(own: list[dict], net: list[dict]) -> list[dict]:
+    """Oman vastaanottimen ja verkon koneet yhdeksi listaksi. Verkko täydentää puuttuvat tiedot (rekisteritunnus, tyyppi)."""
+    by = {a["hex"]: {**a, "net": True} for a in net}
+    for a in own:
+        n = by.get(a["hex"])
+        if n is None:
+            by[a["hex"]] = {**a, "rf": True}
+            continue
+        first, second = (a, n) if a["ts"] >= n["ts"] - OWN_LEAD else (n, a)
+        out = {**second, **{k: v for k, v in first.items() if v is not None and v != ""}, "rf": True, "net": True}
+        out.update(kind=aircraft_kind(out.get("cat") or "", out.get("type") or ""), emergency=EMERGENCY.get(out.get("squawk") or "", ""))
+        if out.get("ground"):
+            out.update(alt_m=None, fl=None)
+        by[a["hex"]] = out
+    return list(by.values())
+
+
 def alt_ok(a: dict, f: str) -> bool:
     if f == "all":
         return True
@@ -232,6 +260,8 @@ class AdsbFeed:
         self.state = {"ok": None, "error": None, "updated": None}
         self.alerted: dict[str, float] = {}
         self._wake = asyncio.Event()
+        self._net: dict = {"rows": [], "at": 0.0, "err": None}      # verkon koneet oman vastaanottimen rinnalle
+        self._net_task: asyncio.Task | None = None
 
     @property
     def cfg(self) -> dict:
@@ -248,16 +278,23 @@ class AdsbFeed:
         """Haku päällä: kartan taso päällä tai autonäkymä pyytää tätä tasoa."""
         return bool(self.cfg.get("enabled")) or bool(hasattr(self.mon, "car_center") and self.mon.car_center("planes"))
 
+    def both(self) -> bool:
+        """Oma vastaanotin ja verkko yhtä aikaa."""
+        return self.cfg.get("source") in OWN and not self.cfg.get("own_only", True) and not self.demo
+
     def reconfigure(self):
         self.planes.clear()
+        if self._net_task:
+            self._net_task.cancel()
+        self._net_task, self._net = None, {"rows": [], "at": 0.0, "err": None}
         self.state = {"ok": None, "error": None, "updated": None}
         self._wake.set()
 
     def _ua(self) -> str:
         return f"MonitorForAmateurRadio/{__version__}"
 
-    def _url(self, home) -> str:
-        src = self.cfg.get("source")
+    def _url(self, home, src: str = "") -> str:
+        src = src or self.cfg.get("source")
         if src in NET_URL:
             nm = min(250, math.ceil(self.cfg["km"] / KT))
             return NET_URL[src].format(lat=round(home[0], 1), lon=round(home[1], 1), nm=nm)
@@ -265,18 +302,61 @@ class AdsbFeed:
             raise ValueError(tr("Aseta vastaanottimen osoite"))
         return self.cfg["url"]
 
-    async def _fetch(self, home) -> list[dict]:
-        if self.cfg.get("source") == "sdr":
+    async def _fetch(self, home, src: str = "") -> list[dict]:
+        src = src or self.cfg.get("source")
+        if src == "sdr":
             return parse_list(await asyncio.to_thread(self.mon.sdr.aircraft), time.time())
         from .messaging import http_session, read_body
         async with http_session(20) as sess:
-            async with sess.get(self._url(home), headers={"User-Agent": self._ua(), "Accept": "application/json"}) as r:
+            async with sess.get(self._url(home, src), headers={"User-Agent": self._ua(), "Accept": "application/json"}) as r:
                 if r.status != 200:
                     raise RuntimeError(f"HTTP {r.status}")
                 raw = await read_body(r, 8_000_000)
         return parse_list(json.loads(raw.decode("utf-8", "replace")), time.time())
 
-    def apply(self, rows: list[dict], home, now: float | None = None):
+    def _net_start(self, home):
+        """Verkon koneet taustalla, jotta hidas palvelu ei viivytä oman vastaanottimen tietoja."""
+        wait = 60 if self._net["err"] else NET_INTERVAL
+        if (self._net_task and not self._net_task.done()) or time.time() - self._net["at"] < wait:
+            return
+
+        async def go():
+            net = self._net
+            try:
+                rows = await self._fetch(home, self.cfg["net"])
+                net.update(rows=rows, err=None)
+                logquiet.ok(log, "ADS-B verkko")
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:  # noqa: BLE001
+                from .messaging import friendly_error
+                net["err"] = friendly_error(e)
+                logquiet.fail(log, "ADS-B verkko", logging.INFO, "ADS-B verkosta: %s", e)
+            net["at"] = time.time()
+        self._net_task = asyncio.create_task(go())
+
+    async def _collect(self, home, src: str) -> tuple[list[dict], str]:
+        """Koneet valituista lähteistä ja huomautus, jos toinen lähteistä ei vastaa."""
+        if self.demo:
+            return self._demo_rows(home, time.time()), ""
+        if src not in OWN:
+            return await self._fetch(home, src), ""
+        if not self.both():
+            return [{**a, "rf": True} for a in await self._fetch(home, src)], ""
+        self._net_start(home)
+        try:
+            own, note = await self._fetch(home, src), ""
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            from .messaging import friendly_error
+            if not self._net["rows"]:
+                raise
+            own, note = [], tr("Oma vastaanotin: {e}", e=friendly_error(e))
+        fresh = time.time() - MAX_AGE
+        return merge([a for a in own if a["ts"] >= fresh], self._net["rows"]), note or (tr("Verkko: {e}", e=self._net["err"]) if self._net["err"] else "")
+
+    def apply(self, rows: list[dict], home, now: float | None = None, note: str = ""):
         """Uudet havainnot → koneet säteen sisällä (etäisyys ja suunta kotoa), hätäkoodien hälytykset."""
         now = now or time.time()
         km = self.cfg["km"]
@@ -303,7 +383,7 @@ class AdsbFeed:
             while v and v[0][0] < cut:
                 v.pop(0)
         self.last_track = {k: v for k, v in self.last_track.items() if now - v[1] < 3600}
-        self.state = {"ok": True, "error": None, "updated": now}
+        self.state = {"ok": True, "error": None, "updated": now, "note": note}
         logquiet.ok(log, "ADS-B")
         self.check_alerts(now)
         self.mon.dirty = True
@@ -374,8 +454,8 @@ class AdsbFeed:
             wait = SDR_INTERVAL if src == "sdr" and not self.demo else LOCAL_INTERVAL if (self.demo or src in ("radarcape", "local", "sdr")) else NET_INTERVAL
             if self.wanted() and home:
                 try:
-                    rows = self._demo_rows(home, time.time()) if self.demo else await self._fetch(home)
-                    self.apply(rows, home)
+                    rows, note = await self._collect(home, src)
+                    self.apply(rows, home, note=note)
                 except asyncio.CancelledError:
                     raise
                 except Exception as e:  # noqa: BLE001
@@ -394,7 +474,7 @@ class AdsbFeed:
 
     def snapshot(self) -> dict:
         return {**self.state, "enabled": bool(self.cfg.get("enabled")), "source": self.cfg.get("source"),
-                "count": len(self.planes), "home": bool(self.home()),
+                "count": len(self.planes), "own": sum(1 for a in self.planes.values() if a.get("rf")), "both": self.both(), "home": bool(self.home()),
                 "emergencies": sum(1 for a in self.planes.values() if a.get("emergency"))}
 
     def trail_for(self, hx: str, minutes: int) -> list[list[float]]:
@@ -402,7 +482,7 @@ class AdsbFeed:
         return [[la, lo] for t, la, lo in self.trails.get(hx, []) if t >= cut]
 
     def plane_list(self, trail_min: int = 0) -> list[dict]:
-        src = self.cfg.get("source")
+        src = self.cfg.get("net") if self.both() else self.cfg.get("source")
         f = self.cfg.get("alt", "all")
         out = []
         for a in self.planes.values():
@@ -410,7 +490,7 @@ class AdsbFeed:
                 continue
             if not a.get("emergency") and not alt_ok(a, f):
                 continue
-            item = {**a, "link": SOURCE_LINK[src].format(hex=a["hex"]) if src in SOURCE_LINK else ""}
+            item = {**a, "link": SOURCE_LINK[src].format(hex=a["hex"]) if src in SOURCE_LINK and (a.get("net") or not self.both()) else ""}
             if trail_min:
                 item["trail"] = self.trail_for(a["hex"], trail_min)
             out.append(item)

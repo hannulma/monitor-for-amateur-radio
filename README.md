@@ -167,6 +167,9 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
 - **Map trails and smooth movement** – a trail of 5 min – 6 h can be chosen separately for ships (Ships ▾), aircraft
   (Aircraft ▾) and APRS stations (menu in the title). Aircraft move smoothly on the map from their last speed and track
   (at most 60 s after the observation; can be turned off), and an aircraft on the ground is turned by its heading.
+- **Only those heard by your own receiver** – this choice in the *Ships ▾* and *Aircraft ▾* menus shows only the ships or aircraft
+  that your own receiver has heard. When your own receiver listens to aircraft, clear the choice to also see aircraft from the
+  internet; the Monitoring tab and the aircraft card tell which source the data comes from.
 - **Radios and TNCs** ([compatibility table](docs/COMPATIBILITY.md), guides: [FTM-310 + SCU-20 on Linux](docs/GUIDE-FTM310-LINUX.md),
   [Direwolf + Digirig](docs/GUIDE-DIREWOLF-DIGIRIG.md)) – one or more radios at the same time (APRS → Settings → Radio and connections): **KISS TCP** (Graywolf,
   Dire Wolf; default `127.0.0.1:8001`), **KISS TNC on a serial port** (USB or Bluetooth, e.g. Mobilinkd, Kenwood TH-D74/D75
@@ -415,7 +418,7 @@ and undocumented; the integration follows Pat 1.0.
   together or separately.
   Text messages include safety messages (AIS messages 12 and 14) and international texts sent as binary messages (6 and
   8). The line *Messages received* tells what else the receiver has heard: positions, ship details, base stations and
-  navigation aids. *Navigation aids* are lights, buoys and other marks: the list and the map show the name, type and
+  navigation aids, and when each was last heard. *Navigation aids* are lights, buoys and other marks: the list and the map show the name, type and
   status, with a mark that is off position or has a light fault in red. *Other* shows in plain language, for example,
   weather data, port traffic signals, berths, area notices and base stations, if they are transmitted in your area.
   Rescue helicopters and aircraft and distress transmitters are always shown on the map when they are heard. The app does

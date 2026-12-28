@@ -1174,6 +1174,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <select class="filter" data-trail="stations" style="margin-left:6px" title="APRS-asemien jälki (liikkuvat asemat)" autocomplete="off"><option value="0">asemat: ei jälkeä</option><option value="5">asemat: 5 min</option><option value="15">asemat: 15 min</option><option value="30">asemat: 30 min</option><option value="60">asemat: 1 h</option><option value="180">asemat: 3 h</option><option value="360">asemat: 6 h</option></select>
       <span class="aisfilt" id="aisFilt" style="display:none"><button class="filter" id="aisFiltBtn" aria-expanded="false">Laivat ▾</button>
         <div class="aispanel" id="aisPanel" hidden>
+          <label><input type="checkbox" id="aisOwn"> <b>Vain omalla vastaanottimella kuullut</b></label><hr>
           <label><input type="checkbox" data-aisg="cargo"> Rahtialukset</label>
           <label><input type="checkbox" data-aisg="tanker"> Säiliöalukset</label>
           <label><input type="checkbox" data-aisg="passenger"> Matkustaja-alukset ja lautat</label>
@@ -1187,6 +1188,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         </div></span>
       <span class="aisfilt" id="adsbFilt" style="display:none"><button class="filter" id="adsbFiltBtn" aria-expanded="false">Lentokoneet ▾</button>
         <div class="aispanel" id="adsbPanel" hidden>
+          <label id="adsbOwnL"><input type="checkbox" id="adsbOwn"> <b>Vain omalla vastaanottimella kuullut</b></label>
+          <div class="hint" id="adsbOwnHint" style="max-width:300px"></div><hr>
           <div class="muted" style="font-size:12px;margin-bottom:2px">Korkeus</div>
           <label><input type="radio" name="adsbAlt" value="all"> Kaikki</label>
           <label><input type="radio" name="adsbAlt" value="lt3000"> Alle 3 000 m (pienkoneet, lähestyvät)</label>
@@ -1745,6 +1748,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
             <div class="fld"><label for="adsbKm">Säde kotisijainnista</label><select id="adsbKm" style="width:120px">
               <option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
               <option value="200">200 km</option><option value="450">450 km</option></select></div>
+            <div class="fld" id="adsbNetFld"><label for="adsbNet">Verkon koneet lisäksi</label><select id="adsbNet" style="width:200px">
+              <option value="">ei, vain oma vastaanotin</option><option value="adsbfi">adsb.fi</option><option value="adsblol">adsb.lol</option></select></div>
             <div class="fld" id="adsbUrlFld"><label for="adsbUrl">Vastaanottimen osoite</label><input id="adsbUrl" autocomplete="off" style="width:320px" placeholder="http://192.168.1.20:8080/data/aircraft.json"></div>
           </div>
           <div class="hint" id="adsbSrcHint"></div>
@@ -2655,11 +2660,11 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       </div>
       <div id="vaAtonsWrap" style="display:none"><h3 style="margin-top:12px">Turvalaitteet</h3>
         <div class="scroll" id="vaAtonsBox"><table class="aistxt"><thead><tr><th>Turvalaite</th><th>Tila</th><th class="num">Etäisyys</th><th>Kuultu</th></tr></thead><tbody id="vaAtons"></tbody></table>
-        <div class="empty" id="vaAtonsEmpty">Turvalaitteita ei ole vielä kuultu. Ne lähettävät yleensä kolmen minuutin välein.</div></div>
+        <div class="empty" id="vaAtonsEmpty">Turvalaitteita ei ole vielä kuultu. Niiden tiedot lähettää usein rannikkoasema, joka ei välttämättä kuulu antenniisi.</div></div>
       </div>
       <div id="vaOtherWrap" style="display:none"><h3 style="margin-top:12px">Muut viestit</h3>
         <div class="scroll" id="vaOtherBox"><table class="aistxt"><thead><tr><th>Kuultu</th><th>Keneltä → kenelle</th><th>Viesti</th></tr></thead><tbody id="vaOther"></tbody></table>
-        <div class="empty" id="vaOtherEmpty">Muita viestejä ei ole vielä kuultu.</div></div>
+        <div class="empty" id="vaOtherEmpty">Muita viestejä ei ole vielä kuultu. Suurin osa niistä tulee rannikkoasemilta, jotka eivät välttämättä kuulu antenniisi.</div></div>
       </div>
     </div>
   </section>
@@ -2670,12 +2675,13 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="hint" id="vlState"></div>
       <div class="sdrats" data-sdrat="adsb,both"></div>
       <div class="frow" style="align-items:center;margin:6px 0">
+        <label style="margin:0" id="vlOwnL"><input type="checkbox" id="vlOwn"> Vain oma vastaanotin</label>
         <label style="margin:0"><input type="checkbox" id="vlEmergOnly"> Vain hätäkoodit</label>
         <label style="margin:0" title="ACARS/VDL2-tekstiviestit omalta vastaanottimelta"><input type="checkbox" id="vlTextOnly"> Vain tekstiviestejä lähettäneet</label>
         <a href="#" id="vlCfg" class="muted" style="margin-left:auto">ADS-B-asetukset (lähde, säde)</a>
       </div>
       <div class="scroll" style="max-height:460px">
-        <table><thead><tr><th>Lento</th><th>Tyyppi</th><th class="num">Korkeus</th><th class="num">Nopeus</th><th class="num">Etäisyys</th><th>Squawk</th></tr></thead><tbody id="vlBody"></tbody></table>
+        <table><thead><tr><th>Lento</th><th>Tyyppi</th><th class="num">Korkeus</th><th class="num">Nopeus</th><th class="num">Etäisyys</th><th>Squawk</th><th>Lähde</th></tr></thead><tbody id="vlBody"></tbody></table>
         <div class="empty" id="vlEmpty">Ei lentokoneita.</div>
       </div>
       <div class="gsub" data-autosave="btnAdsbSave" id="vlAlertSub">

@@ -3631,8 +3631,6 @@ window.I18N_LANGS.es = {
     "Navigation aids": "Ayudas a la navegación",
     "Navigation aid": "Ayuda a la navegación",
     "Other messages": "Otros mensajes",
-    "No navigation aids heard yet. They usually transmit every three minutes.": "Aún no se ha oído ninguna ayuda a la navegación. Suelen transmitir cada tres minutos.",
-    "No other messages heard yet.": "Aún no se ha oído ningún otro mensaje.",
     "Show navigation aids (own receiver)": "Mostrar ayudas a la navegación (receptor propio)",
     "rescue aircraft {n}": "aeronaves de rescate {n}",
     "faulty navigation aids {n}": "ayudas a la navegación con fallo {n}",
@@ -3710,5 +3708,14 @@ window.I18N_LANGS.es = {
     "duration {n} min": "duración {n} min",
     "{n} transmission slots for {m} minutes": "{n} tiempos de transmisión durante {m} minutos",
     "clock {t} UTC": "hora {t} UTC",
+    "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.": "Aún no se ha oído ninguna ayuda a la navegación. Sus datos los envía a menudo una estación costera que tu antena quizá no oiga.",
+    "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.": "Aún no se ha oído ningún otro mensaje. La mayoría viene de estaciones costeras que tu antena quizá no oiga.",
+    "Only those heard by your own receiver": "Solo los oídos por tu propio receptor",
+    "Also aircraft from the internet": "También aeronaves de internet",
+    "no, own receiver only": "no, solo receptor propio",
+    "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).": "Tu receptor no oye ahora ningún barco. El mapa muestra solo los barcos que ha oído (Barcos ▾).",
+    "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).": "Tu receptor no oye ahora ninguna aeronave. El mapa muestra solo las que ha oído (Aviones ▾).",
+    "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.": "Las aeronaves vienen ahora solo de internet. Elige Aviones como uso del receptor USB o tu propio receptor como fuente.",
+    "own receiver hears {n}": "el receptor propio oye {n}",
 
 };

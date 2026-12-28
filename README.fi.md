@@ -302,6 +302,9 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
 - **Kartan jäljet ja sujuva liike:** laivoille (Laivat ▾), lentokoneille (Lentokoneet ▾) ja APRS-asemille (otsikon valikko)
   erikseen valittava jälki 5 min – 6 h. Lentokoneet liikkuvat kartalla sujuvasti viimeisimmän nopeuden ja suunnan
   mukaan (enintään 60 s havainnosta; valinnan voi ottaa pois), ja maassa olevan koneen kuvake kääntyy nokan suunnan mukaan.
+- **Vain omalla vastaanottimella kuullut:** valinta valikoissa *Laivat ▾* ja *Lentokoneet ▾* näyttää kartalla vain ne laivat tai
+  koneet, jotka oma vastaanottimesi on kuullut. Kun oma vastaanotin kuuntelee lentokoneita, saat verkon koneet rinnalle ottamalla
+  valinnan pois; Valvonta-välilehti ja koneen kortti kertovat, kummasta lähteestä tieto tulee.
 - **Radiot ja TNC:t** ([yhteensopivuustaulukko](docs/COMPATIBILITY.fi.md), ohjeet: [FTM-310 + SCU-20 Linuxilla](docs/GUIDE-FTM310-LINUX.fi.md),
   [Direwolf + Digirig](docs/GUIDE-DIREWOLF-DIGIRIG.fi.md)): yksi tai useampi radio yhtä aikaa (APRS → Asetukset → Radio ja yhteydet): **KISS TCP** (Graywolf,
   Dire Wolf; oletus `127.0.0.1:8001`), **KISS TNC sarjaportissa** (USB tai Bluetooth, esim. Mobilinkd, Kenwood TH-D74/D75
@@ -408,7 +411,7 @@ Kaksi saraketta: **Laivat (AIS)** ja **Lentokoneet** listoina etäisyyden mukaan
 Laivojen suodatin *Kaikki / Laivat / Tekstiviestit / Turvalaitteet / Muut* näyttää laivat ja oman vastaanottimen kuulemat
 viestit yhdessä tai erikseen. Tekstiviesteihin kuuluvat turvallisuusviestit (AIS-viestit 12 ja 14) sekä binääriviesteinä lähetetyt
 kansainväliset tekstit (6 ja 8). Rivi *Vastaanotetut viestit* kertoo, mitä muuta vastaanotin on kuullut: sijainteja,
-alustietoja, tukiasemia ja turvalaitteita. *Turvalaitteet* ovat loistoja, poijuja ja muita merimerkkejä: listalla ja
+alustietoja, tukiasemia ja turvalaitteita, ja suluissa näkyy, milloin kutakin on viimeksi kuultu. *Turvalaitteet* ovat loistoja, poijuja ja muita merimerkkejä: listalla ja
 kartalla näkyvät nimi, tyyppi ja tila, ja punaisella merkki, joka on pois paikaltaan tai jonka valossa on vika. *Muut*
 näyttää selkokielellä esimerkiksi säätiedot, sataman liikennevalot, laituripaikat, aluetiedotteet ja tukiasemat, jos
 niitä lähetetään alueellasi. Pelastushelikopterit ja -lentokoneet sekä hätälähettimet näkyvät kartalla aina, kun ne

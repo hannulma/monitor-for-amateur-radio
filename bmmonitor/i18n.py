@@ -581,6 +581,8 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Oma vastaanotin: {e}": "Own receiver: {e}",
+    "Verkko: {e}": "Internet: {e}",
     "Laivoja kuunnellaan yhdellä tikulla kerrallaan": "Only one dongle at a time can listen to ships",
     "Näytteitä katoaa ({p} %). Kokeile toista näytenopeutta tai toista USB-porttia ilman jakajaa.": "Samples are being lost ({p} %). Try another sample rate or another USB port without a hub.",
     "Portin pitää olla välillä 1024–65535": "The port must be between 1024 and 65535",

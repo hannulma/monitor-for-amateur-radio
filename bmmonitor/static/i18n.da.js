@@ -3611,8 +3611,6 @@ window.I18N_LANGS.da = {
     "Navigation aids": "Sømærker",
     "Navigation aid": "Sømærke",
     "Other messages": "Andre meddelelser",
-    "No navigation aids heard yet. They usually transmit every three minutes.": "Ingen sømærker hørt endnu. De sender normalt hvert tredje minut.",
-    "No other messages heard yet.": "Ingen andre meddelelser hørt endnu.",
     "Show navigation aids (own receiver)": "Vis sømærker (egen modtager)",
     "rescue aircraft {n}": "redningsfly {n}",
     "faulty navigation aids {n}": "sømærker med fejl {n}",
@@ -3690,5 +3688,14 @@ window.I18N_LANGS.da = {
     "duration {n} min": "varighed {n} min",
     "{n} transmission slots for {m} minutes": "{n} sendetider i {m} minutter",
     "clock {t} UTC": "klokkeslæt {t} UTC",
+    "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.": "Ingen sømærker hørt endnu. Deres data sendes ofte af en kyststation, som din antenne måske ikke hører.",
+    "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.": "Ingen andre meddelelser hørt endnu. De fleste kommer fra kyststationer, som din antenne måske ikke hører.",
+    "Only those heard by your own receiver": "Kun dem, der er hørt af din egen modtager",
+    "Also aircraft from the internet": "Også fly fra internettet",
+    "no, own receiver only": "nej, kun egen modtager",
+    "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).": "Din modtager hører ingen skibe lige nu. Kortet viser kun skibe, den har hørt (Skibe ▾).",
+    "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).": "Din modtager hører ingen fly lige nu. Kortet viser kun fly, den har hørt (Fly ▾).",
+    "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.": "Flyene kommer nu kun fra internettet. Vælg Fly som stikkets brug eller din egen modtager som kilde.",
+    "own receiver hears {n}": "egen modtager hører {n}",
 
 };

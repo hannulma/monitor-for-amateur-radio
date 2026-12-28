@@ -46,6 +46,7 @@ DEFAULT_AIS = {
     "types": list(DEFAULT_TYPES),
     "hide_moored": False,   # piilota laiturissa (navStat 5) ja ankkurissa (1) olevat
     "atons": True,          # oman vastaanottimen kuulemat turvalaitteet kartalla
+    "own_only": False,      # kartalla vain omalla vastaanottimella kuullut laivat
     # "key": aisstream.io-avain salasanavarastossa (aisstream-api-key)
 }
 
@@ -103,8 +104,9 @@ def normalize_ais(new: dict, old: dict) -> dict:
         out["enabled"] = bool(new["enabled"])
     if "hide_moored" in new:
         out["hide_moored"] = bool(new["hide_moored"])
-    if "atons" in new:
-        out["atons"] = bool(new["atons"])
+    for k in ("atons", "own_only"):
+        if k in new:
+            out[k] = bool(new[k])
     if "source" in new:
         if new["source"] not in SOURCES:
             raise ValueError(tr("Virheellinen valinta"))
@@ -166,7 +168,7 @@ class AisFeed:
         # oma vastaanotin (Direwolf MODEM AIS tai muu NMEA): erillään verkkolähteestä, yhdistetään listassa
         self.rf_ships: dict[int, dict] = {}
         self.rf_texts: list[dict] = []           # turvallisuusviestit (tyypit 12 ja 14), uusin ensin
-        self.rf = {"msgs": 0, "last": None, "radio": "", "kinds": {}}      # kinds: pos, sar, static, text, base, aton, other
+        self.rf = {"msgs": 0, "last": None, "radio": "", "kinds": {}, "kinds_at": {}}      # kinds: pos, sar, static, text, base, aton, other
         self.rf_atons: dict[int, dict] = {}      # MMSI → turvalaite (viesti 21)
         self.rf_other: dict[tuple, dict] = {}    # (MMSI, laji, asema) → viimeisin tieto ja kertojen määrä
         self._asm = None
@@ -504,6 +506,7 @@ class AisFeed:
             return False
         kinds = self.rf["kinds"]
         kinds[m["kind"]] = kinds.get(m["kind"], 0) + 1
+        self.rf["kinds_at"][m["kind"]] = now         # milloin lajia on viimeksi kuultu: hiljentynyt lähetin näkyy heti
         self.rf.update(msgs=self.rf["msgs"] + 1, last=now, radio=radio or self.rf["radio"])
         self.mon.dirty = True
         mmsi = m["mmsi"]

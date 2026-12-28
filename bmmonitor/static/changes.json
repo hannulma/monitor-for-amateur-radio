@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b2",
+      "date": "2026-12-28",
+      "new": [
+        {
+          "fi": "APRS-kartalla voi näyttää vain omalla vastaanottimella kuullut laivat ja lentokoneet. Valinta on valikoissa Laivat ▾ ja Lentokoneet ▾.",
+          "en": "The APRS map can show only the ships and aircraft heard by your own receiver. The choice is in the Ships ▾ and Aircraft ▾ menus."
+        },
+        {
+          "fi": "Oman vastaanottimen ja verkon lentokoneet näkyvät yhdessä. Omalla vastaanottimella kuullut on merkitty, ja verkko täydentää niiden tyypin ja rekisteritunnuksen. Verkkohaun saa pois samasta valinnasta.",
+          "en": "Aircraft from your own receiver and from the internet are shown together. Those heard by your own receiver are marked, and the internet adds their type and registration. The same choice turns the internet fetch off."
+        },
+        {
+          "fi": "Laivaosion Vastaanotetut viestit -rivi kertoo, milloin kutakin viestilajia on viimeksi kuultu. Näet heti, jos esimerkiksi rannikkoasema ei enää kuulu.",
+          "en": "The Messages received line in the ship section tells when each kind of message was last heard. You see at once if, for example, a coast station is no longer heard."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Kartan valikot Laivat ▾ ja Lentokoneet ▾ eivät enää jää auki päällekkäin.",
+          "en": "The Ships ▾ and Aircraft ▾ menus of the map no longer stay open on top of each other."
+        }
+      ]
+    },
+    {
       "v": "0.56.0b1",
       "date": "2026-12-28",
       "new": [

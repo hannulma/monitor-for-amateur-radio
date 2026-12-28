@@ -3627,8 +3627,6 @@ window.I18N_LANGS.fr = {
     "Navigation aids": "Aides à la navigation",
     "Navigation aid": "Aide à la navigation",
     "Other messages": "Autres messages",
-    "No navigation aids heard yet. They usually transmit every three minutes.": "Aucune aide à la navigation entendue pour l'instant. Elles émettent en général toutes les trois minutes.",
-    "No other messages heard yet.": "Aucun autre message entendu pour l'instant.",
     "Show navigation aids (own receiver)": "Afficher les aides à la navigation (récepteur personnel)",
     "rescue aircraft {n}": "aéronefs de sauvetage {n}",
     "faulty navigation aids {n}": "aides à la navigation en panne {n}",
@@ -3706,5 +3704,14 @@ window.I18N_LANGS.fr = {
     "duration {n} min": "durée {n} min",
     "{n} transmission slots for {m} minutes": "{n} créneaux d'émission pour {m} minutes",
     "clock {t} UTC": "heure {t} UTC",
+    "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.": "Aucune aide à la navigation entendue pour l'instant. Leurs données sont souvent émises par une station côtière que votre antenne n'entend peut-être pas.",
+    "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.": "Aucun autre message entendu pour l'instant. La plupart viennent de stations côtières que votre antenne n'entend peut-être pas.",
+    "Only those heard by your own receiver": "Uniquement ceux entendus par votre récepteur",
+    "Also aircraft from the internet": "Aussi les avions d'internet",
+    "no, own receiver only": "non, récepteur personnel seulement",
+    "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).": "Votre récepteur n'entend aucun navire en ce moment. La carte n'affiche que les navires qu'il a entendus (Navires ▾).",
+    "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).": "Votre récepteur n'entend aucun avion en ce moment. La carte n'affiche que les avions qu'il a entendus (Avions ▾).",
+    "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.": "Les avions viennent actuellement uniquement d'internet. Choisissez Avions comme usage de la clé ou votre récepteur comme source.",
+    "own receiver hears {n}": "le récepteur personnel entend {n}",
 
 };

@@ -471,6 +471,8 @@ IT: dict[str, str] = {
     "Set your own callsign in the log settings": "Imposta il tuo nominativo nelle impostazioni del log",
     "The reference lists are already being updated": "Gli elenchi delle referenze sono già in aggiornamento",
     "The list format has changed": "Il formato dell'elenco è cambiato",
+    "Own receiver: {e}": "Ricevitore proprio: {e}",
+    "Internet: {e}": "Internet: {e}",
     "Only one dongle at a time can listen to ships": "Solo una chiavetta alla volta può ascoltare le navi",
     "Samples are being lost ({p} %). Try another sample rate or another USB port without a hub.": "Si perdono campioni ({p} %). Prova un'altra frequenza di campionamento o un'altra porta USB senza hub.",
     "Port {p} cannot be opened: {e}": "Impossibile aprire la porta {p}: {e}",

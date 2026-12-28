@@ -40,7 +40,7 @@ from .qso import CALL_RE, DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file
 from .acars import DEFAULT_ACARS, AcarsFeed, normalize_acars
 from .hfrx import Listener
 from .sdr import AIR_USES, DEFAULT_SDR, MSG_USES, SdrHub, normalize_sdr
-from .adsb import DEFAULT_ADSB, AdsbFeed, normalize_adsb
+from .adsb import DEFAULT_ADSB, NET_URL, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from .gps import DEFAULT_GPS, Gps, normalize_gps
 from .wsjtx import DEFAULT_WSJTX, WsjtxFeed, normalize_wsjtx
@@ -650,10 +650,13 @@ class Monitor:
             self.cfg["aprsrx"]["enabled"] = False      # ei enää yhtään radiota: vastaanotto pois, ei jäävää virhettä
         a = self.cfg["adsb"]
         if use(*AIR_USES) - adsb:
+            # verkon koneet olivat jo kartalla: ne jäävät, ja tikun kuulemat merkitään niiden joukkoon
+            if a.get("source") in NET_URL:
+                a.update(own_only=not a.get("enabled"), net=a["source"])
             a.update(source="sdr", enabled=True)
             self.adsb.reconfigure()
         elif adsb and not use(*AIR_USES) and a.get("source") == "sdr":
-            a["source"] = "adsbfi"
+            a["source"] = a.get("net") or "adsbfi"
             self.adsb.reconfigure()
         a = self.cfg["ais"]
         if use("ais") - sea and not a.get("enabled"):
@@ -802,7 +805,7 @@ class Monitor:
                 self.ais.reconfigure()
             self.dirty = True
         if "adsb" in new:
-            keys = ("enabled", "source", "km", "url")
+            keys = ("enabled", "source", "km", "url", "own_only", "net")
             old = {k: self.cfg["adsb"].get(k) for k in keys}
             self.cfg["adsb"] = normalize_adsb(dict(new["adsb"] or {}), self.cfg["adsb"])
             if old != {k: self.cfg["adsb"].get(k) for k in keys}:

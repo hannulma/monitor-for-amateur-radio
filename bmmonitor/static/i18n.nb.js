@@ -3611,8 +3611,6 @@ window.I18N_LANGS.nb = {
     "Navigation aids": "Navigasjonsmerker",
     "Navigation aid": "Navigasjonsmerke",
     "Other messages": "Andre meldinger",
-    "No navigation aids heard yet. They usually transmit every three minutes.": "Ingen navigasjonsmerker hørt ennå. De sender vanligvis hvert tredje minutt.",
-    "No other messages heard yet.": "Ingen andre meldinger hørt ennå.",
     "Show navigation aids (own receiver)": "Vis navigasjonsmerker (egen mottaker)",
     "rescue aircraft {n}": "redningsfly {n}",
     "faulty navigation aids {n}": "navigasjonsmerker med feil {n}",
@@ -3690,5 +3688,14 @@ window.I18N_LANGS.nb = {
     "duration {n} min": "varighet {n} min",
     "{n} transmission slots for {m} minutes": "{n} sendetider i {m} minutter",
     "clock {t} UTC": "klokke {t} UTC",
+    "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.": "Ingen navigasjonsmerker hørt ennå. Dataene deres sendes ofte av en kyststasjon som antennen din kanskje ikke hører.",
+    "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.": "Ingen andre meldinger hørt ennå. De fleste kommer fra kyststasjoner som antennen din kanskje ikke hører.",
+    "Only those heard by your own receiver": "Bare de som er hørt av din egen mottaker",
+    "Also aircraft from the internet": "Også fly fra internett",
+    "no, own receiver only": "nei, bare egen mottaker",
+    "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).": "Mottakeren din hører ingen skip nå. Kartet viser bare skip den har hørt (Skip ▾).",
+    "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).": "Mottakeren din hører ingen fly nå. Kartet viser bare fly den har hørt (Fly ▾).",
+    "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.": "Flyene kommer nå bare fra internett. Velg Fly som bruk av pinnen eller din egen mottaker som kilde.",
+    "own receiver hears {n}": "egen mottaker hører {n}",
 
 };

@@ -3625,8 +3625,6 @@ window.I18N_LANGS.it = {
     "Navigation aids": "Ausili alla navigazione",
     "Navigation aid": "Ausilio alla navigazione",
     "Other messages": "Altri messaggi",
-    "No navigation aids heard yet. They usually transmit every three minutes.": "Nessun ausilio alla navigazione ricevuto finora. Di solito trasmettono ogni tre minuti.",
-    "No other messages heard yet.": "Nessun altro messaggio ricevuto finora.",
     "Show navigation aids (own receiver)": "Mostra gli ausili alla navigazione (ricevitore proprio)",
     "rescue aircraft {n}": "aeromobili di soccorso {n}",
     "faulty navigation aids {n}": "ausili alla navigazione guasti {n}",
@@ -3704,5 +3702,14 @@ window.I18N_LANGS.it = {
     "duration {n} min": "durata {n} min",
     "{n} transmission slots for {m} minutes": "{n} tempi di trasmissione per {m} minuti",
     "clock {t} UTC": "ora {t} UTC",
+    "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.": "Nessun ausilio alla navigazione ricevuto finora. I loro dati sono spesso trasmessi da una stazione costiera che la tua antenna potrebbe non ricevere.",
+    "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.": "Nessun altro messaggio ricevuto finora. La maggior parte proviene da stazioni costiere che la tua antenna potrebbe non ricevere.",
+    "Only those heard by your own receiver": "Solo quelli ricevuti dal tuo ricevitore",
+    "Also aircraft from the internet": "Anche gli aerei da internet",
+    "no, own receiver only": "no, solo ricevitore proprio",
+    "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).": "Il tuo ricevitore ora non riceve navi. La mappa mostra solo le navi che ha ricevuto (Navi ▾).",
+    "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).": "Il tuo ricevitore ora non riceve aerei. La mappa mostra solo gli aerei che ha ricevuto (Aerei ▾).",
+    "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.": "Gli aerei ora provengono solo da internet. Scegli Aerei come uso della chiavetta o il tuo ricevitore come fonte.",
+    "own receiver hears {n}": "il ricevitore proprio ne riceve {n}",
 
 };

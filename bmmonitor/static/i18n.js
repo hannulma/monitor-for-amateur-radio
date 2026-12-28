@@ -3437,8 +3437,6 @@
     "Turvalaitteet": "Navigation aids",
     "Turvalaite": "Navigation aid",
     "Muut viestit": "Other messages",
-    "Turvalaitteita ei ole vielä kuultu. Ne lähettävät yleensä kolmen minuutin välein.": "No navigation aids heard yet. They usually transmit every three minutes.",
-    "Muita viestejä ei ole vielä kuultu.": "No other messages heard yet.",
     "Näytä turvalaitteet (oma vastaanotin)": "Show navigation aids (own receiver)",
     "pelastusilma-alukset {n}": "rescue aircraft {n}",
     "viallisia turvalaitteita {n}": "faulty navigation aids {n}",
@@ -3517,6 +3515,15 @@
     "kesto {n} min": "duration {n} min",
     "{n} lähetysaikaa {m} minuutiksi": "{n} transmission slots for {m} minutes",
     "kello {t} UTC": "clock {t} UTC",
+    "Turvalaitteita ei ole vielä kuultu. Niiden tiedot lähettää usein rannikkoasema, joka ei välttämättä kuulu antenniisi.": "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.",
+    "Muita viestejä ei ole vielä kuultu. Suurin osa niistä tulee rannikkoasemilta, jotka eivät välttämättä kuulu antenniisi.": "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.",
+    "Vain omalla vastaanottimella kuullut": "Only those heard by your own receiver",
+    "Verkon koneet lisäksi": "Also aircraft from the internet",
+    "ei, vain oma vastaanotin": "no, own receiver only",
+    "Oma vastaanotin ei kuule nyt laivoja. Kartalla näytetään vain sen kuulemat laivat (Laivat ▾).": "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).",
+    "Oma vastaanotin ei kuule nyt lentokoneita. Kartalla näytetään vain sen kuulemat koneet (Lentokoneet ▾).": "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).",
+    "Koneet tulevat nyt vain verkosta. Valitse tikun käytöksi Lentokoneet tai lähteeksi oma vastaanotin.": "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.",
+    "oma vastaanotin kuulee {n}": "own receiver hears {n}",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -3611,8 +3611,6 @@ window.I18N_LANGS.sv = {
     "Navigation aids": "Sjömärken",
     "Navigation aid": "Sjömärke",
     "Other messages": "Övriga meddelanden",
-    "No navigation aids heard yet. They usually transmit every three minutes.": "Inga sjömärken har hörts ännu. De sänder oftast var tredje minut.",
-    "No other messages heard yet.": "Inga övriga meddelanden har hörts ännu.",
     "Show navigation aids (own receiver)": "Visa sjömärken (egen mottagare)",
     "rescue aircraft {n}": "räddningsflygplan {n}",
     "faulty navigation aids {n}": "sjömärken med fel {n}",
@@ -3690,5 +3688,14 @@ window.I18N_LANGS.sv = {
     "duration {n} min": "varaktighet {n} min",
     "{n} transmission slots for {m} minutes": "{n} sändningstider i {m} minuter",
     "clock {t} UTC": "klocka {t} UTC",
+    "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.": "Inga sjömärken har hörts ännu. Deras data sänds ofta av en kuststation som din antenn kanske inte hör.",
+    "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.": "Inga övriga meddelanden har hörts ännu. De flesta kommer från kuststationer som din antenn kanske inte hör.",
+    "Only those heard by your own receiver": "Endast de som hörts av din egen mottagare",
+    "Also aircraft from the internet": "Även flygplan från internet",
+    "no, own receiver only": "nej, endast egen mottagare",
+    "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).": "Din mottagare hör inga fartyg just nu. Kartan visar endast fartyg som den har hört (Fartyg ▾).",
+    "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).": "Din mottagare hör inga flygplan just nu. Kartan visar endast flygplan som den har hört (Flygplan ▾).",
+    "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.": "Flygplanen kommer nu endast från internet. Välj Flygplan som stickans användning eller din egen mottagare som källa.",
+    "own receiver hears {n}": "egen mottagare hör {n}",
 
 };

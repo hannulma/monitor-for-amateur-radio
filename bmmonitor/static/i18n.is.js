@@ -3611,8 +3611,6 @@ window.I18N_LANGS.is = {
     "Navigation aids": "Leiðarmerki",
     "Navigation aid": "Leiðarmerki",
     "Other messages": "Önnur skeyti",
-    "No navigation aids heard yet. They usually transmit every three minutes.": "Engin leiðarmerki hafa heyrst enn. Þau senda yfirleitt á þriggja mínútna fresti.",
-    "No other messages heard yet.": "Engin önnur skeyti hafa heyrst enn.",
     "Show navigation aids (own receiver)": "Sýna leiðarmerki (eigið viðtæki)",
     "rescue aircraft {n}": "björgunarloftför {n}",
     "faulty navigation aids {n}": "biluð leiðarmerki {n}",
@@ -3690,5 +3688,14 @@ window.I18N_LANGS.is = {
     "duration {n} min": "lengd {n} mín",
     "{n} transmission slots for {m} minutes": "{n} senditímar í {m} mínútur",
     "clock {t} UTC": "klukka {t} UTC",
+    "No navigation aids heard yet. Their data is often sent by a coast station, which your antenna may not hear.": "Engin leiðarmerki hafa heyrst enn. Strandstöð sendir oft gögn þeirra og loftnetið þitt heyrir hana ekki endilega.",
+    "No other messages heard yet. Most of them come from coast stations, which your antenna may not hear.": "Engin önnur skeyti hafa heyrst enn. Flest koma frá strandstöðvum sem loftnetið þitt heyrir ekki endilega.",
+    "Only those heard by your own receiver": "Aðeins þau sem þitt eigið viðtæki hefur heyrt",
+    "Also aircraft from the internet": "Einnig flugvélar af netinu",
+    "no, own receiver only": "nei, aðeins eigið viðtæki",
+    "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).": "Viðtækið þitt heyrir engin skip núna. Kortið sýnir aðeins skip sem það hefur heyrt (Skip ▾).",
+    "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).": "Viðtækið þitt heyrir engar flugvélar núna. Kortið sýnir aðeins flugvélar sem það hefur heyrt (Flugvélar ▾).",
+    "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.": "Flugvélarnar koma nú aðeins af netinu. Veldu Flugvélar sem notkun kubbsins eða þitt eigið viðtæki sem uppruna.",
+    "own receiver hears {n}": "eigið viðtæki heyrir {n}",
 
 };

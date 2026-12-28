@@ -7,6 +7,7 @@ function kmFrom(home, lat, lon) {
 }
 try { $("vaRfOnly").checked = localStorage.getItem("bmm.vaRfOnly") === "1"; $("vlEmergOnly").checked = localStorage.getItem("bmm.vlEmerg") === "1"; } catch (e) { /* */ }
 $("vaRfOnly").onchange = () => { try { localStorage.setItem("bmm.vaRfOnly", $("vaRfOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
+$("vlOwn").onchange = () => adsbSaveOwn($("vlOwn").checked);
 $("vlEmergOnly").onchange = () => { try { localStorage.setItem("bmm.vlEmerg", $("vlEmergOnly").checked ? "1" : "0"); } catch (e) { /* */ } renderValv(); };
 let vaView = "";                                      // laivaosion näkymä: "" = kaikki, ships, texts, atons, other
 try { const v = localStorage.getItem("bmm.vaView"); if (["ships", "texts", "atons", "other"].includes(v)) vaView = v; } catch (e) { /* */ }
@@ -151,7 +152,12 @@ $("acSave").onclick = async () => {
   S.config = j.config; $("acErr").textContent = ""; $("acUdp").value = j.config.acars.udp; $("acTcp").value = j.config.acars.tcp;
   renderAcars(); setTimeout(() => acLoad(true), 2000);
 };
-const adsbSrcName = () => { const s = (S.config.adsb || {}).source || "adsbfi"; return s === "sdr" ? T("SDR-tikku") : s === "radarcape" ? "Radarcape" : s === "local" ? T("oma vastaanotin") : T("{n} (verkko)", {n: s === "adsblol" ? "adsb.lol" : "adsb.fi"}); };
+const adsbNetName = n => n === "adsblol" ? "adsb.lol" : "adsb.fi";
+const adsbSrcName = () => { const c = S.config.adsb || {}, n = adsbSrcOne(c.source || "adsbfi"); return adsbIsOwn(c) && c.own_only === false ? n + " + " + adsbNetName(c.net) : n; };
+const adsbIsOwn = c => ["sdr", "local", "radarcape"].includes(c.source);
+const adsbSrcOne = s => { return s === "sdr" ? T("SDR-tikku") : s === "radarcape" ? "Radarcape" : s === "local" ? T("oma vastaanotin") : T("{n} (verkko)", {n: adsbNetName(s)}); };
+// milloin viestilajia on viimeksi kuultu: alle minuutti = nyt
+const aisAge = t => t ? " (" + (Date.now() / 1000 - t < 60 ? T("nyt") : ago(t)) + ")" : "";
 function renderAisRest(home) {           // turvalaitteet ja muut viestit
   const put = (id, rows, view) => {
     const h = rows.join("");
@@ -191,7 +197,7 @@ function renderValv() {
     rf.aton_bad ? ["bad", T("viallisia turvalaitteita {n}", {n: rf.aton_bad})] : null]);
   document.querySelectorAll("#vaView button").forEach(b => { b.classList.toggle("on", b.dataset.va === vaView); b.setAttribute("aria-pressed", b.dataset.va === vaView); });
   $("vaRfOnlyL").style.display = $("vaShipsBox").style.display = !vaView || vaView === "ships" ? "" : "none";
-  const kd = rf.kinds || {}, ks = !rf.msgs ? "" : T("Vastaanotetut viestit: {l}", {l: Object.keys(AIS_KINDS).filter(k => kd[k] || k === "text").map(k => T(AIS_KINDS[k], {n: kd[k] || 0})).join(" · ")});
+  const kd = rf.kinds || {}, ka = rf.kinds_at || {}, ks = !rf.msgs ? "" : T("Vastaanotetut viestit: {l}", {l: Object.keys(AIS_KINDS).filter(k => kd[k] || k === "text").map(k => T(AIS_KINDS[k], {n: kd[k] || 0}) + aisAge(ka[k])).join(" · ")});
   if ($("vaKinds").textContent !== ks) $("vaKinds").textContent = ks;
   const sh = ships.slice(0, 200).map(s => `<tr title="${esc(s.ts ? T("Sijainti {a}", {a: ago(s.ts)}) : "")}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}${!vaView && shipTxt.has(String(s.mmsi)) ? valvMsgLine(shipTxt.get(String(s.mmsi)).time, shipTxt.get(String(s.mmsi)).text) : ""}</td>
     <td class="muted">${esc(T((AIS_GROUPS[s.group] || AIS_GROUPS.other)[0]))}</td>
@@ -210,9 +216,10 @@ function renderValv() {
   const planeTxt = new Map(valvPlanes.map(a => [a, acarsFor(a)[0]]).filter(x => x[1]));
   let planes = valvPlanes.filter(a => (!$("vlEmergOnly").checked || a.emergency) && (!$("vlTextOnly").checked || planeTxt.has(a)));
   planes.sort((a, b) => (b.emergency ? 1 : 0) - (a.emergency ? 1 : 0) || (a.km ?? 1e9) - (b.km ?? 1e9));
+  $("vlOwnL").style.display = adsbIsOwn(dc) ? "" : "none"; $("vlOwn").checked = dc.own_only !== false;
   const ls = [!home ? `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>` : "",
     !dc.enabled ? esc(T("Haku pois päältä")) : P.ok === false ? `<span class="bad">${esc(P.error || "")}</span>`
-      : [esc(T("Lähde: {s}", {s: adsbSrcName()})), P.updated ? esc(T("päivitetty {ago}", {ago: ago(P.updated)})) : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
+      : [esc(T("Lähde: {s}", {s: adsbSrcName()})), P.both ? `<span class="ok">${esc(T("oma vastaanotin kuulee {n}", {n: P.own || 0}))}</span>` : "", P.note ? `<span class="warn">${esc(P.note)}</span>` : "", P.updated ? esc(T("päivitetty {ago}", {ago: ago(P.updated)})) : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
   if ($("vlState").dataset.h !== ls) { $("vlState").innerHTML = ls; $("vlState").dataset.h = ls; }
   const em = valvPlanes.filter(a => a.emergency).length;
   gchip("vlChip", [["muted", T("{n} lentokonetta", {n: valvPlanes.length})], dc.enabled ? ["muted", adsbSrcName()] : null, em ? ["bad", T("hätäkoodi: {n}", {n: em})] : null,
@@ -221,7 +228,8 @@ function renderValv() {
   const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, planeTxt.get(a).text) : ""}</td>
     <td class="muted">${esc(a.type || "")}</td><td class="num">${esc(a.ground ? "GND" : a.fl != null ? "FL" + String(Math.max(0, a.fl)).padStart(3, "0") : "")}</td>
     <td class="num">${esc(spd(a))}</td><td class="num">${a.km != null ? esc(D(a.km, a.km < 10 ? 1 : 0)) : ""}</td>
-    <td>${a.emergency ? `<span class="bad">${esc(a.squawk + " " + T(ADSB_EMG[a.emergency]))}</span>` : esc(a.squawk || "")}</td></tr>`).join("");
+    <td>${a.emergency ? `<span class="bad">${esc(a.squawk + " " + T(ADSB_EMG[a.emergency]))}</span>` : esc(a.squawk || "")}</td>
+    <td>${a.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td></tr>`).join("");
   if ($("vlBody").dataset.h !== ph) { $("vlBody").innerHTML = ph; $("vlBody").dataset.h = ph; }
   $("vlEmpty").style.display = planes.length ? "none" : "";
 }

@@ -1913,6 +1913,7 @@ function aisStatus() {        // tila kartan selitteeseen: haetaan / virhe / ei 
     if (!a.home) t = T("Aseta kotisijainti Palvelut-välilehdellä.");
     else if (a.ok === false) t = T("Laivojen haku epäonnistui: {e}", {e: a.error || "?"});
     else if (!a.updated) t = T("Haetaan laivoja…");
+    else if (!aisShown && aisCfg().own_only) t = T("Oma vastaanotin ei kuule nyt laivoja. Kartalla näytetään vain sen kuulemat laivat (Laivat ▾).");
     else if (!aisShown) t = aisData.length ? T("Ei laivoja valituilla suodattimilla (Laivat ▾).") : T("Ei laivoja alueella.");
   }
   const el = $("covAisState"); if (el && el.textContent !== t) { el.textContent = t; el.style.display = t ? "" : "none"; }
@@ -1956,7 +1957,7 @@ function aisPopup(s) {
 function renderAis() {
   if (!covAis) return;
   const c = aisCfg(), types = new Set(c.types || []);
-  const shown = aisData.filter(s => (types.has(s.group) || AIS_ALWAYS.includes(s.group)) && !(c.hide_moored && (s.nav === 1 || s.nav === 5)));
+  const shown = aisData.filter(s => (types.has(s.group) || AIS_ALWAYS.includes(s.group)) && (!c.own_only || s.rf) && !(c.hide_moored && (s.nav === 1 || s.nav === 5)));
   aisShown = shown.length;
   const lines = [];
   (aisDirways || []).forEach((f, i) => {       // talvimerenkulun avustusreitit
@@ -1987,7 +1988,7 @@ function aisSetAttr() {
   if (!covMap) return;
   if (aisAttr) covMap.attributionControl.removeAttribution(aisAttr);
   aisAttr = "";
-  if (covMap.hasLayer(covAis) && aisCfg().source !== "none") {
+  if (covMap.hasLayer(covAis) && aisCfg().source !== "none" && !aisCfg().own_only) {
     aisAttr = aisCfg().source === "aisstream" ? 'AIS: <a href="https://aisstream.io/" target="_blank" rel="noopener">aisstream.io</a>'
       : T("AIS: Fintraffic / digitraffic.fi, lisenssi") + ' <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC 4.0 BY</a>';
     covMap.attributionControl.addAttribution(aisAttr);
@@ -2008,16 +2009,17 @@ function aisLayerChanged() {
 function fillAisFilter() {
   const c = aisCfg(), t = new Set(c.types || []);
   document.querySelectorAll("[data-aisg]").forEach(cb => { cb.checked = t.has(cb.dataset.aisg); });
-  $("aisMoored").checked = !!c.hide_moored; $("aisAtons").checked = c.atons !== false;
+  $("aisMoored").checked = !!c.hide_moored; $("aisAtons").checked = c.atons !== false; $("aisOwn").checked = !!c.own_only;
 }
 async function saveAisFilter() {
   const types = [...document.querySelectorAll("[data-aisg]")].filter(cb => cb.checked).map(cb => cb.dataset.aisg);
-  const j = await saveCfg({ais: {types, hide_moored: $("aisMoored").checked, atons: $("aisAtons").checked}});
-  if (j.ok) { S.config = j.config; renderAis(); }
+  const j = await saveCfg({ais: {types, hide_moored: $("aisMoored").checked, atons: $("aisAtons").checked, own_only: $("aisOwn").checked}});
+  if (j.ok) { S.config = j.config; aisSetAttr(); renderAis(); aisStatus(); }
 }
 document.querySelectorAll("[data-aisg]").forEach(cb => { cb.onchange = saveAisFilter; });
-$("aisMoored").onchange = $("aisAtons").onchange = saveAisFilter;
-$("aisFiltBtn").onclick = e => { e.stopPropagation(); fillAisFilter(); $("aisPanel").hidden = !$("aisPanel").hidden;
+$("aisMoored").onchange = $("aisOwn").onchange = $("aisAtons").onchange = saveAisFilter;
+const mapPanelClose = k => { $(k + "Panel").hidden = true; $(k + "FiltBtn").setAttribute("aria-expanded", "false"); };      // valikot eivät jää auki päällekkäin
+$("aisFiltBtn").onclick = e => { e.stopPropagation(); mapPanelClose("adsb"); fillAisFilter(); $("aisPanel").hidden = !$("aisPanel").hidden;
   $("aisFiltBtn").setAttribute("aria-expanded", String(!$("aisPanel").hidden)); };
 document.addEventListener("click", e => { if (!$("aisPanel").hidden && !e.target.closest("#aisFilt")) { $("aisPanel").hidden = true; $("aisFiltBtn").setAttribute("aria-expanded", "false"); } });
 // ---------------- lentokoneet (ADS-B) ----------------
@@ -2048,6 +2050,8 @@ function adsbStatus() {
     if (!a.home) t = T("Aseta kotisijainti Palvelut-välilehdellä.");
     else if (a.ok === false) t = T("Lentokoneiden haku epäonnistui: {e}", {e: a.error || "?"});
     else if (!a.updated) t = T("Haetaan lentokoneita…");
+    else if (a.note) t = a.note;
+    else if (!adsbData.length && !a.count && adsbIsOwn(adsbCfg()) && !a.both) t = T("Oma vastaanotin ei kuule nyt lentokoneita. Kartalla näytetään vain sen kuulemat koneet (Lentokoneet ▾).");
     else if (!adsbData.length) t = a.count ? T("Ei koneita valituilla suodattimilla (Lentokoneet ▾).") : T("Ei lentokoneita alueella.");
   }
   const el = $("covAdsbState"); if (el && el.textContent !== t) { el.textContent = t; el.style.display = t ? "" : "none"; }
@@ -2095,7 +2099,7 @@ function adsbPopup(a) {
   const vr = a.vr_ms == null || a.ground ? "" : Math.abs(a.vr_ms) < 0.3 ? T("tasalento") : (a.vr_ms > 0 ? "+" : "") + (IMPERIAL() ? `${a.vr_fpm.toLocaleString(LOC())} ft/min`
     : `${dec(a.vr_ms.toFixed(1))} m/s (${a.vr_fpm.toLocaleString(LOC())} ft/min)`);
   const rows = [["Nousu / lasku", vr], ["Squawk", a.squawk], ["Etäisyys kotoa", `${D(a.km, a.km < 10 ? 1 : 0)} · ${DIRS8()[Math.round(a.brg / 45) % 8]}`],
-    ["ICAO-tunnus", a.hex.toUpperCase()], ["Havaittu", T("{a} · {s}", {a: ago(a.ts), s: ({adsbfi: "adsb.fi", adsblol: "adsb.lol", radarcape: "Radarcape", local: T("oma vastaanotin")})[adsbCfg().source] || ""})]]
+    ["ICAO-tunnus", a.hex.toUpperCase()], ["Havaittu", T("{a} · {s}", {a: ago(a.ts), s: a.rf ? T("oma vastaanotin") : adsbNetName(adsbIsOwn(adsbCfg()) ? adsbCfg().net : adsbCfg().source)})]]
     .filter(r => r[1]);
   return `<div class="accard"><div class="h">${acSvg(AC_SHAPE[a.kind] ? a.kind : "other", adsbColor(a), 24)}`
     + `<div><b>${esc(id)}</b><br><span class="muted">${esc([a.reg !== id ? a.reg : "", a.desc || a.type].filter(Boolean).join(" · "))}</span></div></div>`
@@ -2195,7 +2199,7 @@ function adsbSetAttr() {
   if (!covMap) return;
   if (adsbAttr) covMap.attributionControl.removeAttribution(adsbAttr);
   adsbAttr = "";
-  const src = adsbCfg().source;
+  const c = adsbCfg(), src = adsbIsOwn(c) && c.own_only === false ? c.net || "adsbfi" : c.source;
   if (covMap.hasLayer(covAdsb) && ADSB_ATTR[src]) { adsbAttr = T("Lentokoneet:") + " " + ADSB_ATTR[src]; covMap.attributionControl.addAttribution(adsbAttr); }
 }
 function adsbLayerChanged() {
@@ -2214,8 +2218,19 @@ function fillAdsbFilter() {
   const c = adsbCfg();
   document.querySelectorAll('[name="adsbAlt"]').forEach(r => { r.checked = r.value === (c.alt || "all"); });
   document.querySelectorAll('[name="adsbIcon"]').forEach(r => { r.checked = r.value === (c.icon || "normal"); });
+  const own = adsbIsOwn(c);
+  $("adsbOwn").checked = own && c.own_only !== false; $("adsbOwn").disabled = !own; $("adsbOwnL").classList.toggle("muted", !own);
+  $("adsbOwnHint").textContent = own ? "" : T("Koneet tulevat nyt vain verkosta. Valitse tikun käytöksi Lentokoneet tai lähteeksi oma vastaanotin.");
+  $("adsbOwnHint").style.display = own ? "none" : "";
   $("adsbGround").checked = c.hide_ground !== false; $("adsbLabels").checked = c.labels !== false;
 }
+async function adsbSaveOwn(only) {          // vain oma vastaanotin / myös verkon koneet
+  const j = await saveCfg({adsb: {own_only: only}});
+  if (!j.ok) return;
+  S.config = j.config; adsbSetAttr(); fillAdsb(); renderValv();
+  setTimeout(() => { adsbLoad(); if (TAB === "valvonta") valvLoad(); }, 1500);
+}
+$("adsbOwn").onchange = () => adsbSaveOwn($("adsbOwn").checked);
 async function saveAdsbFilter() {
   const alt = (document.querySelector('[name="adsbAlt"]:checked') || {}).value || "all";
   const icon = (document.querySelector('[name="adsbIcon"]:checked') || {}).value || "normal";
@@ -2226,18 +2241,19 @@ document.querySelectorAll('[name="adsbAlt"], [name="adsbIcon"]').forEach(r => { 
 $("adsbGround").onchange = saveAdsbFilter; $("adsbLabels").onchange = saveAdsbFilter;
 $("adsbPredict").checked = adsbPredictOn();
 $("adsbPredict").onchange = () => { try { localStorage.setItem("bmm.adsbPredict", $("adsbPredict").checked ? "1" : "0"); } catch (e) { /* */ } adsbOff.clear(); renderAdsb(); };
-$("adsbFiltBtn").onclick = e => { e.stopPropagation(); fillAdsbFilter(); $("adsbPanel").hidden = !$("adsbPanel").hidden;
+$("adsbFiltBtn").onclick = e => { e.stopPropagation(); mapPanelClose("ais"); fillAdsbFilter(); $("adsbPanel").hidden = !$("adsbPanel").hidden;
   $("adsbFiltBtn").setAttribute("aria-expanded", String(!$("adsbPanel").hidden)); };
 document.addEventListener("click", e => { if (!$("adsbPanel").hidden && !e.target.closest("#adsbFilt")) { $("adsbPanel").hidden = true; $("adsbFiltBtn").setAttribute("aria-expanded", "false"); } });
 function fillAdsb() {
   const c = adsbCfg();
   $("adsbSource").value = c.source || "adsbfi"; $("adsbKm").value = String(c.km || 100); $("adsbUrl").value = c.url || "";
+  $("adsbNet").value = c.own_only === false ? c.net || "adsbfi" : "";
   $("adsbAlert").checked = !!c.alert; $("adsbAlert7600").checked = !!c.alert_7600; $("adsbSms").checked = !!c.sms;
   adsbSrcUi(); renderAdsbState();
 }
 function adsbSrcUi() {
   const v = $("adsbSource").value, local = v === "radarcape" || v === "local";
-  $("adsbUrlFld").style.display = local ? "" : "none";
+  $("adsbUrlFld").style.display = local ? "" : "none"; $("adsbNetFld").style.display = local || v === "sdr" ? "" : "none";
   $("adsbUrl").placeholder = v === "radarcape" ? "http://radarcape.local/aircraftlist.json" : "http://192.168.1.20:8080/data/aircraft.json";
   $("adsbSrcHint").textContent = T({
     adsbfi: "adsb.fi: vapaaehtoisten vastaanottimien verkko. Avoin rajapinta henkilökohtaiseen, ei-kaupalliseen käyttöön; enintään 250 merimailin (noin 460 km) säde.",
@@ -2254,12 +2270,14 @@ function renderAdsbState() {
   else if (!a.enabled) h = esc(T("Lentokonetaso ei ole päällä – kytke se kartan oikeasta yläkulmasta."));
   else if (a.ok === false) h = `<span class="bad">${esc(T("Virhe: {e}", {e: a.error || "?"}))}</span>`;
   else if (a.ok) h = `<span class="ok">${esc(T("{n} lentokonetta", {n: a.count}))}</span>` + (a.updated ? " · " + esc(T("päivitetty {ago}", {ago: ago(a.updated)})) : "")
+    + (a.both ? " · " + esc(T("oma vastaanotin kuulee {n}", {n: a.own || 0})) : "") + (a.note ? ` · <span class="warn">${esc(a.note)}</span>` : "")
     + (a.emergencies ? ` · <span class="bad">${esc(T("hätäkoodi: {n}", {n: a.emergencies}))}</span>` : "");
   if ($("adsbState").dataset.html !== h) { $("adsbState").innerHTML = h; $("adsbState").dataset.html = h; }
 }
 $("btnAdsbSave").onclick = async () => {
   $("adsbErr").textContent = "";
   const j = await saveCfg({adsb: {source: $("adsbSource").value, km: +$("adsbKm").value, url: $("adsbUrl").value.trim(),
+    own_only: !$("adsbNet").value, ...($("adsbNet").value ? {net: $("adsbNet").value} : {}),
     alert: $("adsbAlert").checked, alert_7600: $("adsbAlert7600").checked, sms: $("adsbSms").checked}});
   if (!j.ok) { $("adsbErr").textContent = j.error; return; }
   S.config = j.config; fillAdsb(); adsbSetAttr(); $("adsbErr").innerHTML = `<span class="ok">${esc(T("Tallennettu"))}</span>`;
