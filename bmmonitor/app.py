@@ -807,7 +807,10 @@ class Monitor:
         if "adsb" in new:
             keys = ("enabled", "source", "km", "url", "own_only", "net")
             old = {k: self.cfg["adsb"].get(k) for k in keys}
-            self.cfg["adsb"] = normalize_adsb(dict(new["adsb"] or {}), self.cfg["adsb"])
+            a = normalize_adsb(dict(new["adsb"] or {}), self.cfg["adsb"])
+            if "source" in (new["adsb"] or {}) and a["source"] in ("local", "radarcape") and not a["url"]:
+                raise ValueError(tr("Aseta vastaanottimen osoite"))      # ei tallenneta lähdettä, josta ei voi tulla mitään
+            self.cfg["adsb"] = a
             if old != {k: self.cfg["adsb"].get(k) for k in keys}:
                 self.adsb.reconfigure()
             self.dirty = True

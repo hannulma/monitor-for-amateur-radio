@@ -1430,7 +1430,6 @@
     "maassa": "on the ground",
     "Nousu / lasku": "Climb / descent",
     "Näytä tunnukset kartalla": "Show labels on the map",
-    "Oma vastaanotin (dump1090, readsb, tar1090)": "Own receiver (dump1090, readsb, tar1090)",
     "Piilota maassa olevat": "Hide aircraft on the ground",
     "Radarcape (oma laite lähiverkossa)": "Radarcape (own device on the local network)",
     "Squawk": "Squawk",
@@ -1449,7 +1448,6 @@
     "adsb.fi: vapaaehtoisten vastaanottimien verkko. Avoin rajapinta henkilökohtaiseen, ei-kaupalliseen käyttöön; enintään 250 merimailin (noin 460 km) säde.": "adsb.fi: a network of volunteer receivers. Open API for personal, non-commercial use; radius up to 250 nautical miles (about 460 km).",
     "adsb.lol: vapaaehtoisten vastaanottimien avoin verkko; enintään 250 merimailin (noin 460 km) säde.": "adsb.lol: an open network of volunteer receivers; radius up to 250 nautical miles (about 460 km).",
     "Radarcape lähiverkossa: anna laitteen nimi tai IP-osoite (ohjelma lisää polun /aircraftlist.json). Kokeellinen.": "Radarcape on the local network: enter the device name or IP address (the program adds the path /aircraftlist.json). Experimental.",
-    "Oma vastaanotin: dump1090-fa, readsb tai tar1090 lähiverkossa, esim. http://192.168.1.20:8080/data/aircraft.json tai http://piaware.local/skyaware/data/aircraft.json.": "Own receiver: dump1090-fa, readsb or tar1090 on the local network, e.g. http://192.168.1.20:8080/data/aircraft.json or http://piaware.local/skyaware/data/aircraft.json.",
     "tasalento": "level flight",
     "Kuvakkeiden koko": "Icon size",
     "Pieni": "Small",
@@ -3522,8 +3520,13 @@
     "ei, vain oma vastaanotin": "no, own receiver only",
     "Oma vastaanotin ei kuule nyt laivoja. Kartalla näytetään vain sen kuulemat laivat (Laivat ▾).": "Your own receiver hears no ships now. The map shows only the ships it has heard (Ships ▾).",
     "Oma vastaanotin ei kuule nyt lentokoneita. Kartalla näytetään vain sen kuulemat koneet (Lentokoneet ▾).": "Your own receiver hears no aircraft now. The map shows only the aircraft it has heard (Aircraft ▾).",
-    "Koneet tulevat nyt vain verkosta. Valitse tikun käytöksi Lentokoneet tai lähteeksi oma vastaanotin.": "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle or your own receiver as the source.",
     "oma vastaanotin kuulee {n}": "own receiver hears {n}",
+    "Toinen vastaanotin lähiverkossa (dump1090, readsb, tar1090)": "Another receiver on the local network (dump1090, readsb, tar1090)",
+    "Koneet tulevat nyt vain verkosta. Valitse tikun käytöksi Lentokoneet kohdassa Ohjelma → SDR-tikku.": "The aircraft now come only from the internet. Choose Aircraft as the use of your dongle under App → SDR dongle.",
+    "Toinen laite tai ohjelma: dump1090-fa, readsb tai tar1090 lähiverkossa, esim. http://192.168.1.20:8080/data/aircraft.json. Jos tikku on kiinni tässä tietokoneessa, valitse lähteeksi SDR-tikku.": "Another device or program: dump1090-fa, readsb or tar1090 on the local network, e.g. http://192.168.1.20:8080/data/aircraft.json. If the dongle is plugged into this computer, choose SDR dongle as the source.",
+    "SDR-tikku kuuntelee lentokoneita, mutta lähteeksi on valittu muu.": "The SDR dongle is listening to aircraft, but another source is selected.",
+    "Käytä tikkua": "Use the dongle",
+    "Yhtään lentokonetta ei ole kuulunut {n} minuuttiin. Lentokoneet lähettävät 1090 MHz:llä, jota VHF-antenni ja pitkä kaapeli vaimentavat. Kokeile noin 7 cm:n piiska-antennia ikkunan ääressä.": "No aircraft heard for {n} minutes. Aircraft transmit on 1090 MHz, which a VHF antenna and a long cable weaken. Try a whip antenna of about 7 cm by a window.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

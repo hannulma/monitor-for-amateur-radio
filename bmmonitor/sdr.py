@@ -553,7 +553,7 @@ class SdrHub:
         self.jobs: dict[str, dict] = {}            # tikku → {"kind": adsb | vdl2 | ais | hf, "sig", "stick": StickProc, "dec": purkuohjelma, "dir", "t0"}
         self.retry_at: dict[str, float] = {}
         self.t0 = time.time()                      # vuorottelun alkuhetki
-        self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None}
+        self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None, "t0": None, "heard": None, "stats": None}
         self.msg = {"n": 0, "frames": 0, "last": None}
         self.sea = {"n": 0, "last": None}          # AIS-viestit
         self.snap: tuple[float, list] = (0.0, [])  # viimeisimmät koneet: pysyvät kartalla viestijakson ajan
@@ -756,7 +756,7 @@ class SdrHub:
         elif kind == "hf":
             job["task"] = asyncio.get_running_loop().create_task(self.hf.read(dec, s))
         else:
-            self.air.update(rate=None, total=None, t=None)
+            self.air.update(rate=None, total=None, t=None, t0=self.air["t0"] or time.time())
         self.note(s["id"], "wait")
 
     def _stop(self, sid: str):
@@ -869,14 +869,35 @@ class SdrHub:
                 o["rate"] = round(rate if o["rate"] is None else 0.7 * o["rate"] + 0.3 * rate, 1)
             o.update(total=total, t=now)
         n = (len(rows), sum(1 for x in rows if x.get("lat") is not None))
+        if n[0]:
+            self.air["heard"] = now
+        self._air_stats(j["dir"])
         if n != (self.air["n"], self.air["pos"]):
             self.air.update(n=n[0], pos=n[1])
             self.mon.dirty = True
         self.note(s["id"], "ok" if total is not None else "wait", tuner=sp.tuner)
 
+    def _air_stats(self, d: Path):
+        """dump1090:n minuuttitilasto raporttiin: tuleeko näytteitä ja onko ilmassa ehjiä viestejä."""
+        try:
+            m = (json.loads((d / "stats.json").read_text("utf-8")).get("last1min") or {})
+        except (OSError, ValueError):
+            return
+        lo, secs = m.get("local") or {}, (m.get("end") or 0) - (m.get("start") or 0)
+        if lo.get("samples_processed") and secs > 0:
+            self.air["stats"] = {"rate": round(lo["samples_processed"] / secs / 1e6, 2), "noise": lo.get("noise"), "signal": lo.get("signal"),
+                                 "dropped": lo.get("samples_dropped") or 0, "ok": sum(lo.get("accepted") or [])}
+
+    def quiet(self) -> int:
+        """Minuutit, jotka lentokoneita on kuunneltu kuulematta yhtään."""
+        t0 = self.air["heard"] or self.air["t0"]
+        return int((time.time() - max(t0, self.air["t0"] or 0)) / 60) if t0 and not self.air["n"] else 0
+
     async def step(self) -> float:
         """Yksi kierros: lentokone- ja viestitikkujen ohjelmat asetusten ja vuoron mukaan. Palauttaa odotusajan."""
         now, wait = time.time(), 3600.0
+        if self.adsb_stick() is None:
+            self.air.update(t0=None, heard=None, stats=None)
         w = self.hf.wsjtx
         if self.hf_synced != (key := (w["on"], w["dev"], w["port"], self.hf.stick() is not None)):
             self.hf_synced = key
@@ -992,8 +1013,17 @@ class SdrHub:
         return re.sub(r"\n{3,}", "\n\n", "\n".join([f"Monitor for Amateur Radio {__version__} · {platform.system()} {platform.release()} {platform.machine()}",
                           f"{'airspyrx' if fam == 'airspy' else 'rtl_test'}: {'bundled' if bundled_dir() and tool.startswith(str(bundled_dir())) else tool or '-'}",
                           f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ', ' + str(s['hf']) if s.get('use') == 'hf' and s.get('hf') else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}{', rate ' + s['rate'] if s.get('rate') else ''}",
-                          "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
+                          *self._air_report(s), "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
                           f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"])).strip() + "\n"
+
+    def _air_report(self, s: dict) -> list[str]:
+        """1090 MHz:n vastaanotto ennen testiä: näytteet, kohina ja viestit viimeisen minuutin ajalta."""
+        a = self.air
+        if s.get("use") not in AIR_USES or not a["t0"]:
+            return []
+        x, lvl = a["stats"], lambda v: "-" if v is None else f"{v} dBFS"          # noqa: E731
+        return [f"1090 MHz: listened {int((time.time() - a['t0']) / 60)} min, aircraft now {a['n']}, no aircraft for {self.quiet()} min",
+                f"last minute: {x['rate']} MS/s, dropped {x['dropped']}, messages {x['ok']}, noise {lvl(x['noise'])}, signal {lvl(x['signal'])}" if x else "last minute: no statistics yet"]
 
     # ---------------- tila ----------------
     @staticmethod
@@ -1041,7 +1071,7 @@ class SdrHub:
                 job = self.jobs.get(f["id"]) or {}
                 row["now"] = job.get("kind") or ("adsb" if use == "both" else use)
                 if use in AIR_USES:
-                    row.update(planes=self.air["pos"], count=self.air["n"], rate=self.air["rate"])
+                    row.update(planes=self.air["pos"], count=self.air["n"], rate=self.air["rate"], quiet=self.quiet())
                 if use in MSG_USES:
                     row.update(msgs=self.msg["n"], frames=self.msg["frames"], last=self.msg["last"])
             if self.demo and use != "off":

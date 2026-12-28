@@ -37,6 +37,9 @@ function sdrTestLine(t) {
   return t.ok ? `<span class="ok">${esc(T("Tikku toimii. Viritin: {t}.", {t: t.tuner || "–"}))}</span>` : `<span class="bad">${esc(t.error)}</span>`;
 }
 const sdrUseOpts = (r, use) => Object.keys(SDR_USE).map(k => `<option value="${k}"${k === use ? " selected" : ""}>${esc(T(SDR_USE[k]) + ((r.far || []).includes(k) ? " – " + T("viritin ei yllä") : ""))}</option>`).join("");
+// lentokoneita on kuunneltu yli 5 minuuttia kuulematta yhtään: todennäköisin syy on antenni
+const sdrQuiet = r => (r.use === "adsb" || r.use === "both") && r.st === "ok" && r.quiet >= 5
+  ? T("Yhtään lentokonetta ei ole kuulunut {n} minuuttiin. Lentokoneet lähettävät 1090 MHz:llä, jota VHF-antenni ja pitkä kaapeli vaimentavat. Kokeile noin 7 cm:n piiska-antennia ikkunan ääressä.", {n: r.quiet}) : "";
 function sdrCard(r) {
   const gains = r.gains || SDR_GAINS, air = r.family === "airspy", c = sdrConf(r.id), use = c.use || "off", pre = S.sdr.aprs || [], hz = c.hz || (pre[0] || {}).hz || 144800000, own = use === "aprs" && !pre.some(p => p.hz === hz);
   const dis = sdrView() ? " disabled" : "", f = (l, x, h) => `<div class="fld"><label>${esc(T(l))}</label>${x}${h ? `<div class="hint">${esc(T(h))}</div>` : ""}</div>`;
@@ -101,7 +104,7 @@ function renderSdr() {
   if (sig !== SDR.sig && !typing) { SDR.sig = sig; box.innerHTML = rows.map(sdrCard).join(""); $("sdrHelp").innerHTML = sdrHelpHtml(); }
   rows.forEach(r => {
     const el = box.querySelector(`.sdrcard[data-id="${r.id}"]`); if (!el) return;
-    const [k, t] = sdrStatus(r), h = `<span class="${k}">●</span> ${esc(t)}`, s = el.querySelector("[data-st]"), q = el.querySelector("[data-test]"), th = SDR.test === r.id ? esc(T("Testi kestää noin 5 sekuntia.")) : sdrTestLine(r.test);
+    const [k, t] = sdrStatus(r), qt = sdrQuiet(r), h = `<span class="${k}">●</span> ${esc(t)}${qt ? `<div class="hint warn">${esc(qt)}</div>` : ""}`, s = el.querySelector("[data-st]"), q = el.querySelector("[data-test]"), th = SDR.test === r.id ? esc(T("Testi kestää noin 5 sekuntia.")) : sdrTestLine(r.test);
     if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; }
     if (q.dataset.h !== th) { q.dataset.h = th; q.innerHTML = th; }
     const b = el.querySelector('[data-act="test"]'); if (b) b.disabled = !!(SDR.test || r.busy);
@@ -124,7 +127,7 @@ function sdrAtDraw() {
     list.forEach(r => {
       const el = box.querySelector(`.sdrat[data-id="${r.id}"] .sdrst`); if (!el) return;
       const [k, t] = r.use === "off" || uses.includes(r.use) || !r.open ? sdrStatus(r) : ["muted", T("Muussa käytössä")];
-      const h = `<span class="${k}">●</span> ${esc(t)}` + (SDR.err && SDR.errAt === r.id + box.dataset.sdrat ? `<br><span class="bad">${esc(SDR.err)}</span>` : "");
+      const qt = uses.includes(r.use) ? sdrQuiet(r) : "", h = `<span class="${k}">●</span> ${esc(t)}` + (qt ? `<div class="hint warn">${esc(qt)}</div>` : "") + (SDR.err && SDR.errAt === r.id + box.dataset.sdrat ? `<br><span class="bad">${esc(SDR.err)}</span>` : "");
       if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
     });
   });

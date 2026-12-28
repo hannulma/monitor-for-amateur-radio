@@ -2220,7 +2220,7 @@ function fillAdsbFilter() {
   document.querySelectorAll('[name="adsbIcon"]').forEach(r => { r.checked = r.value === (c.icon || "normal"); });
   const own = adsbIsOwn(c);
   $("adsbOwn").checked = own && c.own_only !== false; $("adsbOwn").disabled = !own; $("adsbOwnL").classList.toggle("muted", !own);
-  $("adsbOwnHint").textContent = own ? "" : T("Koneet tulevat nyt vain verkosta. Valitse tikun käytöksi Lentokoneet tai lähteeksi oma vastaanotin.");
+  $("adsbOwnHint").textContent = own ? "" : T("Koneet tulevat nyt vain verkosta. Valitse tikun käytöksi Lentokoneet kohdassa Ohjelma → SDR-tikku.");
   $("adsbOwnHint").style.display = own ? "none" : "";
   $("adsbGround").checked = c.hide_ground !== false; $("adsbLabels").checked = c.labels !== false;
 }
@@ -2260,7 +2260,7 @@ function adsbSrcUi() {
     adsblol: "adsb.lol: vapaaehtoisten vastaanottimien avoin verkko; enintään 250 merimailin (noin 460 km) säde.",
     radarcape: "Radarcape lähiverkossa: anna laitteen nimi tai IP-osoite (ohjelma lisää polun /aircraftlist.json). Kokeellinen.",
     sdr: "RTL-SDR-tikku USB-portissa: ohjelma purkaa lentokoneiden signaalit itse. Valitse tikun käytöksi Lentokoneet kohdassa Ohjelma → SDR-tikku.",
-    local: "Oma vastaanotin: dump1090-fa, readsb tai tar1090 lähiverkossa, esim. http://192.168.1.20:8080/data/aircraft.json tai http://piaware.local/skyaware/data/aircraft.json."}[v]);
+    local: "Toinen laite tai ohjelma: dump1090-fa, readsb tai tar1090 lähiverkossa, esim. http://192.168.1.20:8080/data/aircraft.json. Jos tikku on kiinni tässä tietokoneessa, valitse lähteeksi SDR-tikku."}[v]);
 }
 $("adsbSource").onchange = adsbSrcUi;
 function renderAdsbState() {
@@ -2272,8 +2272,15 @@ function renderAdsbState() {
   else if (a.ok) h = `<span class="ok">${esc(T("{n} lentokonetta", {n: a.count}))}</span>` + (a.updated ? " · " + esc(T("päivitetty {ago}", {ago: ago(a.updated)})) : "")
     + (a.both ? " · " + esc(T("oma vastaanotin kuulee {n}", {n: a.own || 0})) : "") + (a.note ? ` · <span class="warn">${esc(a.note)}</span>` : "")
     + (a.emergencies ? ` · <span class="bad">${esc(T("hätäkoodi: {n}", {n: a.emergencies}))}</span>` : "");
+  if (adsbCfg().source !== "sdr" && ((S.sdr || {}).sticks || []).some(r => r.here && (r.use === "adsb" || r.use === "both")))
+    h += `<br><span class="warn">${esc(T("SDR-tikku kuuntelee lentokoneita, mutta lähteeksi on valittu muu."))}</span> <button type="button" id="adsbUseSdr">${esc(T("Käytä tikkua"))}</button>`;
   if ($("adsbState").dataset.html !== h) { $("adsbState").innerHTML = h; $("adsbState").dataset.html = h; }
 }
+$("adsbState").onclick = async e => {
+  if (e.target.id !== "adsbUseSdr") return;
+  const j = await saveCfg({adsb: {source: "sdr", enabled: true}});
+  if (j.ok) { S.config = j.config; fillAdsb(); adsbSetAttr(); setTimeout(adsbLoad, 3000); }
+};
 $("btnAdsbSave").onclick = async () => {
   $("adsbErr").textContent = "";
   const j = await saveCfg({adsb: {source: $("adsbSource").value, km: +$("adsbKm").value, url: $("adsbUrl").value.trim(),

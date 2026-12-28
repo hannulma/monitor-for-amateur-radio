@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b3",
+      "date": "2026-12-28",
+      "new": [
+        {
+          "fi": "Jos SDR-tikku ei kuule yhtään lentokonetta viiteen minuuttiin, ohjelma kertoo todennäköisimmän syyn: VHF-antenni kuulee 1090 MHz:n signaaleja huonosti.",
+          "en": "If the SDR dongle hears no aircraft for five minutes, the app tells the most likely reason: a VHF antenna hears 1090 MHz signals poorly."
+        },
+        {
+          "fi": "Tikun testiraportti kertoo myös lentokoneiden vastaanotosta: näytteet, kohinan ja viestit viimeisen minuutin ajalta.",
+          "en": "The dongle test report also tells about aircraft reception: samples, noise and messages during the last minute."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Lentokoneiden lähteen valinta oli harhaanjohtava: Oma vastaanotin tarkoitti toista laitetta lähiverkossa, ei tietokoneen SDR-tikkua. Nimi on nyt Toinen vastaanotin lähiverkossa, eikä sitä voi tallentaa ilman osoitetta. Jos tikku kuuntelee lentokoneita, mutta lähde on muu, sen voi vaihtaa painikkeella.",
+          "en": "The choice of aircraft source was misleading: Own receiver meant another device on the local network, not the SDR dongle in the computer. It is now called Another receiver on the local network, and it cannot be saved without an address. If the dongle listens to aircraft but another source is selected, a button switches it."
+        }
+      ]
+    },
+    {
       "v": "0.56.0b2",
       "date": "2026-12-28",
       "new": [
