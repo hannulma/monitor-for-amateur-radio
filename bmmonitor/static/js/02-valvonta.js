@@ -157,7 +157,9 @@ const adsbSrcName = () => { const c = S.config.adsb || {}, n = adsbSrcOne(c.sour
 const adsbIsOwn = c => ["sdr", "local", "radarcape"].includes(c.source);
 const adsbSrcOne = s => { return s === "sdr" ? T("SDR-tikku") : s === "radarcape" ? "Radarcape" : s === "local" ? T("oma vastaanotin") : T("{n} (verkko)", {n: adsbNetName(s)}); };
 // milloin viestilajia on viimeksi kuultu: alle minuutti = nyt
-const aisAge = t => t ? " (" + (Date.now() / 1000 - t < 60 ? T("nyt") : ago(t)) + ")" : "";
+const heardAgo = (t, lim = 60) => !t ? "" : now() - t < lim ? T("nyt") : ago(t);          // "nyt" tai "3 min sitten"
+const aisAge = t => t ? " (" + heardAgo(t) + ")" : "";
+const shipHeard = s => (s.rf && s.seen) || s.ts;          // oma vastaanotin: viimeisin viesti; verkko kertoo vain sijainnin ajan
 function renderAisRest(home) {           // turvalaitteet ja muut viestit
   const put = (id, rows, view) => {
     const h = rows.join("");
@@ -199,10 +201,10 @@ function renderValv() {
   $("vaRfOnlyL").style.display = $("vaShipsBox").style.display = !vaView || vaView === "ships" ? "" : "none";
   const kd = rf.kinds || {}, ka = rf.kinds_at || {}, ks = !rf.msgs ? "" : T("Vastaanotetut viestit: {l}", {l: Object.keys(AIS_KINDS).filter(k => kd[k] || k === "text").map(k => T(AIS_KINDS[k], {n: kd[k] || 0}) + aisAge(ka[k])).join(" · ")});
   if ($("vaKinds").textContent !== ks) $("vaKinds").textContent = ks;
-  const sh = ships.slice(0, 200).map(s => `<tr title="${esc(s.ts ? T("Sijainti {a}", {a: ago(s.ts)}) : "")}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}${!vaView && shipTxt.has(String(s.mmsi)) ? valvMsgLine(shipTxt.get(String(s.mmsi)).time, shipTxt.get(String(s.mmsi)).text) : ""}</td>
-    <td class="muted">${esc(T((AIS_GROUPS[s.group] || AIS_GROUPS.other)[0]))}</td>
+  const sh = ships.slice(0, 200).map(s => `<tr title="${esc([T("Kuultu") + " " + fmtTime(shipHeard(s)), T("Sijainti {a}", {a: fmtTime(s.ts)})].join(" · "))}"><td><b>${esc(s.name || "MMSI " + s.mmsi)}</b>${s.call ? ` <span class="muted">${esc(s.call)}</span>` : ""}${!vaView && shipTxt.has(String(s.mmsi)) ? valvMsgLine(shipTxt.get(String(s.mmsi)).time, shipTxt.get(String(s.mmsi)).text) : ""}</td>
+    <td class="muted wrap">${esc(T((AIS_GROUPS[s.group] || AIS_GROUPS.other)[0]))}</td>
     <td class="num">${s.sog != null ? esc(dec(s.sog.toFixed(1))) + " kn" : ""}</td><td class="num">${s._km != null ? esc(D(s._km, s._km < 10 ? 1 : 0)) : ""}</td>
-    <td>${s.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td></tr>`).join("");
+    <td class="muted">${esc(heardAgo(shipHeard(s)))}</td><td>${s.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td></tr>`).join("");
   if ($("vaBody").dataset.h !== sh) { $("vaBody").innerHTML = sh; $("vaBody").dataset.h = sh; }
   $("vaEmpty").style.display = ships.length ? "none" : "";
   $("vaTextsWrap").style.display = vaView === "texts" || (!vaView && texts.length) ? "" : "none";
@@ -225,11 +227,13 @@ function renderValv() {
   gchip("vlChip", [["muted", T("{n} lentokonetta", {n: valvPlanes.length})], dc.enabled ? ["muted", adsbSrcName()] : null, em ? ["bad", T("hätäkoodi: {n}", {n: em})] : null,
     dc.alert ? ["ok", T("hätäkoodit päällä")] : ["muted", T("hätäkoodit pois")]]);
   const spd = a => a.kmh == null ? "" : IMPERIAL() ? Math.round(a.kmh / 1.609) + " mph" : a.kmh + " km/h";
-  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, planeTxt.get(a).text) : ""}</td>
+  const own = adsbIsOwn(dc) && dc.own_only !== false;          // kaikki koneet omalta vastaanottimelta: lähteen tilalla kuulemisaika (lista haetaan 15 s välein)
+  $("vlLast").textContent = T(own ? "Kuultu" : "Lähde");
+  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}${own ? ` title="${esc(T("Kuultu") + " " + fmtTime(a.heard || a.ts))}"` : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, planeTxt.get(a).text) : ""}</td>
     <td class="muted">${esc(a.type || "")}</td><td class="num">${esc(a.ground ? "GND" : a.fl != null ? "FL" + String(Math.max(0, a.fl)).padStart(3, "0") : "")}</td>
     <td class="num">${esc(spd(a))}</td><td class="num">${a.km != null ? esc(D(a.km, a.km < 10 ? 1 : 0)) : ""}</td>
     <td>${a.emergency ? `<span class="bad">${esc(a.squawk + " " + T(ADSB_EMG[a.emergency]))}</span>` : esc(a.squawk || "")}</td>
-    <td>${a.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td></tr>`).join("");
+    ${own ? `<td class="muted">${esc(heardAgo(a.heard || a.ts, 30))}</td>` : `<td>${a.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td>`}</tr>`).join("");
   if ($("vlBody").dataset.h !== ph) { $("vlBody").innerHTML = ph; $("vlBody").dataset.h = ph; }
   $("vlEmpty").style.display = planes.length ? "none" : "";
 }

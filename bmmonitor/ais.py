@@ -510,6 +510,8 @@ class AisFeed:
         self.rf.update(msgs=self.rf["msgs"] + 1, last=now, radio=radio or self.rf["radio"])
         self.mon.dirty = True
         mmsi = m["mmsi"]
+        if mmsi in self.rf_ships:
+            self.rf_ships[mmsi]["seen"] = now        # viimeisin viesti lajista riippumatta (myös teksti ja muut)
         if m["kind"] == "text":
             self._text(m, now)
             return True

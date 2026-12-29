@@ -182,6 +182,8 @@ def parse_aircraft(a: dict, now: float) -> dict | None:
     gs = _f(a.get("gs", a.get("spd")))
     vr = _f(a.get("baro_rate", a.get("geom_rate", a.get("vrt"))))
     seen = _f(a.get("seen_pos", a.get("seen")))
+    heard = _f(a.get("seen"))                            # mikä tahansa viesti: usein tuoreempi kuin sijainti
+    heard = seen if heard is None else heard
     sq = _s(a.get("squawk", a.get("squ")), 4)
     sq = sq if re.fullmatch(r"[0-7]{4}", sq) else ""
     return {"hex": hx, "lat": round(lat, 5), "lon": round(lon, 5),
@@ -195,7 +197,8 @@ def parse_aircraft(a: dict, now: float) -> dict | None:
             "track": _heading(a),
             "vr_ms": round(vr * FT / 60, 1) if vr is not None else None, "vr_fpm": round(vr) if vr is not None else None,
             "squawk": sq, "emergency": EMERGENCY.get(sq, ""),
-            "ts": now - seen if seen is not None and 0 <= seen < 3600 else now}
+            "ts": now - seen if seen is not None and 0 <= seen < 3600 else now,
+            "heard": now - heard if heard is not None and 0 <= heard < 3600 else now}
 
 
 def _heading(a: dict) -> int | None:
@@ -229,7 +232,7 @@ def merge(own: list[dict], net: list[dict]) -> list[dict]:
             by[a["hex"]] = {**a, "rf": True}
             continue
         first, second = (a, n) if a["ts"] >= n["ts"] - OWN_LEAD else (n, a)
-        out = {**second, **{k: v for k, v in first.items() if v is not None and v != ""}, "rf": True, "net": True}
+        out = {**second, **{k: v for k, v in first.items() if v is not None and v != ""}, "heard": a["heard"], "rf": True, "net": True}
         out.update(kind=aircraft_kind(out.get("cat") or "", out.get("type") or ""), emergency=EMERGENCY.get(out.get("squawk") or "", ""))
         if out.get("ground"):
             out.update(alt_m=None, fl=None)

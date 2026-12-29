@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b4",
+      "date": "2026-12-30",
+      "new": [
+        {
+          "fi": "Laivat-taulukossa on uusi sarake Kuultu: se kertoo, milloin laivan viimeisin viesti on kuultu (nyt tai 3 min sitten). Verkosta haetuista laivoista näkyy sijainnin aika.",
+          "en": "The ship table has a new column, Heard: it tells when the ship's latest message was heard (now or 3 min ago). For ships from the internet it shows the time of the position."
+        },
+        {
+          "fi": "Lentokoneiden taulukossa sarake Kuultu korvaa lähteen, kun näkyvissä ovat vain oman vastaanottimen kuulemat koneet.",
+          "en": "In the aircraft table the Heard column replaces the source when only aircraft heard by your own receiver are shown."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.56.0b3",
       "date": "2026-12-28",
       "new": [

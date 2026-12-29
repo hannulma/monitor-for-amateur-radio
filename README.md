@@ -415,7 +415,8 @@ and undocumented; the integration follows Pat 1.0.
   with speed *AIS (ships, 9600)*. The radio needs a 9600 bps data output (not speaker audio) and the AIS channel
   161.975 or 162.025 MHz. Ships from your own receiver are also shown on the APRS map. The filter
   *All / Ships / Text messages / Navigation aids / Other* shows the ships and the messages heard by your own receiver
-  together or separately.
+  together or separately. The *Heard* column tells when the ship's latest message was heard (for ships from the internet,
+  the time of the position).
   Text messages include safety messages (AIS messages 12 and 14) and international texts sent as binary messages (6 and
   8). The line *Messages received* tells what else the receiver has heard: positions, ship details, base stations and
   navigation aids, and when each was last heard. *Navigation aids* are lights, buoys and other marks: the list and the map show the name, type and
@@ -423,7 +424,8 @@ and undocumented; the integration follows Pat 1.0.
   weather data, port traffic signals, berths, area notices and base stations, if they are transmitted in your area.
   Rescue helicopters and aircraft and distress transmitters are always shown on the map when they are heard. The app does
   not replace navigation equipment. Aircraft have the emergency squawk alert (7700, 7500, optionally 7600). *Only those that sent text
-  messages* shows only aircraft that sent an ACARS/VDL2 text message, with the latest message on the row. The tab also holds the alert log.
+  messages* shows only aircraft that sent an ACARS/VDL2 text message, with the latest message on the row.
+  When only aircraft heard by your own receiver are shown, a *Heard* column replaces the source. The tab also holds the alert log.
 - **Aircraft messages (ACARS/VDL2)** from your own SDR receiver on the local network: acarsdec, dumpvdl2 or vdlm2dec sends
   JSON messages to the app over UDP (default ports 5550 and 5555), or the app reads the TCP ports of acars_router in an
   ACARS Hub setup (15550, 15555, 15556). A searchable list, optionally only messages with text; an aircraft's latest
