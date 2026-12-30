@@ -99,7 +99,7 @@ $("vlCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-
 // ---------- ACARS/VDL2 (oma vastaanotin; vain paikallisesti) ----------
 let ACARS = [], acCount = -1, acBusy = false, acAt = 0;
 const ACARS_LABEL = {"H1": "viesti (FMS/CMU)", "SA": "yhteysilmoitus", "Q0": "yhteyskoe", "_d": "kuittaus", "5Z": "lentoyhtiön viesti", "80": "lentoyhtiön viesti",
-  "10": "OOOI", "11": "OOOI", "12": "OOOI", "14": "OOOI", "15": "OOOI", "16": "OOOI", "QQ": "OOOI", "B9": "ATIS-pyyntö", "A9": "ATIS", "B6": "ADS-C", "BA": "CPDLC", "AA": "CPDLC"};
+  "10": "OOOI", "11": "OOOI", "12": "OOOI", "14": "OOOI", "15": "OOOI", "16": "OOOI", "QQ": "OOOI", "B9": "ATIS-pyyntö", "A9": "ATIS", "B6": "ADS-C", "BA": "CPDLC", "AA": "CPDLC", "CPDLC": "lennonjohdon viesti"};
 try { $("acTextOnly").checked = localStorage.getItem("bmm.acAll") !== "1"; } catch (e) { $("acTextOnly").checked = true; }
 async function acLoad(force) {
   const A = S && S.acars; if (!A || !A.enabled || acBusy) return;
@@ -124,12 +124,13 @@ function renderAcars() {
     : srcs.length ? srcs.map(x => `<span class="${x.error ? "bad" : x.n ? "ok" : "muted"}">${x.error ? "✕" : "●"} ${esc(x.src.startsWith("sdr:") ? T("SDR-tikku") + " " + x.src.slice(4) : x.src)}${x.error ? ": " + esc(x.error)
       : x.n ? " · " + esc(T("{n} viestiä, viimeisin {a}", {n: x.n, a: ago(x.last)})) : " · " + esc(T("odottaa viestejä"))}</span>`).join(" · ")
       : own ? "" : `<span class="warn">${esc(T("Ei lähteitä: valitse SDR-tikku, UDP-portti tai acars_router."))}</span>`;
+  if (c.enabled && ACARS.length) tkLoad();
   const q = $("acFind").value.trim().toUpperCase();
   const list = ACARS.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text].some(v => String(v || "").toUpperCase().includes(q)));
   $("acCount").textContent = c.enabled && ACARS.length ? `· ${list.length}` : "";
   const html = list.slice(0, 300).map(m => `<tr><td style="white-space:nowrap">${esc(fmtTime(m.t))}</td><td><b>${esc(m.reg || m.hex || "")}</b>${m.reg && m.hex ? ` <span class="muted">${esc(m.hex)}</span>` : ""}</td>`
     + `<td>${esc(m.flight || "")}</td><td title="${esc(T(ACARS_LABEL[m.label] || ""))}">${esc(m.label || "")}${m.up ? ` <span class="muted">↓</span>` : ""}</td>`
-    + `<td class="wrap"><span style="white-space:pre-wrap;font-family:var(--mono, monospace);font-size:12px">${esc(m.text || "")}</span></td>`
+    + `<td class="wrap">${tkHtml(m)}</td>`
     + `<td style="white-space:nowrap" class="muted">${esc(m.kind)}${m.freq ? " " + esc(dec(m.freq.toFixed(3))) : ""}</td></tr>`).join("");
   if ($("acBody").dataset.h !== html) { $("acBody").innerHTML = html; $("acBody").dataset.h = html; }
   $("acEmpty").style.display = list.length ? "none" : "";
@@ -229,7 +230,7 @@ function renderValv() {
   const spd = a => a.kmh == null ? "" : IMPERIAL() ? Math.round(a.kmh / 1.609) + " mph" : a.kmh + " km/h";
   const own = adsbIsOwn(dc) && dc.own_only !== false;          // kaikki koneet omalta vastaanottimelta: lähteen tilalla kuulemisaika (lista haetaan 15 s välein)
   $("vlLast").textContent = T(own ? "Kuultu" : "Lähde");
-  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}${own ? ` title="${esc(T("Kuultu") + " " + fmtTime(a.heard || a.ts))}"` : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, planeTxt.get(a).text) : ""}</td>
+  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}${own ? ` title="${esc(T("Kuultu") + " " + fmtTime(a.heard || a.ts))}"` : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, tkShort(planeTxt.get(a))) : ""}</td>
     <td class="muted">${esc(a.type || "")}</td><td class="num">${esc(a.ground ? "GND" : a.fl != null ? "FL" + String(Math.max(0, a.fl)).padStart(3, "0") : "")}</td>
     <td class="num">${esc(spd(a))}</td><td class="num">${a.km != null ? esc(D(a.km, a.km < 10 ? 1 : 0)) : ""}</td>
     <td>${a.emergency ? `<span class="bad">${esc(a.squawk + " " + T(ADSB_EMG[a.emergency]))}</span>` : esc(a.squawk || "")}</td>

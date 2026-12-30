@@ -425,6 +425,10 @@ lähettää JSON-viestit ohjelmalle UDP:llä (oletusportit 5550 ja 5555), tai oh
 acars_routerin TCP-portteja (15550, 15555, 15556). Lista hakuineen, valinnaisesti vain tekstiä sisältävät viestit;
 koneen viimeisimmät viestit näkyvät myös APRS-kartan lentokonekortissa. Viestit pysyvät vain tässä ohjelmassa
 (muistissa, enintään 500), niitä ei välitetä eteenpäin.
+*Tulkki* kertoo tunnistetun viestin sisällön selkokielellä (esimerkiksi *Moottorien lentoonlähtöraportti · Helsinki → Berlin*),
+ja *Näytä tiedot* avaa sen taulukkona. Tulkinta tehdään omassa selaimessa. Kaikkia viestejä ei voi tulkita, ja tulkinta voi olla
+väärä, joten alkuperäinen viesti näkyy aina. Lennonjohdon ja ohjaajien viestit (CPDLC) näkyvät, kun viestit tulevat SDR-tikulta
+tai dumpvdl2:lta.
 Välilehden alaosassa on kaikkien hälytysten loki.
 
 ### Tilastot
@@ -950,6 +954,10 @@ Offline-kartan piirtää [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) L
 [@protomaps/basemaps](https://github.com/protomaps/basemaps)-paketista (BSD-3-Clause), fontit Noto Sans (SIL OFL 1.1) ja
 kuvakkeet tangrams/iconsista (MIT). Lisenssit ovat kansiossa bmmonitor/static/vendor/maplibre. Karttadata
 © OpenStreetMap contributors (ODbL), pohjakartta [Protomaps](https://protomaps.com).
+
+Lentokoneiden viestit tulkitsee [@airframes/acars-decoder](https://github.com/airframesio/acars-decoder-typescript) (MIT);
+lentokenttien nimet ovat [OurAirportsista](https://ourairports.com/data/) (public domain). Lisenssit ovat kansiossa
+bmmonitor/static/vendor/acars.
 
 DXCC-maiden luettelo (bmmonitor/static/dxcc.json) on muunnettu aineistosta [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)
 (Apache-2.0); lisenssi on tiedostossa bmmonitor/static/dxcc.LICENSE.txt.

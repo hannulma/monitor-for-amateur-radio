@@ -2108,7 +2108,7 @@ function adsbPopup(a) {
     + tile("Nopeus", spd, a.kt != null ? a.kt + " kn" : "")
     + tile("Suunta", a.track != null ? a.track + "°" : "", a.track != null ? DIRS8()[Math.round(a.track / 45) % 8] : "") + `</div>`
     + `<table>${rows.map(r => `<tr><td class="muted">${esc(T(r[0]))}</td><td>${esc(r[1])}</td></tr>`).join("")}</table>`
-    + acarsFor(a).map(m => `<div class="acmsg"><span class="muted">${esc(fmtTime(m.t))} · ${esc(m.kind)} ${esc(m.label)}</span> ${esc(m.text.slice(0, 160))}</div>`).join("")
+    + acarsFor(a).map(m => `<div class="acmsg"><span class="muted">${esc(fmtTime(m.t))} · ${esc(m.kind)} ${esc(m.label)}</span> ${esc(tkShort(m).slice(0, 160))}</div>`).join("")
     + `<div class="foot">${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(T("Avaa lähteessä"))} ↗</a>` : "<span></span>"}`
     + `<a href="#" data-follow="${esc(a.hex)}">${esc(T(adsbFollow === a.hex ? "Lopeta seuranta" : "Seuraa konetta"))}</a></div></div>`;
 }

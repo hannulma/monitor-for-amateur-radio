@@ -591,6 +591,12 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   (0.0.0.0) and TCP clients (newline-delimited JSON, reconnect 5 s … 5 min). `parse()` handles acarsdec/vdlm2dec flat JSON,
   dumpvdl2 `vdl2.avlc.acars` and dumphfdl `hfdl…acars`; dedup by (reg|hex, label, msgno, text[:80]); 500 kept in memory.
   `GET /api/acars[?all=1][&hex=…]`; the ADS-B card shows the latest three messages with the same ICAO hex or registration.
+  Fragments (`part`, libacars "reassembly"/"assstat" = in progress) are listed until the complete message arrives and removes them.
+  ATN B1 CPDLC (`avlc.x25…cpdlc` of dumpvdl2) is turned into text by `cpdlc.py` (label "CPDLC", `atc` = [{l template, v values}],
+  `ack` = logical acknowledgement only, hidden in the text-only list); the registration comes from other messages of the same address.
+  Plain-language view (0.56.0b5): `static/js/23-tulkki.js` loads `static/vendor/acars/acars-decoder.js` (built with
+  `tools/make_acars_decoder.sh`) and `airports.json` (`tools/make_airports.py`) when the first message is shown. Everything runs in the
+  browser; `TK_TITLE`, `TK_ITEM`, `TK_ENGINE` and `TK_ATC` hold the translated titles, fields and phrases, the rest stays in English.
 
 ## Port calls and winter navigation on the ship layer (0.41)
 

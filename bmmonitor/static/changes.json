@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b5",
+      "date": "2026-12-30",
+      "new": [
+        {
+          "fi": "Lentokoneiden viestit selkokielellä: tunnistetun viestin yläpuolella kerrotaan, mistä on kyse, esimerkiksi Moottorien lentoonlähtöraportti, Helsinki → Berlin. Näytä tiedot avaa sisällön taulukkona. Alkuperäinen viesti näkyy aina.",
+          "en": "Aircraft messages in plain language: a recognised message now says what it is about, for example Engine take-off report, Helsinki → Berlin. Show details opens the contents as a table. The original message is always shown."
+        },
+        {
+          "fi": "Lennonjohdon ja ohjaajien tekstiviestit (CPDLC) näkyvät samassa luettelossa, kun viestit tulevat SDR-tikulta tai dumpvdl2:lta. Yleisimmät lauseet näkyvät omalla kielellä.",
+          "en": "Text messages between air traffic control and pilots (CPDLC) are shown in the same list when the messages come from the SDR dongle or dumpvdl2. The most common phrases are shown in your language."
+        },
+        {
+          "fi": "Pakatut viestit (MA) avataan, kun se on mahdollista. Tulkinta tehdään omassa selaimessa, eikä viestejä lähetetä minnekään.",
+          "en": "Compressed messages (MA) are opened when possible. Messages are interpreted in your own browser and are not sent anywhere."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Pitkä viesti näkyi useana rivinä: ensin palat ja sitten koko viesti. Nyt palat poistuvat, kun koko viesti on koossa.",
+          "en": "A long message was shown on several rows: first the parts and then the whole message. Now the parts disappear when the whole message is complete."
+        }
+      ]
+    },
+    {
       "v": "0.56.0b4",
       "date": "2026-12-30",
       "new": [

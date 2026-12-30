@@ -103,6 +103,12 @@
   th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 500; font-size: 12px; }
   td.num { text-align: right; font-variant-numeric: tabular-nums; }
   td.wrap { white-space: normal; }
+  .tk { margin-bottom: 3px; } .tkraw { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono, monospace); font-size: 12px; }
+  .tkbox { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 4px 0 8px; } .tkbox table { width: auto; } .tkbox td, .tkbox th { padding: 2px 14px 2px 0; white-space: normal; } .tkbox .tkmore { flex-basis: 100%; }
+  @media (max-width: 700px) {          /* puhelin: viesti omalle rivilleen, ettei sitä tarvitse vierittää sivulta esiin */
+    .actbl, #acBody { display: block; } .actbl thead { display: none; } #acBody > tr { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 4px 0; }
+    #acBody > tr > td { border: 0; padding: 2px 8px 2px 0; } #acBody > tr > td.wrap { order: 9; flex: 1 0 100%; min-width: 0; }
+  }
   tr.live td { background: rgba(61, 220, 132, .09); }
   .livebadge { display: inline-flex; align-items: center; gap: 5px; color: var(--live); font-weight: 600; }
   .livebadge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: pulse 1s infinite; }

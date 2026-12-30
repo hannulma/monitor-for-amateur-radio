@@ -6,7 +6,8 @@ Lähteet (ohjelma ei hae mitään internetistä eikä välitä viestejä eteenp�
 - TCP: acars_router (SDR-Enthusiasts / ACARS Hub -kokonaisuus) jakaa rivikohtaista JSONia porteissa 15550 (ACARS),
   15555 (VDLM2) ja 15556 (HFDL); ohjelma yhdistää niihin ja yhdistää katkon jälkeen uudelleen.
 Tuetut JSON-muodot: acarsdec/vdlm2dec (tail, flight, label, text, freq), dumpvdl2 (vdl2.avlc.acars), dumphfdl
-(hfdl.lpdu…acars). parse() tekee niistä yhteisen muodon."""
+(hfdl.lpdu…acars). parse() tekee niistä yhteisen muodon. Pitkän viestin palat näytetään, kunnes koko viesti on koossa.
+Lennonjohdon viestit (CPDLC, dumpvdl2:n x25-osa): cpdlc.py. Selkokielinen tulkinta tehdään selaimessa (static/js/23-tulkki.js)."""
 from __future__ import annotations
 
 import asyncio
@@ -15,6 +16,8 @@ import logging
 import re
 import time
 from collections import deque
+
+from . import cpdlc
 
 log = logging.getLogger("bmmonitor.acars")
 
@@ -86,8 +89,25 @@ def _freq_mhz(v) -> float | None:
     return round(f, 3) if f > 0 else None
 
 
+def _part(a: dict) -> bool:
+    """Onko tämä vain pala pidemmästä viestistä? libacars kertoo sen: dumpvdl2 "reassembly", acarsdec "assstat"."""
+    return str(a.get("reassembly") or a.get("assstat") or "").lower() in ("in progress", "out of sequence")
+
+
+def _parse_atc(v: dict, avlc: dict) -> dict | None:
+    """Lennonjohdon viesti (CPDLC) VDL2-kehyksestä. Koneen tunnus puuttuu kehyksestä: vain 24-bittinen osoite."""
+    m = cpdlc.message(_find(avlc["x25"], "cpdlc", -4) or {})
+    if m is None:
+        return None
+    src, dst = avlc.get("src") or {}, avlc.get("dst") or {}
+    ac = dst if m["up"] else src
+    return {"t": float((v.get("t") or {}).get("sec") or time.time()), "kind": "VDL2", "freq": _freq_mhz(v.get("freq")), "hex": _hex(ac.get("addr")),
+            "reg": "", "flight": "", "label": "CPDLC", "text": m["text"][:3000], "msgno": f"{'U' if m['up'] else 'D'}{m['id']}",
+            "level": v.get("sig_level"), "up": m["up"], "atc": [{"l": p["l"], "v": p["v"]} for p in m["parts"]], "ack": m["ack"]}
+
+
 def parse(obj: dict) -> dict | None:
-    """Dekooderin JSON → {t, kind, freq, hex, reg, flight, label, text, msgno, level, up}."""
+    """Dekooderin JSON → {t, kind, freq, hex, reg, flight, label, text, msgno, level, up} sekä part (pala) ja atc (CPDLC)."""
     if not isinstance(obj, dict):
         return None
     if isinstance(obj.get("vdl2"), dict):
@@ -95,7 +115,7 @@ def parse(obj: dict) -> dict | None:
         avlc = v.get("avlc") or {}
         a = avlc.get("acars")
         if not isinstance(a, dict):
-            return None
+            return _parse_atc(v, avlc) if isinstance(avlc.get("x25"), dict) else None
         src, dst = avlc.get("src") or {}, avlc.get("dst") or {}
         up = str(src.get("type") or "").lower() == "ground station"
         ac = dst if up else src
@@ -104,7 +124,7 @@ def parse(obj: dict) -> dict | None:
                 "reg": str(a.get("reg") or "").lstrip(".").upper()[:10], "flight": str(a.get("flight") or "").upper()[:10],
                 "label": str(a.get("label") or "")[:4], "text": str(a.get("msg_text") or "")[:3000],
                 "msgno": str(a.get("msg_num") or "") + str(a.get("msg_num_seq") or ""),
-                "level": v.get("sig_level"), "up": up}
+                "level": v.get("sig_level"), "up": up, "part": _part(a)}
     if isinstance(obj.get("hfdl"), dict):
         h = obj["hfdl"]
         a = _find(h, "acars")
@@ -118,7 +138,7 @@ def parse(obj: dict) -> dict | None:
         return {"t": float(t), "kind": "HFDL", "freq": _freq_mhz(h.get("freq")), "hex": _hex((ac.get("ac_info") or {}).get("icao")),
                 "reg": str(a.get("reg") or "").lstrip(".").upper()[:10], "flight": str(a.get("flight") or "").upper()[:10],
                 "label": str(a.get("label") or "")[:4], "text": str(a.get("msg_text") or "")[:3000],
-                "msgno": str(a.get("msg_num") or ""), "level": h.get("sig_level"), "up": up}
+                "msgno": str(a.get("msg_num") or ""), "level": h.get("sig_level"), "up": up, "part": _part(a)}
     if any(k in obj for k in ("label", "tail", "text", "flight")) and ("freq" in obj or "timestamp" in obj):
         kind = "VDL2" if obj.get("toaddr") is not None or str(obj.get("app", {}).get("name", "")).lower().startswith("vdlm2") \
             else "ACARS"
@@ -129,7 +149,7 @@ def parse(obj: dict) -> dict | None:
         return {"t": float(obj.get("timestamp") or time.time()), "kind": kind, "freq": fr, "hex": _hex(obj.get("icao")),
                 "reg": str(obj.get("tail") or "").lstrip(".").upper()[:10], "flight": str(obj.get("flight") or "").upper()[:10],
                 "label": str(obj.get("label") or "")[:4], "text": str(obj.get("text") or "")[:3000],
-                "msgno": str(obj.get("msgno") or ""), "level": obj.get("level"),
+                "msgno": str(obj.get("msgno") or ""), "level": obj.get("level"), "part": _part(obj),
                 "up": bid.isalpha()}       # ACARS: maasta koneelle -lohkotunnus on kirjain, koneelta numero
     return None
 
@@ -148,6 +168,7 @@ class AcarsFeed:
         self.demo = demo
         self.msgs: deque[dict] = deque(maxlen=KEEP)
         self.seen: deque[tuple] = deque(maxlen=200)
+        self.names: dict[str, tuple] = {}         # osoite → (tunnus, lento, aika)
         self.sources: dict[str, dict] = {}
         self.transports = []
         self.tasks: list[asyncio.Task] = []
@@ -182,6 +203,18 @@ class AcarsFeed:
         if key in self.seen:        # sama viesti useammalta dekooderilta / taajuudelta
             return
         self.seen.append(key)
+        if m["hex"]:
+            if m["reg"]:                    # lennonjohdon viesteissä on vain osoite: tunnus muista saman koneen viesteistä
+                self.names[m["hex"]] = (m["reg"], m["flight"], m["t"])
+                while len(self.names) > 500:
+                    self.names.pop(next(iter(self.names)))
+            elif m["hex"] in self.names:
+                reg, flight, t = self.names[m["hex"]]
+                m = {**m, "reg": reg, "flight": m["flight"] or (flight if m["t"] - t < 3 * 3600 else "")}
+        if m["text"] and not m.get("part"):      # koko viesti on koossa: sen palat pois listalta
+            for p in [x for x in self.msgs if x.get("part") and x["hex"] == m["hex"] and x["reg"] == m["reg"] and x["label"] == m["label"]
+                      and abs(m["t"] - x["t"]) < 900 and x["text"] and x["text"].strip() in m["text"]]:
+                self.msgs.remove(p)
         self.msgs.appendleft(m)
         self.count += 1
         self.mon.dirty = True
@@ -255,9 +288,13 @@ class AcarsFeed:
 
     async def _demo(self):
         import random
-        demo = [("OH-LZA", "AY1331", "461E2A", "H1", "#DFB/PERF 0.38/FL350 TOC 12:42"),
+        demo = [("OH-LZA", "AY1331", "461E2A", "12", "/AY1331/OFF01/301226/EFHK/EGLL//2JK0 1012/71/0151/0000/"),
+                ("OH-LXK", "AY1431", "461F7A", "H1", "A04/A32004,1,1/CCOH-LXK,DEC30,101235,EFHK,EDDB,1431/C105,62201,4000,45,0110,0,0110,45,X/"
+                 "CE0035,01787,156,244,6145,284,C83063/EC000001,01675,06261,00975,D3/EE000002,01675,05027,00975,D3/N101,00,00,00,01,00,00,00,7140/"
+                 "N201,00,00,00,01,00,00,00,7050/S10826,0825,0934,7140,3222,3017,0869/S20825,0825,0936,7050,3241,3095,0869/"),
                 ("SE-RKA", "SK1710", "4AC9E1", "SA", "0EV120513V/"),
                 ("OH-ATN", "AY653", "461F91", "Q0", ""),
+                ("OH-ATP", "AY317", "461F92", "B9", "/EFVA.TI2/024EFVAA49BA"),
                 ("ES-ACC", "LO751", "511234", "80", "3401/ETA HEL 1315 FOB 0058 GATE 22")]
         i = 0
         while True:
@@ -278,7 +315,7 @@ class AcarsFeed:
         to = self.cfg.get("text_only", True) if text_only is None else text_only
         out = []
         for m in self.msgs:
-            if to and not m["text"].strip():
+            if to and (not m["text"].strip() or m.get("ack")):
                 continue
             if hexes is not None and m["hex"] not in hexes:
                 continue

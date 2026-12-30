@@ -430,6 +430,10 @@ and undocumented; the integration follows Pat 1.0.
   JSON messages to the app over UDP (default ports 5550 and 5555), or the app reads the TCP ports of acars_router in an
   ACARS Hub setup (15550, 15555, 15556). A searchable list, optionally only messages with text; an aircraft's latest
   messages also appear in its card on the APRS map. Messages stay in this app only (in memory, at most 500) and are not forwarded.
+  A recognised message is explained in plain language (for example *Engine take-off report · Helsinki → Berlin*), and *Show details*
+  opens it as a table. This happens in your own browser. Not every message can be interpreted and an interpretation can be wrong, so
+  the original message is always shown. Messages between air traffic control and pilots (CPDLC) are shown when they come from the SDR
+  dongle or dumpvdl2.
 
 ### Propagation
 
@@ -873,6 +877,9 @@ The offline map is drawn with [MapLibre GL JS](https://maplibre.org) (BSD-3-Clau
 [@protomaps/basemaps](https://github.com/protomaps/basemaps) (BSD-3-Clause), fonts are Noto Sans (SIL OFL 1.1) and icons
 from tangrams/icons (MIT). Licenses are in bmmonitor/static/vendor/maplibre. Map data © OpenStreetMap contributors
 (ODbL), basemap [Protomaps](https://protomaps.com).
+
+Aircraft messages are interpreted by [@airframes/acars-decoder](https://github.com/airframesio/acars-decoder-typescript) (MIT);
+airport names are from [OurAirports](https://ourairports.com/data/) (public domain). Licenses are in bmmonitor/static/vendor/acars.
 
 The DXCC entity list (bmmonitor/static/dxcc.json) is converted from [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)
 (Apache-2.0); the licence is in bmmonitor/static/dxcc.LICENSE.txt.
