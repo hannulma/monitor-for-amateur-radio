@@ -45,7 +45,7 @@ int rtlsdr_set_tuner_gain(rtlsdr_dev_t *d, int g) {
 	fprintf(stderr, "fake: gain %d ei ole virittimen porras\n", g); return -1;
 }
 int rtlsdr_set_freq_correction(rtlsdr_dev_t *d, int p) { (void)d; (void)p; return 0; }
-int rtlsdr_set_bias_tee(rtlsdr_dev_t *d, int on) { (void)d; (void)on; return 0; }
+int rtlsdr_set_bias_tee(rtlsdr_dev_t *d, int on) { (void)d; fprintf(stderr, "fake: bias %d\n", on); return 0; }
 int rtlsdr_set_testmode(rtlsdr_dev_t *d, int on) { d->testmode = on; return 0; }
 int rtlsdr_get_tuner_type(rtlsdr_dev_t *d) { return tuners[d->tuner].type; }
 int rtlsdr_get_tuner_gains(rtlsdr_dev_t *d, int *g) {

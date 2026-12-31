@@ -1,7 +1,7 @@
 // SDR-tikut (0.54, Airspy 0.55): Ohjelma → SDR-tikku. Tikun käyttö valitaan tässä; tila tulee S.sdr:stä, asetukset tallentuvat sdr-osaan (sdr.py).
 const SDR = {sig: "", busy: false, test: "", open: new Set(), rep: {}, err: ""};
-const SDR_USE = {off: "Ei käytössä", aprs: "APRS-asemat", adsb: "Lentokoneet (ADS-B)", vdl2: "Lentokoneiden viestit (VDL2)", acars: "Lentokoneiden viestit (ACARS)", msgs: "Lentokoneiden viestit: VDL2 ja ACARS vuorotellen", both: "Lentokoneet ja viestit vuorotellen", ais: "Laivat (AIS)", hf: "HF-kuuntelu (puhe, CW, FT8)"};
-const SDR_CHIP = {aprs: "APRS", adsb: "Lentokoneet", vdl2: "VDL2", acars: "ACARS", msgs: "VDL2 + ACARS", both: "Lentokoneet", ais: "Laivat", hf: "HF"};
+const SDR_USE = {off: "Ei käytössä", aprs: "APRS-asemat", adsb: "Lentokoneet (ADS-B)", vdl2: "Lentokoneiden viestit (VDL2)", acars: "Lentokoneiden viestit (ACARS)", msgs: "Lentokoneiden viestit: VDL2 ja ACARS vuorotellen", both: "Lentokoneet ja viestit vuorotellen", ais: "Laivat (AIS)", hf: "Kuuntelu: HF, 2 m ja 70 cm (puhe, CW, FM, FT8)"};
+const SDR_CHIP = {aprs: "APRS", adsb: "Lentokoneet", vdl2: "VDL2", acars: "ACARS", msgs: "VDL2 + ACARS", both: "Lentokoneet", ais: "Laivat", hf: "Kuuntelu"};
 const SDR_VDL2_USE = ["vdl2", "both", "msgs"], SDR_ACARS_USE = ["acars", "msgs"];
 const SDR_GAINS = [0, 8.7, 16.6, 20.7, 25.4, 29.7, 33.8, 38.6, 42.1, 44.5, 49.6];
 const SDR_AIR_GAINS = [21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];      // Airspyn portaat, ei desibelejä
@@ -109,7 +109,7 @@ function sdrCard(r) {
       ${["aprs", "adsb", "both", "ais"].includes(use) ? `<button type="button" data-act="map">${esc(T("Avaa kartta"))}</button>` : ""}
       ${SDR_VDL2_USE.includes(use) || use === "acars" ? `<button type="button" data-act="msgs">${esc(T("Avaa viestit"))}</button>` : ""}
       ${use === "ais" ? `<button type="button" data-act="ships">${esc(T("Avaa laivaluettelo"))}</button>` : ""}
-      ${use === "hf" ? `<button type="button" data-act="hf">${esc(T("Avaa HF-kuuntelu"))}</button>` : ""}
+      ${use === "hf" ? `<button type="button" data-act="hf">${esc(T("Avaa kuuntelu"))}</button>` : ""}
       ${!r.here && c.id && !sdrView() ? `<button type="button" data-act="forget">${esc(T("Unohda tikku"))}</button>` : ""}<span data-test></span></div>
     ${SDR.rep[r.id] ? `<details class="sdrrep"><summary>${esc(T("Testin raportti"))}</summary><button type="button" data-act="copy">${esc(T("Kopioi raportti"))}</button><pre>${esc(SDR.rep[r.id])}</pre></details>` : ""}</div>`;
 }

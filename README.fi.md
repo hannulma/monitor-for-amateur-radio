@@ -208,7 +208,7 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
   ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
 - **SDR-tikku ilman radiota:** edullinen RTL-SDR-tikku (piiri RTL2832U tai RTL2838U, merkillä ei ole väliä), Airspy R2 tai Airspy Mini kuuntelee APRS:ää (2 m, 70 cm tai
-  satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz), lentokoneiden tekstiviestejä (VDL2 noin 137 MHz ja perinteinen ACARS noin 131 MHz), laivoja (AIS, 162 MHz) tai lyhytaaltoja (katso [HF](#hf)). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
+  satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz), lentokoneiden tekstiviestejä (VDL2 noin 137 MHz ja perinteinen ACARS noin 131 MHz), laivoja (AIS, 162 MHz), lyhytaaltoja tai 2 m:n ja 70 cm:n FM-puhetta (katso [HF](#hf)). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
   ohjelma käynnistää mukana tulevat purkuohjelmat taustalle. APRS-tikku toimii kuin vain vastaanottava radio: kartta, iGate,
   kuuluvuus ja *Kuulunko minä?*. Lentokoneet näkyvät kartan lentokonetasolla ja viestit Valvonta-välilehdellä ja
   koneen tiedoissa; yksi tikku osaa myös vuorotella näitä kahta tai VDL2:ta ja ACARSia. Kahdella tikulla molempia voi kuunnella koko ajan. VDL2- ja ACARS-kanavat ohjelma valitsee kotisijainnin mukaan. Ne voi
@@ -523,8 +523,10 @@ Koko teksti aukeaa ohjelmassa otsikkoa klikkaamalla.
 - **Viritä** – yksi painike virittää CAT-ohjatun radion spotin taajuudelle oikealla moodilla (puhe LSB/USB, CW, digi radion
   datamoodilla). Jos asema kuuntelee muualla (*UP 5*, *QSX 14210*), ohjelma kytkee splitin, kun radio tukee sitä; muuten se kertoo
   lähetystaajuuden. Edellisen aseman split kytketään pois. Sama painike on Aktivoinnit-listassa. Lähetintä ohjelma ei avaa.
-- **Kuuntelu SDR-tikulla** – kun tikun käytöksi on valittu HF-kuuntelu (*Ohjelma → SDR-tikku*), HF-välilehdellä on oma vastaanotin:
-  taajuus, bandit ja lajit USB, LSB, CW, AM, FT8, FT4 ja muu digi. Ääni kuuluu selaimessa, myös lähiverkon muilla laitteilla. FT8- ja FT4-viestit
+- **Kuuntelu SDR-tikulla** – kun tikun käytöksi on valittu *Kuuntelu* (*Ohjelma → SDR-tikku*), HF-välilehdellä on oma vastaanotin:
+  taajuus, HF-bandit, 6 m, 2 m ja 70 cm sekä lajit FM, USB, LSB, CW, AM, FT8, FT4 ja muu digi. Ääni kuuluu selaimessa, myös lähiverkon muilla laitteilla.
+  *Vesiputous* näyttää signaalit taajuuden ympäriltä (leveys 1 MHz, 200, 40 tai 10 kHz): napsauta signaalia, niin tikku kuuntelee sitä. FM:llä on
+  kohinasalpa ja pikavalinnat maan mukaan (kutsukanavat, APRS, ISS). 2 m ja 70 cm tarvitsevat niille sopivan antennin. FT8- ja FT4-viestit
   puretaan ohjelmassa: maa, uudet maat ja bandit näkyvät heti, ja asemat tulevat myös *Kuka kuuluu nyt* -listaan ja Radiosään kartalle.
   Listan kaiutinpainike virittää tikun aseman taajuudelle, ja tikun voi valita myös listan *Radio*-valikosta (vain vastaanotto). Lyhytaallot tarvitsevat HF-antennin ja tikun, jossa on HF-tulo (esim. RTL-SDR
   Blog V3 tai V4 tai DX Patrol); muut tikut kuulevat vain yli 24 MHz:n taajuudet (12 m, 10 m ja 6 m).

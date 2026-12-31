@@ -26,8 +26,8 @@ issues, and the table will grow. Please mention the radio model, cable or TNC, o
 | Dire Wolf (separate) | KISS TCP or AGWPE | ✔ | ✔ | all | ✅ (the same Direwolf ships with the app) |
 | Digirig Mobile | Sound card, packet 1200, PTT via the serial RTS line; CAT on the same port | ✔ | ✔ | all | 🧪 – guide: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.md) |
 | Digirig Lite / CM108 sound card | Sound card, packet 1200, PTT via sound-card GPIO | ✔ | ✔ | all | 🧪 – guide: [Direwolf + Digirig](GUIDE-DIREWOLF-DIGIRIG.md) |
-| RTL-SDR dongle (RTL2832U chip, tuner e.g. R820T2, R828D, E4000 or FC0013 – aircraft are heard less well with an FC0013; any brand) | App → SDR dongle: APRS, aircraft, their messages, ships (AIS) or HF listening (a dongle with an HF input) | ✔ | – | all | ✅ ships (dongle RTL2838UHIDIR), other uses 🧪 |
-| Airspy R2, Airspy Mini | App → SDR dongle: APRS, aircraft, their messages, ships (AIS) or HF listening (below 24 MHz with the SpyVerter converter) | ✔ | – | all | 🧪 |
+| RTL-SDR dongle (RTL2832U chip, tuner e.g. R820T2, R828D, E4000 or FC0013 – aircraft are heard less well with an FC0013; any brand) | App → SDR dongle: APRS, aircraft, their messages, ships (AIS) or listening (2 m, 70 cm, and HF with a dongle that has an HF input) | ✔ | – | all | ✅ ships and aircraft messages (dongle RTL2838UHIDIR), other uses 🧪 |
+| Airspy R2, Airspy Mini | App → SDR dongle: APRS, aircraft, their messages, ships (AIS) or listening (2 m, 70 cm and HF; below 24 MHz with the SpyVerter converter) | ✔ | – | all | 🧪 |
 | SignaLink USB | Sound card, packet 1200, VOX | ✔ | ✔ | all | 🧪 |
 | LoRa APRS device: ESP32 board with CA2RXU's iGate firmware (KISS turned on in its TNC settings) | KISS TCP (port 8001) or KISS TNC on a serial port (115200), use LoRa APRS | ✔ | ✔ | all | 🧪 |
 | Mobilinkd TNC (USB or Bluetooth) | KISS TNC on a serial port | ✔ | ✔ | all | 🧪 |

@@ -5,7 +5,7 @@
  *   -o vdl2   16-bittinen I/Q 1,05 MS/s    dumpvdl2 --sample-format S16_LE
  *   -o acars  16-bittinen I/Q 2,4 MS/s     acarsdec format=S16
  *   -o ais    16-bittinen I/Q 288 kS/s     AIS-catcher -r CS16 (molemmat AIS-kanavat)
- *   -o iq48   16-bittinen I/Q 48 kS/s      hfdec
+ *   -o iq     16-bittinen I/Q 1,2 MS/s     hfdec (kuuntelu ja vesiputous)
  *   -o fm     FM-ääni 24 kHz, 16-bittinen  Direwolf (sama taso kuin rtl_fm:llä)
  * Näytteet menevät vakiotulosteeseen, tila ja virheet virhetulosteeseen.
  *
@@ -98,7 +98,7 @@ static int rs_run(resamp_t *r, const float *i, const float *q, int n, float *oi,
 }
 
 /* ---------------------------------------------------------------- tila */
-enum { ADSB, VDL2, ACARS, AIS, IQ48, FM, TEST };
+enum { ADSB, VDL2, ACARS, AIS, IQ, FM, TEST };
 static struct {
 	struct airspy_device *dev; int out, rate, gain; bool agc, fail; double freq;
 	resamp_t a, chan, aud; float *i, *q, *oi, *oq, *ci, *cq; int16_t *pcm; int nco, nco_n; float nc[64], ns[64];
@@ -252,8 +252,8 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "--test")) { tsecs = atof(v); i++; }
 		else { fprintf(stderr, "airspyrx: %s?\n", a); return 2; }
 	}
-	S.out = tsecs > 0 ? TEST : !o ? -1 : !strcmp(o, "adsb") ? ADSB : !strcmp(o, "vdl2") ? VDL2 : !strcmp(o, "acars") ? ACARS : !strcmp(o, "ais") ? AIS : !strcmp(o, "iq48") ? IQ48 : !strcmp(o, "fm") ? FM : -1;
-	if (S.out < 0 || !sn || (S.out != TEST && (hz < 24e6 || hz > 1.8e9))) { fprintf(stderr, "airspyrx --list | -d serial -f Hz -o adsb|vdl2|acars|ais|iq48|fm [-g 0..21] [-r low|high] [-p ppm] [-b] | -d serial --test s\n"); return 2; }
+	S.out = tsecs > 0 ? TEST : !o ? -1 : !strcmp(o, "adsb") ? ADSB : !strcmp(o, "vdl2") ? VDL2 : !strcmp(o, "acars") ? ACARS : !strcmp(o, "ais") ? AIS : !strcmp(o, "iq") ? IQ : !strcmp(o, "fm") ? FM : -1;
+	if (S.out < 0 || !sn || (S.out != TEST && (hz < 24e6 || hz > 1.8e9))) { fprintf(stderr, "airspyrx --list | -d serial -f Hz -o adsb|vdl2|acars|ais|iq|fm [-g 0..21] [-r low|high] [-p ppm] [-b] | -d serial --test s\n"); return 2; }
 	cap = 262144;                                                          /* libairspyn suurin pala: 256 kt = 65536–87381 I/Q-näytettä */
 	S.i = malloc(cap * 4); S.q = malloc(cap * 4); S.oi = malloc(cap * 4); S.oq = malloc(cap * 4); S.ci = malloc(cap * 4); S.cq = malloc(cap * 4); S.pcm = malloc(cap * 4);
 	S.agc = g < 0; S.gain = S.want_gain = g >= 0 ? (g > GAIN_MAX ? GAIN_MAX : g) : S.out == ADSB ? GAIN_MAX : 14;
@@ -264,6 +264,7 @@ int main(int argc, char **argv)
 	if (S.out == ADSB || S.out == ACARS) rs_init(&S.a, rate, 2400000, wide ? 1000e3 : 1100e3, wide ? 1400e3 : 1300e3);
 	else if (S.out == VDL2) rs_init(&S.a, rate, 1050000, 200e3, 800e3);
 	else if (S.out == AIS) rs_init(&S.a, rate, 288000, 45e3, 200e3);
+	else if (S.out == IQ) rs_init(&S.a, rate, 1200000, 500e3, 690e3);
 	else rs_init(&S.a, rate, 48000, 11e3, 37e3);
 	if (S.out == FM) { rs_init(&S.chan, 48000, 48000, 7500, 11500); rs_init(&S.aud, 48000, 24000, 5000, 12000); }
 	if (shift) { S.nco_n = rate / SHIFT; for (int k = 0; k < S.nco_n; k++) { S.nc[k] = (float)cos(2 * M_PI * k / S.nco_n); S.ns[k] = (float)sin(2 * M_PI * k / S.nco_n); } }

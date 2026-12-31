@@ -1,14 +1,21 @@
-/* hfdec – HF-vastaanotin SDR-tikulle: Monitor for Amateur Radion oma apuohjelma (MIT, kuten itse ohjelma).
+/* hfdec – kuuntelu SDR-tikulla: Monitor for Amateur Radion oma apuohjelma (MIT, kuten itse ohjelma).
  *
- * Lukee I/Q-näytteet (16-bittinen, little endian, 48 kS/s; "rtl_fm -M raw -s 48000") standardisyötteestä, ilmaisee puheen tai
- * digilähetteen, purkaa FT8:n ja FT4:n (ft8_lib, MIT) ja soittaa äänen haluttaessa äänilaitteeseen, josta esim. WSJT-X lukee sen
- * (miniaudio, public domain). Ei lähetä mitään eikä avaa verkkoyhteyksiä.
+ * Lukee tikun I/Q-näytteet leveänä kaistana (1,2 MS/s) standardisyötteestä, poimii siitä yhden kanavan, ilmaisee puheen (USB, LSB, AM, FM), CW:n
+ * tai digilähetteen, purkaa FT8:n ja FT4:n (ft8_lib, MIT), laskee vesiputousnäytön rivit (KISS FFT, BSD) ja soittaa äänen haluttaessa
+ * äänilaitteeseen, josta esim. WSJT-X lukee sen (miniaudio, public domain). Ei lähetä mitään eikä avaa verkkoyhteyksiä.
  *
- *   hfdec --mode usb|lsb|cw|am|digi [--ft8|--ft4] [--pcm] [--play <laitteen nimen osa>] [--t0 <unix-aika>]
+ *   hfdec --rate <näytteitä/s, 48000:n kerrannainen> --fmt u8|s16 --ctl <tiedosto> [--play <laitteen nimen osa>] [--t0 <unix-aika>]
  *   hfdec --list                      äänilähdöt JSON-listana
  *
- * Tuloste: kehyksiä [tyyppi 1 tavu][pituus 2 tavua, LE][sisältö]. J = JSON-teksti, A = ääni (12 kHz, 16-bittinen mono, vain --pcm).
- * JSON: {"lvl": dBFS} puolen sekunnin välein, {"dec": [{"snr","dt","hz","msg"}…], "t": jakson alku, "m": "FT8"|"FT4"}, {"play": nimi}, {"err": teksti}
+ * Ohjaus: tiedostossa on yksi rivi "HR1 <nro> <näytön taajuus Hz> <kanavan etäisyys keskitaajuudesta Hz> <laji> <ft8|ft4|-> <kohinasalpa 0–9> <W|N|WN|-> <nro>".
+ * Se luetaan 40 ms:n välein, joten taajuus ja laji vaihtuvat ilman uudelleenkäynnistystä. Sama numero alussa ja lopussa = rivi on kokonaan kirjoitettu.
+ *
+ * Tuloste: kehyksiä [tyyppi 1 tavu][pituus 2 tavua, LE][sisältö]
+ *   A  ääni, 12 kHz, 16-bittinen mono
+ *   W  vesiputouksen rivi koko kaistasta, N  rivi kanavan ympäriltä (48 kHz): int32 keskikohdan etäisyys (Hz), float32 yhden pisteen leveys (Hz),
+ *      sitten piste tavua kohti: taso dBFS = (arvo − 255) / 2
+ *   J  JSON: {"lvl": dBFS, "sq": 0|1} puolen sekunnin välein ja kun kohinasalpa vaihtuu, {"dec": [{"snr","dt","hz","msg"}…], "t": jakson alku,
+ *      "m": "FT8"|"FT4", "f": näytön taajuus}, {"play": nimi}, {"err": teksti}
  */
 #define _POSIX_C_SOURCE 200809L
 #include <math.h>
@@ -37,6 +44,7 @@
 #include "miniaudio.h"
 
 #include <common/monitor.h>
+#include <fft/kiss_fft.h>
 #include <ft8/decode.h>
 #include <ft8/encode.h>
 #include <ft8/message.h>
@@ -47,7 +55,7 @@
 #define IQ_RATE 48000
 #define AF_RATE 12000
 #define DECIM (IQ_RATE / AF_RATE)
-#define CHUNK 1920                       /* 40 ms I/Q-näytteitä kerrallaan */
+#define CHUNK 1920                       /* 40 ms kanavan näytteitä kerrallaan */
 
 static pthread_mutex_t out_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -95,6 +103,7 @@ typedef struct { int n, pos; float *h, *re, *im; } fir_t;
 static void fir_init(fir_t *f, int n, double cut)          /* ikkunoitu sinc (Blackman), cut = rajataajuus / näytetaajuus */
 {
 	double sum = 0;
+	free(f->h); free(f->re); free(f->im);          /* laji vaihtui: uudet kertoimet */
 	f->n = n; f->pos = 0;
 	f->h = calloc((size_t)n, sizeof(float)); f->re = calloc((size_t)n * 2, sizeof(float)); f->im = calloc((size_t)n * 2, sizeof(float));
 	for (int i = 0; i < n; i++) {
@@ -116,6 +125,67 @@ static inline void fir_get(const fir_t *f, float *re, float *im)
 	float r = 0, i = 0;
 	for (int k = 0; k < f->n; k++) { r += f->h[k] * a[k]; i += f->h[k] * b[k]; }
 	*re = r; *im = i;
+}
+
+/* Näytetaajuuden jako kokonaisluvulla D (Kaiser, noin 80 dB). Lohkoittain: historia ja uudet näytteet peräkkäin, kahdeksan summaa rinnakkain. */
+typedef struct { int n, D; float *h, *re, *im; } dec_t;
+
+static double bessel0(double x) { double s = 1, t = 1; for (int k = 1; k < 40; k++) { t *= (x / 2 / k) * (x / 2 / k); s += t; } return s; }
+static void dec_init(dec_t *d, double rate, int D, double pass, double stop, int block)
+{
+	double fc = (pass + stop) / 2 / rate, sum = 0;
+	d->D = D; d->n = ((int)ceil(5.0 * rate / (stop - pass)) + 7) & ~7;
+	d->h = calloc((size_t)d->n, sizeof(float)); d->re = calloc((size_t)(d->n + block), sizeof(float)); d->im = calloc((size_t)(d->n + block), sizeof(float));
+	for (int i = 0; i < d->n; i++) {
+		double t = i - (d->n - 1) / 2.0, u = 2.0 * i / (d->n - 1) - 1, v = (fabs(t) < 1e-9 ? 2 * fc : sin(2 * M_PI * fc * t) / (M_PI * t)) * bessel0(7.86 * sqrt(fmax(0, 1 - u * u)));
+		d->h[i] = (float)v; sum += v;
+	}
+	for (int i = 0; i < d->n; i++) d->h[i] = (float)(d->h[i] / sum);
+}
+/* uudet n näytettä ovat jo kohdassa re + n_taps, im + n_taps */
+static int dec_run(dec_t *d, int n, float *oi, float *oq)
+{
+	int m = 0;
+	for (int p = d->D; p <= n; p += d->D) {
+		const float *a = d->re + p, *b = d->im + p, *h = d->h; float x[8] = {0}, y[8] = {0}, r = 0, i = 0;
+		for (int k = 0; k < d->n; k += 8) for (int z = 0; z < 8; z++) { x[z] += h[k + z] * a[k + z]; y[z] += h[k + z] * b[k + z]; }
+		for (int z = 0; z < 8; z++) { r += x[z]; i += y[z]; }
+		oi[m] = r; oq[m++] = i;
+	}
+	memmove(d->re, d->re + n, (size_t)d->n * sizeof(float)); memmove(d->im, d->im + n, (size_t)d->n * sizeof(float));
+	return m;
+}
+
+/* ---------------------------------------------------------------- vesiputous */
+#define FFT_N 4096
+typedef struct { kiss_fft_cfg cfg; float win[FFT_N], pw[FFT_N]; int cnt; char type; double bin; } spec_t;
+static void spec_init(spec_t *s, char type, double rate)
+{
+	double sum = 0;
+	s->cfg = kiss_fft_alloc(FFT_N, 0, NULL, NULL); s->type = type; s->bin = rate / FFT_N; s->cnt = 0;
+	memset(s->pw, 0, sizeof s->pw);
+	for (int i = 0; i < FFT_N; i++) sum += s->win[i] = (float)(0.5 - 0.5 * cos(2 * M_PI * i / FFT_N));
+	for (int i = 0; i < FFT_N; i++) s->win[i] = (float)(s->win[i] / sum);      /* täysi alue = 0 dB */
+}
+static void spec_add(spec_t *s, const float *re, const float *im)
+{
+	static kiss_fft_cpx in[FFT_N], out[FFT_N];
+	for (int i = 0; i < FFT_N; i++) { in[i].r = re[i] * s->win[i]; in[i].i = im[i] * s->win[i]; }
+	kiss_fft(s->cfg, in, out);
+	for (int i = 0; i < FFT_N; i++) s->pw[i] += out[i].r * out[i].r + out[i].i * out[i].i;
+	s->cnt++;
+}
+static void spec_out(spec_t *s, int32_t off)
+{
+	static uint8_t b[8 + FFT_N]; float bin = (float)s->bin;
+	if (!s->cnt) return;
+	memcpy(b, &off, 4); memcpy(b + 4, &bin, 4);
+	for (int i = 0; i < FFT_N; i++) {              /* pienin taajuus ensin */
+		float db = 10 * log10f(s->pw[(i + FFT_N / 2) % FFT_N] / s->cnt + 1e-14f), v = 255 + 2 * db;
+		b[8 + i] = (uint8_t)(v < 0 ? 0 : v > 255 ? 255 : v + 0.5f);
+	}
+	frame_out(s->type, b, sizeof b);
+	memset(s->pw, 0, sizeof s->pw); s->cnt = 0;
 }
 
 /* ---------------------------------------------------------------- FT8 / FT4 */
@@ -169,14 +239,14 @@ static float snr_of(const ftx_waterfall_t *wf, const ftx_candidate_t *c, const f
 	return (float)(10 * log10(sig / noise) - 10 * log10(2500 / bin) - 7);      /* −7 dB: verrattu WSJT-X:n raportteihin 200 viestillä */
 }
 
-typedef struct { float *a; int n; double t0; } job_t;
-static job_t job; static bool job_ready; static bool ft4;
+typedef struct { float *a; int n; double t0; long dial; bool ft4; } job_t;
+static job_t job; static bool job_ready; static bool ft4; static long dial;
 static pthread_mutex_t job_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t job_cond = PTHREAD_COND_INITIALIZER;
 
 static void decode_slot(const job_t *j)
 {
-	monitor_t mon;
+	monitor_t mon; const bool ft4 = j->ft4;
 	monitor_config_t cfg = { .f_min = 100, .f_max = 3100, .sample_rate = AF_RATE, .time_osr = 2, .freq_osr = 2, .protocol = ft4 ? FTX_PROTOCOL_FT4 : FTX_PROTOCOL_FT8 };
 	static char js[60000];
 	ftx_candidate_t cand[200];
@@ -197,7 +267,7 @@ static void decode_slot(const job_t *j)
 	float noise = k ? WF_ELEM_MAG(smp[k / 2]) + 1.59f : -100;
 	free(smp);
 	int nc = ftx_find_candidates(&mon.wf, 200, cand, 10);
-	p = (size_t)snprintf(js, sizeof js, "{\"t\":%.0f,\"m\":\"%s\",\"dec\":[", j->t0, ft4 ? "FT4" : "FT8");
+	p = (size_t)snprintf(js, sizeof js, "{\"t\":%.0f,\"m\":\"%s\",\"f\":%ld,\"dec\":[", j->t0, ft4 ? "FT4" : "FT8", j->dial);
 	for (int i = 0; i < nc && nd < MAX_DEC; i++) {
 		ftx_message_t m; ftx_decode_status_t st; bool dup = false;
 		if (!ftx_decode_candidate(&mon.wf, &cand[i], 25, &m, &st)) continue;
@@ -232,7 +302,7 @@ static void *decoder(void *arg)
 static float *slot; static int slot_n, slot_len; static double slot_t0 = -1, slot_per;
 static void slot_done(void)
 {
-	job_t j = { malloc((size_t)slot_len * sizeof(float)), slot_len, slot_t0 };
+	job_t j = { malloc((size_t)slot_len * sizeof(float)), slot_len, slot_t0, dial, ft4 };
 	if (!j.a) return;
 	memcpy(j.a, slot, (size_t)slot_len * sizeof(float));
 	pthread_mutex_lock(&job_lock);
@@ -314,21 +384,80 @@ static bool play_open(const char *want)
 
 /* Ensimmäisen näytteen kellonaika. Näytteet tulevat ryöppyinä ja kuormitettu kone viivästää niitä, muttei koskaan aikaista:
  * aikaisin saapuminen viiden sekunnin ikkunassa kertoo oikean ajan. Kadonneet näytteet korjautuvat seuraavassa ikkunassa. */
+static int rate = IQ_RATE;
 static double clock_est(uint64_t have)
 {
 	static double est, win; static uint64_t next;
-	double off = now_s() - (double)have / IQ_RATE;
-	if (!next) { est = win = off; next = have + 5 * IQ_RATE; }
+	double off = now_s() - (double)have / rate;
+	if (!next) { est = win = off; next = have + 5 * (uint64_t)rate; }
 	if (off < win) win = off;
 	if (win < est) est = win;
-	if (have >= next) { est = win; win = off; next = have + 5 * IQ_RATE; }
+	if (have >= next) { est = win; win = off; next = have + 5 * (uint64_t)rate; }
 	return est;
 }
 
+/* ---------------------------------------------------------------- FM */
+typedef struct { double b0, b1, b2, a1, a2, x1, x2, y1, y2; } biq_t;
+static void biq_init(biq_t *f, char type, double fs, double hz, double q)       /* h = ylipäästö, b = kaistanpäästö (RBJ) */
+{
+	double w = 2 * M_PI * hz / fs, c = cos(w), al = sin(w) / (2 * q), a0 = 1 + al;
+	memset(f, 0, sizeof *f);
+	if (type == 'h') { f->b0 = (1 + c) / 2 / a0; f->b1 = -(1 + c) / a0; f->b2 = f->b0; }
+	else { f->b0 = al / a0; f->b2 = -al / a0; }
+	f->a1 = -2 * c / a0; f->a2 = (1 - al) / a0;
+}
+static inline float biq(biq_t *f, float x)
+{
+	double y = f->b0 * x + f->b1 * f->x1 + f->b2 * f->x2 - f->a1 * f->y1 - f->a2 * f->y2;
+	f->x2 = f->x1; f->x1 = x; f->y2 = f->y1; f->y1 = y;
+	return (float)y;
+}
+/* Kohinasalpa kuuntelee kohinaa puheen yläpuolelta: kantoaalto hiljentää sen vahvistuksesta riippumatta. Vertailutaso = pelkkä kohina samalla suodattimella. */
+#define SQ_HZ 5500
+#define SQ_REF 0.218
+#define SQ_HANG 6                                /* × 40 ms */
+
 /* ---------------------------------------------------------------- pääohjelma */
+static struct { long seq, dial, off; char mode[8], ft[8], sp[8]; int sq; } C = { -1, 0, 0, "usb", "-", "-", 3 };
+static bool ctl_read(const char *path)          /* true = uusi rivi */
+{
+	static FILE *f; char b[128]; long s1, s2, d, o; char m[8], t[8], p[8]; int q;
+	if (!f && !(f = fopen(path, "rb"))) return false;
+	setvbuf(f, NULL, _IONBF, 0);
+	rewind(f);
+	size_t n = fread(b, 1, sizeof b - 1, f); b[n] = 0;
+	if (sscanf(b, "HR1 %ld %ld %ld %7s %7s %d %7s %ld", &s1, &d, &o, m, t, &q, p, &s2) != 8 || s1 != s2 || s1 == C.seq) return false;
+	C.seq = s1; C.dial = d; C.off = o; strcpy(C.mode, m); strcpy(C.ft, t); C.sq = q; strcpy(C.sp, p);
+	return true;
+}
+static struct { bool am, fm, digi, ft8; double side, mid; float att, dec; } M;
+static fir_t f1, f2, fa;
+static biq_t hp1, hp2, nb;
+static void set_mode(void)
+{
+	static bool th; double half = 1250;            /* päästökaistan puolikas ja keskikohta (Hz) */
+	M.am = !strcmp(C.mode, "am"); M.fm = !strcmp(C.mode, "fm"); M.digi = !strcmp(C.mode, "digi");
+	M.side = !strcmp(C.mode, "lsb") ? -1 : 1; M.mid = 1500;
+	if (!strcmp(C.mode, "cw")) { M.mid = 700; half = 250; }
+	if (M.digi) { M.mid = 1600; half = 1500; }
+	if (M.am) { M.mid = 0; half = 4000; }
+	fir_init(&f1, 95, (M.fm ? 7000.0 : 4600.0) / IQ_RATE);
+	fir_init(&f2, M.am ? 63 : 301, half / AF_RATE);
+	if (M.fm) { fir_init(&fa, 95, 3400.0 / IQ_RATE); biq_init(&hp1, 'h', AF_RATE, 300, 0.54); biq_init(&hp2, 'h', AF_RATE, 300, 1.31); biq_init(&nb, 'b', IQ_RATE, SQ_HZ, 2.5); }
+	/* säätö: puheella nopea nousu ja hidas lasku, digillä hidas, jottei vahva asema pumppaa muita */
+	M.att = M.digi ? 0.0005f : 0.02f; M.dec = M.digi ? 0.00002f : 0.00015f;
+	ft4 = !strcmp(C.ft, "ft4"); M.ft8 = ft4 || !strcmp(C.ft, "ft8");
+	slot_per = ft4 ? 7.5 : 15.0; slot_len = (int)((ft4 ? 7.0 : 14.4) * AF_RATE);
+	if (M.ft8 && !th) {
+		pthread_t t;
+		slot = calloc((size_t)(14.4 * AF_RATE), sizeof(float)); th = true;
+		if (!slot || pthread_create(&t, NULL, decoder, NULL)) exit(3);
+	}
+}
+
 int main(int argc, char **argv)
 {
-	const char *mode = "usb", *play = NULL; bool pcm = false, ft8 = false; double t0 = -1;
+	const char *play = NULL, *ctl = NULL; bool u8 = false; double t0 = -1;
 #ifdef _WIN32
 	_setmode(_fileno(stdin), _O_BINARY); _setmode(_fileno(stdout), _O_BINARY);
 	int wc = 0; LPWSTR *wv = CommandLineToArgvW(GetCommandLineW(), &wc);       /* laitteiden nimet UTF-8:na kuten miniaudiossa */
@@ -339,67 +468,111 @@ int main(int argc, char **argv)
 #endif
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--list")) return list_devices();
-		else if (!strcmp(argv[i], "--mode") && i + 1 < argc) mode = argv[++i];
 		else if (!strcmp(argv[i], "--play") && i + 1 < argc) play = argv[++i];
+		else if (!strcmp(argv[i], "--ctl") && i + 1 < argc) ctl = argv[++i];
+		else if (!strcmp(argv[i], "--rate") && i + 1 < argc) rate = atoi(argv[++i]);
+		else if (!strcmp(argv[i], "--fmt") && i + 1 < argc) u8 = !strcmp(argv[++i], "u8");
 		else if (!strcmp(argv[i], "--t0") && i + 1 < argc) t0 = atof(argv[++i]);
-		else if (!strcmp(argv[i], "--pcm")) pcm = true;
-		else if (!strcmp(argv[i], "--ft8")) ft8 = true;
-		else if (!strcmp(argv[i], "--ft4")) ft8 = ft4 = true;
 		else { fprintf(stderr, "hfdec: %s?\n", argv[i]); return 2; }
 	}
-	bool am = !strcmp(mode, "am"), digi = !strcmp(mode, "digi");
-	double side = !strcmp(mode, "lsb") ? -1 : 1, mid = 1500, half = 1250;      /* päästökaistan keskikohta ja puolikas (Hz) */
-	if (!strcmp(mode, "cw")) { mid = 700; half = 250; }
-	if (digi) { mid = 1600; half = 1500; }
-	if (am) { mid = 0; half = 4000; }
-	fir_t f1, f2;
-	fir_init(&f1, 95, 4600.0 / IQ_RATE);
-	fir_init(&f2, am ? 63 : 301, half / AF_RATE);
-	slot_per = ft4 ? 7.5 : 15.0; slot_len = (int)((ft4 ? 7.0 : 14.4) * AF_RATE);
-	if (ft8) {
-		pthread_t th;
-		slot = calloc((size_t)slot_len, sizeof(float));
-		if (!slot || pthread_create(&th, NULL, decoder, NULL)) return 3;
-	}
+	int D = rate / IQ_RATE, D1 = D % 5 == 0 ? D / 5 : D % 4 == 0 ? D / 4 : 0, D2 = D1 ? D / D1 : 0;
+	if (!ctl || rate % IQ_RATE || !D1 || D > 100) { fprintf(stderr, "hfdec --rate n*48000 --fmt u8|s16 --ctl file\n"); return 2; }
+	ctl_read(ctl); dial = C.dial; set_mode();
+	const int in_n = CHUNK * D, wn = 4;             /* leveän rivin muunnoksia 40 ms:ssa: neljännes näytteistä riittää ja säästää konetta */
+	dec_t d1, d2; memset(&d1, 0, sizeof d1); memset(&d2, 0, sizeof d2);
+	dec_init(&d1, rate, D1, 22e3, (double)rate / D1 - 24e3, in_n);
+	dec_init(&d2, (double)rate / D1, D2, 20e3, 28e3, CHUNK * D2);
+	static spec_t sw, sn; spec_init(&sw, 'W', rate); spec_init(&sn, 'N', IQ_RATE);
 	bool playing = play && play_open(play);
-	int16_t iq[CHUNK * 2]; int16_t out[CHUNK / DECIM]; float af[CHUNK / DECIM];
-	double ph = 0, w = -side * 2 * M_PI * mid / AF_RATE, dc = 0, pw = 0; int pn = 0; uint64_t total = 0;
-	float gain = 1, env = 0;
-	/* säätö: puheella nopea nousu ja hidas lasku, digillä hidas, jottei vahva asema pumppaa muita */
-	float att = digi ? 0.0005f : 0.02f, dec = digi ? 0.00002f : 0.00015f;
-	size_t got;
-	while ((got = fread(iq, 4, CHUNK, stdin)) == CHUNK) {
+	uint8_t *raw = malloc((size_t)in_n * 4); float *xi = malloc((size_t)in_n * 4), *xq = malloc((size_t)in_n * 4);
+	static float ci[CHUNK], cq[CHUNK], hi[FFT_N + CHUNK], hq[FFT_N + CHUNK], af[CHUNK / DECIM], disc[CHUNK]; static int16_t out[CHUNK / DECIM];
+	double ph = 0, nr = 1, ni = 0, dci = 0, dcq = 0, dc = 0, pw = 0; int pn = 0, row = 0, hang = 0; uint64_t total = 0;
+	float gain = 1, env = 0, pi = 0, pq = 0, de = 0, sqg = 0; bool open = false;
+	const size_t size = u8 ? 2 : 4;
+	while (fread(raw, size, (size_t)in_n, stdin) == (size_t)in_n) {
 		int n = 0;
-		double t = (t0 >= 0 ? t0 : clock_est(total + got)) + (double)total / IQ_RATE;
-		total += got;
+		double t = (t0 >= 0 ? t0 : clock_est(total + (uint64_t)in_n)) + (double)total / rate;
+		total += (uint64_t)in_n;
+		long off0 = C.off;
+		if (ctl_read(ctl)) {
+			set_mode();
+			dial = C.dial; slot_t0 = -1; slot_n = 0;      /* jakso alkaa alusta: kahden taajuuden äänet eivät mene sekaisin */
+			env = 0; open = false; hang = 0; pw = 0; pn = 0; de = 0; dc = 0;
+			if (C.off != off0) { memset(d1.re, 0, (size_t)d1.n * 4); memset(d1.im, 0, (size_t)d1.n * 4); }
+		}
+		/* näytteet liukuluvuiksi ja tasajännite pois (osa virittimistä tekee piikin kaistan keskelle) */
+		double si = 0, sq = 0;
+		if (u8) for (int i = 0; i < in_n; i++) { xi[i] = (raw[2 * i] - 127.5f) / 128; xq[i] = (raw[2 * i + 1] - 127.5f) / 128; si += xi[i]; sq += xq[i]; }
+		else { const int16_t *r = (const int16_t *)raw; for (int i = 0; i < in_n; i++) { xi[i] = r[2 * i] / 32768.0f; xq[i] = r[2 * i + 1] / 32768.0f; si += xi[i]; sq += xq[i]; } }
+		double al = total == (uint64_t)in_n ? 1 : 0.1; dci += al * (si / in_n - dci); dcq += al * (sq / in_n - dcq);
+		for (int i = 0; i < in_n; i++) { xi[i] -= (float)dci; xq[i] -= (float)dcq; }
+		if (strchr(C.sp, 'W')) for (int k = 0; k < wn; k++) spec_add(&sw, xi + k * (in_n / wn), xq + k * (in_n / wn));
+		/* kanava keskelle: kompleksinen kierto, pituus korjataan lohkon välein */
+		double w = -2 * M_PI * (double)C.off / rate, cr = cos(w), sr = sin(w); float *a = d1.re + d1.n, *b = d1.im + d1.n;
+		for (int i = 0; i < in_n; i++) {
+			float c = (float)nr, s = (float)ni; double q = nr * cr - ni * sr;
+			a[i] = xi[i] * c - xq[i] * s; b[i] = xi[i] * s + xq[i] * c;
+			ni = nr * sr + ni * cr; nr = q;
+		}
+		double len = 1 / sqrt(nr * nr + ni * ni); nr *= len; ni *= len;
+		dec_run(&d1, in_n, d2.re + d2.n, d2.im + d2.n);
+		dec_run(&d2, CHUNK * D2, ci, cq);
+		memmove(hi, hi + CHUNK, FFT_N * 4); memmove(hq, hq + CHUNK, FFT_N * 4); memcpy(hi + FFT_N, ci, sizeof ci); memcpy(hq + FFT_N, cq, sizeof cq);
+		if (++row % 2 == 0) {                         /* noin 12 riviä sekunnissa */
+			if (strchr(C.sp, 'N')) { spec_add(&sn, hi + CHUNK, hq + CHUNK); spec_out(&sn, (int32_t)C.off); }
+			if (strchr(C.sp, 'W')) spec_out(&sw, 0);
+		}
+		double nz = 0; w = -M.side * 2 * M_PI * M.mid / AF_RATE;
 		for (int i = 0; i < CHUNK; i++) {
 			float re, im, a;
-			fir_push(&f1, iq[2 * i] / 32768.0f, iq[2 * i + 1] / 32768.0f);
+			fir_push(&f1, ci[i], cq[i]);
+			if (M.fm) {                                   /* vaiheen muutos näytteestä toiseen, 1,0 = 5 kHz:n poikkeama */
+				fir_get(&f1, &re, &im);
+				pw += re * re + im * im; pn++;
+				disc[i] = atan2f(im * pi - re * pq, re * pi + im * pq) * (float)(IQ_RATE / (2 * M_PI) / 5000); pi = re; pq = im;
+				float z = biq(&nb, disc[i]); nz += z * z;
+				fir_push(&fa, disc[i], 0);
+				if (i % DECIM != DECIM - 1) continue;
+				fir_get(&fa, &re, &im);
+				a = biq(&hp2, biq(&hp1, re));                /* CTCSS-ääni pois */
+				de += 0.145f * (a - de);                     /* jälkikorostus 6 dB/oktaavi 300 Hz:stä ylöspäin */
+				af[n++] = de * 2.6f;
+				continue;
+			}
 			if (i % DECIM != DECIM - 1) continue;
 			fir_get(&f1, &re, &im);
 			float c = (float)cos(ph), s = (float)sin(ph);
 			fir_push(&f2, re * c - im * s, re * s + im * c);
 			fir_get(&f2, &re, &im);
 			pw += re * re + im * im; pn++;
-			if (am) { float m = sqrtf(re * re + im * im); dc += (m - dc) * 0.0005; a = (float)(m - dc); }
+			if (M.am) { float m = sqrtf(re * re + im * im); dc += (m - dc) * 0.0005; a = (float)(m - dc); }
 			else a = re * c + im * s;                  /* takaisin äänitaajuudelle, reaaliosa */
 			ph += w; if (ph > M_PI) ph -= 2 * M_PI; if (ph < -M_PI) ph += 2 * M_PI;
 			af[n++] = a;
 		}
-		if (ft8) slot_feed(af, n, t);
+		if (M.ft8) slot_feed(af, n, t);
+		bool was = open;
+		if (M.fm) {
+			double quiet = 10 * log10(SQ_REF / (nz / CHUNK + 1e-12)), th = C.sq ? 1.5 + 0.9 * C.sq : -99;      /* dB, kuinka paljon kohina on hiljentynyt */
+			if (quiet > (open ? th - 1.5 : th)) { open = true; hang = SQ_HANG; } else if (hang > 0) hang--; else open = false;
+		} else open = true;
 		for (int i = 0; i < n; i++) {
-			float m = fabsf(af[i]);
-			env += (m > env ? att : dec) * (m - env);
-			gain = (digi ? 0.12f : 0.25f) / (env > 1e-7f ? env : 1e-7f);
-			float v = af[i] * gain;
+			float v;
+			if (M.fm) { sqg += 0.02f * ((open ? 1 : 0) - sqg); v = af[i] * sqg; }
+			else {
+				float m = fabsf(af[i]);
+				env += (m > env ? M.att : M.dec) * (m - env);
+				gain = (M.digi ? 0.12f : 0.25f) / (env > 1e-7f ? env : 1e-7f);
+				v = af[i] * gain;
+			}
 			v = v > 0.95f ? 0.95f : v < -0.95f ? -0.95f : v;
-			if (playing) ring_put(digi ? v * 0.25f : v);        /* WSJT-X:n tasomittari noin 55 dB: varaa vahvoille asemille */
+			if (playing) ring_put(M.digi ? v * 0.25f : v);        /* WSJT-X:n tasomittari noin 55 dB: varaa vahvoille asemille */
 			out[i] = (int16_t)(v * 32767);
 		}
-		if (pcm) frame_out('A', out, (size_t)n * 2);
-		if (pn >= AF_RATE / 2) {
+		frame_out('A', out, (size_t)n * 2);
+		if (pn >= (M.fm ? IQ_RATE : AF_RATE) / 2 || (was != open && pn)) {
 			char js[80];
-			snprintf(js, sizeof js, "{\"lvl\":%.1f}", 10 * log10(pw / pn + 1e-15));
+			snprintf(js, sizeof js, "{\"lvl\":%.1f,\"sq\":%d}", 10 * log10(pw / pn + 1e-15), open);
 			json_out(js); pw = 0; pn = 0;
 		}
 	}

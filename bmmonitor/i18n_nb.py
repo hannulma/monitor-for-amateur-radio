@@ -469,6 +469,8 @@ NB: dict[str, str] = {
     "Set your own callsign in the log settings": "Angi ditt eget kallesignal i logginnstillingene",
     "The reference lists are already being updated": "Referanselistene oppdateres allerede",
     "The list format has changed": "Formatet på listen er endret",
+    "Only one dongle at a time can be used for listening": "Bare én dongel om gangen kan brukes til lytting",
+    "First choose Listening as the use of the SDR dongle": "Velg først Lytting som bruk for SDR-dongelen",
     "{t} messages are listened to with one dongle at a time": "{t}-meldinger lyttes til med én dongel om gangen",
     "The dongle cannot receive channels this far apart at the same time. The highest and lowest may be at most {k} kHz apart.": "Dongelen kan ikke motta kanaler så langt fra hverandre samtidig. Avstanden mellom den høyeste og den laveste kan være høyst {k} kHz.",
     "Select at most {n} channels": "Velg høyst {n} kanaler",

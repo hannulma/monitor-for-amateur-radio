@@ -471,6 +471,8 @@ DE: dict[str, str] = {
     "Set your own callsign in the log settings": "Eigenes Rufzeichen in den Log-Einstellungen eintragen",
     "The reference lists are already being updated": "Die Referenzlisten werden bereits aktualisiert",
     "The list format has changed": "Das Format der Liste hat sich geändert",
+    "Only one dongle at a time can be used for listening": "Zum Hören kann immer nur ein Stick verwendet werden",
+    "First choose Listening as the use of the SDR dongle": "Wähle zuerst Hören als Verwendung des SDR-Sticks",
     "{t} messages are listened to with one dongle at a time": "{t}-Nachrichten werden immer nur mit einem Stick empfangen",
     "The dongle cannot receive channels this far apart at the same time. The highest and lowest may be at most {k} kHz apart.": "Der Stick kann so weit auseinanderliegende Kanäle nicht gleichzeitig empfangen. Der höchste und der niedrigste dürfen höchstens {k} kHz auseinanderliegen.",
     "Select at most {n} channels": "Wähle höchstens {n} Kanäle",

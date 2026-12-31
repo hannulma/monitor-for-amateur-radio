@@ -469,6 +469,8 @@ DA: dict[str, str] = {
     "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
     "The reference lists are already being updated": "Referencelisterne opdateres allerede",
     "The list format has changed": "Listens format er ændret",
+    "Only one dongle at a time can be used for listening": "Kun én dongle ad gangen kan bruges til lytning",
+    "First choose Listening as the use of the SDR dongle": "Vælg først Lytning som anvendelse for SDR-donglen",
     "{t} messages are listened to with one dongle at a time": "{t}-beskeder aflyttes med én dongle ad gangen",
     "The dongle cannot receive channels this far apart at the same time. The highest and lowest may be at most {k} kHz apart.": "Donglen kan ikke modtage kanaler så langt fra hinanden på én gang. Afstanden mellem den højeste og den laveste må højst være {k} kHz.",
     "Select at most {n} channels": "Vælg højst {n} kanaler",

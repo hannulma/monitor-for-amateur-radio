@@ -1,26 +1,30 @@
-// HF-kuuntelu SDR-tikulla (0.54.0b3): taajuus, lähetelaji, ääni selaimeen, FT8/FT4-viestit ja WSJT-X:n ääni ja taajuus.
+// Kuuntelu SDR-tikulla (0.54.0b3, FM 0.57.0b1): taajuus, lähetelaji, ääni selaimeen, FT8/FT4-viestit ja WSJT-X:n ääni ja taajuus. Vesiputous: 25-vesiputous.js.
 // Tila: S.sdr.hf. Ääni ja viestit: /ws/hfrx, viritys: POST /api/hfrx/tune, asetukset: sdr.wsjtx (hfrx.py).
-const HR = {ws: null, audio: false, ctx: null, gain: null, next: 0, carry: [0, 0, 0, 0], frac: 0, lvl: null, dec: [], got: false, drop: false, retry: null, want: null, wt: null, dev: null, os: "", open: false, t: 0};
-const HR_MODES = ["USB", "LSB", "CW", "AM", "FT8", "FT4", "DIGI"];
-const HR_FT = {FT8: {"160m": 1840, "80m": 3573, "60m": 5357, "40m": 7074, "30m": 10136, "20m": 14074, "17m": 18100, "15m": 21074, "12m": 24915, "10m": 28074, "6m": 50313},
+const HR = {ws: null, audio: false, ctx: null, gain: null, next: 0, carry: [0, 0, 0, 0], frac: 0, lvl: null, sq: null, dec: [], got: false, drop: false, retry: null, want: null, wt: null, dev: null, os: "", open: false, t: 0};
+const HR_MODES = ["FM", "USB", "LSB", "CW", "AM", "FT8", "FT4", "DIGI"];
+const HR_FT = {FT8: {"160m": 1840, "80m": 3573, "60m": 5357, "40m": 7074, "30m": 10136, "20m": 14074, "17m": 18100, "15m": 21074, "12m": 24915, "10m": 28074, "6m": 50313, "2m": 144174, "70cm": 432174},
   FT4: {"80m": 3575, "40m": 7047.5, "30m": 10140, "20m": 14080, "17m": 18104, "15m": 21140, "12m": 24919, "10m": 28180, "6m": 50318},
-  CW: {"160m": 1820, "80m": 3530, "60m": 5353, "40m": 7020, "30m": 10115, "20m": 14030, "17m": 18080, "15m": 21030, "12m": 24900, "10m": 28030, "6m": 50090},
+  CW: {"160m": 1820, "80m": 3530, "60m": 5353, "40m": 7020, "30m": 10115, "20m": 14030, "17m": 18080, "15m": 21030, "12m": 24900, "10m": 28030, "6m": 50090, "2m": 144050, "70cm": 432050},
   PH: {"160m": 1850, "80m": 3700, "60m": 5354, "40m": 7100, "30m": 10120, "20m": 14200, "17m": 18130, "15m": 21250, "12m": 24950, "10m": 28500, "6m": 50150}};
+const HR_BANDS = [...HF_BANDS_UI, "2m", "70cm"], HR_VHF = ["2m", "70cm"];
 const HR_STEP = {USB: [1000, 100], LSB: [1000, 100], CW: [1000, 50], AM: [5000, 1000], DIGI: [1000, 100]};
 const hrSt = () => (S && S.sdr && S.sdr.hf) || null;
 const hrRow = () => { const h = hrSt(); return h ? (S.sdr.sticks || []).find(r => r.id === h.id) || {} : {}; };
 const hrSide = hz => hz < 10e6 && !(hz > 5.2e6 && hz < 5.5e6) ? "LSB" : "USB";
+const hrStep = m => m === "FM" ? ((hrSt() || {}).vhf || {}).step || [25000, 12500] : HR_STEP[m];
 const hrVoice = m => m === "USB" || m === "LSB";
-const hrBase = m => m === "FT8" || m === "DIGI" ? "FT8" : m === "FT4" ? "FT4" : m === "CW" ? "CW" : "PH";
+const hrFreq = (k, b) => { const v = (hrSt() || {}).vhf || {}, x = k === "FM" ? (v.fm || {})[b] : k === "PH" && (v.ph || {})[b]; return x ? x / 1000 : (HR_FT[k] || {})[b]; };          // kHz; 2 m ja 70 cm maan mukaan
+const hrBase = m => m === "FM" ? "FM" : m === "FT8" || m === "DIGI" ? "FT8" : m === "FT4" ? "FT4" : m === "CW" ? "CW" : "PH";
 const hrCur = () => HR.want || hrSt() || {hz: 0, m: "USB"};
 const hrKhz = hz => (hz / 1e6).toLocaleString(LOC(), {minimumFractionDigits: hz % 1000 ? 4 : 3, maximumFractionDigits: 5, useGrouping: false});
 function hrMsg(c, t, ms) { tuneMsg($("hrMsg"), t ? `<span class="${c}">${esc(t)}</span>` : "", ms); }
 
-// ---------- viritys: painallukset kootaan, koska tikku käynnistyy uudelleen joka muutoksella ----------
+// ---------- viritys: samalla kaistalla taajuus vaihtuu heti; kaistan vaihto käynnistää tikun uudelleen, joten nopeat painallukset kootaan ----------
 function hrTune(ch, now) {
   if (!hrSt() || hfView()) return;
   const c = {...hrCur(), ...ch}; HR.want = {hz: Math.round(c.hz), m: c.m}; hrDraw();
-  clearTimeout(HR.wt); HR.wt = setTimeout(hrSend, now ? 0 : 350);
+  const near = Math.abs(HR.want.hz - (hrSt().c || 0)) < 47e4;
+  clearTimeout(HR.wt); HR.wt = setTimeout(hrSend, now ? 0 : near ? 60 : 350);
 }
 async function hrSend() {
   const w = HR.want; if (!w) return;
@@ -31,19 +35,19 @@ async function hrSend() {
   hrDraw();
 }
 function hrBand(b) {
-  const c = hrCur(), m = c.m, k = hrBase(m), f = HR_FT[k][b];
+  const c = hrCur(), vhf = HR_VHF.includes(b), m = vhf && (hrVoice(c.m) || c.m === "AM") && !HR_VHF.includes(hzBand(c.hz)) ? "FM" : c.m === "FM" && !hrFreq("FM", b) ? "USB" : c.m, k = hrBase(m), f = hrFreq(k, b);          // 2 m ja 70 cm: puhe on yleensä FM:ää
   if (!f) { hrTune({hz: HR_FT.FT8[b] * 1000, m: "FT8"}, true); return; }       // tällä bandilla ei ole vakiintunutta FT4-taajuutta
   const hz = f * 1000; hrTune({hz, m: hrVoice(m) ? hrSide(hz) : m === "AM" ? hrSide(hz) : m}, true);
 }
 function hrMode(m) {
-  const c = hrCur(), b = hzBand(c.hz), f = b && HR_FT[hrBase(m)][b], from = hrBase(c.m), to = hrBase(m);
+  const c = hrCur(), b = hzBand(c.hz), f = b && hrFreq(hrBase(m), b), from = hrBase(c.m), to = hrBase(m);
   if (m === c.m) return;
   // puheesta digiin ja takaisin: samalla bandilla lajin oma taajuus; muuten taajuus pysyy
   hrTune({m, ...(f && m !== "AM" && from !== to ? {hz: f * 1000} : {})}, true);
 }
 function hrSpot(r) {              // HF-listan rivi tikulle
   const md = String(r.tune.m || r.md).toUpperCase(), hz = r.tune.hz;
-  hrTune({hz, m: md === "FT8" || md === "FT4" || md === "CW" || md === "AM" ? md : r.cls === "PH" ? hrSide(hz) : "DIGI"}, true);
+  hrTune({hz, m: md === "FT8" || md === "FT4" || md === "CW" || md === "AM" || md === "FM" ? md : r.cls === "PH" ? hrSide(hz) : "DIGI"}, true);
   hrListen(true);
   tuneMsg($("hfMsg"), `<span class="ok">${esc(T("Tikku kuuntelee: {c} {f}", {c: r.call, f: MHZ(hz)}))}</span> <button type="button" data-hrstop="1">${esc(T("Lopeta kuuntelu"))}</button>`, 30000);
   $("hfMsg").querySelector("[data-hrstop]").onclick = () => { hrListen(false); tuneMsg($("hfMsg"), ""); };
@@ -84,13 +88,13 @@ function hrConnect(force) {
   if (!need) { HR.lvl = null; return; }
   if (HR.ws) return;
   if (!HR.got) { HR.got = true; fetchT("/api/hfrx", 15000).then(r => r.json()).then(j => { if (j.ok) { HR.dec = j.dec; hrDraw(); } }).catch(() => { HR.got = false; }); }
-  const w = HR.ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/hfrx" + (HR.audio ? "?audio=1" : ""));
-  w.binaryType = "arraybuffer";
+  const w = HR.ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws/hfrx?spec=" + wfWant() + (HR.audio ? "&audio=1" : ""));
+  w.binaryType = "arraybuffer"; w._spec = wfWant(); w.onopen = () => wfSub();
   w.onmessage = e => {
     if (HR.ws !== w) return;
-    if (typeof e.data !== "string") { hrPlay(e.data); return; }
+    if (typeof e.data !== "string") { if (new Uint8Array(e.data, 0, 1)[0] === 65) hrPlay(e.data.slice(2)); else wfRow(e.data); return; }          // 65 = A: ääni
     const d = JSON.parse(e.data);
-    if (d.lvl != null) { HR.lvl = d.lvl; HR.t = Date.now(); hrLevel(); }
+    if (d.lvl != null) { HR.lvl = d.lvl; HR.sq = d.sq; HR.t = Date.now(); hrLevel(); }
     if (d.dec) { HR.dec = HR.dec.concat(d.dec).slice(-400); hrDraw(); }
   };
   w.onclose = () => { if (HR.ws !== w) return; HR.ws = null; HR.got = false; clearTimeout(HR.retry); HR.retry = setTimeout(() => hrConnect(), 2000); };
@@ -100,6 +104,7 @@ function hrConnect(force) {
 function hrLevel() {
   const v = HR.lvl == null || Date.now() - HR.t > 3000 ? null : HR.lvl, w = v == null ? 0 : Math.max(2, Math.min(100, (v + 90) * 1.25));
   $("hrLvl").style.width = w + "%"; $("hrLvlTxt").textContent = v == null ? "" : Math.round(v) + " dB";
+  const fm = hrCur().m === "FM" && v != null, t = !fm ? "" : T(HR.sq ? "Signaali kuuluu" : "Kohinasalpa kiinni"), e = $("hrSqTxt"); if (e.textContent !== t) e.textContent = t; e.className = HR.sq ? "ok" : "muted";
 }
 const hrTime = t => new Date(t * 1000).toLocaleTimeString(LOC(), {hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "UTC"});
 function hrDecRows() {
@@ -139,13 +144,16 @@ function hrDraw() {
   if (document.activeElement !== $("hrHz")) $("hrHz").value = hrKhz(c.hz);
   $("hrHz").disabled = v;
   set("hrModes", HR_MODES.map(m => `<button type="button" data-hrm="${m}" class="${m === c.m ? "on" : ""}" aria-pressed="${m === c.m}"${v ? " disabled" : ""}>${esc(m === "DIGI" ? T("Muu digi") : m)}</button>`).join(""));
-  const st = HR_STEP[c.m], lbl = s => s >= 1000 ? s / 1000 + " kHz" : s + " Hz";
+  const st = hrStep(c.m), lbl = s => s >= 1000 ? dec(String(s / 1000)) + " kHz" : s + " Hz";
   set("hrSteps", st && !v ? [-st[0], -st[1], st[1], st[0]].map(s => `<button type="button" data-hrs="${s}">${s < 0 ? "−" : "+"}${lbl(Math.abs(s))}</button>`).join("") : "");
-  set("hrBands", v ? "" : HF_BANDS_UI.map(x => `<button type="button" data-hrb="${x}" class="${x === b ? "on" : ""}" aria-pressed="${x === b}"><b>${esc(rdBand(x))}</b></button>`).join(""));
+  set("hrBands", v ? "" : HR_BANDS.map(x => `<button type="button" data-hrb="${x}" class="${x === b ? "on" : ""}" aria-pressed="${x === b}"><b>${esc(rdBand(x))}</b></button>`).join(""));
+  const fm = c.m === "FM"; $("hrSqBox").hidden = !fm || v; if (fm && document.activeElement !== $("hrSq")) $("hrSq").value = h.sq == null ? 3 : h.sq;
+  $("hrQuick").hidden = !fm || v; if (fm && !v) set("hrQuick", ((h.vhf || {}).quick || []).map(q => `<button type="button" data-hrq="${q.hz}" class="${q.hz === c.hz ? "on" : ""}" aria-pressed="${q.hz === c.hz}"><b>${esc(q.n)}</b> ${esc(MHZ(q.hz))}</button>`).join(""));
   set("hrGo", HR.audio ? `${ICON_STOP} ${esc(T("Lopeta kuuntelu"))}` : `${ICON_PLAY} ${esc(T("Kuuntele"))}`); $("hrGo").classList.toggle("primary", !HR.audio);
   const bad = r.st === "bad", wait = !bad && r.st !== "ok";
   let s = !bad && (wait || HR.want) ? `<span class="warn">●</span> ${esc(T(r.busy ? "Testataan…" : "Viritetään…"))}` : "";       // muu tila on tikun omalla rivillä
   if (!bad && ft && h.empty >= 4) s += `${s ? "<br>" : ""}${esc(T("Minuutin aikana ei ole kuulunut viestejä. Tarkista HF-antenni ja kello, ja kokeile tarvittaessa toista HF-vastaanoton tapaa."))} <button type="button" class="linkbtn" id="hrCfg">${esc(T("Tikun asetukset"))}</button>`;
+  if (!bad && HR_VHF.includes(b)) s += `${s ? "<br>" : ""}${esc(T("2 m ja 70 cm tarvitsevat niille sopivan antennin, HF-antenni kuulee ne huonosti."))}`;
   if (HR.audio && HR.ctx && HR.ctx.state !== "running") s += `${s ? " · " : ""}<span class="warn">${esc(T("Selain estää äänen. Paina Kuuntele uudelleen."))}</span>`;
   set("hrState", s);
   const box = $("hrDecBox"); box.hidden = !ft && !HR.dec.length;
@@ -155,7 +163,7 @@ function hrDraw() {
   }
   const wb = $("hrWs"); if (!wb.contains(document.activeElement) || document.activeElement.type === "checkbox") set("hrWs", hrWsHtml(h));
   if (h.wsjtx.on && !HR.dev && S.sdr.os !== "linux" && $("hrWsBox").open) hrDevices();
-  hrLevel();
+  hrLevel(); wfUi();
 }
 function renderHfrx() {
   const h = hrSt();
@@ -179,6 +187,7 @@ $("hrSec").addEventListener("click", e => {
   if (b.dataset.hrm) hrMode(b.dataset.hrm);
   else if (b.dataset.hrs) hrTune({hz: hrCur().hz + +b.dataset.hrs});
   else if (b.dataset.hrb) hrBand(b.dataset.hrb);
+  else if (b.dataset.hrq) hrTune({hz: +b.dataset.hrq, m: "FM"}, true);
   else if (b.id === "hrGo") hrListen(!(HR.audio && HR.ctx && HR.ctx.state === "running"));
   else if (b.id === "hrCfg") docGo("cfg-sdr");
   else if (b.id === "hrDevs") { HR.dev = null; hrDevices(); }
@@ -187,13 +196,14 @@ $("hrSec").addEventListener("change", e => {
   const t = e.target;
   if (t.id === "hrHz") {
     const x = parseFloat(t.value.replace(",", ".").replace(/[^\d.]/g, "")), hz = x >= 1e5 ? x : x >= 1000 ? x * 1000 : x * 1e6;       // 14.2 MHz, 14200 kHz tai hertsit
-    if (x > 0) { const m = hrCur().m; t.blur(); hrTune({hz, ...(hrVoice(m) ? {m: hrSide(hz)} : {})}, true); } else hrMsg("bad", T("Tarkista taajuus"), 6000);
-  } else if (t.id === "hrW") hrWsSave({on: t.checked});
+    if (x > 0) { const m = hrCur().m, vh = HR_VHF.includes(hzBand(hz)); t.blur(); hrTune({hz, ...(hrVoice(m) ? {m: vh && !HR_VHF.includes(hzBand(hrCur().hz)) ? "FM" : hrSide(hz)} : m === "FM" && hz < 28e6 ? {m: hrSide(hz)} : {})}, true); } else hrMsg("bad", T("Tarkista taajuus"), 6000);
+  } else if (t.id === "hrSq") api("/api/hfrx/tune", {sq: +t.value}).then(j => { if (j.ok) { S.sdr.hf = j.hf; S.config = j.config; } hrDraw(); });
+  else if (t.id === "hrW") hrWsSave({on: t.checked});
   else if (t.id === "hrDev") { t.blur(); hrWsSave({dev: t.value}); }
   else if (t.id === "hrCq") hrDraw();
 });
 $("hrHz").addEventListener("keydown", e => {
-  const s = HR_STEP[hrCur().m]; if (!s) return;
+  const s = hrStep(hrCur().m); if (!s) return;
   if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); hrTune({hz: hrCur().hz + (e.key === "ArrowUp" ? 1 : -1) * s[e.shiftKey ? 0 : 1]}); $("hrHz").value = hrKhz(HR.want.hz); }
 });
 $("hrVol").value = hrVol();

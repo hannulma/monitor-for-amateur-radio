@@ -1,5 +1,5 @@
 """Ohjelman oma SDR-osa simuloiduilla tikuilla ja oikeilla purkuohjelmilla: tunnistus, APRS (Direwolf), lentokoneet (dump1090), testi,
-irrotus, paluu, viestit (dumpvdl2 ja acarsdec), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio), viritin FC0013, laivat (AIS-catcher), Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
+irrotus, paluu, viestit (dumpvdl2 ja acarsdec), vuorottelu, kuuntelu (hfdec: FT8, FT4, FM, kohinasalpa, vesiputous, ääni ja verkkoradio), viritin FC0013, laivat (AIS-catcher), Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
 
 python tools/sdrtest/app_chain.py <kansio: build_sdr.sh … fake> <Direwolf-kansio>
 """
@@ -7,6 +7,7 @@ import asyncio
 import json
 import logging
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -70,6 +71,36 @@ def hub_state() -> str:
     for rid, ln in MON.aprsrx.links.items():
         out += [f"--- {rid} {ln.status} {ln.dwp.state} {ln.dwp.proc and ln.dwp.proc.returncode}", *(ln.stick.lines if ln.stick else []), "Direwolf:", *ln.dwp.lines]
     return "\n".join(out)
+
+
+async def fm_and_waterfall(hub, sid: str):
+    hf, w = hub.hf, Listener(True, "W")
+    hf.listeners.add(w)
+    await hf.tune(144_800_000, "FM")
+    rows, loud = [], []
+
+    def got():
+        while not w.q.empty():
+            x = w.q.get_nowait()
+            if isinstance(x, bytes) and x[:1] == b"W":
+                rows.append(x)
+            elif isinstance(x, bytes):
+                loud.append(max(abs(v) for v in struct.unpack(f"<{len(x) // 2 - 1}h", x[2:])))
+        return hf.open and rows and loud and loud[-1] > 3000
+    await until("FM: signaali avaa kohinasalvan", got)
+    pid = hub.jobs[sid]["stick"].proc.pid
+    _, n, bin_hz, mid = struct.unpack("<cxHfd", rows[-1][:16])
+    best = max(range(n), key=lambda i: rows[-1][16 + i])
+    peak = mid + (best - n / 2) * bin_hz
+    assert abs(peak - 144_800_000) < 6000, (peak, mid, bin_hz)
+    await hf.tune(144_900_000)
+    await until("tyhjä kanava: kohinasalpa kiinni", lambda: hf.open is False)
+    loud.clear()
+    await until("hiljaista", lambda: got() or len(loud) > 5 and not max(loud[-5:]))
+    await hf.tune(144_800_000)
+    await until("takaisin signaalille", got)
+    assert hub.jobs[sid]["stick"].proc.pid == pid                    # tikku ei käynnistynyt uudelleen
+    hf.listeners.discard(w)
 
 
 async def main():
@@ -157,6 +188,9 @@ async def main():
     await hf.tune(m="FT4")
     await until("FT4-viestit toiselta taajuudelta", lambda: any(d["m"] == "FT4" and d["call"] == "OH2BEA" for d in hf.decodes), 60)
     procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
+    # FM ja vesiputous: sama tikkuohjelma, kun taajuus vaihtuu kaistan sisällä
+    await fm_and_waterfall(hub, a)
+    procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
     # Vanhempi tikku, jossa on viritin FC0013: samat ohjelmat, omat vahvistukset ja raja 1100 MHz:ssä
     old = ("stick Realtek|RTL2838UHIDIR|00000013|FC0013\n",)
     setup(sticks=old)
@@ -167,11 +201,12 @@ async def main():
     assert r["ok"] and "FC0013" in r["tuner"], r
     dev = {k: hub.found[0][k] for k in ("id", "vendor", "product", "serial", "n")}
     hub.air.update(n=0, pos=0, total=None)
-    mon.update_config({"sdr": {"sticks": [{**dev, "use": "adsb"}]}})
-    await until("FC0013: lentokoneet", lambda: hub.air["pos"] == 3)
+    mon.update_config({"sdr": {"sticks": [{**dev, "use": "adsb", "bias": True}]}})
+    await until("FC0013: lentokoneet, syöttöjännite päällä", lambda: hub.air["pos"] == 3)
+    assert "fake: bias 1" in hub.jobs[o]["stick"].lines, list(hub.jobs[o]["stick"].lines)
     assert "fake: gain 19.7" in hub.jobs[o]["stick"].lines and snap(o)["edge"] and snap(o)["gains"][0] == 19.7, snap(o)
     procs += [hub.jobs[o]["stick"].proc, hub.jobs[o]["dec"]]
-    mon.update_config({"sdr": {"sticks": [{**dev, "use": "aprs", "gain": -9.9}]}})
+    mon.update_config({"sdr": {"sticks": [{**dev, "use": "aprs", "gain": -9.9, "bias": False}]}})
     await until("FC0013: APRS-paketti", lambda: snap(o).get("count"))
     assert "fake: gain -9.9" in rx.links[o].stick.lines, list(rx.links[o].stick.lines)
     procs += [rx.links[o].stick.proc, rx.links[o].dwp.proc]
@@ -230,6 +265,8 @@ async def main():
     hf.decodes.clear()
     mon.update_config({"sdr": {"sticks": [{"id": c, "use": "hf", "hf": {"hz": 14074000, "m": "FT8"}}]}})
     await until("Airspy ja SpyVerter: FT8-viestit", lambda: {"OH2BEA", "SM0ABC", "DL1XYZ"} <= {d["call"] for d in hf.decodes}, 60)
+    keep()
+    await fm_and_waterfall(hub, c)
     keep()
     setup(sticks=())
     procs[-2].kill()

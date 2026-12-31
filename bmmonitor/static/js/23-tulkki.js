@@ -130,6 +130,15 @@ function tkCfds(w) {
   return {title: T(warn ? "Koneen varoitus" : "Vikailmoitus"), sum: [sys ? T(sys) : "ATA " + w.ata_chapter, txt, at].filter(Boolean), eng: [], more: [],
     rows: [["Järjestelmä", (sys ? T(sys) + " " : "") + `(ATA ${String(w.ata || w.ata_chapter).slice(0, 5)})`], [warn ? "Varoitus" : "Vian kuvaus", txt], ["Lennon vaihe", ph], ["Vika havaittu", at]].filter(r => r[1]).map(r => [T(r[0]), r[1]])};
 }
+// Finnairin lentotietoviesti "/AY0145/ALL01/311226/EFHK/VTBS/VTBU/2JKO⏎2243/" (label 16, A350 12/2026): lento, päivä, lähtöpaikka, määränpää, varakenttä ja
+// lähetysaika. Kohtien ALL01 ja 2JKO merkitystä ei löytynyt, joten ne näytetään sellaisinaan.
+const TK_ROUTE = /^\s*\/([A-Z0-9]{2}\d{1,4}[A-Z]?)\/([A-Z]{3}\d\d)\/(\d\d)(\d\d)(\d\d)\/([A-Z]{4})\/([A-Z]{4})\/([A-Z]{4})?\/([^/\s]*)\s+([01]\d|2[0-3])([0-5]\d)\/?\s*$/;
+function tkRoute(t) {
+  const m = t.match(TK_ROUTE); if (!m || +m[4] < 1 || +m[4] > 12 || +m[3] < 1 || +m[3] > 31) return null;
+  const at = tkClock(m[10] * 3600 + m[11] * 60), day = new Date(Date.UTC(2000 + +m[5], m[4] - 1, +m[3])).toLocaleDateString(LOC(), {timeZone: "UTC"});
+  return {title: T("Lennon tiedot"), sum: [tkCity(m[6]) + " → " + tkCity(m[7]), m[8] ? T("varakenttä {n}", {n: tkCity(m[8])}) : "", at].filter(Boolean), eng: [],
+    rows: [["Lento", m[1]], ["Päivämäärä", day], ["Lähtöpaikka", tkPlace(m[6])], ["Määränpää", tkPlace(m[7])], ["Varakenttä", m[8] ? tkPlace(m[8]) : ""], ["Lähetetty", at]].filter(r => r[1]).map(r => [T(r[0]), r[1]]), more: [["Message type", m[2]], ["Code", m[9]]].filter(r => r[1])};
+}
 // ATR 42/72:n raportti "A24/ATR7250024,1,1/A1…/B1DATE,GMT,FLT/B2DEC31,2212,1045/C1…": otsikossa raportin numero ja konetyyppi, riveillä kirjain ja
 // järjestysnumero, välilyöntien tilalla pilkut. Raportit 22 (lennon viat), 23 (maakoe) ja 24 (heti hälytyksestä lennolla) ovat ATR:n MPC-asiakirjan nimiä;
 // kentät on päätelty viestistä: hälytyksen kellonaika, MC tai MW, varoituspaneelin valo, hälytyksen nimi, tietokone ja selitys.
@@ -231,7 +240,7 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (m.part) return tkPartial(m);
   const flt = tkFault(m) || tkAtr(m.text || ""); if (flt) return flt;
   if (tkState !== 2 || !m.text) return null;
-  const xml = tkCms(m.text); if (xml) return xml;
+  const xml = tkCms(m.text) || tkRoute(m.text); if (xml) return xml;
   const r = tkRaw(m); if (!r) return m.inner ? {title: T(TK_TITLE["MIAM Message"]), sum: [], rows: [], eng: [], more: []} : null;
   const cms = tkCms(r.raw.text || ""); if (cms) return cms;
   if (r.raw.ata_chapter && (r.raw.warning_message || r.raw.fault_message)) return tkCfds(r.raw);
