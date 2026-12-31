@@ -29,7 +29,7 @@ function msgPlanes(known) {          // koneet, joita ei ole listassa `known`, s
   }
   return out;
 }
-const msgPlanesText = n => T(n === 1 ? "1 kone kartalla viestien perusteella (VDL2)." : "{n} konetta kartalla viestien perusteella (VDL2).", {n});
+const msgPlanesText = n => T(n === 1 ? "1 kone kartalla viestien perusteella (ACARS/VDL2)." : "{n} konetta kartalla viestien perusteella (ACARS/VDL2).", {n});
 function msgBearing(a, b) {
   const r = Math.PI / 180, d = (b.lon - a.lon) * r, y = Math.sin(d) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos(d);
   return Math.round((Math.atan2(y, x) / r + 360) % 360);

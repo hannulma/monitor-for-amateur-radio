@@ -92,6 +92,6 @@ def test_own_bands_win_over_the_radios_own_report():
 def test_dongle_row_is_on_both_tabs():
     html = (STATIC / "index.html").read_text("utf-8")
     at = {m[1]: m[0] for m in re.finditer(r'data-sdrat="([^"]+)"', html)}
-    assert set(at) == {"hf", "adsb,both", "vdl2,both", "ais"}
+    assert set(at) == {"hf", "adsb,both", "vdl2,both,acars,msgs", "ais"}
     for use in ",".join(at).split(","):
         assert use in sdr.USES

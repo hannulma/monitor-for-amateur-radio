@@ -120,7 +120,7 @@ function acarsFor(a) {     // ADS-B-kortti: saman koneen viimeisimmät viestit
 function renderAcars() {
   const c = S.config.acars || {}, A = S.acars || {};
   $("acOn").checked = !!c.enabled; $("acOnTxt").textContent = T(c.enabled ? "Päällä" : "Pois");
-  const own = ((S.sdr && S.sdr.sticks) || []).some(r => r.use === "vdl2" || r.use === "both");      // tikun tila on omalla rivillään
+  const own = ((S.sdr && S.sdr.sticks) || []).some(r => ["vdl2", "both", "acars", "msgs"].includes(r.use));      // tikun tila on omalla rivillään
   const srcs = (A.sources || []).filter(x => !own || !x.src.startsWith("sdr:"));
   $("acState").innerHTML = !c.enabled ? esc(T("Pois päältä. Helpoin tapa on SDR-tikku: Ohjelma → SDR-tikku. Myös dekooderi (acarsdec, dumpvdl2, vdlm2dec) tai acars_router voi lähettää viestejä tälle koneelle."))
     : srcs.length ? srcs.map(x => `<span class="${x.error ? "bad" : x.n ? "ok" : "muted"}">${x.error ? "✕" : "●"} ${esc(x.src.startsWith("sdr:") ? T("SDR-tikku") + " " + x.src.slice(4) : x.src)}${x.error ? ": " + esc(x.error)

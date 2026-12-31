@@ -471,6 +471,8 @@ IT: dict[str, str] = {
     "Set your own callsign in the log settings": "Imposta il tuo nominativo nelle impostazioni del log",
     "The reference lists are already being updated": "Gli elenchi delle referenze sono già in aggiornamento",
     "The list format has changed": "Il formato dell'elenco è cambiato",
+    "{t} messages are listened to with one dongle at a time": "I messaggi {t} si ascoltano con una sola chiavetta alla volta",
+    "The dongle cannot receive channels this far apart at the same time. The highest and lowest may be at most {k} kHz apart.": "La chiavetta non può ricevere insieme canali così distanti. Tra il più alto e il più basso possono esserci al massimo {k} kHz.",
     "Select at most {n} channels": "Seleziona al massimo {n} canali",
     "Own receiver: {e}": "Ricevitore proprio: {e}",
     "Internet: {e}": "Internet: {e}",

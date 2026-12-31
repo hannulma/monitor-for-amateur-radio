@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from bmmonitor import acars, sdr
-from bmmonitor.sdr import VDL2_EU, SdrHub, dumpvdl2_args, normalize_sdr, normalize_vdl2, stick_id, vdl2_args, vdl2_channels
+from bmmonitor.sdr import VDL2_EU, SdrHub, dumpvdl2_args, normalize_channels as normalize_vdl2, normalize_sdr, stick_id, vdl2_args, vdl2_channels
 
 STATIC = Path(acars.__file__).parent / "static"
 JS = (STATIC / "js" / "23-tulkki.js").read_text("utf-8")
@@ -49,7 +49,7 @@ def test_part_when_the_start_was_missed():
 
 def test_own_channels():
     assert normalize_vdl2(None) == [] and normalize_vdl2([136_975_000, 136_725_004, 136_975_000]) == [136_725_000, 136_975_000]
-    for bad in ([118_000_000], "136975000", [136_600_000 + i * 25_000 for i in range(9)], ["x"]):
+    for bad in ([117_900_000], "136975000", [136_600_000 + i * 25_000 for i in range(9)], ["x"]):
         with pytest.raises(ValueError):
             normalize_vdl2(bad)
     c = normalize_sdr({"sticks": [{**STICK, "vdl2": [136_975_000]}]})

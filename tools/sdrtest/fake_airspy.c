@@ -43,7 +43,7 @@ static void *feeder(void *arg) {
 		if (lose_after >= 0 && blocks >= lose_after) break;
 		for (s = 0; s < n_src; s++) if (src[s].iq && fabs(src[s].hz - d->freq) < 1000) iq = s;
 		if (iq >= 0) {
-			double fr = src[iq].hz == 1090e6 ? 2400000.0 : src[iq].hz == 162e6 ? 1536000.0 : 1050000.0, step = fr / d->rate, pos = src[iq].pos; long len = src[iq].n / 2;
+			double fr = src[iq].hz == 1090e6 ? 2400000.0 : src[iq].hz == 162e6 ? 1536000.0 : src[iq].hz > 129e6 && src[iq].hz < 133e6 ? 1200000.0 : 1050000.0, step = fr / d->rate, pos = src[iq].pos; long len = src[iq].n / 2;
 			for (k = 0; k < n; k++) {
 				long p = (long)pos; const float *h = sinc_t[(int)((pos - p) * PH)]; float i = 0, q = 0;
 				if (p + 16 < len) { const uint8_t *u = src[iq].iq + 2 * p; for (z = 0; z < 16; z++) { i += h[z] * (u[2 * z] - 127.5f); q += h[z] * (u[2 * z + 1] - 127.5f); } }

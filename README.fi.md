@@ -208,11 +208,11 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Valinta *Näytä kaikki kuultu liikenne* näyttää lisäksi radiolta kuullut muille osoitetut viestit, tiedotteet (BLN)
   ja niiden kuittaukset himmennettyinä; niitä ei kuitata eikä niistä hälytetä.
 - **SDR-tikku ilman radiota:** edullinen RTL-SDR-tikku (piiri RTL2832U tai RTL2838U, merkillä ei ole väliä), Airspy R2 tai Airspy Mini kuuntelee APRS:ää (2 m, 70 cm tai
-  satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz), lentokoneiden tekstiviestejä (VDL2, noin 137 MHz), laivoja (AIS, 162 MHz) tai lyhytaaltoja (katso [HF](#hf)). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
+  satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz), lentokoneiden tekstiviestejä (VDL2 noin 137 MHz ja perinteinen ACARS noin 131 MHz), laivoja (AIS, 162 MHz) tai lyhytaaltoja (katso [HF](#hf)). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
   ohjelma käynnistää mukana tulevat purkuohjelmat taustalle. APRS-tikku toimii kuin vain vastaanottava radio: kartta, iGate,
   kuuluvuus ja *Kuulunko minä?*. Lentokoneet näkyvät kartan lentokonetasolla ja viestit Valvonta-välilehdellä ja
-  koneen tiedoissa; yksi tikku osaa myös vuorotella näitä kahta. VDL2-kanavat ohjelma valitsee kotisijainnin mukaan, ja ne voi
-  valita itse tikun lisäasetuksissa (enintään 8 yhtä aikaa); tikun tilassa näkyy, millä kanavilla on liikennettä. Laivat näkyvät kartan laivatasolla ja Valvonta-välilehdellä. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
+  koneen tiedoissa; yksi tikku osaa myös vuorotella näitä kahta tai VDL2:ta ja ACARSia. Kahdella tikulla molempia voi kuunnella koko ajan. VDL2- ja ACARS-kanavat ohjelma valitsee kotisijainnin mukaan. Ne voi
+  valita myös itse, tai lisätä oman taajuuden tikun lisäasetuksissa (enintään 8 yhtä aikaa); lähetystavan ohjelma päättelee taajuudesta ja kertoo, jos kanavat eivät mahdu samaan kaistaan. Tikun tilassa näkyy, millä kanavilla on liikennettä. Laivat näkyvät kartan laivatasolla ja Valvonta-välilehdellä. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
   voi toimia rinnakkain. Tikun tilan näkee ja käytön voi vaihtaa myös HF- ja Valvonta-välilehdillä. *Testaa tikku* tarkistaa tikun
   ja tekee kopioitavan raportin. Vanhemmat virittimet toimivat rajoillaan: FC0013 kuulee lentokoneita heikommin, ja FC0012 ei yllä
   lentokoneiden 1090 MHz:iin; ohjelma kertoo tästä. RTL-SDR-tikku tarvitsee Windowsissa kerran
@@ -941,7 +941,7 @@ SDR-tikkuja varten paketeissa ovat myös erillisinä ohjelmina rtl_test, rtl_fm 
 ([rtl-sdr](https://github.com/osmocom/rtl-sdr), GPL-2.0-or-later, mukana [libusb](https://github.com/libusb/libusb), LGPL-2.1) ja
 [dump1090](https://github.com/flightaware/dump1090) (FlightAwaren versio, GPL-2.0-or-later; Windowsissa MSYS2-ajonaikainen
 kirjasto, LGPL-3.0) ja [dumpvdl2](https://github.com/szpajder/dumpvdl2) (GPL-3.0-or-later, mukana
-[libacars](https://github.com/szpajder/libacars), MIT, ja [zlib](https://github.com/madler/zlib), zlib-lisenssi). HF-kuuntelun *hfdec* on tämän ohjelman oma apuohjelma (MIT, tools/hfdec), jossa ovat mukana
+[libacars](https://github.com/szpajder/libacars), MIT, ja [zlib](https://github.com/madler/zlib), zlib-lisenssi) ja [acarsdec](https://github.com/f00b4r0/acarsdec) (© Thierry Leconte, Thibaut Varène ja muut, GPL-2.0, mukana [cJSON](https://github.com/DaveGamble/cJSON), MIT). HF-kuuntelun *hfdec* on tämän ohjelman oma apuohjelma (MIT, tools/hfdec), jossa ovat mukana
 [ft8_lib](https://github.com/kgoba/ft8_lib) (© Kārlis Goba YL3JG, MIT), KISS FFT (BSD) ja [miniaudio](https://github.com/mackron/miniaudio) (public domain / MIT-0). Laivojen AIS-viestit purkaa [AIS-catcher](https://github.com/jvde-github/AIS-catcher) (© jvde-github ja muut, GPL-3.0), josta verkkopalvelin, tietokannat ja
 laiteajurit on jätetty pois. Airspy-vastaanottimien *airspyrx* on niin ikään oma apuohjelma (MIT, tools/airspyrx), joka käyttää
 kirjastoa [libairspy](https://github.com/airspy/airspyone_host) (© Airspy, Benjamin Vernoux, Youssef Touil ja muut, BSD). Lisenssit, lähdekoodin tarkat versiot ja pienet muutoksemme ovat paketin sdr-kansiossa (SOURCES.txt);

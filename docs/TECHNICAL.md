@@ -605,6 +605,12 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
 - **VDL2 channels** (`sdr.py`): `vdl2_channels(country, own)`; a stick's own list is `vdl2` (136.400–137.300 MHz in 25 kHz steps, at most
   8, missing = automatic). `vdl2_center()` moves the centre by 12.5 kHz when 136.850 is chosen, so that no channel sits on the DC spike.
   `_channel()` counts messages and frames per channel; the snapshot has `chan` = [[hz, messages, frames, last], …].
+- **Classic ACARS on a stick (0.56.0b9)**: uses `acars` and `msgs` (VDL2 and ACARS in turns, `CYCLE`, `SLOT`). rtl_sdr or `airspyrx -o acars`
+  → `acarsdec --iqfile file=-` (built with cJSON and libacars, no device drivers; `-` = standard input is our one-line change, because a Windows pipe cannot be opened as /dev/stdin) → JSON lines. `acars_channels(country, own)` gives the
+  ITU region's channels, `mid_center()` a centre halfway between two channels (no channel on the DC spike), `acars_rate()` 1.2 or 2.4 MS/s
+  (an Airspy always 2.4). `normalize_channels()` accepts 118–137.3 MHz, 8 channels and a span of `CH_SPAN`. One stick per mode, so two sticks
+  can listen to VDL2 and ACARS at the same time. A strong signal leaks to neighbouring channels: `_acars_read()` waits 0.4 s and keeps the
+  strongest copy. The snapshot has `achan` for ACARS next to `chan`; the counters are in `poa` and `msg`.
 - **Aircraft from messages (0.56.0b7)**: `vdl2link.py` reads the frames without text: XID from an aircraft (`ac_location` with 0.1° and
   1000 ft resolution, `dst_airport`), XID from a ground station (`nearest_airport_id`, `airport_coverage`, `gs_location`) and the ATN
   logon (`atn_context_mgmt_logon_request`: flight, departure, destination). `GET /api/acars` returns them as `air` and `ground`; `news`

@@ -18,7 +18,7 @@ const TK_TITLE = {
   "AFN Logon": "Kirjautuminen lennonjohdon tietoyhteyteen", "AFN Logon Acknowledgment": "Lennonjohto hyväksyi kirjautumisen", "AFN Contact Advisory": "Lennonjohto pyytää kirjautumaan toiselle asemalle", "CPDLC Message": "Lennonjohdon viesti",
   "Flight Plan": "Lentosuunnitelma", "Operational Flight Plan": "Lentosuunnitelma", "Load Sheet": "Kuormaustiedot", "Load Distribution Information": "Kuormaustiedot",
   "Gate Assignment": "Porttitieto", "Arrival Gate Change": "Porttitieto", "Arrival Stand": "Porttitieto", "Parking Position": "Porttitieto", "Departure Gate": "Porttitieto", "Connecting Gates": "Jatkolentojen portit", "Connection Information": "Jatkolennot",
-  "Free Text": "Vapaa teksti", "Media Advisory": "Tietoyhteyden tila", "Media Advisory Message": "Tietoyhteyden tila", "MIAM Acknowledgement": "Kuittaus", "MIAM Message": "Pakattu viesti", "Flight Report": "Lennon tiedot", "Flight Data": "Lennon tiedot", "Flight Summary Report": "Lennon tiedot",
+  "Free Text": "Vapaa teksti", "Reject for Request": "Pyyntö hylätty", "Media Advisory": "Tietoyhteyden tila", "Media Advisory Message": "Tietoyhteyden tila", "MIAM Acknowledgement": "Kuittaus", "MIAM Message": "Pakattu viesti", "Flight Report": "Lennon tiedot", "Flight Data": "Lennon tiedot", "Flight Summary Report": "Lennon tiedot",
   "OOOI Report": "Lähtö- ja saapumisajat", "Departure/Arrival Report": "Lähtö- ja saapumisajat", "Arrival Gate": "Porttitieto", "Parking Bay": "Porttitieto", "In Range Report": "Arvioitu saapumisaika",
   "Waypoint Report": "Sijaintiraportti", "Flight Progress Report": "Sijaintiraportti", "M-Series Periodic Position Report": "Sijaintiraportti", "Track Report": "Sijaintiraportti",
   "MDC Report": "Vikaluettelo", "Fault Log Report": "Vikaluettelo", "Flight Deck Effects": "Vikaluettelo", "Weather Observations": "Säätiedot", "Position Weather Report": "Säätiedot", "Weather/Position Report": "Säätiedot",
@@ -117,6 +117,14 @@ function tkPos(m) {          // koneen paikka viestistä: {lat, lon, alt (ft), t
   const lat = Number(p.latitude), lon = Number(p.longitude); if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || (!lat && !lon)) return null;
   return {lat, lon, alt: w.altitude > 0 ? Number(w.altitude) : null, track: w.track != null && !isNaN(w.track) ? Number(w.track) : null};
 }
+// Airbusin varoitus (WRN) tai vika (FLR) heti, kun kone sen havaitsee: järjestelmä, teksti ja lennon vaihe (FWC:n vaiheet 1–10)
+const TK_FWC = ["", "maassa", "maassa", "lentoonlähdössä", "lentoonlähdössä", "lentoonlähdössä", "ilmassa", "laskeutumisessa", "laskeutumisessa", "laskeutumisessa", "maassa"];
+function tkCfds(w) {
+  const ch = +w.ata_chapter, sys = ch >= 70 && ch <= 80 ? "Moottorit" : TK_ATA[ch], at = w.message_timestamp ? tkClock(w.message_timestamp) : "", ph = TK_FWC[+w.flight_phase] ? T(TK_FWC[+w.flight_phase]) : "";
+  const txt = String(w.warning_message || w.fault_message).split("/WN")[0].split(/,+/).filter(Boolean).join(" ").trim(), warn = !!w.warning_message;
+  return {title: T(warn ? "Koneen varoitus" : "Vikailmoitus"), sum: [sys ? T(sys) : "ATA " + w.ata_chapter, txt, at].filter(Boolean), eng: [], more: [],
+    rows: [["Järjestelmä", (sys ? T(sys) + " " : "") + `(ATA ${String(w.ata || w.ata_chapter).slice(0, 5)})`], [warn ? "Varoitus" : "Vian kuvaus", txt], ["Lennon vaihe", ph], ["Vika havaittu", at]].filter(r => r[1]).map(r => [T(r[0]), r[1]])};
+}
 // pitkä viesti näytetään lyhennettynä: koneelle tarkoitettu data kahtena rivinä, luettava teksti (sää, ATIS, miehistön viestit) pidempään
 function tkReadable(t) {
   const w = t.split(/[\s/]+/).filter(Boolean), a = w.filter(x => /^[A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö'-]{1,15}[.,:;]?$/.test(x));
@@ -193,6 +201,7 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   const xml = tkCms(m.text); if (xml) return xml;
   const r = tkRaw(m); if (!r) return m.inner ? {title: T(TK_TITLE["MIAM Message"]), sum: [], rows: [], eng: [], more: []} : null;
   const cms = tkCms(r.raw.text || ""); if (cms) return cms;
+  if (r.raw.ata_chapter && (r.raw.warning_message || r.raw.fault_message)) return tkCfds(r.raw);
   const w = r.raw, mt = w.maintenance || {}, name = mt.name && TK_TITLE[mt.name] ? mt.name : r.d;
   const a = w.departure_icao || w.departure_iata, b = w.arrival_icao || w.arrival_iata, sum = [];
   if (a && b) sum.push(tkCity(a) + " → " + tkCity(b)); else if (b) sum.push("→ " + tkCity(b));

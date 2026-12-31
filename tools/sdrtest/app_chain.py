@@ -1,5 +1,5 @@
 """Ohjelman oma SDR-osa simuloiduilla tikuilla ja oikeilla purkuohjelmilla: tunnistus, APRS (Direwolf), lentokoneet (dump1090), testi,
-irrotus, paluu, viestit (dumpvdl2), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio), viritin FC0013, laivat (AIS-catcher), Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
+irrotus, paluu, viestit (dumpvdl2 ja acarsdec), vuorottelu, HF (hfdec: FT8, FT4, ääni ja verkkoradio), viritin FC0013, laivat (AIS-catcher), Airspy (airspyrx) samoissa käytöissä ja lopetus. Ajetaan kaikilla alustoilla (.github/workflows/sdr.yml), koska prosessit ja putket toimivat eri tavoin.
 
 python tools/sdrtest/app_chain.py <kansio: build_sdr.sh … fake> <Direwolf-kansio>
 """
@@ -33,6 +33,7 @@ def signals():
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "vdl2more", str(tmp / "v2.iq")], check=True)
     with open(tmp / "v.iq", "ab") as f:
         f.write((tmp / "v2.iq").read_bytes())
+    subprocess.run([sys.executable, str(HERE / "make_signals.py"), "acars", str(tmp / "c.iq"), "-162.5", "37.5"], check=True)          # 131,525 ja 131,725 MHz
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "ais", str(tmp / "s.iq"), "6"], check=True)
     for k in ("ft8", "ft4"):
         subprocess.run([sys.executable, str(HERE / "make_signals.py"), k, str(tmp / f"{k}.raw")], check=True)
@@ -46,7 +47,7 @@ STICKS = ("stick Realtek|RTL2838UHIDIR|00000001\n", "stick Nooelec|NESDR|0000000
 
 
 def setup(sticks=STICKS, extra=""):
-    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\niq 162000000 {tmp / 's.iq'}\nfm 144800000 {tmp / 't.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\nssb 134074000 {tmp / 'ft8.raw'}\n{extra}", "utf-8")
+    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\niq 162000000 {tmp / 's.iq'}\niq 131687500 {tmp / 'c.iq'}\nfm 144800000 {tmp / 't.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\nssb 134074000 {tmp / 'ft8.raw'}\n{extra}", "utf-8")
 
 
 async def until(what, fn, secs=40):
@@ -115,13 +116,25 @@ async def main():
                 and any(g.get("apt") == "EFHK" for g in mon.acars.links.ground()))
     assert {"LE", "GSIF"} <= {x["link"]["k"] for x in mon.acars.messages(False) if "link" in x}          # yhteysliikenne omina riveinään
     procs += [hub.jobs[x][k] if k == "dec" else hub.jobs[x][k].proc for x in (a, b) for k in ("stick", "dec")]
-    sdr.SLOT.update(adsb=8, vdl2=5)
+    classic = lambda: {x["reg"]: x["freq"] for x in mon.acars.msgs if x["kind"] == "ACARS"}      # noqa: E731
+    mon.update_config({"sdr": {"sticks": [{"id": a, "use": "vdl2"}, {"id": b, "use": "acars"}]}})          # kaksi tikkua, molemmat lähetystavat yhtä aikaa
+    await until("perinteinen ACARS acarsdecilta", lambda: classic() == {"OH-LVA": 131.525, "SE-RKB": 131.725})
+    assert snap(b)["msgs"] >= 2 and [c[1] > 0 for c in snap(b)["achan"]] == [True, False, True, False, False] and hub.jobs[a]["kind"] == "vdl2", snap(b)
+    print(snap(b)["achan"])
+    procs += [hub.jobs[x][k] if k == "dec" else hub.jobs[x][k].proc for x in (a, b) for k in ("stick", "dec")]
+    sdr.SLOT.update(adsb=8, vdl2=5, acars=5)
     mon.acars.seen.clear()
-    n = mon.acars.count
+    mon.acars.msgs.clear()
+    mon.update_config({"sdr": {"sticks": [{"id": a, "use": "msgs"}, {"id": b, "use": "off"}]}})
+    await until("VDL2 ja ACARS samalla tikulla vuorotellen", lambda: {"VDL2", "ACARS"} <= {x["kind"] for x in mon.acars.msgs}, 60)
+    procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
     mon.update_config({"sdr": {"sticks": [{"id": a, "use": "both"}, {"id": b, "use": "off"}]}})
-    seen = set()
-    await until("sama tikku vuorottelee", lambda: seen.add((hub.jobs.get(a) or {}).get("kind")) or {"adsb", "vdl2"} <= seen and mon.acars.count > n, 60)
-    assert len(mon.adsb.planes) == 3                      # koneet pysyvät kartalla viestien vuoron ajan
+    heard = lambda: sum(1 for p in mon.adsb.planes.values() if p.get("rf"))      # noqa: E731 – listalla voi olla hetken myös verkosta haettuja koneita
+    await until("vuorottelu: lentokoneet", lambda: (hub.jobs.get(a) or {}).get("kind") == "adsb" and heard() == 3, 40)
+    n = mon.acars.count
+    mon.acars.seen.clear()
+    await until("vuorottelu: viestit", lambda: (hub.jobs.get(a) or {}).get("kind") == "vdl2" and mon.acars.count > n, 60)
+    assert heard() == 3                                   # koneet pysyvät kartalla viestien vuoron ajan
     await until("vuoro vaihtuu takaisin", lambda: (hub.jobs.get(a) or {}).get("kind") == "adsb", 30)
     procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
     hf = hub.hf
@@ -188,7 +201,7 @@ async def main():
     r = await hub.test(c)
     print(r["report"])
     assert r["ok"] and "R820T2" in r["tuner"], r
-    sdr.SLOT.update(adsb=120, vdl2=60)
+    sdr.SLOT.update(adsb=120, vdl2=60, acars=60)
     hub.air.update(n=0, pos=0, total=None)
     air = {k: hub.found[0][k] for k in ("id", "vendor", "product", "serial", "n")}
     keep = lambda: procs.extend([hub.jobs[c]["stick"].proc, hub.jobs[c]["dec"]])      # noqa: E731
@@ -200,6 +213,12 @@ async def main():
     mon.update_config({"sdr": {"sticks": [{"id": c, "use": "vdl2", "rate": "high"}]}})
     await until("Airspy: lentokoneen viesti suurimmalla nopeudella", lambda: mon.acars.count > n)
     keep()
+    for rate in ("low", "high"):
+        mon.acars.seen.clear()
+        mon.acars.msgs.clear()
+        mon.update_config({"sdr": {"sticks": [{"id": c, "use": "acars", "rate": rate}]}})
+        await until(f"Airspy: perinteinen ACARS ({rate})", lambda: classic() == {"OH-LVA": 131.525, "SE-RKB": 131.725})
+        keep()
     for rate in ("low", "high"):
         mon.ais.rf_ships.clear()
         mon.update_config({"sdr": {"sticks": [{"id": c, "use": "ais", "rate": rate}]}})

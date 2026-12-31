@@ -8,7 +8,7 @@ from pathlib import Path
 
 EXE = ".exe" if sys.platform == "win32" else ""
 CHECKS = (("rtl_test", ["-d", "bmm-list"], "No supported devices found"), ("rtl_fm", ["-h"], "rtl_fm, "), ("rtl_sdr", ["-h"], "rtl_sdr, "),
-          ("dump1090", ["--help"], "dump1090 ModeS Receiver"), ("dumpvdl2", ["--version"], "dumpvdl2 2."), ("AIS-catcher", ["-h"], "AIS-catcher (build"),
+          ("dump1090", ["--help"], "dump1090 ModeS Receiver"), ("dumpvdl2", ["--version"], "dumpvdl2 2."), ("acarsdec", ["-V"], "Acarsdec 4."), ("AIS-catcher", ["-h"], "AIS-catcher (build"),
           ("airspyrx", ["--list"], "["), ("hfdec", ["--list"], "["))
 
 

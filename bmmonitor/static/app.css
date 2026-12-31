@@ -104,6 +104,7 @@
   td.num { text-align: right; font-variant-numeric: tabular-nums; }
   td.wrap { white-space: normal; }
   .sdrch { margin-top: 4px; } .sdrvdl { flex-basis: 100%; } .sdrvdl .hint { max-width: none; } .sdrvdl .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; }
+  .sdradd { display: flex; gap: 8px; flex-wrap: wrap; } .sdradd input { width: 110px; }
   .tk { margin-bottom: 3px; } .tkraw { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono, monospace); font-size: 12px; }
   .tkdata { word-break: break-all; }
   .tkbox { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 4px 0 8px; } .tkbox table { width: auto; } .tkbox td, .tkbox th { padding: 2px 14px 2px 0; white-space: normal; } .tkbox .tkmore { flex-basis: 100%; }

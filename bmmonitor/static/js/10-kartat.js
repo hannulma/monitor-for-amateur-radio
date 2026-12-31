@@ -2192,7 +2192,7 @@ function renderAdsb() {
   const lk = (k, t) => `<span>${acSvg(k, "#0277bd", 14)} ${esc(T(t))}</span>`;
   $("covAdsbLegend").innerHTML = on ? `<span class="stalegend">${lk("heavy", "Laajarunko")}${lk("jet", "Suihkukone")}${lk("turboprop", "Potkuriturbiini")}`
     + `${lk("heli", "Helikopteri")}${lk("light", "Pienkone")}${lk("glider", "Purjekone")}`
-    + (adsbMsgN ? `<span>${sw("#7e57c2")} ${esc(T("Paikka viestistä (VDL2)"))}</span>` : "") + `<span>${sw("#9e9e9e")} ${esc(T("Maassa"))}</span><span>${sw("#c62828")} ${esc(T("Hätäkoodi (7500, 7600, 7700)"))}</span></span>` : "";
+    + (adsbMsgN ? `<span>${sw("#7e57c2")} ${esc(T("Paikka viestistä (ACARS/VDL2)"))}</span>` : "") + `<span>${sw("#9e9e9e")} ${esc(T("Maassa"))}</span><span>${sw("#c62828")} ${esc(T("Hätäkoodi (7500, 7600, 7700)"))}</span></span>` : "";
   adsbStatus();
 }
 document.addEventListener("click", e => {

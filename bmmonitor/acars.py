@@ -205,7 +205,7 @@ def parse(obj: dict) -> dict | None:
                 "reg": str(obj.get("tail") or "").lstrip(".").upper()[:10], "flight": str(obj.get("flight") or "").upper()[:10],
                 "label": str(obj.get("label") or "")[:4], "text": str(obj.get("text") or "")[:3000],
                 "msgno": str(obj.get("msgno") or ""), "level": obj.get("level"), "part": _part(obj),
-                "up": bid.isalpha()}       # ACARS: maasta koneelle -lohkotunnus on kirjain, koneelta numero
+                "up": bid.isalpha(), **_file({"miam": _find(obj.get("libacars") or {}, "miam"), "msg_text": obj.get("text")})}       # ACARS: maasta koneelle -lohkotunnus on kirjain, koneelta numero
     return None
 
 

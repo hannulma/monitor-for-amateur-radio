@@ -469,6 +469,8 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "{t} messages are listened to with one dongle at a time": "{t}-meddelanden avlyssnas med en dongel åt gången",
+    "The dongle cannot receive channels this far apart at the same time. The highest and lowest may be at most {k} kHz apart.": "Dongeln kan inte ta emot kanaler så långt från varandra samtidigt. Avståndet mellan den högsta och den lägsta får vara högst {k} kHz.",
     "Select at most {n} channels": "Välj högst {n} kanaler",
     "Own receiver: {e}": "Egen mottagare: {e}",
     "Internet: {e}": "Internet: {e}",

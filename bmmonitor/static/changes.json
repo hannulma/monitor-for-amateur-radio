@@ -2,6 +2,25 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b9",
+      "date": "2026-12-31",
+      "new": [
+        {
+          "fi": "SDR-tikku kuuntelee myös perinteistä ACARSia noin 131 MHz:n alueella. Uudet käytöt ovat Lentokoneiden viestit (ACARS) sekä VDL2 ja ACARS vuorotellen. Kahdella tikulla molempia voi kuunnella koko ajan.",
+          "en": "The SDR dongle also listens to classic ACARS around 131 MHz. The new uses are Aircraft messages (ACARS) and VDL2 and ACARS in turns. With two dongles you can listen to both all the time."
+        },
+        {
+          "fi": "ACARS-kanavat tulevat kotisijainnin mukaan, ja ne voi valita itse. Kentässä Oma taajuus voi lisätä VDL2- tai ACARS-kanavan. Ohjelma päättelee lähetystavan taajuudesta ja kertoo, jos kanavat eivät mahdu samaan kaistaan.",
+          "en": "ACARS channels follow the home location, and you can choose them yourself. Add a VDL2 or ACARS channel in Own frequency. The app picks the mode from the frequency and tells you if the channels do not fit in the same band."
+        },
+        {
+          "fi": "Koneen varoitukset ja vikailmoitukset näkyvät selkokielellä: järjestelmä, varoituksen teksti, lennon vaihe ja kellonaika. Myös hylätyillä pyynnöillä on suomenkielinen otsikko.",
+          "en": "Aircraft warnings and faults are shown in plain language: system, warning text, flight phase and time. Rejected requests have a clear title too."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.56.0b8",
       "date": "2026-12-31",
       "new": [

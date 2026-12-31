@@ -2,6 +2,7 @@
 
 python3 tools/sdrtest/make_signals.py adsb <tiedosto> [sekuntia]   → kolme lentokonetta Etelä-Suomen yllä, 2,4 MS/s
 python3 tools/sdrtest/make_signals.py ft8|ft4 <tiedosto>   → kolmen aseman viestit äänenä (raaka, 48 kHz, 16-bittinen mono, 15 s)
+python3 tools/sdrtest/make_signals.py acars <tiedosto> <kHz> [<kHz> …]  → perinteinen ACARS-viesti näin kaukana keskitaajuudesta, 1,2 MS/s
 python3 tools/sdrtest/make_signals.py vdl2more <tiedosto>  → yhteydenavaus, maa-asema, sijainti ja osiin jaettu pakattu viesti
 python3 tools/sdrtest/make_signals.py vdl2 <tiedosto> <kHz> [<kHz> …]  → ACARS-viesti VDL2-kanavalla näin kaukana keskitaajuudesta, 1,05 MS/s
 python3 tools/sdrtest/make_signals.py ais <tiedosto> [sekuntia]   → kolme laivaa Helsingin edustalla, molemmat AIS-kanavat, 1,536 MS/s
@@ -257,6 +258,54 @@ def vdl2_frames(path, frames):
         f.write(out)
 
 
+# ---------------------------------------------------------------- perinteinen ACARS (AM, MSK 2400 bittiä/s, sävelet 1200 ja 2400 Hz)
+ARATE = 1_200_000
+
+
+def _odd(b):
+    return b | (0 if bin(b).count("1") & 1 else 0x80)
+
+
+def acars_bits(reg, flight, label, text, msgno="M01A", mode="2", blk="1"):
+    """ACARS-lohko bitteinä: esitahdistus, "+*", SYN SYN, SOH, otsikko, teksti, tarkistussumma ja DEL. Merkit parittomalla pariteetilla, alin bitti ensin."""
+    body = [_odd(x) for x in (mode + reg.rjust(7, ".")).encode() + b"\x15" + label.encode() + blk.encode() + b"\x02" + msgno.encode() + flight.encode() + text.encode() + b"\x03"]
+    c = _crc16(body, 0, 0)
+    out = [0xFF] * 16 + [_odd(x) for x in b"+*\x16\x16\x01"] + body + [c & 255, c >> 8, 0x7F]
+    return [b >> i & 1 for b in out for i in range(8)]
+
+
+def acars(path, msgs, rate=ARATE):
+    """msgs = [(kHz keskitaajuudesta, bitit)]. Bitti samana kuin edellinen = 2400 Hz, vaihtuva bitti = 1200 Hz (MSK), ja sillä moduloitu kantoaalto."""
+    sp = rate // 2400
+    n = int(rate * 0.1) + sum(len(b) * sp + int(rate * 0.1) for _, b in msgs)
+    re, im = array.array("f", bytes(4 * n)), array.array("f", bytes(4 * n))
+    at = int(rate * 0.05)
+    for off, bits in msgs:
+        ph, prev, w = 0.0, 1, 2 * math.pi * off * 1000 / rate
+        for i, b in enumerate(bits):
+            d = 2 * math.pi * (2400 if b == prev else 1200) / rate
+            prev = b
+            for q in range(sp):
+                k = i * sp + q
+                a = 0.5 * (1 + 0.8 * math.cos(ph))
+                re[at + k] = a * math.cos(w * k)
+                im[at + k] = a * math.sin(w * k)
+                ph += d
+        at += len(bits) * sp + int(rate * 0.1)
+    rnd = random.Random(3)
+    out = bytearray(2 * n)
+    for i in range(n):
+        out[2 * i] = max(0, min(255, int(127.5 + 45 * re[i] + rnd.uniform(-4, 4))))
+        out[2 * i + 1] = max(0, min(255, int(127.5 + 45 * im[i] + rnd.uniform(-4, 4))))
+    with open(path, "wb") as f:
+        f.write(out)
+
+
+def acars_demo(path, offs_khz):
+    m = [acars_bits("OH-LVA", "AY0302", "16", "//194524,34973,2124,   7.2,N 60.391 E 25.130,", "M21A"), acars_bits("SE-RKB", "SK1770", "10", "TESTI ACARS 131 MHZ", "M22A")]
+    acars(path, [(off, m[j % 2]) for j, off in enumerate(offs_khz)])
+
+
 # ---------------------------------------------------------------- FT8 ja FT4 (GFSK); sävelet laskettu ft8_libillä
 FTX = {"ft8": (7680, 2.0, 15.0, (("3140652000000001121052502411530034213140652442354114132567503705647626333140652", 700, 0.25),       # CQ OH2BEA KP20
                                  ("3140652000577647657031415410604323673140652177667267467426452134364726013140652", 1234, 0.12),      # CQ POTA SM0ABC JO89
@@ -412,6 +461,8 @@ if __name__ == "__main__":
         ftx(sys.argv[2], sys.argv[1])
     elif len(sys.argv) >= 4 and sys.argv[1] == "vdl2":
         vdl2(sys.argv[2], [float(x) for x in sys.argv[3:]])
+    elif len(sys.argv) >= 4 and sys.argv[1] == "acars":
+        acars_demo(sys.argv[2], [float(x) for x in sys.argv[3:]])
     elif len(sys.argv) == 3 and sys.argv[1] == "vdl2more":
         vdl2_more(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "ais":
