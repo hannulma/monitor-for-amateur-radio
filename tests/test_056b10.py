@@ -61,7 +61,7 @@ def test_row_labels_are_translated():
     en = (Path(acars.__file__).parent / "static" / "i18n.js").read_text("utf-8")
     labels = set(re.findall(r'\["([A-ZÅÄÖ][a-zåäö]+(?: [a-zåäö]+)*)", ', JS)) | set(re.findall(r'\[\w+ \? "([^"]+)" : "([^"]+)", ', JS)[0])
     assert {"Varoitus", "Selitys", "Järjestelmä", "Raportin aika"} <= labels
-    assert [x for x in sorted(labels - {"Reported event"}) if f'"{x}":' not in en] == []          # Reported event: kohdassa Muut tiedot (englanniksi)
+    assert [x for x in sorted(labels - {"Reported event", "Message type", "Code"}) if f'"{x}":' not in en] == []          # nämä ovat kohdassa Muut tiedot (englanniksi)
 
 
 def fault(*texts):

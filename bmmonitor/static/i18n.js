@@ -3769,6 +3769,21 @@
     "Viesti ohjaamossa": "Message in the cockpit",
     "Taso": "Level",
     "Viestin koodi": "Message code",
+    "USB-vastaanotin (RTL-SDR-tikku, Airspy R2 tai Airspy Mini) kuuntelee APRS-asemia, lentokoneita, lentokoneiden viestejä, laivoja, lyhytaaltoja tai 2 m:n ja 70 cm:n FM-puhetta ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.": "A USB receiver (RTL-SDR dongle, Airspy R2 or Airspy Mini) listens to APRS stations, aircraft, aircraft messages, ships, shortwave or FM voice on 2 m and 70 cm without a radio. The dongle only receives, and it does one job at a time.",
+    "Kuuntelu: HF, 2 m ja 70 cm (puhe, CW, FM, FT8)": "Listening: HF, 2 m and 70 cm (voice, CW, FM, FT8)",
+    "Kuuntelu": "Listening",
+    "Avaa kuuntelu": "Open listening",
+    "Signaali kuuluu": "Signal heard",
+    "Kohinasalpa kiinni": "Squelch closed",
+    "2 m ja 70 cm tarvitsevat niille sopivan antennin, HF-antenni kuulee ne huonosti.": "2 m and 70 cm need an antenna made for them, an HF antenna hears them poorly.",
+    "Vesiputous": "Waterfall",
+    "Napsauta signaalia, niin tikku kuuntelee sitä. Vaalea = voimakas, uusin rivi ylimpänä.": "Click a signal and the dongle listens to it. Light = strong, newest row at the top.",
+    "Näkymän leveys": "Width of the view",
+    "Vesiputous: signaalien voimakkuus taajuuden ja ajan mukaan": "Waterfall: signal strength by frequency and time",
+    "Pikavalinnat": "Quick choices",
+    "0 = auki, suurempi arvo päästää läpi vain voimakkaammat signaalit": "0 = open, a higher value lets through only stronger signals",
+    "varakenttä {n}": "alternate {n}",
+    "Sama viesti {n} kertaa, ensimmäinen {t}": "Same message {n} times, first {t}",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

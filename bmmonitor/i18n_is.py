@@ -469,6 +469,8 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "Only one dongle at a time can be used for listening": "Aðeins einn lykill í einu getur verið í hlustun",
+    "First choose Listening as the use of the SDR dongle": "Veldu fyrst Hlustun sem notkun SDR-lykilsins",
     "{t} messages are listened to with one dongle at a time": "Hlustað er á {t}-skeyti með einum lykli í einu",
     "The dongle cannot receive channels this far apart at the same time. The highest and lowest may be at most {k} kHz apart.": "Lykillinn getur ekki tekið á móti rásum sem eru svona langt hver frá annarri í einu. Mest mega vera {k} kHz milli hæstu og lægstu.",
     "Select at most {n} channels": "Veldu mest {n} rásir",

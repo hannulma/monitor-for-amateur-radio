@@ -581,6 +581,8 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Kuuntelussa on yksi tikku kerrallaan": "Only one dongle at a time can be used for listening",
+    "Valitse ensin SDR-tikun käytöksi Kuuntelu": "First choose Listening as the use of the SDR dongle",
     "{t}-viestejä kuunnellaan yhdellä tikulla kerrallaan": "{t} messages are listened to with one dongle at a time",
     "Tikku ei kuule näin kaukana toisistaan olevia kanavia yhtä aikaa. Ylimmän ja alimman väli saa olla enintään {k} kHz.": "The dongle cannot receive channels this far apart at the same time. The highest and lowest may be at most {k} kHz apart.",
     "Valitse enintään {n} kanavaa": "Select at most {n} channels",

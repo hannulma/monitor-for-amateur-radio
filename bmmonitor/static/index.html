@@ -557,11 +557,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <span class="hrf"><label for="hrHz">MHz</label> <input type="text" inputmode="decimal" id="hrHz" autocomplete="off"></span>
       <span class="hrsteps" id="hrSteps"></span>
       <span class="hrmeter" title="Signaalin taso"><span id="hrLvl"></span></span><span class="muted" id="hrLvlTxt"></span>
+      <label class="hrvol" id="hrSqBox" for="hrSq" hidden><span>Kohinasalpa</span> <input type="range" id="hrSq" min="0" max="9" step="1" title="0 = auki, suurempi arvo päästää läpi vain voimakkaammat signaalit"></label><span id="hrSqTxt" role="status"></span>
     </div>
     <div class="hrbar"><span class="seg" id="hrModes" role="group" aria-label="Lähetelaji"></span></div>
     <div class="hfbands" id="hrBands"></div>
+    <div class="hrquick" id="hrQuick" role="group" aria-label="Pikavalinnat" hidden></div>
     <div class="hint hfstat" id="hrState" role="status"></div>
     <div class="hfmsg" id="hrMsg" aria-live="polite" hidden></div>
+    <details id="wfBox" class="hrws wf" open><summary>Vesiputous</summary>
+      <div class="wfbar"><span class="seg" id="wfZoom" role="group" aria-label="Näkymän leveys"></span> <span class="hint" id="wfHint">Napsauta signaalia, niin tikku kuuntelee sitä. Vaalea = voimakas, uusin rivi ylimpänä.</span></div>
+      <div class="wfwrap"><canvas id="wfCv" role="img" aria-label="Vesiputous: signaalien voimakkuus taajuuden ja ajan mukaan"></canvas><span class="wftip" id="wfTip" hidden></span></div>
+    </details>
     <div id="hrDecBox" hidden>
       <div class="hrbar"><label class="chk"><input type="checkbox" id="hrCq" autocomplete="off"> Vain CQ-kutsut</label> <span class="muted" id="hrDecInfo"></span></div>
       <div class="hrdec" id="hrDec"></div>
@@ -839,7 +845,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <section data-sg="cfg-sdr" id="sdrSec" class="cfg form setgroup" data-tab="asetukset" data-fold="cfg-sdr">
       <h2>SDR-tikku <span class="count" id="sdrCount"></span></h2>
       <div class="inner">
-        <div class="hint">USB-vastaanotin (RTL-SDR-tikku, Airspy R2 tai Airspy Mini) kuuntelee APRS-asemia, lentokoneita, lentokoneiden viestejä, laivoja tai lyhytaaltoja ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.</div>
+        <div class="hint">USB-vastaanotin (RTL-SDR-tikku, Airspy R2 tai Airspy Mini) kuuntelee APRS-asemia, lentokoneita, lentokoneiden viestejä, laivoja, lyhytaaltoja tai 2 m:n ja 70 cm:n FM-puhetta ilman radiota. Tikku vain vastaanottaa, ja sillä on yksi käyttö kerrallaan.</div>
         <div id="sdrList"></div>
         <div id="sdrHelp"></div>
         <div class="frow" style="align-items:center"><button type="button" id="sdrScan">Etsi tikut</button><span id="sdrErr" role="status"></span></div>

@@ -471,6 +471,8 @@ FR: dict[str, str] = {
     "Set your own callsign in the log settings": "Indiquez votre indicatif dans les réglages du log",
     "The reference lists are already being updated": "Les listes de références sont déjà en cours de mise à jour",
     "The list format has changed": "Le format de la liste a changé",
+    "Only one dongle at a time can be used for listening": "Une seule clé à la fois peut servir à l'écoute",
+    "First choose Listening as the use of the SDR dongle": "Choisissez d'abord Écoute comme utilisation de la clé SDR",
     "{t} messages are listened to with one dongle at a time": "Les messages {t} s'écoutent avec une seule clé à la fois",
     "The dongle cannot receive channels this far apart at the same time. The highest and lowest may be at most {k} kHz apart.": "La clé ne peut pas recevoir en même temps des canaux aussi éloignés. L'écart entre le plus haut et le plus bas peut être de {k} kHz au maximum.",
     "Select at most {n} channels": "Choisissez au maximum {n} canaux",

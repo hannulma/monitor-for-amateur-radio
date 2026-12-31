@@ -92,6 +92,9 @@ sed -i.orig -e 's/^\tif (r != 0 \&\& !do_exit) {$/\tif (!do_exit) {/' \
 rm -f ./*.orig convenience/*.orig
 must 'fflush(s->file))) do_exit = 1' rtl_fm.c
 must '^.if (!do_exit) {' rtl_fm.c
+# 3) rtl_sdr: suora näytteenotto myös I-haarasta (-I) ja syöttöjännite antenniin (-T), joka kytketään pois lopetettaessa
+git apply -p0 --ignore-whitespace "$HERE/rtl_sdr.patch"
+must "SDIT" rtl_sdr.c
 
 DEFS="-DDETACH_KERNEL_DRIVER -Drtlsdr_STATIC -I../include -I."
 LIBS="-lpthread -lm"
@@ -236,7 +239,7 @@ $CC -std=gnu11 -O3 -w $ARCHS $HFD -Ift8_lib -Iminiaudio -o "$OUT/hfdec$EXE" "$HE
 [ "$OS" = Windows ] && /usr/bin/strip "$OUT/dump1090.exe" "$OUT/dumpvdl2.exe" "$OUT/acarsdec.exe" "$OUT/AIS-catcher.exe" || strip "$OUT/dump1090" "$OUT/dumpvdl2" "$OUT/acarsdec" "$OUT/AIS-catcher" "$OUT/hfdec" "$OUT/airspyrx" "$OUT"/rtl_* 2>/dev/null || true
 { echo "Separate programs started by Monitor for Amateur Radio / ohjelman käynnistämiä erillisiä ohjelmia"
   echo "rtl_test, rtl_fm, rtl_sdr – rtl-sdr (GPL-2.0-or-later): $RTL_REPO/tree/$RTL_REF"
-  echo "  Modified / muutettu (tools/build_sdr.sh): convenience.c – empty strings for sticks that cannot be opened; rtl_fm.c – exits when the stick or the reader disappears"
+  echo "  Modified / muutettu (tools/build_sdr.sh): convenience.c – empty strings for sticks that cannot be opened; rtl_fm.c – exits when the stick or the reader disappears; rtl_sdr.c – options -I (direct sampling, I branch) and -T (bias-T), tools/rtl_sdr.patch"
   echo "libusb $LIBUSB_VER (LGPL-2.1-or-later), static: https://github.com/libusb/libusb/releases/tag/v$LIBUSB_VER"
   echo "airspyrx (MIT), Monitor for Amateur Radio: tools/airspyrx; libairspy (BSD-3-Clause and MIT), static: $AIRSPY_REPO/tree/$AIRSPY_REF"
   echo "dump1090 $VER (GPL-2.0-or-later): $D1090_REPO/tree/$D1090_REF"

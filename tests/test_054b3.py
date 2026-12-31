@@ -15,18 +15,18 @@ def hf_stick(n=0, **hf):
 # ---------------------------------------------------------------- asetukset ja komentorivit
 def test_settings():
     c = sdr.normalize_sdr({"sticks": [hf_stick(hz="7074000", m="FT8"), stick(1, use="adsb")], "wsjtx": {"on": 1}})
-    assert c["sticks"][0]["hf"] == {"hz": 7074000, "m": "FT8", "ds": "auto", "up": 0.0} and "hf" not in c["sticks"][1]
+    assert c["sticks"][0]["hf"] == {"hz": 7074000, "m": "FT8", "ds": "auto", "up": 0.0, "sq": 3} and "hf" not in c["sticks"][1]
     assert c["wsjtx"] == {"on": True, "dev": "", "port": 4542}
     # osittainen muutos säilyttää muun, ja taajuus pysyy, vaikka tikku on välillä muussa käytössä
     sid = c["sticks"][0]["id"]
     d = sdr.normalize_sdr({"sticks": [{"id": sid, "use": "aprs"}]}, c)
     d = sdr.normalize_sdr({"sticks": [{"id": sid, "use": "hf", "hf": {"up": "125,0"}}]}, d)
-    assert d["sticks"][0]["hf"] == {"hz": 7074000, "m": "FT8", "ds": "auto", "up": 125.0} and d["wsjtx"]["on"]
+    assert d["sticks"][0]["hf"] == {"hz": 7074000, "m": "FT8", "ds": "auto", "up": 125.0, "sq": 3} and d["wsjtx"]["on"]
     with pytest.raises(ValueError):
         sdr.normalize_sdr({"sticks": [hf_stick(), hf_stick(1)]})
 
 
-@pytest.mark.parametrize("bad", [{"hz": 5}, {"hz": "x"}, {"hz": 3e9}, {"m": "FM"}, {"ds": "x"}, {"up": -1}, {"up": "a"}])
+@pytest.mark.parametrize("bad", [{"hz": 5}, {"hz": "x"}, {"hz": 3e9}, {"m": "WFM"}, {"sq": 10}, {"sq": "a"}, {"ds": "x"}, {"up": -1}, {"up": "a"}])
 def test_bad_hf(bad):
     with pytest.raises(ValueError):
         hfrx.normalize_hf(bad)
@@ -43,10 +43,10 @@ def test_how_the_stick_hears():
     v4 = {**n(hz=7e6), "product": "Blog V4"}
     assert [hfrx.direct(x) for x in (n(hz=7e6), n(hz=28.5e6), n(hz=7e6, ds="i"), n(hz=7e6, ds="tuner"), n(hz=7e6, up=125), v4)] == ["q", "", "i", "", "", ""]
     a = hfrx.iq_args(n(hz=14_074_000), 1)
-    assert a[:10] == ["-d", "1", "-f", "14074000", "-M", "raw", "-s", "48000", "-F", "9"] and a[-3:] == ["-E", "direct2", "-"] and "-T" not in a
-    assert hfrx.iq_args(n(hz=7_000_000, up=125, ds="auto"), 0)[3] == "132000000"
+    assert a[:6] == ["-d", "1", "-f", "14175000", "-s", "1200000"] and a[-2:] == ["-D", "-"] and "-T" not in a and "-g" not in a          # koko bandi mahtuu kaistaan
+    assert hfrx.iq_args(n(hz=7_000_000, up=125, ds="auto"), 0)[3] == "132150000" and "-I" in hfrx.iq_args(n(hz=7_000_000, ds="i"), 0)
     # CW: näytössä on kantoaallon taajuus, ja sävel kuuluu 700 Hz:n kohdalla
-    assert hfrx.iq_args(n(hz=14_030_000, m="CW"), 0)[3] == "14029300" and hfrx.iq_args(n(hz=3_700_000, m="LSB"), 0)[3] == "3700000"
+    assert hfrx.base_hz(n(hz=14_030_000, m="CW")["hf"]) == 14_029_300 and hfrx.base_hz(n(hz=3_700_000, m="LSB")["hf"]) == 3_700_000
 
 
 # ---------------------------------------------------------------- hfdecin kehykset
@@ -75,7 +75,7 @@ def test_frames_to_listeners_and_lists(mon):      # noqa: F811
     run_frames(rx, s, frame("J", {"lvl": -52.5}) + frame("A", b"\1\2") + frame("J", {"t": 1798330470, "m": "FT8", "dec": dec}) + b"J\5\0{rik")
     q = lambda x: [x.q.get_nowait() for _ in range(x.q.qsize())]      # noqa: E731
     got = q(a)
-    assert got[0] == {"lvl": -52.5} and got[1] == b"\1\2" and got[2]["m"] == "FT8" and [type(x) for x in q(b)] == [dict, dict]
+    assert got[0] == {"lvl": -52.5, "sq": 1} and got[1] == b"A\0\1\2" and got[2]["m"] == "FT8" and [type(x) for x in q(b)] == [dict, dict]
     r = rx.decodes[0]
     assert (r["call"], r["grid"], r["cq"], r["snr"], r["hz"], r["df"], r["name"]) == ("SM0ABC", "JO89", True, -7, 14_074_000, 1234, "Sweden")
     assert [d["call"] for d in rx.decodes] == ["SM0ABC", "DL1XYZ", ""] and rx.count == 3 and rx.lvl is None      # ketju pysähtyi: ei vanhaa tasoa
@@ -95,7 +95,7 @@ def test_slow_listener_drops_the_oldest(mon):      # noqa: F811
     a = hfrx.Listener(True)
     mon.sdr.hf.listeners.add(a)
     for i in range(300):
-        mon.sdr.hf.send(bytes([i % 256]))
+        mon.sdr.hf.send(b"A\0" + bytes([i % 256]))
     assert a.q.qsize() <= 51
 
 

@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.57.0b1",
+      "date": "2027-01-01",
+      "new": [
+        {
+          "fi": "Vesiputous SDR-tikun kuunteluun: näet signaalit taajuuden ympäriltä, enintään 1 MHz kerralla. Napsauta signaalia, niin tikku kuuntelee sitä.",
+          "en": "A waterfall for listening with the SDR dongle: see the signals around the frequency, up to 1 MHz at a time. Click a signal and the dongle listens to it."
+        },
+        {
+          "fi": "FM-kuuntelu tikulla 2 metrillä ja 70 senttimetrillä: kohinasalpa, kanava-askeleet ja pikavalinnat maan mukaan (kutsukanavat, APRS, ISS). Tarvitset niille sopivan antennin.",
+          "en": "FM listening with the dongle on 2 m and 70 cm: squelch, channel steps and quick choices for your country (calling channels, APRS, ISS). You need an antenna made for these bands."
+        },
+        {
+          "fi": "Taajuus ja lähetelaji vaihtuvat heti samalla kaistalla. Ennen tikku käynnistyi uudelleen joka kerta.",
+          "en": "Frequency and mode change at once within the same band. Before, the dongle restarted every time."
+        },
+        {
+          "fi": "Finnairin lentotietoviestit näkyvät selkokielellä: lento, reitti, varakenttä ja kellonaika. Koneen toistama sama viesti on yhdellä rivillä.",
+          "en": "Finnair flight information messages are shown in plain language: flight, route, alternate airport and time. The same message repeated by an aircraft takes one row."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Lentokoneet, niiden viestit ja laivat eivät käynnistyneet RTL-SDR-tikulla, jos syöttöjännite antenniin (bias-T) oli päällä.",
+          "en": "Aircraft, their messages and ships did not start on an RTL-SDR dongle when the bias-T was on."
+        }
+      ]
+    },
+    {
       "v": "0.56.0b10",
       "date": "2027-01-01",
       "new": [

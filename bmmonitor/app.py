@@ -2784,13 +2784,13 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": str(e)})
 
     async def hfrx_data(_):
-        """SDR-tikun HF-kuuntelun puretut viestit, uusin viimeisenä."""
+        """SDR-tikun kuuntelun puretut viestit, uusin viimeisenä."""
         return web.json_response({"ok": True, "dec": list(mon.sdr.hf.decodes), "hf": mon.sdr.hf.snapshot()})
 
     async def hfrx_tune(request):
         b = await request.json()
         try:
-            await mon.sdr.hf.tune(b.get("hz"), b.get("m"))
+            await mon.sdr.hf.tune(b.get("hz"), b.get("m"), b.get("sq"))
         except ValueError as e:
             return web.json_response({"ok": False, "error": str(e)})
         return web.json_response({"ok": True, "hf": mon.sdr.hf.snapshot(), "config": mon.public_config()})
@@ -2804,14 +2804,16 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "devices": rows})
 
     async def hfrx_ws(request):
-        """HF-kuuntelu selaimeen: signaalin taso ja puretut viestit JSON-tekstinä, ääni (?audio=1) 12 kHz:n 16-bittisinä näytteinä."""
+        """Kuuntelu selaimeen: signaalin taso ja puretut viestit JSON-tekstinä. Binäärikehykset: A + tyhjä tavu + 12 kHz:n 16-bittiset näytteet
+        (?audio=1), W ja N = vesiputouksen rivi (HfRx.read). Selain valitsee rivit viestillä {"spec": "W" | "N" | ""}."""
         rx = mon.sdr.hf
         if len(rx.listeners) >= 8:
             return web.Response(status=429, text="too many listeners")
         ws = web.WebSocketResponse(heartbeat=30, max_msg_size=1024)
         await ws.prepare(request)
-        me = Listener(request.query.get("audio") == "1")
+        me = Listener(request.query.get("audio") == "1", request.query.get("spec") or "")
         rx.listeners.add(me)
+        rx.control()
 
         async def pump():
             while True:
@@ -2822,8 +2824,16 @@ def make_app(mon: Monitor) -> web.Application:
             async for m in ws:
                 if m.type != aiohttp.WSMsgType.TEXT:
                     break
+                try:
+                    spec = str(json.loads(m.data).get("spec") or "")
+                except (ValueError, AttributeError):
+                    continue
+                if spec in ("", "W", "N") and spec != me.spec:
+                    me.spec = spec
+                    rx.control()
         finally:
             rx.listeners.discard(me)
+            rx.control()
             t.cancel()
         return ws
 

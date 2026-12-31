@@ -1,7 +1,9 @@
-"""HF-kuuntelu SDR-tikulla (0.54.0b3): puhe selaimeen, FT8 ja FT4 ohjelman omaan listaan sekä ääni ja taajuus WSJT-X:lle.
+"""Kuuntelu SDR-tikulla (0.54.0b3, FM ja vesiputous 0.57.0b1): puhe selaimeen, FT8 ja FT4 ohjelman omaan listaan sekä ääni ja taajuus WSJT-X:lle.
 
-Ketju: rtl_fm (raaka I/Q 48 kS/s) → hfdec (ohjelman oma apuohjelma, tools/hfdec) → tämä moduuli. sdr.SdrHub käynnistää ohjelmat.
-- Ääni ja signaalin taso menevät avoinna oleville kuuntelijoille (/ws/hfrx), puretut viestit muistiin ja HF-listaan.
+Ketju: rtl_sdr tai airspyrx (I/Q 1,2 MS/s) → hfdec (ohjelman oma apuohjelma, tools/hfdec) → tämä moduuli. sdr.SdrHub käynnistää ohjelmat.
+- Tikku kuuntelee noin megahertsin kaistaa, ja hfdec poimii siitä kanavan. Taajuus ja laji vaihtuvat ohjaustiedostolla heti; tikku viritetään
+  uudelleen vain, kun taajuus ei mahdu enää samaan kaistaan (HfRx.center).
+- Ääni, signaalin taso ja vesiputouksen rivit menevät avoinna oleville kuuntelijoille (/ws/hfrx), puretut viestit muistiin ja HF-listaan.
 - WSJT-X, JTDX, JS8Call ym. saavat äänen virtuaalisesta äänilaitteesta ja ohjaavat taajuutta Hamlibin verkkoradiona (NetRig,
   vain 127.0.0.1). Tikulla ei voi lähettää, joten lähetyksen avaus vastaa aina virheellä.
 """
@@ -12,27 +14,31 @@ import json
 import logging
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
 from collections import deque
+from pathlib import Path
 
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.hfrx")
 
-MODES = {"USB": ["--mode", "usb"], "LSB": ["--mode", "lsb"], "CW": ["--mode", "cw"], "AM": ["--mode", "am"], "DIGI": ["--mode", "digi"],
-         "FT8": ["--mode", "digi", "--ft8"], "FT4": ["--mode", "digi", "--ft4"]}
+MODES = {"USB": ("usb", "-"), "LSB": ("lsb", "-"), "CW": ("cw", "-"), "AM": ("am", "-"), "FM": ("fm", "-"), "DIGI": ("digi", "-"), "FT8": ("digi", "ft8"), "FT4": ("digi", "ft4")}      # hfdecin laji ja purku
 DIGI = ("DIGI", "FT8", "FT4")
 DS = ("auto", "q", "i", "tuner")
 HF_MIN, HF_MAX = 100_000, 1_766_000_000
 DS_MAX = 24_000_000              # Hz: tätä ylempänä tavallinen viritin toimii, suora näytteenotto ei (näytetaajuus 28,8 MHz)
 SPYVERTER = 120.0                # MHz: Airspyn ylösmuuntimen siirto
-IQ_RATE = 48_000
+UP_MAX = 60_000_000              # Hz: ylösmuunnin on lyhytaaltoja (ja 6 metriä) varten, ylempänä se ohitetaan
+IQ_RATE = 1_200_000
+SPAN = 480_000                   # Hz: kanava saa olla enintään näin kaukana kaistan keskeltä
+SQ_MAX = 9
 CW_HZ = 700                      # CW-sävel; sama kuin hfdecin suodattimen keskikohta
 NET_PORT = 4542                  # Hamlibin oletus 4532 on usein oikean radion käytössä
 SINK, SINK_NAME = "bmmonitor_hf", "Monitor_HF"
-DEFAULT_HF = {"hz": 14_074_000, "m": "FT8", "ds": "auto", "up": 0.0}
+DEFAULT_HF = {"hz": 14_074_000, "m": "FT8", "ds": "auto", "up": 0.0, "sq": 3}
 DEFAULT_WSJTX = {"on": False, "dev": "", "port": NET_PORT}
 _CQ = re.compile(r"^CQ\b")
 
@@ -64,6 +70,10 @@ def normalize_hf(new: dict | None, old: dict | None = None) -> dict:
         if not 0 <= up <= 1000:
             raise ValueError(tr("Virheellinen arvo: {x}", x=n["up"]))
         out["up"] = up
+    if "sq" in n:
+        if not isinstance(n["sq"], int) or isinstance(n["sq"], bool) or not 0 <= n["sq"] <= SQ_MAX:
+            raise ValueError(tr("Virheellinen valinta"))
+        out["sq"] = n["sq"]
     return out
 
 
@@ -88,11 +98,11 @@ def normalize_wsjtx(new: dict | None, old: dict | None = None) -> dict:
 def direct(s: dict) -> str:
     """Miten tikku kuulee tämän taajuuden: "q" / "i" = suora näytteenotto, "" = viritin (myös V4 ja muunnin)."""
     h = s.get("hf") or DEFAULT_HF
-    if s.get("vendor") == "Airspy":
+    if s.get("vendor") == "Airspy" or h["hz"] > DS_MAX:          # myös omalla valinnalla: ylempänä vain viritin kuulee
         return ""
     if h["ds"] in ("q", "i"):
         return h["ds"]
-    if h["ds"] == "tuner" or h.get("up") or h["hz"] > DS_MAX or "Blog V4" in str(s.get("product")):
+    if h["ds"] == "tuner" or h.get("up") or "Blog V4" in str(s.get("product")):
         return ""                                  # RTL-SDR Blog V4: ajuri kytkee oman HF-muuntimensa itse
     return "q"
 
@@ -100,22 +110,40 @@ def direct(s: dict) -> str:
 def upconverter(s: dict) -> float:
     """Ylösmuuntimen siirto MHz. Airspy R2 ja Mini kuulevat lyhytaallot vain SpyVerterillä, joten sen siirto on niillä oletus."""
     h = s.get("hf") or DEFAULT_HF
-    return h.get("up") or (SPYVERTER if s.get("vendor") == "Airspy" and h["hz"] < DS_MAX else 0)
+    return (h.get("up") if h["hz"] <= UP_MAX else 0) or (SPYVERTER if s.get("vendor") == "Airspy" and h["hz"] < DS_MAX else 0)
 
 
 def tuned_hz(s: dict) -> int:
-    """Taajuus, jolle tikku viritetään: CW:n näytössä on kantoaallon taajuus kuten radioissa, ja ylösmuunnin siirtää kaiken."""
+    """Kuunneltava taajuus tikun kannalta: ylösmuunnin siirtää kaiken."""
+    return int(base_hz(s.get("hf") or DEFAULT_HF) + upconverter(s) * 1e6)
+
+
+def base_hz(h: dict) -> int:
+    """Kanavan nollakohta: CW:n näytössä on kantoaallon taajuus kuten radioissa, ja ääni kuuluu CW_HZ sen yläpuolella."""
+    return h["hz"] - (CW_HZ if h["m"] == "CW" else 0)
+
+
+def window(hz: int) -> int:
+    """Näytekaistan keskikohta: kapea bandi kokonaan näkyviin, leveällä bandilla tasainen puoli megahertsiä taajuuden lähellä."""
+    from .rigdesk import BAND, band_of
+    b = BAND.get(band_of(hz))
+    c = (b[1] + b[2]) // 2 if b and b[2] - b[1] <= 2 * SPAN else round(hz / 500_000) * 500_000
+    return max(c, IQ_RATE // 2)                    # suoralla näytteenotolla nollan alapuolella on vain peilikuva
+
+
+def center_hz(s: dict) -> int:
+    """Taajuus, jolle tikku viritetään. s["hf"]["c"] on HfRx:n valitsema kaistan keskikohta."""
     h = s.get("hf") or DEFAULT_HF
-    return int(h["hz"] - (CW_HZ if h["m"] == "CW" else 0) + upconverter(s) * 1e6)
+    return int((h.get("c") or window(base_hz(h))) + upconverter(s) * 1e6)
 
 
 def iq_args(s: dict, index: int) -> list[str]:
     d = direct(s)
-    a = ["-d", str(index), "-f", str(tuned_hz(s)), "-M", "raw", "-s", str(IQ_RATE), "-F", "9", "-p", str(int(s.get("ppm") or 0))]
+    a = ["-d", str(index), "-f", str(center_hz(s)), "-s", str(IQ_RATE), "-b", "32768", "-p", str(int(s.get("ppm") or 0))]          # -b: pieni pala, lyhyt viive
     if d:
-        a += ["-E", "direct2" if d == "q" else "direct"]
+        a += ["-D" if d == "q" else "-I"]
     if s.get("gain") is not None:
-        a += ["-g", str(s["gain"])]
+        a += ["-g", str(s["gain"] or 0.1)]                                                                                         # rtl_sdr: 0 = automaattinen
     return a + (["-T"] if s.get("bias") else []) + ["-"]
 
 
@@ -152,11 +180,15 @@ def linux_sink(on: bool) -> bool:
 
 # ---------------- vastaanotto ----------------
 class Listener:
-    """Yksi selain (/ws/hfrx): jono ja tieto siitä, haluaako se äänen vai vain tason ja viestit."""
+    """Yksi selain (/ws/hfrx): jono sekä tieto siitä, haluaako se äänen ja vesiputouksen (W = koko kaista, N = kanavan ympäristö)."""
 
-    def __init__(self, audio: bool):
+    def __init__(self, audio: bool, spec: str = ""):
         self.q: asyncio.Queue = asyncio.Queue()
         self.audio = audio
+        self.spec = spec if spec in ("W", "N") else ""
+
+    def wants(self, x) -> bool:
+        return not isinstance(x, bytes) or (self.audio if x[:1] == b"A" else self.spec.encode() == x[:1])
 
 
 class HfRx:
@@ -165,6 +197,11 @@ class HfRx:
         self.mon = hub.mon
         self.decodes: deque[dict] = deque(maxlen=400)
         self.lvl: float | None = None
+        self.open: bool | None = None                # kohinasalpa auki
+        self.c = 0                                   # näytekaistan keskikohta (Hz näytön taajuuksina)
+        self.seq = 0
+        self.ctl: Path | None = None                 # hfdecin ohjaustiedosto
+        self.save_at = None
         self.count = 0
         self.slot: dict | None = None                # viimeisin purettu jakso {"t", "n"}
         self.empty = 0                               # peräkkäisiä jaksoja ilman yhtään viestiä
@@ -185,35 +222,73 @@ class HfRx:
         w, dev = self.wsjtx, ""
         if w["on"]:
             dev = w["dev"] or (SINK_NAME if sys.platform.startswith("linux") else "")
-        return [*MODES[(s.get("hf") or DEFAULT_HF)["m"]], "--pcm", *(["--play", dev] if dev else [])]
+        return ["--rate", str(IQ_RATE), "--fmt", "s16" if s.get("vendor") == "Airspy" else "u8", *(["--play", dev] if dev else [])]
 
-    async def tune(self, hz=None, m=None, save: bool = True) -> dict:
-        """Vaihtaa taajuutta tai lähetelajia. Tikkuohjelma käynnistyy uudelleen, mikä kestää noin sekunnin."""
+    def center(self, h: dict) -> int:
+        """Näytekaistan keskikohta. Pysyy samana niin kauan kuin kanava mahtuu kaistaan, jolloin taajuus vaihtuu tikkua virittämättä."""
+        hz = base_hz(h)
+        if not self.c or abs(hz - self.c) > SPAN:
+            self.c = window(hz)
+        return self.c
+
+    def placed(self, s: dict) -> dict:
+        """Tikun asetukset, joissa on mukana kaistan keskikohta."""
+        h = s.get("hf") or DEFAULT_HF
+        return {**s, "hf": {**h, "c": self.center(h)}}
+
+    def control(self, s: dict | None = None):
+        """Taajuus, laji, kohinasalpa ja vesiputoukset hfdecille. Rivi on kiinteän mittainen, ja sama numero on alussa ja lopussa."""
+        s = s or self.stick()
+        if self.ctl is None or s is None:
+            return
+        h = s.get("hf") or DEFAULT_HF
+        m, ft = MODES[h["m"]]
+        self.seq += 1
+        want = "".join(t for t in "WN" if any(ln.spec == t for ln in self.listeners)) or "-"
+        line = f"HR1 {self.seq} {h['hz']} {base_hz(h) - self.center(h)} {m} {ft} {h.get('sq', DEFAULT_HF['sq'])} {want} {self.seq}"
+        try:
+            with open(self.ctl, "r+b" if self.ctl.exists() else "wb") as f:
+                f.write(line.ljust(119).encode() + b"\n")
+        except OSError as e:
+            log.warning("Kuuntelun ohjaustiedosto: %s", e)
+
+    async def tune(self, hz=None, m=None, sq=None, save: bool = True) -> dict:
+        """Vaihtaa taajuutta, lähetelajia tai kohinasalpaa. Tikku käynnistyy uudelleen (noin sekunti) vain, kun kaista vaihtuu."""
         s = self.stick()
         if s is None:
-            raise ValueError(tr("Valitse ensin SDR-tikun käytöksi HF-kuuntelu"))
-        new = {k: v for k, v in (("hz", hz), ("m", m)) if v is not None}
+            raise ValueError(tr("Valitse ensin SDR-tikun käytöksi Kuuntelu"))
+        new = {k: v for k, v in (("hz", hz), ("m", m), ("sq", sq)) if v is not None}
         h = normalize_hf(new, s.get("hf"))
         if h != s.get("hf"):
             s["hf"] = h
             self.empty = 0
+            self.control(s)
             self.hub.wake.set()
             self.mon.dirty = True
-            if save:
-                self.mon.save_config()
+            if save and self.save_at is None:        # taajuutta voi vierittää nopeasti: asetukset levylle kerran, ei joka askeleella
+                self.save_at = asyncio.get_running_loop().call_later(2, self._save)
         return h
+
+    def _save(self):
+        self.save_at = None
+        self.mon.save_config()
 
     # ---- hfdecin tuloste
     async def read(self, proc, s: dict):
         h = dict(s.get("hf") or DEFAULT_HF)
-        self.lvl, self.play, self.play_error = None, "", ""
+        h_c = h.get("c") or self.center(h)
+        self.lvl, self.open, self.play, self.play_error = None, None, "", ""
+        self.control()                               # käynnistyksen aikana tehdyt muutokset
         r = proc.stdout
         try:
             while True:
                 head = await r.readexactly(3)
                 body = await r.readexactly(head[1] | head[2] << 8)
                 if head[:1] == b"A":
-                    self.send(body)
+                    self.send(b"A\0" + body)
+                elif head[:1] in (b"W", b"N") and len(body) > 8:
+                    off, bin_hz = struct.unpack_from("<if", body)
+                    self.send(struct.pack("<cxHfd", head[:1], len(body) - 8, bin_hz, h_c + off) + body[8:])          # otsikko 16 tavua
                 elif head[:1] == b"J":
                     try:
                         self.event(json.loads(body.decode("utf-8", "replace")), h)
@@ -222,14 +297,14 @@ class HfRx:
         except (asyncio.IncompleteReadError, ConnectionError):
             pass
         finally:
-            self.lvl = None
+            self.lvl = self.open = None
 
     def event(self, d: dict, h: dict):
         if "lvl" in d:
-            self.lvl = d["lvl"]
-            self.send({"lvl": d["lvl"]})
+            self.lvl, self.open = d["lvl"], bool(d.get("sq", 1))
+            self.send({"lvl": d["lvl"], "sq": int(self.open)})
         elif "dec" in d:
-            rows = [self.decode(x, float(d["t"]), str(d["m"]), h["hz"]) for x in d["dec"]]
+            rows = [self.decode(x, float(d["t"]), str(d["m"]), int(d.get("f") or h["hz"])) for x in d["dec"]]
             self.slot = {"t": d["t"], "n": len(rows)}
             self.empty = 0 if rows else self.empty + 1
             self.count += len(rows)
@@ -241,7 +316,7 @@ class HfRx:
             self.mon.dirty = True
         elif "err" in d:
             self.play_error = tr("Äänilaitetta ei löydy tai sitä ei voi avata: {n}", n=self.wsjtx["dev"] or SINK_NAME)
-            log.warning("HF-kuuntelu: %s", self.play_error)
+            log.warning("Kuuntelu: %s", self.play_error)
             self.mon.dirty = True
 
     def decode(self, x: dict, t: float, m: str, dial: int) -> dict:
@@ -281,7 +356,7 @@ class HfRx:
     # ---- kuuntelijat
     def send(self, x):
         for ln in self.listeners:
-            if isinstance(x, bytes) and not ln.audio:
+            if not ln.wants(x):
                 continue
             while ln.q.qsize() > 50:                 # hidas yhteys: vanhin pois, ei kasvavaa viivettä
                 ln.q.get_nowait()
@@ -292,8 +367,27 @@ class HfRx:
         if s is None:
             return None
         w = self.wsjtx
-        return {"id": s["id"], **(s.get("hf") or DEFAULT_HF), "direct": direct(s), "count": self.count, "slot": self.slot, "empty": self.empty,
+        h = {**DEFAULT_HF, **(s.get("hf") or {})}
+        return {"id": s["id"], **h, "c": self.center(h), "vhf": self.vhf(), "direct": direct(s), "count": self.count, "slot": self.slot, "empty": self.empty,
                 "wsjtx": {**w, "play": self.play, "error": self.play_error or self.rig.error, "clients": len(self.rig.clients), "name": SINK_NAME}}
+
+    def vhf(self) -> dict:
+        """2 metrin ja 70 cm:n taajuudet maan mukaan: FM-kutsutaajuudet, SSB, askeleet ja pikavalinnat."""
+        from .rigdesk import CALLING, default_mem, region
+        cc = self.hub._cc()
+        rg = region(cc) or 1
+        if self._vhf[0] != cc:
+            quick = [{"n": m["n"], "hz": m["hz"]} for use in ("vhf", "uhf") for m in default_mem(use, cc) if m["m"] == "FM"]
+            iss = next((i for i, m in enumerate(quick) if m["n"] == "ISS"), None)
+            if iss is not None:                      # ISS:n APRS-taajuuden viereen myös aseman puhelähetykset
+                quick[iss]["n"] = "ISS APRS"
+                quick.insert(iss, {"n": "ISS", "hz": 145_800_000})
+            self._vhf = (cc, {"fm": {"2m": CALLING[rg][0], "70cm": CALLING[rg][1], "10m": 29_600_000, **({"6m": 51_510_000} if rg == 1 else {"6m": 52_525_000} if rg == 2 else {})},
+                              "ph": {"2m": 144_200_000 if rg == 2 else 144_300_000 if rg == 1 else 144_100_000, "70cm": 432_100_000 if rg == 2 else 432_200_000 if rg == 1 else 432_100_000},
+                              "step": [20_000, 5_000] if rg == 2 else [25_000, 12_500], "quick": quick})
+        return self._vhf[1]
+
+    _vhf: tuple = (None, {})
 
     async def sync(self):
         """WSJT-X-kytkimen mukainen äänilaite (Linux) ja verkkoradio."""

@@ -11,7 +11,8 @@ Ohjelma ei pura signaaleja itse, vaan käynnistää valmiit erilliset ohjelmat (
   kuin VDL2:lla, joten purkuohjelmakin on eri.
 - Laivat (0.55.0b3): rtl_sdr → AIS-catcher, jonka NMEA-lauseet luetaan sen tulosteesta oman vastaanottimen laivoiksi (ais.py). Molemmat
   AIS-kanavat kuunnellaan yhtä aikaa.
-- HF (0.54.0b3): rtl_fm (raaka I/Q) → hfdec, ohjelman oma apuohjelma: puhe selaimeen, FT8/FT4 listaan ja ääni WSJT-X:lle (hfrx.py).
+- Kuuntelu (0.54.0b3, FM ja vesiputous 0.57.0b1): rtl_sdr 1,2 MS/s → hfdec, ohjelman oma apuohjelma: puhe selaimeen, FT8/FT4 listaan ja ääni
+  WSJT-X:lle (hfrx.py).
 - Vuorottelu: sama tikku kuuntelee vuorotellen lentokoneita ja viestejä tai VDL2:ta ja ACARSia, koska niiden taajuudet ovat kaukana toisistaan.
 Ohjelmien välillä on tavallinen putki, eikä näytteitä kierrätetä Pythonin kautta.
 
@@ -38,7 +39,7 @@ from pathlib import Path
 
 from . import __version__, logquiet
 from .direwolf import NO_WINDOW, _cmdline, _die_with_parent
-from .hfrx import HfRx, direct, iq_args, normalize_hf, normalize_wsjtx, tuned_hz
+from .hfrx import HfRx, center_hz, direct, iq_args, normalize_hf, normalize_wsjtx, tuned_hz
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.sdr")
@@ -85,7 +86,7 @@ TUNERS = {
 }
 AIRSPY, AIRSPY_MODEL = "Airspy", "R2 / Mini"
 AIRSPY_GAIN_MAX = 21                 # vahvistuksen portaat 0–21, ei desibelejä
-AIRSPY_OUT = {"aprs": "fm", "adsb": "adsb", "vdl2": "vdl2", "acars": "acars", "ais": "ais", "hf": "iq48"}
+AIRSPY_OUT = {"aprs": "fm", "adsb": "adsb", "vdl2": "vdl2", "acars": "acars", "ais": "ais", "hf": "iq"}
 
 
 # ---------------- ohjelmat ----------------
@@ -191,7 +192,7 @@ def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
         if use == "ais" and any(x["use"] == "ais" for x in out):
             raise ValueError(tr("Laivoja kuunnellaan yhdellä tikulla kerrallaan"))
         if use == "hf" and any(x["use"] == "hf" for x in out):
-            raise ValueError(tr("HF-kuuntelussa on yksi tikku kerrallaan"))
+            raise ValueError(tr("Kuuntelussa on yksi tikku kerrallaan"))
         s["use"] = use
         if use == "hf" or p.get("hf") or it.get("hf"):
             s["hf"] = normalize_hf(it.get("hf"), p.get("hf"))
@@ -304,7 +305,7 @@ def ais_args(s: dict, index: int) -> list[str]:
 
 def airspy_args(kind: str, s: dict, serial: str) -> list[str]:
     """airspyrx: näytteet valmiiksi purkuohjelman nopeudella. Taajuuskorjaus ja vahvistuksen automatiikka ovat apuohjelmassa."""
-    hz = {"aprs": s["hz"], "adsb": ADSB_HZ, "vdl2": vdl2_center(s.get("vdl2")), "acars": mid_center(s.get("acars") or ACARS_EU), "ais": AIS_HZ}.get(kind) or tuned_hz(s)
+    hz = {"aprs": s["hz"], "adsb": ADSB_HZ, "vdl2": vdl2_center(s.get("vdl2")), "acars": mid_center(s.get("acars") or ACARS_EU), "ais": AIS_HZ}.get(kind) or center_hz(s)
     a = ["-d", str(serial), "-f", str(int(hz)), "-o", AIRSPY_OUT[kind], "-r", s.get("rate") or "low", "-p", str(int(s.get("ppm") or 0))]
     if s.get("gain") is not None:
         a += ["-g", str(int(s["gain"]))]
@@ -315,7 +316,7 @@ def rx_cmd(kind: str, s: dict, dev) -> tuple[str, list[str]]:
     """Laitetta lukeva ohjelma ja sen valitsimet. kind = aprs | adsb | vdl2 | acars | ais | hf, dev = laitteen tunnus (järjestys- tai sarjanumero)."""
     if family(s) == "airspy":
         return "airspyrx", airspy_args(kind, s, dev)
-    tool, fn = {"aprs": ("rtl_fm", fm_args), "adsb": ("rtl_sdr", adsb_args), "vdl2": ("rtl_sdr", vdl2_args), "acars": ("rtl_sdr", acars_args), "ais": ("rtl_sdr", ais_args), "hf": ("rtl_fm", iq_args)}[kind]
+    tool, fn = {"aprs": ("rtl_fm", fm_args), "adsb": ("rtl_sdr", adsb_args), "vdl2": ("rtl_sdr", vdl2_args), "acars": ("rtl_sdr", acars_args), "ais": ("rtl_sdr", ais_args), "hf": ("rtl_sdr", iq_args)}[kind]
     return tool, fn(s, dev)
 
 
@@ -782,12 +783,14 @@ class SdrHub:
         return "", 3600
 
     def _listen(self, kind: str, s: dict) -> dict:
-        """Tikun asetukset, joissa on mukana myös automaattisesti valitut ACARS-kanavat."""
+        """Tikun asetukset, joissa on mukana myös automaattisesti valitut ACARS-kanavat ja kuuntelun kaista."""
+        if kind == "hf":
+            return self.hf.placed(s)
         return {**s, "acars": list(acars_channels(self._cc(), s.get("acars")))} if kind == "acars" else s
 
     def _sig(self, kind: str, s: dict) -> tuple:
         if kind == "hf":
-            return (kind, *rx_cmd(kind, s, "")[1], *self.hf.dec_args(s))
+            return (kind, *rx_cmd(kind, self._listen(kind, s), "")[1], *self.hf.dec_args(s))
         if kind == "ais":
             return (kind, *rx_cmd(kind, s, "")[1])
         if kind == "acars":
@@ -807,7 +810,10 @@ class SdrHub:
             for f in ("aircraft.json", "stats.json"):
                 (out / f).unlink(missing_ok=True)
         sig = self._sig(kind, s)                   # taajuus voi vaihtua kesken käynnistyksen: silloin seuraava kierros aloittaa alusta
-        s = {**self._listen(kind, s), **({"hf": dict(s["hf"])} if s.get("hf") else {})}
+        s = self._listen(kind, s)
+        if kind == "hf":
+            self.hf.ctl = out / "ctl"
+            self.hf.control(s)
         sp, r = await self.open(s, kind)
         wide = family(s) == "airspy"               # 16-bittiset näytteet, RTL-tikulla 8-bittiset
         try:
@@ -816,7 +822,7 @@ class SdrHub:
             elif kind == "ais":
                 dec = await spawn(exe, catcher_args(wide), stdin=r, stdout=asyncio.subprocess.PIPE)
             elif kind == "hf":
-                dec = await spawn(exe, self.hf.dec_args(s), stdin=r, stdout=asyncio.subprocess.PIPE)
+                dec = await spawn(exe, [*self.hf.dec_args(s), "--ctl", str(self.hf.ctl)], stdin=r, stdout=asyncio.subprocess.PIPE)
             elif kind == "acars":
                 dec = await spawn(exe, acarsdec_args(s["acars"], wide), stdin=r, stdout=asyncio.subprocess.PIPE)
             else:
@@ -1091,6 +1097,9 @@ class SdrHub:
             for sid in list(self.jobs):
                 self._stop(sid)
             await self.hf.rig.sync(False, 0)
+            if self.hf.save_at is not None:
+                self.hf.save_at.cancel()
+                self.hf._save()
 
     # ---------------- testi ----------------
     async def test(self, sid: str) -> dict:

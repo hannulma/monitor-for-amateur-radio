@@ -85,8 +85,8 @@ def test_commands():
 def test_shortwave_goes_through_the_spyverter():
     n = lambda **h: sdr.normalize_sdr({"sticks": [spy(use="hf", hf=h)]})["sticks"][0]      # noqa: E731
     f = lambda **h: sdr.rx_cmd("hf", n(**h), SN)[1][3]      # noqa: E731
-    assert f(hz=14_074_000) == "134074000" and f(hz=50_313_000) == "50313000" and f(hz=14_074_000, up=125) == "139074000"
-    assert f(hz=14_030_000, m="CW") == "134029300" and hfrx.direct(n(hz=7_000_000, ds="q")) == ""
+    assert f(hz=14_074_000) == "134175000" and f(hz=50_313_000) == "50500000" and f(hz=14_074_000, up=125) == "139175000"          # kaistan keskikohta
+    assert f(hz=14_030_000, m="CW") == "134175000" and hfrx.direct(n(hz=7_000_000, ds="q")) == ""
     # RTL-tikun lyhytaallot ennallaan
     r = sdr.normalize_sdr({"sticks": [stick(use="hf", hf={"hz": 14_074_000})]})["sticks"][0]
     assert hfrx.tuned_hz(r) == 14_074_000 and hfrx.direct(r) == "q"

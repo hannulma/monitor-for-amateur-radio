@@ -601,7 +601,8 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   browser; `TK_TITLE`, `TK_ITEM`, `TK_ENGINE` and `TK_ATC` hold the translated titles, fields and phrases, the rest stays in English.
   0.56.0b6: `tkFault()` reads reports such as `3443F0017 31Dec2026 13:32:14 CRUISE 0` as an ATA chapter, phase and time. The shorter
   form `344C12` is a cockpit message: ATA chapter and section, level (W warning, C caution, A advisory, S status, N info) and number. `TK_A220` names a
-  few of them. `tkAtr()` reads ATR 42/72 reports (`A24/ATR72500…`: 22 flight faults, 23 ground test, 24 alert in flight). `tkCut()` shortens raw data to about 200 characters
+  few of them. `tkAtr()` reads ATR 42/72 reports (`A24/ATR72500…`: 22 flight faults, 23 ground test, 24 alert in flight). `tkRoute()` reads `/AY0145/ALL01/311226/EFHK/VTBS/VTBU/…` (flight, date, route, alternate, time). `acFold()` puts repeats of the
+  same message within 10 min on one row. `tkCut()` shortens raw data to about 200 characters
   or two lines and readable text to about 900 characters.
 - **VDL2 channels** (`sdr.py`): `vdl2_channels(country, own)`; a stick's own list is `vdl2` (136.400–137.300 MHz in 25 kHz steps, at most
   8, missing = automatic). `vdl2_center()` moves the centre by 12.5 kHz when 136.850 is chosen, so that no channel sits on the DC spike.
@@ -612,6 +613,15 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   (an Airspy always 2.4). `normalize_channels()` accepts 118–137.3 MHz, 8 channels and a span of `CH_SPAN`. One stick per mode, so two sticks
   can listen to VDL2 and ACARS at the same time. A strong signal leaks to neighbouring channels: `_acars_read()` waits 0.4 s and keeps the
   strongest copy. The snapshot has `achan` for ACARS next to `chan`; the counters are in `poa` and `msg`.
+- **Listening and waterfall (`hfrx.py`, 0.57.0b1)**: rtl_sdr (`-D`/`-I` direct sampling, `-T` bias-T: `tools/rtl_sdr.patch`) or `airspyrx -o iq`
+  → I/Q at 1.2 MS/s → `tools/hfdec`. hfdec picks one channel (two decimation stages to 48 kHz), demodulates (USB, LSB, CW, AM, FM, digi), decodes
+  FT8/FT4 and computes waterfall rows. `HfRx.center()` keeps the stick on the same centre (`window()`: a narrow band's middle, otherwise a 500 kHz
+  grid) while the channel stays within `SPAN` = ±480 kHz; then only the control file changes and nothing restarts. The control file (`sdr/hf/ctl`)
+  has one fixed-length line `HR1 <n> <dial> <offset> <mode> <ft> <squelch> <rows> <n>`, read every 40 ms; equal numbers = completely written.
+  FM squelch compares noise above speech (5.5 kHz) with the level of plain noise, so it does not depend on gain. `/ws/hfrx?audio=1&spec=W|N`: JSON
+  text (level, squelch, decodes) and binary frames `A` (2-byte header + 12 kHz int16) and `W`/`N` (header `<cxHfd`: type, count, Hz per point,
+  centre; then one byte per point, dBFS = (value − 255) / 2). `W` = whole 1.2 MHz, `N` = 48 kHz around the channel, about 12 rows/s; rows are computed
+  only while somebody watches. `static/js/25-vesiputous.js` draws them; `wfPick()` turns a click into a dial frequency (FM: channel raster).
 - **Aircraft from messages (0.56.0b7)**: `vdl2link.py` reads the frames without text: XID from an aircraft (`ac_location` with 0.1° and
   1000 ft resolution, `dst_airport`), XID from a ground station (`nearest_airport_id`, `airport_coverage`, `gs_location`) and the ATN
   logon (`atn_context_mgmt_logon_request`: flight, departure, destination). `GET /api/acars` returns them as `air` and `ground`; `news`
