@@ -3913,5 +3913,17 @@ window.I18N_LANGS.nb = {
     "Aircraft warning": "Varsel fra flyet",
     "in flight": "i luften",
     "Request rejected": "Forespørsel avvist",
+    "Flight fault report": "Feilrapport for flygningen",
+    "Ground test fault report": "Feilrapport fra bakketest",
+    "Alert time": "Tid for varselet",
+    "Warning light": "Varsellampe",
+    "Master Caution (amber light)": "Master Caution (gul lampe)",
+    "Master Warning (red light)": "Master Warning (rød lampe)",
+    "Reporting computer": "Rapporterende datamaskin",
+    "Report time": "Tid for rapporten",
+    "Ice detected": "Is oppdaget",
+    "Ice detected while de-icing is off": "Is oppdaget mens avisingen er av",
+    "Explanation": "Forklaring",
+    "Warning": "Varsel",
 
 };

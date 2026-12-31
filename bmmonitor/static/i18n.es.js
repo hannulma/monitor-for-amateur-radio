@@ -3933,5 +3933,17 @@ window.I18N_LANGS.es = {
     "Aircraft warning": "Aviso del avión",
     "in flight": "en vuelo",
     "Request rejected": "Solicitud rechazada",
+    "Flight fault report": "Informe de fallos del vuelo",
+    "Ground test fault report": "Informe de fallos de la prueba en tierra",
+    "Alert time": "Hora de la alerta",
+    "Warning light": "Luz de aviso",
+    "Master Caution (amber light)": "Master Caution (luz ámbar)",
+    "Master Warning (red light)": "Master Warning (luz roja)",
+    "Reporting computer": "Ordenador que informa",
+    "Report time": "Hora del informe",
+    "Ice detected": "Hielo detectado",
+    "Ice detected while de-icing is off": "Hielo detectado con el deshielo apagado",
+    "Explanation": "Explicación",
+    "Warning": "Aviso",
 
 };

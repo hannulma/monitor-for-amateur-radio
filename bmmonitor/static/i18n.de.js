@@ -3935,5 +3935,17 @@ window.I18N_LANGS.de = {
     "Aircraft warning": "Warnung des Flugzeugs",
     "in flight": "im Flug",
     "Request rejected": "Anfrage abgelehnt",
+    "Flight fault report": "Fehlerbericht des Fluges",
+    "Ground test fault report": "Fehlerbericht des Bodentests",
+    "Alert time": "Zeit der Warnung",
+    "Warning light": "Warnleuchte",
+    "Master Caution (amber light)": "Master Caution (gelbe Leuchte)",
+    "Master Warning (red light)": "Master Warning (rote Leuchte)",
+    "Reporting computer": "Meldender Computer",
+    "Report time": "Zeit des Berichts",
+    "Ice detected": "Eis erkannt",
+    "Ice detected while de-icing is off": "Eis erkannt, während die Enteisung aus ist",
+    "Explanation": "Erklärung",
+    "Warning": "Warnung",
 
 };

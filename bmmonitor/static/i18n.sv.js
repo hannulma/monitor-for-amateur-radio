@@ -3913,5 +3913,17 @@ window.I18N_LANGS.sv = {
     "Aircraft warning": "Varning från planet",
     "in flight": "i luften",
     "Request rejected": "Begäran avvisad",
+    "Flight fault report": "Felrapport för flygningen",
+    "Ground test fault report": "Felrapport från marktest",
+    "Alert time": "Varningens tid",
+    "Warning light": "Varningslampa",
+    "Master Caution (amber light)": "Master Caution (gul lampa)",
+    "Master Warning (red light)": "Master Warning (röd lampa)",
+    "Reporting computer": "Rapporterande dator",
+    "Report time": "Rapportens tid",
+    "Ice detected": "Is upptäckt",
+    "Ice detected while de-icing is off": "Is upptäckt medan avisningen är avstängd",
+    "Explanation": "Förklaring",
+    "Warning": "Varning",
 
 };

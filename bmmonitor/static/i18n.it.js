@@ -3927,5 +3927,17 @@ window.I18N_LANGS.it = {
     "Aircraft warning": "Avviso dell'aereo",
     "in flight": "in volo",
     "Request rejected": "Richiesta respinta",
+    "Flight fault report": "Rapporto guasti del volo",
+    "Ground test fault report": "Rapporto guasti della prova a terra",
+    "Alert time": "Ora dell'avviso",
+    "Warning light": "Spia di avviso",
+    "Master Caution (amber light)": "Master Caution (spia ambra)",
+    "Master Warning (red light)": "Master Warning (spia rossa)",
+    "Reporting computer": "Computer che segnala",
+    "Report time": "Ora del rapporto",
+    "Ice detected": "Ghiaccio rilevato",
+    "Ice detected while de-icing is off": "Ghiaccio rilevato con lo sbrinamento spento",
+    "Explanation": "Spiegazione",
+    "Warning": "Avviso",
 
 };

@@ -3740,6 +3740,18 @@
     "Koneen varoitus": "Aircraft warning",
     "ilmassa": "in flight",
     "Pyyntö hylätty": "Request rejected",
+    "Lennon vikaraportti": "Flight fault report",
+    "Maakokeen vikaraportti": "Ground test fault report",
+    "Hälytyksen aika": "Alert time",
+    "Varoitusvalo": "Warning light",
+    "Master Caution (keltainen huomiovalo)": "Master Caution (amber light)",
+    "Master Warning (punainen varoitusvalo)": "Master Warning (red light)",
+    "Ilmoittava tietokone": "Reporting computer",
+    "Raportin aika": "Report time",
+    "Jäätä havaittu": "Ice detected",
+    "Jäätä havaittu, kun jäänpoisto on pois päältä": "Ice detected while de-icing is off",
+    "Selitys": "Explanation",
+    "Varoitus": "Warning",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

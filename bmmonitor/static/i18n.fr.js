@@ -3929,5 +3929,17 @@ window.I18N_LANGS.fr = {
     "Aircraft warning": "Avertissement de l'avion",
     "in flight": "en vol",
     "Request rejected": "Demande rejetée",
+    "Flight fault report": "Rapport de pannes du vol",
+    "Ground test fault report": "Rapport de pannes du test au sol",
+    "Alert time": "Heure de l'alerte",
+    "Warning light": "Voyant d'alerte",
+    "Master Caution (amber light)": "Master Caution (voyant ambre)",
+    "Master Warning (red light)": "Master Warning (voyant rouge)",
+    "Reporting computer": "Calculateur émetteur",
+    "Report time": "Heure du rapport",
+    "Ice detected": "Givre détecté",
+    "Ice detected while de-icing is off": "Givre détecté alors que le dégivrage est arrêté",
+    "Explanation": "Explication",
+    "Warning": "Alerte",
 
 };

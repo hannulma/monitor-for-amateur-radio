@@ -125,6 +125,34 @@ function tkCfds(w) {
   return {title: T(warn ? "Koneen varoitus" : "Vikailmoitus"), sum: [sys ? T(sys) : "ATA " + w.ata_chapter, txt, at].filter(Boolean), eng: [], more: [],
     rows: [["Järjestelmä", (sys ? T(sys) + " " : "") + `(ATA ${String(w.ata || w.ata_chapter).slice(0, 5)})`], [warn ? "Varoitus" : "Vian kuvaus", txt], ["Lennon vaihe", ph], ["Vika havaittu", at]].filter(r => r[1]).map(r => [T(r[0]), r[1]])};
 }
+// ATR 42/72:n raportti "A24/ATR7250024,1,1/A1…/B1DATE,GMT,FLT/B2DEC31,2212,1045/C1…": otsikossa raportin numero ja konetyyppi, riveillä kirjain ja
+// järjestysnumero, välilyöntien tilalla pilkut. Raportit 22 (lennon viat), 23 (maakoe) ja 24 (heti hälytyksestä lennolla) ovat ATR:n MPC-asiakirjan nimiä;
+// kentät on päätelty viestistä: hälytyksen kellonaika, MC tai MW, varoituspaneelin valo, hälytyksen nimi, tietokone ja selitys.
+const TK_CAP = {"ANTI ICING": 30, "DE ICING": 30, AIR: 21, ELEC: 24, "FLT CTL": 27, FUEL: 28, HYD: 29, WHEELS: 32, DOORS: 52};
+const TK_ATR = {22: "Lennon vikaraportti", 23: "Maakokeen vikaraportti", 24: "Koneen varoitus"};
+const TK_ATR_TXT = {MC: "Master Caution (keltainen huomiovalo)", MW: "Master Warning (punainen varoitusvalo)", "ICE DETECTED": "Jäätä havaittu", "ICE DETECTED WHILE D.ICE SYSTEM IS OFF": "Jäätä havaittu, kun jäänpoisto on pois päältä"};
+function tkAtr(t) {
+  const h = t.match(/^\s*A(\d\d)\/ATR(42|72)(\d)\d{4},[^/]*\//); if (!h) return null;
+  const type = `ATR ${h[2]}-${h[3]}00`, ev = [], tr = (s, src) => TK_ATR_TXT[s] ? T(TK_ATR_TXT[s]) + (src ? ` (${s})` : "") : s; let a = "", n = 0, head = "", when = "", flt = "";
+  for (const raw of t.slice(h[0].length).split("/")) {
+    const l = raw.trim(), next = a + (n + 1), m = l.match(/^([A-Z])(\d)/); if (!m) continue;
+    const seq = a && l.startsWith(next), s = l.slice(seq ? next.length : 2).split(",").map(x => x.trim()).filter(Boolean).join(" ").replace(/\s+/g, " "); [a, n] = seq ? [a, n + 1] : [m[1], +m[2]];
+    if (a === "A") head += " " + s;
+    const b = a === "B" && s.match(/^[A-Z]{3}\d\d (\d\d)(\d\d)(?: (\w+))?$/); if (b) { when = tkClock(b[1] * 3600 + b[2] * 60); flt = b[3] || ""; }
+    if (a < "C" || !s) continue;
+    const c = s.match(/^([01]\d|2[0-3])\.([0-5]\d)\.([0-5]\d) (.+)$/); let e = ev[ev.length - 1];
+    if (c) { if (!e || e.txt.length || e.mfc) ev.push(e = {at: tkClock(c[1] * 3600 + c[2] * 60 + +c[3]), lamp: "", cap: "", mfc: "", txt: [], why: []}); if (c[4] === "MC" || c[4] === "MW") e.lamp = c[4]; else e.cap = e.cap || c[4]; continue; }
+    if (!e) continue;
+    const p = s.match(/^MFC((?:[12][AB]\.?)+)/); if (p) e.mfc = "MFC " + p[1].match(/[12][AB]/g).join(", "); else (e.mfc ? e.why : e.txt).push(s);
+  }
+  if (!/ CMC /.test(head + " ")) return {title: T("Koneen tekninen raportti"), sum: [type], rows: [], eng: [], more: []};
+  const rows = [["Koneen tyyppi", type], ["Lento", flt]], sys = e => { const k = TK_CAP[e.cap] ? TK_ATA[TK_CAP[e.cap]] : /^ENG\b/.test(e.cap) ? "Moottorit" : ""; return k ? T(k) : e.cap; };
+  ev.forEach((e, i) => { if (ev.length > 1) rows.push(["", T("Vika {n}", {n: i + 1})]);
+    rows.push(["Hälytyksen aika", e.at], ["Varoitusvalo", tr(e.lamp)], ["Järjestelmä", sys(e) + (e.cap && sys(e) !== e.cap ? ` (${e.cap})` : "")], ["Varoitus", tr(e.txt.join(" "), true)], ["Selitys", tr(e.why.join(" "), true)], ["Ilmoittava tietokone", e.mfc]); });
+  rows.push(["Raportin aika", when]);
+  const e = ev[0], sum = e ? [sys(e), tr(e.why.join(" ") || e.txt.join(" ")), ev.length > 1 ? T("yhteensä {n} vikaa", {n: ev.length}) : e.at] : [type, when];
+  return {title: T(TK_ATR[h[1]] || "Vikailmoitus"), sum: sum.filter(Boolean), rows: rows.filter(r => r[1]).map(r => [r[0] ? T(r[0]) : "", r[1]]), eng: [], more: []};
+}
 // pitkä viesti näytetään lyhennettynä: koneelle tarkoitettu data kahtena rivinä, luettava teksti (sää, ATIS, miehistön viestit) pidempään
 function tkReadable(t) {
   const w = t.split(/[\s/]+/).filter(Boolean), a = w.filter(x => /^[A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö'-]{1,15}[.,:;]?$/.test(x));
@@ -196,7 +224,7 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (m.link) return tkLink(m);
   if (m.adsc) return tkAdsc(m);
   if (m.part) return tkPartial(m);
-  const flt = tkFault(m); if (flt) return flt;
+  const flt = tkFault(m) || tkAtr(m.text || ""); if (flt) return flt;
   if (tkState !== 2 || !m.text) return null;
   const xml = tkCms(m.text); if (xml) return xml;
   const r = tkRaw(m); if (!r) return m.inner ? {title: T(TK_TITLE["MIAM Message"]), sum: [], rows: [], eng: [], more: []} : null;

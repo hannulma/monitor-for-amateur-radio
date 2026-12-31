@@ -3913,5 +3913,17 @@ window.I18N_LANGS.is = {
     "Aircraft warning": "Viðvörun vélar",
     "in flight": "á lofti",
     "Request rejected": "Beiðni hafnað",
+    "Flight fault report": "Bilanaskýrsla flugsins",
+    "Ground test fault report": "Bilanaskýrsla úr prófun á jörðu",
+    "Alert time": "Tími viðvörunar",
+    "Warning light": "Viðvörunarljós",
+    "Master Caution (amber light)": "Master Caution (gult ljós)",
+    "Master Warning (red light)": "Master Warning (rautt ljós)",
+    "Reporting computer": "Tölva sem tilkynnir",
+    "Report time": "Tími skýrslu",
+    "Ice detected": "Ís greindur",
+    "Ice detected while de-icing is off": "Ís greindur á meðan afísing er óvirk",
+    "Explanation": "Skýring",
+    "Warning": "Viðvörun",
 
 };
