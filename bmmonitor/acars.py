@@ -117,7 +117,7 @@ def _join(m: dict, old: dict | None) -> dict:
         prev = s
     if sorted(bits)[0] > first and len(seq) == len(first):
         text = "…" + text
-    return {**m, "text": text[:3000], "bits": bits, "k": (old or {}).get("k") or f"{_num(m)}@{m['t']:.0f}"}
+    return {**m, "text": text[:3000], "bits": bits, "num": _num(m), "blk": [s.lstrip("0") for s in sorted(bits) if s.strip("0")], "k": (old or {}).get("k") or f"{_num(m)}@{m['t']:.0f}"}
 
 
 def _file(a: dict) -> dict:
@@ -137,6 +137,16 @@ def _file(a: dict) -> dict:
     if isinstance(text, str) and text.strip():
         out.update(part=False, text=text[:BIG], inner={"l": str(ac.get("label") or "")[:4], "s": str(ac.get("sublabel") or "")[:4]})
     return out
+
+
+def _parse_adsc(v: dict, avlc: dict) -> dict | None:
+    """Koneen sijaintiraportti lennonjohdolle (ADS-C, versio 2). Tekstin tilalla on ohjelman kokoama rivi."""
+    d = vdl2link.adsc(avlc["x25"])
+    if not d or "lat" not in d:
+        return None
+    src, dst = avlc.get("src") or {}, avlc.get("dst") or {}
+    return {"t": float((v.get("t") or {}).get("sec") or time.time()), "kind": "VDL2", "freq": _freq_mhz(v.get("freq")), "hex": _hex(src.get("addr")), "reg": "", "flight": "",
+            "label": "ADS-C", "text": vdl2link.adsc_text(d), "msgno": f"C{d.get('c', '')}", "level": v.get("sig_level"), "up": False, "gs": str(dst.get("addr") or "").upper()[:6], "adsc": d}
 
 
 def _parse_atc(v: dict, avlc: dict) -> dict | None:
@@ -160,7 +170,7 @@ def parse(obj: dict) -> dict | None:
         avlc = v.get("avlc") or {}
         a = avlc.get("acars")
         if not isinstance(a, dict):
-            return _parse_atc(v, avlc) if isinstance(avlc.get("x25"), dict) else None
+            return (_parse_atc(v, avlc) or _parse_adsc(v, avlc)) if isinstance(avlc.get("x25"), dict) else None
         src, dst = avlc.get("src") or {}, avlc.get("dst") or {}
         up = str(src.get("type") or "").lower() == "ground station"
         ac = dst if up else src
@@ -387,4 +397,6 @@ class AcarsFeed:
             out.append({k: v for k, v in m.items() if k != "bits"})
             if len(out) >= limit:
                 break
+        if not to and hexes is None:          # yhteysliikenne tekstiviestien lisäksi, ei niiden tilalle
+            out = sorted(out + self.links.rows(self.names), key=lambda m: -m["t"])
         return out

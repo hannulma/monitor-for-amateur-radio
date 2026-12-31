@@ -436,7 +436,10 @@ and undocumented; the integration follows Pat 1.0.
   the original message is always shown. A long message is shortened, and *Show whole message* opens the rest. The parts of an
   incomplete message share one row, and a packed file split over several messages is put together once every part has been heard.
   Aircraft that report their position in a message also appear on the map's aircraft layer (violet, with the age of the position) and
-  in the aircraft list, even when no ADS-B is heard. The status line shows the ground stations heard. Messages between air traffic control and pilots (CPDLC) are shown when they come from the SDR
+  in the aircraft list, even when no ADS-B is heard. The status line shows the ground stations heard. With *Only messages with text* cleared, the
+  list also shows VDL2 connections being opened and moved, logons to the air traffic control data link and the ground stations' own
+  transmissions. Messages between air traffic control and pilots (CPDLC) and position reports to air traffic
+  control (ADS-C) are shown when they come from the SDR
   dongle or dumpvdl2.
 
 ### Propagation

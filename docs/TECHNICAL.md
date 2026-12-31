@@ -611,6 +611,14 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   in the state tells the browser to fetch again. `static/js/24-viestikoneet.js` combines them with positions the interpreter finds in the
   texts (`tkPos`), drops aircraft that ADS-B already shows, positions older than 30 min and VDL2/ACARS positions more than 600 km from
   home, and draws the rest on the ADS-B layer (`msg: true`). Setting `adsb.msg_pos`. Nothing is sent anywhere.
+- **ADS-C version 2 and connection rows (0.56.0b8)**: `vdl2link.adsc()` reads `avlc.x25…adsc_v2` (periodic, event and demand reports:
+  position, ground vector, wind, temperature, named waypoints of the extended projected profile). A report is a normal message with label
+  "ADS-C", an `adsc` object and a text line composed by the app. `event()` turns link frames into rows without text (`link.k` = LE, LE_R,
+  HO, LPM, LCR, LOGON, LOGON_R, CONTACT, ADSC); at most 120, repeats within 120 s share a row (`n`). Each ground station has one GSIF row.
+  They are returned by `GET /api/acars?all=1` in addition to the 300 messages. S frames are never listed.
+- **Partial messages (0.56.0b8)**: `num` and `blk` tell the message number and the blocks heard. `tkPartial()` reads the `/N1…` and `/N2…`
+  lines of Airbus engine reports (N1 command, N1, N2, EGT in tenths) when the start is missing. `tkClean()` removes a leading `//` and a
+  trailing comma before a second decoding attempt.
 - **Split MIAM files**: dumpvdl2 is built with zlib (inflate only, static), so libacars reassembles and unpacks files sent as "F" and "S"
   frames. `_file()` in `acars.py` keeps the parts on one row (`mf` = file id, `seg`) and takes the inner text and its label (`inner`)
   from the last part. Single-message MIAM ("T") is still unpacked in the browser.

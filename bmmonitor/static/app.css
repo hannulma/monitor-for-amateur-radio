@@ -105,6 +105,7 @@
   td.wrap { white-space: normal; }
   .sdrch { margin-top: 4px; } .sdrvdl { flex-basis: 100%; } .sdrvdl .hint { max-width: none; } .sdrvdl .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; }
   .tk { margin-bottom: 3px; } .tkraw { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono, monospace); font-size: 12px; }
+  .tkdata { word-break: break-all; }
   .tkbox { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 4px 0 8px; } .tkbox table { width: auto; } .tkbox td, .tkbox th { padding: 2px 14px 2px 0; white-space: normal; } .tkbox .tkmore { flex-basis: 100%; }
   @media (max-width: 700px) {          /* puhelin: viesti omalle rivilleen, ettei sitä tarvitse vierittää sivulta esiin */
     .actbl, #acBody { display: block; } .actbl thead { display: none; } #acBody > tr { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 4px 0; }

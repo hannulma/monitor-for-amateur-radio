@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b8",
+      "date": "2026-12-31",
+      "new": [
+        {
+          "fi": "Koneiden sijaintiraportit lennonjohdolle (ADS-C, versio 2) näkyvät listalla selkokielellä ja koneet kartalla: paikka, nopeus, tuuli ja seuraavat reittipisteet.",
+          "en": "Aircraft position reports to air traffic control (ADS-C version 2) are shown in plain language in the list and the aircraft on the map: position, speed, wind and the next waypoints."
+        },
+        {
+          "fi": "Yhteysliikenne omina riveinään: VDL2-yhteyksien avaukset ja siirrot, kirjautumiset lennonjohdon tietoyhteyteen ja maa-asemien omat lähetykset. Ne tulevat näkyviin, kun poistat valinnan Vain viestit, joissa on tekstiä.",
+          "en": "Connection traffic on rows of its own: VDL2 connections being opened and moved, logons to the air traffic control data link and the ground stations' own transmissions. Clear Only messages with text to see them."
+        },
+        {
+          "fi": "Vajaan viestin rivillä näkyvät viestin numero ja kuullut osat. Moottorien arvot näkyvät selkokielellä, vaikka raportin alku jäi kuulematta.",
+          "en": "The row of an incomplete message shows the message number and the parts heard. Engine values are shown in plain language even when the start of the report was missed."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Merkeillä // alkavat sijaintiviestit jäivät tulkitsematta, eivätkä koneet näkyneet kartalla.",
+          "en": "Position messages starting with // were not interpreted and the aircraft were not shown on the map."
+        }
+      ]
+    },
+    {
       "v": "0.56.0b7",
       "date": "2026-12-31",
       "new": [

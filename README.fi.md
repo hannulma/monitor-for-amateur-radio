@@ -431,7 +431,9 @@ ja *Näytä tiedot* avaa sen taulukkona. Tulkinta tehdään omassa selaimessa. K
 väärä, joten alkuperäinen viesti näkyy aina. Pitkä viesti näkyy lyhennettynä, ja *Näytä koko viesti* avaa loput.
 Keskeneräisen viestin palat ovat samalla rivillä. Useaan viestiin jaetun pakatun tiedoston ohjelma kokoaa, kun kaikki osat on kuultu.
 Koneet, jotka kertovat viestissä paikkansa, näkyvät myös kartan lentokonetasolla (violetti, paikan ikä merkissä) ja
-lentokonelistalla, vaikka ADS-B ei kuuluisi. Tilarivillä näkyvät kuullut maa-asemat. Lennonjohdon ja ohjaajien viestit (CPDLC) näkyvät, kun viestit tulevat SDR-tikulta
+lentokonelistalla, vaikka ADS-B ei kuuluisi. Tilarivillä näkyvät kuullut maa-asemat. Kun valinta *Vain viestit, joissa on tekstiä* on pois päältä, lista näyttää myös
+VDL2-yhteyksien avaukset ja siirrot, kirjautumiset lennonjohdon tietoyhteyteen ja maa-asemien omat lähetykset. Lennonjohdon ja ohjaajien viestit (CPDLC) ja
+koneiden sijaintiraportit lennonjohdolle (ADS-C) näkyvät, kun viestit tulevat SDR-tikulta
 tai dumpvdl2:lta.
 Välilehden alaosassa on kaikkien hälytysten loki.
 

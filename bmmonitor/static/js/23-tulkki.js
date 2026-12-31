@@ -28,7 +28,7 @@ const TK_ITEM = {TAIL: "Koneen tunnus", FLIGHT: "Lento", CALLSIGN: "Kutsu", ORG:
   OUT: "Lähti portilta", OFF: "Nousi ilmaan", ON: "Laskeutui", IN: "Saapui portille", ETA: "Arvioitu saapuminen", ETD: "Arvioitu lähtö", STD: "Aikataulun mukainen lähtö", STA: "Aikataulun mukainen saapuminen",
   TIMESTAMP: "Mittausaika", ALT: "Korkeus", POS: "Sijainti", CAS: "Mittarinopeus", IAS: "Mittarinopeus", ASPD: "Ilmanopeus", GSPD: "Maanopeus", MACH: "Mach-luku", HDG: "Suunta", TRK: "Suunta", OATEMP: "Ulkolämpötila",
   TATEMP: "Lämpötila anturissa", WIND: "Tuuli", FOB: "Polttoainetta jäljellä", FUEL_REM: "Polttoainetta jäljellä", GWT: "Koneen paino", AGATE: "Saapumisportti", DGATE: "Lähtöportti", WYP: "Edellinen reittipiste", NWYP: "Seuraava reittipiste",
-  ROUTE: "Reitti", FPN: "Lentosuunnitelma", GND_ADDR: "Maa-asema", ATIS_ARPT: "Lentokenttä", TEXT: "Teksti"};
+  ROUTE: "Lentoreitti", FPN: "Lentosuunnitelma", GND_ADDR: "Maa-asema", ATIS_ARPT: "Lentokenttä", TEXT: "Teksti"};
 const TK_ENGINE = {N1: "Puhaltimen kierrosluku (N1)", N2: "Ytimen kierrosluku (N2)", EGT: "Pakokaasun lämpötila", FF: "Polttoaineen kulutus", OIP: "Öljynpaine", OIT: "Öljyn lämpötila", ESN: "Sarjanumero"};
 const TK_SKIP = new Set(["CHECKSUM", "CRC", "LABEL", "SUBLABEL", "MSG_DAY", "MSG_MON", "MAINT", "IMI", "ATIS_CODE", "AFN_TYPE"]);
 const TK_TIMES = new Set(["OUT", "OFF", "ON", "IN", "ETA", "ETD", "STD", "STA", "TIMESTAMP", "ENG_START", "ENG_STOP", "AFN_TIME"]);
@@ -77,7 +77,41 @@ function tkCms(t) {
   sum.push(f.length > 1 ? T("yhteensä {n} vikaa", {n: f.length}) : (s && s.t) || at(txt(x, "DA")));
   return {title: T(s ? "Vikailmoitus" : "Huoltojärjestelmän viesti"), sum: sum.filter(Boolean), rows: rows.filter(r => r[1]).map(r => [r[0] ? T(r[0]) : "", r[1]]), eng: [], more: [["XML", t]]};
 }
+// Vajaa Airbusin moottoriraportti: raportin nimi on kuulematta jääneessä alussa, mutta rivit N1… ja N2… ovat aina samaa muotoa
+// (N1-ohjearvo, N1, N2, pakokaasun lämpötila; kymmenesosina). Vain järkevät arvot kelpaavat.
+function tkPartial(m) {
+  const g = n => { const x = String(m.text || "").match(new RegExp("(?:^|/)N" + n + "(\\d{4}),(\\d{4}),(\\d{4}),(\\d{4}),")); return x && +x[2] <= 1150 && +x[3] >= 100 && +x[3] <= 1250 && +x[4] >= 500 && +x[4] <= 12000 ? x.slice(2, 5).map(v => +v / 10) : null; };
+  const a = g(1), b = g(2); if (!a && !b) return null;
+  const f = (x, i, u) => x ? dec((i === 2 ? Math.round(x[i]) : x[i].toFixed(1)) + "") + " " + u : "", row = (c, i, u) => [T(TK_ENGINE[c]), f(a, i, u), f(b, i, u)];
+  return {title: T("Moottoriraportti"), maybe: true, sum: ["N1 " + [f(a, 0, "%"), f(b, 0, "%")].filter(Boolean).join(" / "), [f(a, 2, "°C"), f(b, 2, "°C")].filter(Boolean).join(" / ")], rows: [], eng: [row("N1", 0, "%"), row("N2", 1, "%"), row("EGT", 2, "°C")], more: []};
+}
+const tkUtc = s => { const m = String(s || "").match(/^(\d\d):(\d\d):(\d\d)$/); return m ? tkClock(m[1] * 3600 + m[2] * 60 + +m[3]) : ""; };
+const tkFar = p => { const home = covHome(); if (!home) return ""; const km = kmFrom(home, p.lat, p.lon); return D(km, km < 10 ? 1 : 0) + " " + DIRS8()[Math.round(msgBearing({lat: home[0], lon: home[1]}, p) / 45) % 8]; };
+function tkAdsc(m) {          // ADS-C, versio 2: koneen automaattinen sijaintiraportti lennonjohdolle
+  const d = m.adsc, r = d.route || [], end = r.length ? r[r.length - 1][0] : "", alt = d.alt != null ? tkNum(Math.round(d.alt)) + " ft" : "", vr = d.vr ? (d.vr > 0 ? "+" : "−") + tkNum(Math.abs(Math.round(d.vr))) + " ft/min" : "";
+  const rows = [["Korkeus", alt], ["Sijainti", `${dec(Math.abs(d.lat).toFixed(3))}° ${d.lat >= 0 ? "N" : "S"}, ${dec(Math.abs(d.lon).toFixed(3))}° ${d.lon >= 0 ? "E" : "W"}`], ["Mittausaika", tkUtc(d.at)], ["Suunta", d.trk != null ? Math.round(d.trk) + "°" : ""],
+    ["Maanopeus", d.gs != null ? Math.round(d.gs) + " kt" : ""], ["Nousu / lasku", vr], ["Tuuli", d.wdir != null && d.wspd != null ? `${Math.round(d.wdir)}° ${Math.round(d.wspd)} ${d.wunit === "kts" ? "kt" : d.wunit}` : ""],
+    ["Ulkolämpötila", d.temp != null ? dec(String(d.temp)).replace("-", "−") + " °C" : ""], ["Lentoreitti", r.map(w => (/^[A-Z]{4}$/.test(w[0]) ? tkPlace(w[0]) : w[0]) + (tkUtc(w[1]) ? " " + tkUtc(w[1]) : "")).join(" → ")], ["Maa-asema", gsName(m.gs)]];
+  return {title: T(TK_TITLE["ADS-C Report"]), sum: [alt, tkFar(d), /^[A-Z]{4}$/.test(end) ? "→ " + tkCity(end) : r.length ? "→ " + r[0][0] : ""].filter(Boolean), rows: rows.filter(x => x[1]).map(x => [T(x[0]), x[1]]), eng: [], more: d.event ? [["Reported event", d.event]] : []};
+}
+// yhteysliikenne, jossa ei ole tekstiä: näkyy, kun valinta "Vain viestit, joissa on tekstiä" on pois
+const TK_LINK = {LE: "Kone avaa yhteyden maa-asemaan", LE_R: "Yhteys hyväksytty", HO: "Yhteys siirtyy toiselle maa-asemalle", LPM: "Yhteyden asetukset vaihtuvat", LCR: "Yhteys hylätty", LOGON: "Kirjautuminen lennonjohdon tietoyhteyteen",
+  LOGON_R: "Lennonjohto vastasi kirjautumiseen", CONTACT: "Lennonjohto pyytää kirjautumaan toiselle asemalle", ADSC: "Lennonjohto tilaa sijaintiraportit", GSIF: "Maa-aseman oma lähetys"};
+function tkLink(m) {
+  const l = m.link, st = l.gs ? gsName(l.gs) || T("Maa-asema") + " " + l.gs : "", sum = [];
+  if (l.k !== "LOGON" && st) sum.push(st);
+  if (l.k === "GSIF" && l.cover && l.cover.length > 1) sum.push(T("palvelee kenttiä: {l}", {l: l.cover.map(tkCity).join(", ")}));
+  if (l.dep || l.dst) sum.push((l.dep ? tkCity(l.dep) + " " : "") + "→ " + (l.dst ? tkCity(l.dst) : "?"));
+  if (l.fac) sum.push(tkPlace(l.fac));
+  if (l.every) sum.push(T("{t} välein", {t: l.every.replace("sec", "s")}));
+  if (l.alt != null) sum.push(tkNum(Math.round(l.alt)) + " ft");
+  if (l.lat != null) sum.push((m.up ? "" : "≈ ") + tkFar(l));
+  if (l.n > 1) sum.push("×" + l.n);
+  return {title: T(TK_LINK[l.k] || l.k), sum: sum.filter(x => x && x !== "≈ "), rows: [], eng: [], more: []};
+}
+const tkClean = t => t.replace(/^\s*\/\/(?=\d)/, "").replace(/,\s*$/, "");          // sama viesti ilman alun //-merkkejä ja lopun pilkkua
 function tkPos(m) {          // koneen paikka viestistä: {lat, lon, alt (ft), track} tai null
+  if (m.adsc) return {lat: m.adsc.lat, lon: m.adsc.lon, alt: m.adsc.alt != null ? m.adsc.alt : null, track: m.adsc.trk != null ? m.adsc.trk : null};
   if (m.up || m.part || !m.text || m.atc || tkState !== 2) return null;
   const r = tkRaw(m), w = r ? r.raw : {}, p = w.position; if (!p) return null;
   const lat = Number(p.latitude), lon = Number(p.longitude); if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || (!lat && !lon)) return null;
@@ -141,6 +175,7 @@ function tkRaw(m) {
   if (tkCache.has(k)) return tkCache.get(k);
   let r = null;
   try { r = tkDec.decode(m.inner ? {label: m.inner.l, sublabel: m.inner.s, text: m.text} : {label: m.label, text: m.text}); } catch (e) { r = null; }
+  if (r && !r.decoded && /^\s*\/\/\d/.test(m.text)) try { r = tkDec.decode({label: m.label, text: tkClean(m.text)}); } catch (e) { r = null; }
   const d = r && r.decoded && r.formatted && r.formatted.description;
   if (m.label === "MA" && r && /^Unknown/.test(d || "") && r.remaining && r.remaining.text)          // pakkaus aukesi, mutta sisältöä ei tunneta
     r = {d: "MIAM Message", raw: {text: r.remaining.text}, items: r.formatted.items || []};
@@ -150,8 +185,11 @@ function tkRaw(m) {
 }
 function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai null, kun viestiä ei tunneta
   if (m.atc) return tkAtc(m);
-  const flt = m.part ? null : tkFault(m); if (flt) return flt;
-  if (tkState !== 2 || !m.text || m.part) return null;
+  if (m.link) return tkLink(m);
+  if (m.adsc) return tkAdsc(m);
+  if (m.part) return tkPartial(m);
+  const flt = tkFault(m); if (flt) return flt;
+  if (tkState !== 2 || !m.text) return null;
   const xml = tkCms(m.text); if (xml) return xml;
   const r = tkRaw(m); if (!r) return m.inner ? {title: T(TK_TITLE["MIAM Message"]), sum: [], rows: [], eng: [], more: []} : null;
   const cms = tkCms(r.raw.text || ""); if (cms) return cms;
@@ -163,7 +201,7 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (w.atis_airport) sum.push(tkPlace(w.atis_airport)); else if (w.ground_address && /^(AFN|CPDLC|ADS-C)/.test(r.d)) sum.push(tkPlace(w.ground_address));
   if (w.arrival_gate) sum.push(T(TK_ITEM.AGATE) + " " + w.arrival_gate);
   if (w.altitude && !a) sum.push(tkNum(w.altitude) + " ft");
-  const pos = !a && tkPos(m), home = pos && covHome(); if (home) { const km = kmFrom(home, pos.lat, pos.lon); sum.push(D(km, km < 10 ? 1 : 0) + " " + DIRS8()[Math.round(msgBearing({lat: home[0], lon: home[1]}, pos) / 45) % 8]); }
+  const pos = !a && tkPos(m); if (pos && covHome()) sum.push(tkFar(pos));
   if (w.text && sum.length < 2 && !tkReadable(m.text)) sum.push(String(w.text).replace(/\s+/g, " ").slice(0, 160));
   const rows = [], more = [];
   for (const i of r.items) {
@@ -173,12 +211,17 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   const [eng, rest] = tkEngines(mt.parameters || []);
   return {title: TK_TITLE[name] ? T(TK_TITLE[name]) : name, sum: sum.slice(0, 4), rows, eng, more: [...more, ...rest]};
 }
-const tkKey = m => (m.k ? [m.k, m.hex, m.label] : [m.t, m.hex, m.label, m.msgno]).join("|");          // k: palat, joiden rivi täydentyy
+const tkKey = m => (m.link ? ["L", m.link.k, m.link.gs, m.hex, m.t, m.link.n] : m.k ? [m.k, m.hex, m.label] : [m.t, m.hex, m.label, m.msgno]).join("|");          // k: palat, joiden rivi täydentyy
 const tkMemo = new Map();
 function tkHtml(m) {          // lista piirretään uudelleen joka viestistä: valmis solu muistetaan
-  const k = tkKey(m), q = [k, m.k ? m.text.length : "", tkOpen.has(k), tkOpen.has(k + "|+"), tkOpen.has(k + "|t"), tkState, LOC(), covHome()].join("|");
+  const k = tkKey(m), q = [k, m.k ? m.text.length : "", tkOpen.has(k), tkOpen.has(k + "|+"), tkOpen.has(k + "|t"), tkState, LOC(), covHome(), m.link || m.adsc ? ACGS.length : ""].join("|");
   if (!tkMemo.has(q)) { if (tkMemo.size > 900) tkMemo.clear(); tkMemo.set(q, tkCell(m, k)); }
   return tkMemo.get(q);
+}
+function tkBlocks(l) {          // kuullut osat: ["B", "C", "E"] → "B–C, E"
+  const c = x => /^\d+$/.test(x) ? +x : x.charCodeAt(0), out = [];
+  for (const x of l) { const p = out[out.length - 1]; if (p && c(x) === c(p[1]) + 1) p[1] = x; else out.push([x, x]); }
+  return out.map(p => p[0] === p[1] ? p[0] : p[0] + "–" + p[1]).join(", ");
 }
 function tkCell(m, k) {          // viestin solu: selkokielinen rivi, tiedot avattuna ja aina alkuperäinen viesti
   const raw = m.text || "", cut = tkCut(raw), all = tkOpen.has(k + "|t"), x = tulkkaa(m), open = tkOpen.has(k), n = x ? x.rows.length + x.eng.length + x.more.length : 0;
@@ -187,7 +230,7 @@ function tkCell(m, k) {          // viestin solu: selkokielinen rivi, tiedot ava
     + (x && open ? `<div class="tkbox">${x.rows.length ? `<table>${x.rows.map(tr).join("")}</table>` : ""}`
       + (x.eng.length ? `<table><tr><th></th><th>${esc(T("Moottori {n}", {n: 1}))}</th><th>${esc(T("Moottori {n}", {n: 2}))}</th></tr>${x.eng.map(tr).join("")}</table>` : "")
       + (x.more.length ? `<div class="tkmore"><button type="button" class="linkbtn" data-tk="${esc(k)}|+" aria-expanded="${tkOpen.has(k + "|+")}">${esc(T("Muut tiedot (englanniksi)"))} ${tkOpen.has(k + "|+") ? "▴" : "▾"}</button></div>${tkOpen.has(k + "|+") ? `<table>${x.more.map(tr).join("")}</table>` : ""}` : "") + "</div>" : "")
-    + `<span class="tkraw${x && !tkReadable(raw) ? " muted" : ""}">${esc(cut && !all ? cut : raw)}</span>${cut ? ` <button type="button" class="linkbtn" data-tk="${esc(k)}|t" aria-expanded="${all}">${esc(all ? T("Lyhennä viesti") : T("Näytä koko viesti ({n} merkkiä)", {n: raw.length.toLocaleString(LOC())}))}</button>` : ""}${m.part ? ` <span class="muted">${esc(T("(osa viestistä, loput puuttuvat)"))}</span>` : ""}`;
+    + (raw ? `<span class="tkraw${tkReadable(raw) ? "" : x ? " tkdata muted" : " tkdata"}">${esc(cut && !all ? cut : raw)}</span>` : x ? "" : `<span class="muted">${esc(T(ACARS_LABEL[m.label] ? "{l}, ei tekstiä" : "ei tekstiä", {l: T(ACARS_LABEL[m.label] || "")}))}</span>`) + `${cut ? ` <button type="button" class="linkbtn" data-tk="${esc(k)}|t" aria-expanded="${all}">${esc(all ? T("Lyhennä viesti") : T("Näytä koko viesti ({n} merkkiä)", {n: raw.length.toLocaleString(LOC())}))}</button>` : ""}${m.part ? ` <span class="muted">${esc(m.num && m.blk && m.blk.length ? T("(osa viestistä {n}: kuultu {b}, loput puuttuvat)", {n: m.num, b: tkBlocks(m.blk)}) : T("(osa viestistä, loput puuttuvat)"))}</span>` : ""}`;
 }
 const tkShort = m => { const x = tulkkaa(m); return x ? [x.title, ...x.sum].join(" · ") : m.text; };          // yhdelle riville: konetaulukko ja kartan kortti
 $("acBody").addEventListener("click", e => {

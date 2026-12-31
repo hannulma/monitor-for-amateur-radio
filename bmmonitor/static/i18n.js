@@ -3707,6 +3707,20 @@
     "Vika {n}": "Fault {n}",
     "yhteensä {n} vikaa": "{n} faults in total",
     "Huoltojärjestelmän viesti": "Maintenance system message",
+    "Poista valinta, niin näet myös yhteydenavaukset, maa-asemien omat lähetykset, kuittaukset ja yhteyskokeet.": "Clear this to also see connections being opened, the ground stations' own transmissions, acknowledgements and link tests.",
+    "Kone avaa yhteyden maa-asemaan": "Aircraft connects to a ground station",
+    "Yhteys hyväksytty": "Connection accepted",
+    "Yhteys siirtyy toiselle maa-asemalle": "Connection moves to another ground station",
+    "Yhteyden asetukset vaihtuvat": "Connection settings change",
+    "Yhteys hylätty": "Connection refused",
+    "Lennonjohto vastasi kirjautumiseen": "Air traffic control answered the logon",
+    "Maa-aseman oma lähetys": "Ground station's own transmission",
+    "palvelee kenttiä: {l}": "serves airports: {l}",
+    "{t} välein": "every {t}",
+    "(osa viestistä {n}: kuultu {b}, loput puuttuvat)": "(part of message {n}: heard {b}, the rest is missing)",
+    "{l}, ei tekstiä": "{l}, no text",
+    "ei tekstiä": "no text",
+    "Lentoreitti": "Flight route",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

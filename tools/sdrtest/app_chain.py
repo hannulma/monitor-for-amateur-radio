@@ -113,6 +113,7 @@ async def main():
     await until("kahteen osaan jaettu pakattu viesti aukesi", lambda: any("TOO MUCH WASTE" in x["text"] and x.get("inner") == {"l": "H1", "s": "DF"} for x in mon.acars.msgs))
     await until("koneen paikka yhteydenavauksesta ja maa-asema", lambda: any(x["hex"] == "461E2A" and x.get("pt") and x["dst"] == "EGLL" for x in mon.acars.links.aircraft(mon.acars.names))
                 and any(g.get("apt") == "EFHK" for g in mon.acars.links.ground()))
+    assert {"LE", "GSIF"} <= {x["link"]["k"] for x in mon.acars.messages(False) if "link" in x}          # yhteysliikenne omina riveinään
     procs += [hub.jobs[x][k] if k == "dec" else hub.jobs[x][k].proc for x in (a, b) for k in ("stick", "dec")]
     sdr.SLOT.update(adsb=8, vdl2=5)
     mon.acars.seen.clear()

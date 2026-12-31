@@ -100,7 +100,7 @@ $("vlCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-
 let ACARS = [], ACAIR = [], ACGS = [], acNews = -1, acCount = -1,          // ACAIR ja ACGS: koneet ja maa-asemat VDL2-yhteyskehyksistä
   acBusy = false, acAt = 0;
 const ACARS_LABEL = {"H1": "viesti (FMS/CMU)", "SA": "yhteysilmoitus", "Q0": "yhteyskoe", "_d": "kuittaus", "5Z": "lentoyhtiön viesti", "80": "lentoyhtiön viesti",
-  "10": "OOOI", "11": "OOOI", "12": "OOOI", "14": "OOOI", "15": "OOOI", "16": "OOOI", "QQ": "OOOI", "B9": "ATIS-pyyntö", "A9": "ATIS", "B6": "ADS-C", "BA": "CPDLC", "AA": "CPDLC", "CPDLC": "lennonjohdon viesti"};
+  "10": "OOOI", "11": "OOOI", "12": "OOOI", "14": "OOOI", "15": "OOOI", "16": "OOOI", "QQ": "OOOI", "B9": "ATIS-pyyntö", "A9": "ATIS", "B6": "ADS-C", "BA": "CPDLC", "AA": "CPDLC", "CPDLC": "lennonjohdon viesti", "ADS-C": "ADS-C"};
 try { $("acTextOnly").checked = localStorage.getItem("bmm.acAll") !== "1"; } catch (e) { $("acTextOnly").checked = true; }
 async function acLoad(force) {
   const A = S && S.acars; if (!A || !A.enabled || acBusy) return;
@@ -129,9 +129,9 @@ function renderAcars() {
   if (c.enabled && (ACARS.length || ACGS.length)) tkLoad();
   const gt = c.enabled ? msgGround() : ""; if ($("acGround").textContent !== gt) $("acGround").textContent = gt;
   const q = $("acFind").value.trim().toUpperCase();
-  const list = ACARS.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text].some(v => String(v || "").toUpperCase().includes(q)));
+  const list = ACARS.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text].some(v => String(v || "").toUpperCase().includes(q)) || (m.link && tkShort(m).toUpperCase().includes(q)));
   $("acCount").textContent = c.enabled && ACARS.length ? `· ${list.length}` : "";
-  const html = list.slice(0, 300).map(m => `<tr><td style="white-space:nowrap">${esc(fmtTime(m.t))}</td><td><b>${esc(m.reg || m.hex || "")}</b>${m.reg && m.hex ? ` <span class="muted">${esc(m.hex)}</span>` : ""}</td>`
+  const html = list.slice(0, 450).map(m => `<tr><td style="white-space:nowrap">${esc(fmtTime(m.t))}</td><td><b>${esc(m.reg || m.hex || "")}</b>${m.reg && m.hex ? ` <span class="muted">${esc(m.hex)}</span>` : ""}</td>`
     + `<td>${esc(m.flight || "")}</td><td title="${esc(T(ACARS_LABEL[m.label] || ""))}">${esc(m.label || "")}${m.up ? ` <span class="muted">↓</span>` : ""}</td>`
     + `<td class="wrap">${tkHtml(m)}</td>`
     + `<td style="white-space:nowrap" class="muted">${esc(m.kind)}${m.freq ? " " + esc(dec(m.freq.toFixed(3))) : ""}</td></tr>`).join("");
