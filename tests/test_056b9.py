@@ -12,7 +12,7 @@ import pytest
 
 from bmmonitor import acars, sdr
 from bmmonitor.sdr import normalize_channels, normalize_sdr, stick_id
-from tests.test_054b1 import mon, stick, tools  # noqa: F401
+from test_054b1 import _finnish, mon, stick  # noqa: F401  (kiinnikkeet)
 
 ROOT = Path(__file__).parent.parent
 STATIC = Path(acars.__file__).parent / "static"
