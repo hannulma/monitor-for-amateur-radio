@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b10",
+      "date": "2027-01-01",
+      "new": [
+        {
+          "fi": "ATR 42- ja ATR 72 -koneiden hälytykset ja vikaraportit näkyvät selkokielellä: järjestelmä, syy, varoitusvalo ja kellonaika.",
+          "en": "Alerts and fault reports from ATR 42 and ATR 72 aircraft are shown in plain language: system, reason, warning light and time."
+        },
+        {
+          "fi": "Airbus A220:n ohjaamoviestien koodit (esimerkiksi 344C12) näkyvät selkokielellä: mistä on kyse, viestin taso, lennon vaihe ja kellonaika.",
+          "en": "Airbus A220 cockpit message codes (for example 344C12) are shown in plain language: what it is about, the level of the message, the flight phase and the time."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Koneen varoituksen tiedoissa sana Varoitus näkyi suomeksi myös muilla kielillä.",
+          "en": "In the details of an aircraft warning, one label was shown in Finnish in the other languages too."
+        }
+      ]
+    },
+    {
       "v": "0.56.0b9",
       "date": "2026-12-31",
       "new": [
