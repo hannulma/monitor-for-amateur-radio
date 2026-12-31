@@ -599,8 +599,9 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   Plain-language view (0.56.0b5): `static/js/23-tulkki.js` loads `static/vendor/acars/acars-decoder.js` (built with
   `tools/make_acars_decoder.sh`) and `airports.json` (`tools/make_airports.py`) when the first message is shown. Everything runs in the
   browser; `TK_TITLE`, `TK_ITEM`, `TK_ENGINE` and `TK_ATC` hold the translated titles, fields and phrases, the rest stays in English.
-  0.56.0b6: `tkFault()` reads reports such as `3443F0017 31Dec2026 13:32:14 CRUISE 0` as an ATA chapter, phase and time. No public
-  format description was found, so the row is marked as a probable interpretation. `tkCut()` shortens raw data to about 200 characters
+  0.56.0b6: `tkFault()` reads reports such as `3443F0017 31Dec2026 13:32:14 CRUISE 0` as an ATA chapter, phase and time. The shorter
+  form `344C12` is a cockpit message: ATA chapter and section, level (W warning, C caution, A advisory, S status, N info) and number. `TK_A220` names a
+  few of them. `tkAtr()` reads ATR 42/72 reports (`A24/ATR72500…`: 22 flight faults, 23 ground test, 24 alert in flight). `tkCut()` shortens raw data to about 200 characters
   or two lines and readable text to about 900 characters.
 - **VDL2 channels** (`sdr.py`): `vdl2_channels(country, own)`; a stick's own list is `vdl2` (136.400–137.300 MHz in 25 kHz steps, at most
   8, missing = automatic). `vdl2_center()` moves the centre by 12.5 kHz when 136.850 is chosen, so that no channel sits on the DC spike.

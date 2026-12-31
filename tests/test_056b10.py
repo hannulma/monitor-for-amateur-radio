@@ -62,3 +62,23 @@ def test_row_labels_are_translated():
     labels = set(re.findall(r'\["([A-ZÅÄÖ][a-zåäö]+(?: [a-zåäö]+)*)", ', JS)) | set(re.findall(r'\[\w+ \? "([^"]+)" : "([^"]+)", ', JS)[0])
     assert {"Varoitus", "Selitys", "Järjestelmä", "Raportin aika"} <= labels
     assert [x for x in sorted(labels - {"Reported event"}) if f'"{x}":' not in en] == []          # Reported event: kohdassa Muut tiedot (englanniksi)
+
+
+def fault(*texts):
+    code = ("const T=(s,p)=>s,tkClock=v=>'t'+v;" + JS[JS.index("const TK_ATA"):JS.index("// Airbusin huoltojärjestelmän viesti (A350)")]
+            + f"\nconsole.log(JSON.stringify({json.dumps(texts)}.map(text=>tkFault({{text}}))))")
+    r = subprocess.run(["node", "-e", code], capture_output=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@needs_node
+def test_a220_cockpit_messages():
+    adsb, ice, unknown, info = fault("344C12  05Jan2027 10:00:05 CRUISE   0", "308A01  05Jan2027 10:00:06 CLIMB   0", "242C77 05Jan2027 10:00:07 DESCENT 0", "301N19 05Jan2027 10:00:07 DESCENT 0")
+    assert adsb["title"] == "Koneen varoitus" and adsb["sum"] == ["ADS-B-lähetys 1 ei toimi", "matkalennolla", "t36005"] and not adsb["maybe"]
+    assert dict(adsb["rows"]) == {"Viesti ohjaamossa": "ADS-B-lähetys 1 ei toimi (ADS-B 1 OUT FAIL)", "Taso": "Huomio (keltainen)", "Järjestelmä": "Suunnistuslaitteet (ATA 34-40)", "Viestin koodi": "344C12",
+                                  "Lennon vaihe": "matkalennolla", "Kellonaika": "t36005"}
+    assert ice["title"] == "Koneen ilmoitus" and ice["sum"][0] == "Jäätä havaittu, jäänesto toimii" and ice["maybe"]                # koodin nimi on päätelty
+    assert unknown["title"] == "Koneen varoitus" and unknown["sum"][0] == "Sähköjärjestelmä" and "Viesti ohjaamossa" not in dict(unknown["rows"])
+    assert info["title"] == "Koneen ilmoitus" and dict(info["rows"])["Taso"] == "Lisätieto"
+    assert fault("344X12 05Jan2027 10:00:05 CRUISE 0", "344C1 05Jan2027 10:00:05 CRUISE 0", "344C12") == [None, None, None]

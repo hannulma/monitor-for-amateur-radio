@@ -3752,6 +3752,23 @@
     "Jäätä havaittu, kun jäänpoisto on pois päältä": "Ice detected while de-icing is off",
     "Selitys": "Explanation",
     "Varoitus": "Warning",
+    "ADS-B-lähetys 1 ei toimi": "ADS-B transmission 1 is not working",
+    "ADS-B-lähetys 2 ei toimi": "ADS-B transmission 2 is not working",
+    "ADS-B-lähetys ei toimi": "ADS-B transmission is not working",
+    "Satelliittipaikannus ei ole käytettävissä": "Satellite positioning is not available",
+    "Törmäysvaroitin (TCAS) ei toimi": "Collision warning (TCAS) is not working",
+    "Säätutkassa on vika": "The weather radar has a fault",
+    "Siipien jäänesto ei toimi": "Wing anti-icing is not working",
+    "Jäätä havaittu, jäänesto toimii": "Ice detected, anti-icing is working",
+    "Varoitus (punainen)": "Warning (red)",
+    "Huomio (keltainen)": "Caution (amber)",
+    "Huomautus": "Advisory",
+    "Tilatieto": "Status",
+    "Lisätieto": "Information",
+    "Koneen ilmoitus": "Aircraft notice",
+    "Viesti ohjaamossa": "Message in the cockpit",
+    "Taso": "Level",
+    "Viestin koodi": "Message code",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

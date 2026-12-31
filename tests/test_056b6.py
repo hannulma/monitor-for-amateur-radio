@@ -94,7 +94,7 @@ def node(expr: str):
 @pytest.mark.skipif(not shutil.which("node"), reason="Node puuttuu")
 def test_fault_report_and_shortening():
     x = node("tkFault({text:'3443F0017  31Dec2026 13:32:14 CRUISE   0'})")
-    assert x["title"] == "Vikailmoitus" and x["maybe"] and x["sum"] == ["Suunnistuslaitteet", "matkalennolla", "t48734"]
+    assert x["title"] == "Vikailmoitus" and not x["maybe"] and x["sum"] == ["Suunnistuslaitteet", "matkalennolla", "t48734"]
     assert node("tkFault({text:'7200F0001 31Dec2026 13:32:14 TAKE OFF 0'}).sum[0]") == "Moottorit"
     assert node("[tkFault({text:'HEI'}),tkFault({text:'3443F0017 31Dec2026 13:32:14'}),tkFault({})]") == [None, None, None]
     data, atis = "60.253,60.070,49.43," * 30, "WIND 200 DEG VISIBILITY TEN KM LIGHT SNOW CLOUD BROKEN " * 8

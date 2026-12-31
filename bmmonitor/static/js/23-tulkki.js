@@ -38,16 +38,21 @@ const TK_ATC = {"CLIMB TO [level]": "Nouse korkeuteen {a}", "DESCEND TO [level]"
   "MAINTAIN [speed]": "Säilytä nopeus {a}", "RESUME NORMAL SPEED": "Palaa normaaliin nopeuteen", "RESUME OWN NAVIGATION": "Jatka omaa reittiä", "WILCO": "Ymmärretty, toimin ohjeen mukaan", "ROGER": "Viesti vastaanotettu", "UNABLE": "Ei onnistu",
   "STANDBY": "Odota", "AFFIRM": "Kyllä", "NEGATIVE": "Ei", "REQUEST [level]": "Pyytää korkeutta {a}", "REQUEST CLIMB TO [level]": "Pyytää nousua korkeuteen {a}", "REQUEST DESCENT TO [level]": "Pyytää laskua korkeuteen {a}",
   "REQUEST DIRECT TO [position]": "Pyytää suoraan pisteeseen {a}", "DUE TO WEATHER": "Syynä sää", "[facility designation]": "Lennonjohtoyksikkö: {a}", "CURRENT DATA AUTHORITY": "Tietoyhteys lennonjohtoon on käytössä"};
-// konevalmistajan vikailmoitus "3443F0017  31Dec2026 13:32:14 CRUISE   0": ATA-järjestelmänumero, vian koodi, aika ja lennon vaihe.
-// Muodolle ei löytynyt julkista kuvausta (A220, airBaltic 12/2026), joten rivillä kerrotaan, että tulkinta on todennäköinen.
+// Airbus A220:n huoltojärjestelmän rivi "344C12  31Dec2026 22:23:57 CRUISE   0": koodi, aika ja lennon vaihe. Ohjaamon viestin koodissa on ATA-luku ja sen
+// alaryhmä, taso (W, C, A, S, N) ja numero; pidempi 3443F0017 on huoltojärjestelmän vikakoodi. Rakenne ja nimet: A220 ISI Index (8/2024) ja A220:n koulutusaineisto.
 const TK_ATA = {21: "Ilmastointi ja paineistus", 22: "Automaattiohjaus", 23: "Viestintälaitteet", 24: "Sähköjärjestelmä", 25: "Matkustamon varusteet", 26: "Palonilmaisu ja sammutus", 27: "Ohjainjärjestelmä", 28: "Polttoainejärjestelmä",
   29: "Hydrauliikka", 30: "Jäänesto", 31: "Mittarit ja tallentimet", 32: "Laskutelineet", 33: "Valot", 34: "Suunnistuslaitteet", 35: "Happijärjestelmä", 36: "Paineilmajärjestelmä", 38: "Vesi- ja jätejärjestelmä", 42: "Keskustietokone",
   44: "Matkustamon järjestelmät", 45: "Huoltojärjestelmä", 46: "Tietojärjestelmät", 47: "Polttoainesäiliöiden suojakaasu", 49: "Apuvoimalaite", 52: "Ovet"};
 const TK_PHASE = {CRUISE: "matkalennolla", CLIMB: "nousussa", DESCENT: "laskussa", TAKEOFF: "lentoonlähdössä", "TAKE-OFF": "lentoonlähdössä", APPROACH: "lähestymisessä", LANDING: "laskeutumisessa", TAXI: "rullauksessa", GROUND: "maassa"};
+const TK_A220 = {"344C12": ["ADS-B 1 OUT FAIL", "ADS-B-lähetys 1 ei toimi"], "344C13": ["ADS-B 2 OUT FAIL", "ADS-B-lähetys 2 ei toimi"], "344C14": ["ADS-B OUT FAIL", "ADS-B-lähetys ei toimi"],
+  "340C05": ["GNSS NOT AVAIL", "Satelliittipaikannus ei ole käytettävissä"], "344C01": ["TCAS FAIL", "Törmäysvaroitin (TCAS) ei toimi"], "344A07": ["WXR FAULT", "Säätutkassa on vika"], "301C07": ["WING A/ICE FAIL", "Siipien jäänesto ei toimi"],
+  "308A01": ["ICE", "Jäätä havaittu, jäänesto toimii", true]};          // viimeinen on päätelty: ICE on jäänilmaisun (30-8) ainoa huomautus, koodia ei löytynyt luettelosta
+const TK_LEVEL = {W: "Varoitus (punainen)", C: "Huomio (keltainen)", A: "Huomautus", S: "Tilatieto", N: "Lisätieto"};
 function tkFault(m) {
-  const f = String(m.text || "").match(/^\s*(\d\d)(\d\d)(F\d{4})\s+\d{2}[A-Za-z]{3}\d{4}\s+(\d\d):(\d\d):(\d\d)\s+([A-Z][A-Z-]*(?: [A-Z-]+)*)\s+\d+\s*$/); if (!f) return null;
-  const sys = +f[1] >= 70 && +f[1] <= 80 ? "Moottorit" : TK_ATA[+f[1]], at = tkClock(f[4] * 3600 + f[5] * 60 + +f[6]), ph = TK_PHASE[f[7].replace(/ /g, "")] ? T(TK_PHASE[f[7].replace(/ /g, "")]) : f[7].toLowerCase();
-  return {title: T("Vikailmoitus"), maybe: true, sum: [sys ? T(sys) : `ATA ${f[1]}`, ph, at], rows: [[T("Järjestelmä"), (sys ? T(sys) + " " : "") + `(ATA ${f[1]}-${f[2]})`], [T("Vian koodi"), f[3]], [T("Lennon vaihe"), ph], [T("Kellonaika"), at]], eng: [], more: []};
+  const f = String(m.text || "").match(/^\s*(\d\d)(\d)(?:(\d)(F\d{4})|([WCASN])(\d\d))\s+\d{2}[A-Za-z]{3}\d{4}\s+(\d\d):(\d\d):(\d\d)\s+([A-Z][A-Z-]*(?: [A-Z-]+)*)\s+\d+\s*$/); if (!f) return null;
+  const sys = +f[1] >= 70 && +f[1] <= 80 ? "Moottorit" : TK_ATA[+f[1]], at = tkClock(f[7] * 3600 + f[8] * 60 + +f[9]), k = f[10].replace(/ /g, ""), ph = TK_PHASE[k] ? T(TK_PHASE[k]) : f[10].toLowerCase(), lv = f[5], known = lv && TK_A220[f[1] + f[2] + lv + f[6]];
+  const rows = [["Viesti ohjaamossa", known ? `${T(known[1])} (${known[0]})` : ""], ["Taso", lv ? T(TK_LEVEL[lv]) : ""], ["Järjestelmä", (sys ? T(sys) + " " : "") + `(ATA ${f[1]}-${f[2]}${f[3] || "0"})`], [lv ? "Viestin koodi" : "Vian koodi", lv ? f[1] + f[2] + lv + f[6] : f[4]], ["Lennon vaihe", ph], ["Kellonaika", at]];
+  return {title: T(!lv ? "Vikailmoitus" : lv === "W" || lv === "C" ? "Koneen varoitus" : "Koneen ilmoitus"), maybe: !!(known && known[2]), sum: [known ? T(known[1]) : sys ? T(sys) : `ATA ${f[1]}`, ph, at], rows: rows.filter(r => r[1]).map(r => [T(r[0]), r[1]]), eng: [], more: []};
 }
 // Airbusin huoltojärjestelmän viesti (A350) on XML:ää. Pieni lukija riittää: keskeneräisestäkin viestistä saadaan alku, eikä viitteitä avata.
 function tkXml(t) {
