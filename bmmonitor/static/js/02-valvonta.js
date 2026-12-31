@@ -97,18 +97,20 @@ $("vlOn").onchange = () => valvToggle("adsb", $("vlOn").checked);
 $("vaCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-map"); };
 $("vlCfg").onclick = e => { e.preventDefault(); showTab("aprs"); unfold("aprs-g-map"); };
 // ---------- ACARS/VDL2 (oma vastaanotin; vain paikallisesti) ----------
-let ACARS = [], acCount = -1, acBusy = false, acAt = 0;
+let ACARS = [], ACAIR = [], ACGS = [], acNews = -1, acCount = -1,          // ACAIR ja ACGS: koneet ja maa-asemat VDL2-yhteyskehyksistä
+  acBusy = false, acAt = 0;
 const ACARS_LABEL = {"H1": "viesti (FMS/CMU)", "SA": "yhteysilmoitus", "Q0": "yhteyskoe", "_d": "kuittaus", "5Z": "lentoyhtiön viesti", "80": "lentoyhtiön viesti",
   "10": "OOOI", "11": "OOOI", "12": "OOOI", "14": "OOOI", "15": "OOOI", "16": "OOOI", "QQ": "OOOI", "B9": "ATIS-pyyntö", "A9": "ATIS", "B6": "ADS-C", "BA": "CPDLC", "AA": "CPDLC", "CPDLC": "lennonjohdon viesti"};
 try { $("acTextOnly").checked = localStorage.getItem("bmm.acAll") !== "1"; } catch (e) { $("acTextOnly").checked = true; }
 async function acLoad(force) {
   const A = S && S.acars; if (!A || !A.enabled || acBusy) return;
-  if (!force && A.count === acCount && Date.now() - acAt < 60000) return;
+  if (!force && A.count === acCount && A.news === acNews && Date.now() - acAt < 60000) return;
   acBusy = true;
-  try { const j = await (await fetchT("/api/acars" + ($("acTextOnly").checked ? "" : "?all=1"), 20000)).json(); if (j.ok) { ACARS = j.msgs || []; acCount = j.count; acAt = Date.now(); } }
+  try { const j = await (await fetchT("/api/acars" + ($("acTextOnly").checked ? "" : "?all=1"), 20000)).json(); if (j.ok) { ACARS = j.msgs || []; ACAIR = j.air || []; ACGS = j.ground || []; acCount = j.count; acNews = j.news; acAt = Date.now(); } }
   catch (e) { /* */ }
   acBusy = false;
   if (TAB === "valvonta") renderAcars();
+  if (TAB === "aprs" && (ACARS.length || ACAIR.length)) { tkLoad(); if (covAdsb && covMap && covMap.hasLayer(covAdsb)) renderAdsb(); }
 }
 function acarsFor(a) {     // ADS-B-kortti: saman koneen viimeisimmät viestit
   if (!ACARS.length) return [];
@@ -124,7 +126,8 @@ function renderAcars() {
     : srcs.length ? srcs.map(x => `<span class="${x.error ? "bad" : x.n ? "ok" : "muted"}">${x.error ? "✕" : "●"} ${esc(x.src.startsWith("sdr:") ? T("SDR-tikku") + " " + x.src.slice(4) : x.src)}${x.error ? ": " + esc(x.error)
       : x.n ? " · " + esc(T("{n} viestiä, viimeisin {a}", {n: x.n, a: ago(x.last)})) : " · " + esc(T("odottaa viestejä"))}</span>`).join(" · ")
       : own ? "" : `<span class="warn">${esc(T("Ei lähteitä: valitse SDR-tikku, UDP-portti tai acars_router."))}</span>`;
-  if (c.enabled && ACARS.length) tkLoad();
+  if (c.enabled && (ACARS.length || ACGS.length)) tkLoad();
+  const gt = c.enabled ? msgGround() : ""; if ($("acGround").textContent !== gt) $("acGround").textContent = gt;
   const q = $("acFind").value.trim().toUpperCase();
   const list = ACARS.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text].some(v => String(v || "").toUpperCase().includes(q)));
   $("acCount").textContent = c.enabled && ACARS.length ? `· ${list.length}` : "";
@@ -216,25 +219,26 @@ function renderValv() {
   const th = texts.map(t => `<tr><td class="muted">${esc(fmtTime(t.time))}</td><td><b>${esc(aisWho(t.mmsi, t.name))}</b>${AIS_SENDERS[t.kind] ? ` <span class="${t.kind === "sart" ? "bad" : "muted"}">${esc(T(AIS_SENDERS[t.kind]))}</span>` : ""}<div class="muted">→ ${esc(t.to ? aisWho(t.to, t.to_name) : T("kaikille"))}</div></td><td>${esc(t.text)}${t.n > 1 ? ` <span class="muted">×${t.n}</span>` : ""}</td></tr>`).join("");
   if ($("vaTexts").dataset.h !== th) { $("vaTexts").innerHTML = th; $("vaTexts").dataset.h = th; }
   // lentokoneet
-  const planeTxt = new Map(valvPlanes.map(a => [a, acarsFor(a)[0]]).filter(x => x[1]));
-  let planes = valvPlanes.filter(a => (!$("vlEmergOnly").checked || a.emergency) && (!$("vlTextOnly").checked || planeTxt.has(a)));
+  const allPlanes = dc.enabled ? valvPlanes.concat(msgPlanes(valvPlanes)) : valvPlanes;          // myös koneet, joiden paikka on viesteistä
+  const planeTxt = new Map(allPlanes.map(a => [a, acarsFor(a)[0]]).filter(x => x[1]));
+  let planes = allPlanes.filter(a => (!$("vlEmergOnly").checked || a.emergency) && (!$("vlTextOnly").checked || planeTxt.has(a)));
   planes.sort((a, b) => (b.emergency ? 1 : 0) - (a.emergency ? 1 : 0) || (a.km ?? 1e9) - (b.km ?? 1e9));
   $("vlOwnL").style.display = adsbIsOwn(dc) ? "" : "none"; $("vlOwn").checked = dc.own_only !== false;
   const ls = [!home ? `<span class="warn">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</span>` : "",
-    !dc.enabled ? esc(T("Haku pois päältä")) : P.ok === false ? `<span class="bad">${esc(P.error || "")}</span>`
+    !dc.enabled ? esc(T("Haku pois päältä")) : dc.source === "sdr" && !valvPlanes.length && allPlanes.length ? esc(msgPlanesText(allPlanes.length)) : P.ok === false ? `<span class="bad">${esc(P.error || "")}</span>`
       : [esc(T("Lähde: {s}", {s: adsbSrcName()})), P.both ? `<span class="ok">${esc(T("oma vastaanotin kuulee {n}", {n: P.own || 0}))}</span>` : "", P.note ? `<span class="warn">${esc(P.note)}</span>` : "", P.updated ? esc(T("päivitetty {ago}", {ago: ago(P.updated)})) : ""].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
   if ($("vlState").dataset.h !== ls) { $("vlState").innerHTML = ls; $("vlState").dataset.h = ls; }
   const em = valvPlanes.filter(a => a.emergency).length;
-  gchip("vlChip", [["muted", T("{n} lentokonetta", {n: valvPlanes.length})], dc.enabled ? ["muted", adsbSrcName()] : null, em ? ["bad", T("hätäkoodi: {n}", {n: em})] : null,
+  gchip("vlChip", [["muted", T("{n} lentokonetta", {n: allPlanes.length})], dc.enabled ? ["muted", adsbSrcName()] : null, em ? ["bad", T("hätäkoodi: {n}", {n: em})] : null,
     dc.alert ? ["ok", T("hätäkoodit päällä")] : ["muted", T("hätäkoodit pois")]]);
   const spd = a => a.kmh == null ? "" : IMPERIAL() ? Math.round(a.kmh / 1.609) + " mph" : a.kmh + " km/h";
   const own = adsbIsOwn(dc) && dc.own_only !== false;          // kaikki koneet omalta vastaanottimelta: lähteen tilalla kuulemisaika (lista haetaan 15 s välein)
   $("vlLast").textContent = T(own ? "Kuultu" : "Lähde");
-  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}${own ? ` title="${esc(T("Kuultu") + " " + fmtTime(a.heard || a.ts))}"` : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, tkShort(planeTxt.get(a))) : ""}</td>
+  const ph = planes.slice(0, 200).map(a => `<tr${a.emergency ? ' class="live"' : ""}${own ? ` title="${esc(T("Kuultu") + " " + fmtTime(a.heard || a.ts))}"` : ""}><td><b>${esc(a.call || a.reg || a.hex.toUpperCase())}</b>${a.reg && a.call ? ` <span class="muted">${esc(a.reg)}</span>` : ""}${a.msg ? ` <span class="muted">(${esc(T("paikka viestistä"))})</span>` : ""}${planeTxt.has(a) ? valvMsgLine(planeTxt.get(a).t, tkShort(planeTxt.get(a))) : ""}</td>
     <td class="muted">${esc(a.type || "")}</td><td class="num">${esc(a.ground ? "GND" : a.fl != null ? "FL" + String(Math.max(0, a.fl)).padStart(3, "0") : "")}</td>
     <td class="num">${esc(spd(a))}</td><td class="num">${a.km != null ? esc(D(a.km, a.km < 10 ? 1 : 0)) : ""}</td>
     <td>${a.emergency ? `<span class="bad">${esc(a.squawk + " " + T(ADSB_EMG[a.emergency]))}</span>` : esc(a.squawk || "")}</td>
-    ${own ? `<td class="muted">${esc(heardAgo(a.heard || a.ts, 30))}</td>` : `<td>${a.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td>`}</tr>`).join("");
+    ${own ? `<td class="muted">${esc(heardAgo(a.heard || a.ts, a.msg ? 60 : 30))}</td>` : `<td>${a.msg ? `<span class="muted">${esc(heardAgo(a.ts))}</span>` : a.rf ? `<span class="ok">${esc(T("radio"))}</span>` : `<span class="muted">${esc(T("verkko"))}</span>`}</td>`}</tr>`).join("");
   if ($("vlBody").dataset.h !== ph) { $("vlBody").innerHTML = ph; $("vlBody").dataset.h = ph; }
   $("vlEmpty").style.display = planes.length ? "none" : "";
 }

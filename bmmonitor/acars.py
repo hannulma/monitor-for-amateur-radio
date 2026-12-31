@@ -7,7 +7,7 @@ Lähteet (ohjelma ei hae mitään internetistä eikä välitä viestejä eteenp�
   15555 (VDLM2) ja 15556 (HFDL); ohjelma yhdistää niihin ja yhdistää katkon jälkeen uudelleen.
 Tuetut JSON-muodot: acarsdec/vdlm2dec (tail, flight, label, text, freq), dumpvdl2 (vdl2.avlc.acars), dumphfdl
 (hfdl.lpdu…acars). parse() tekee niistä yhteisen muodon. Pitkän viestin palat näytetään, kunnes koko viesti on koossa.
-Lennonjohdon viestit (CPDLC, dumpvdl2:n x25-osa): cpdlc.py. Selkokielinen tulkinta tehdään selaimessa (static/js/23-tulkki.js)."""
+Lennonjohdon viestit (CPDLC, dumpvdl2:n x25-osa): cpdlc.py. Koneiden paikat ja maa-asemat yhteyskehyksistä: vdl2link.py. Selkokielinen tulkinta tehdään selaimessa (static/js/23-tulkki.js)."""
 from __future__ import annotations
 
 import asyncio
@@ -17,11 +17,12 @@ import re
 import time
 from collections import deque
 
-from . import cpdlc
+from . import cpdlc, vdl2link
 
 log = logging.getLogger("bmmonitor.acars")
 
 KEEP = 500
+BIG = 30_000                 # kootun tiedoston enimmäispituus merkkeinä
 DEFAULT_ACARS = {"enabled": False, "udp": "5550, 5555", "tcp": "", "text_only": True}
 HOSTPORT_RE = re.compile(r"^([A-Za-z0-9.-]{1,253}|\[[0-9A-Fa-f:.]{2,45}\]):(\d{1,5})$")
 
@@ -98,22 +99,44 @@ def _part(a: dict) -> bool:
 
 
 def _num(m: dict) -> str:
-    """Viestin numero ilman lohkon järjestyskirjainta: D55A ja D55B ovat saman viestin palat."""
+    """Viestin numero ilman lohkon järjestyskirjainta: D55A ja D55B ovat saman viestin palat. Osiin jaetulla tiedostolla sen numero."""
+    if m.get("mf") is not None:
+        return f"F{m['mf']}"
     return m["msgno"][:3] if re.fullmatch(r"[A-Z]\d\d[A-Z]?", m["msgno"]) else m["msgno"]
 
 
 def _join(m: dict, old: dict | None) -> dict:
     """Saman viestin kuullut palat yhdeksi riviksi järjestyksessä; puuttuvan kohdalla on …"""
-    seq = m["msgno"][3:4] or m["msgno"]
+    seq = f"{m['seg']:03d}" if m.get("mf") is not None else m["msgno"][3:4] or m["msgno"]
+    first = "001" if m.get("mf") is not None else "A"
     bits = {**((old or {}).get("bits") or {}), seq: m["text"]}
     text, prev = "", None
     for s in sorted(bits):
-        gap = prev is not None and len(s) == len(prev) == 1 and ord(s) - ord(prev) > 1
+        gap = prev is not None and (int(s) - int(prev) > 1 if first == "001" else len(s) == len(prev) == 1 and ord(s) - ord(prev) > 1)
         text += (" … " if gap else "") + bits[s]
         prev = s
-    if sorted(bits)[0] > "A" and len(seq) == 1:
+    if sorted(bits)[0] > first and len(seq) == len(first):
         text = "…" + text
     return {**m, "text": text[:3000], "bits": bits, "k": (old or {}).get("k") or f"{_num(m)}@{m['t']:.0f}"}
+
+
+def _file(a: dict) -> dict:
+    """Useaan viestiin jaettu pakattu tiedosto (MIAM): libacars kokoaa ja avaa sen viimeisen osan kohdalla. Yhteen viestiin mahtuvan
+    pakkauksen avaa selaimen tulkki."""
+    mi = a.get("miam") if isinstance(a.get("miam"), dict) else {}
+    req, seg = mi.get("file_transfer_request"), mi.get("file_segment")
+    f = req if isinstance(req, dict) else seg if isinstance(seg, dict) else None
+    if f is None or not isinstance(f.get("file_id"), int):
+        return {}
+    out = {"mf": f["file_id"], "seg": 0 if f is req else int(f.get("segment_id") or 0), "part": True}
+    out["text"] = "" if f is req else str(a.get("msg_text") or "")[7:3000]          # ilman osan otsikkoa (S, tiedosto, osa)
+    pdu = _find(f, "data") if f is seg and isinstance(f.get("miam_core"), dict) else None
+    ac = (pdu or {}).get("acars") if isinstance((pdu or {}).get("acars"), dict) else {}
+    msg = ac.get("message") or _find(pdu or {}, "message")
+    text = msg.get("text") if isinstance(msg, dict) else None
+    if isinstance(text, str) and text.strip():
+        out.update(part=False, text=text[:BIG], inner={"l": str(ac.get("label") or "")[:4], "s": str(ac.get("sublabel") or "")[:4]})
+    return out
 
 
 def _parse_atc(v: dict, avlc: dict) -> dict | None:
@@ -146,7 +169,7 @@ def parse(obj: dict) -> dict | None:
                 "reg": str(a.get("reg") or "").lstrip(".").upper()[:10], "flight": str(a.get("flight") or "").upper()[:10],
                 "label": str(a.get("label") or "")[:4], "text": str(a.get("msg_text") or "")[:3000],
                 "msgno": str(a.get("msg_num") or "") + str(a.get("msg_num_seq") or ""),
-                "level": v.get("sig_level"), "up": up, "part": _part(a)}
+                "level": v.get("sig_level"), "up": up, "part": _part(a), "gs": str((src if up else dst).get("addr") or "").upper()[:6], **_file(a)}
     if isinstance(obj.get("hfdl"), dict):
         h = obj["hfdl"]
         a = _find(h, "acars")
@@ -191,10 +214,11 @@ class AcarsFeed:
         self.msgs: deque[dict] = deque(maxlen=KEEP)
         self.seen: deque[tuple] = deque(maxlen=200)
         self.names: dict[str, tuple] = {}         # osoite → (tunnus, lento, aika)
+        self.links = vdl2link.Links()
         self.sources: dict[str, dict] = {}
         self.transports = []
         self.tasks: list[asyncio.Task] = []
-        self.count = 0
+        self.count = self.news = 0
         self.wake = asyncio.Event()
 
     @property
@@ -210,9 +234,16 @@ class AcarsFeed:
             if not line.startswith("{"):
                 continue
             try:
-                m = parse(json.loads(line))
+                o = json.loads(line)
+                m = parse(o)
             except (ValueError, TypeError):
-                m = None
+                o = m = None
+            try:
+                if isinstance(o, dict) and isinstance(o.get("vdl2"), dict) and self.links.add(o["vdl2"]):
+                    self.news += 1                  # selain hakee uudet paikat, vaikka tekstiviestejä ei tulisi
+                    self.mon.dirty = True
+            except (ValueError, TypeError, KeyError, AttributeError) as e:
+                log.debug("VDL2-yhteyskehys: %s", e)
             st = self.sources.setdefault(src, {"n": 0, "last": None, "error": None, "ok": True})
             st["last"] = time.time()
             if m is None:
@@ -233,13 +264,17 @@ class AcarsFeed:
             elif m["hex"] in self.names:
                 reg, flight, t = self.names[m["hex"]]
                 m = {**m, "reg": reg, "flight": m["flight"] or (flight if m["t"] - t < 3 * 3600 else "")}
-        if m["text"]:                            # saman viestin aiemmat palat: uusi pala liitetään niihin, koko viesti korvaa ne
+        if m["text"] or m.get("mf") is not None:          # saman viestin aiemmat palat: uusi pala liitetään niihin, koko viesti korvaa ne
             old = [x for x in self.msgs if x.get("part") and x["hex"] == m["hex"] and x["reg"] == m["reg"] and x["label"] == m["label"]
-                   and x["up"] == m["up"] and abs(m["t"] - x["t"]) < (900 if _num(m) else 60) and _num(x) == _num(m)]
+                   and x["up"] == m["up"] and abs(m["t"] - x["t"]) < (900 if _num(m) else 60)
+                   and (_num(x) == _num(m) or (m.get("mf") is not None and x.get("mf") is None and x["msgno"][:3] == m["msgno"][:3]))]
             for p in old:
                 self.msgs.remove(p)
+            old = [x for x in old if x.get("mf") == m.get("mf")]
             if m.get("part"):
                 m = _join(m, old[0] if old else None)
+            elif m.get("mf") is not None and old:
+                m = {**m, "k": old[0].get("k")}
         self.msgs.appendleft(m)
         self.count += 1
         self.mon.dirty = True
@@ -320,7 +355,12 @@ class AcarsFeed:
                 ("SE-RKA", "SK1710", "4AC9E1", "SA", "0EV120513V/"),
                 ("OH-ATN", "AY653", "461F91", "Q0", ""),
                 ("OH-ATP", "AY317", "461F92", "B9", "/EFVA.TI2/024EFVAA49BA"),
-                ("ES-ACC", "LO751", "511234", "80", "3401/ETA HEL 1315 FOB 0058 GATE 22")]
+                ("ES-ACC", "LO751", "511234", "80", "3401/ETA HEL 1315 FOB 0058 GATE 22"),
+                ("OH-LZE", "AY1382", "461F93", "38", "/AY1382/301226/E 24.158/N 60.690/15072/-------/      /- 20/21770/ 23/\r\n52/")]
+        gs, air = {"addr": "10AB20", "type": "Ground station"}, {"addr": "511234", "type": "Aircraft", "status": "Airborne"}
+        for src, dst, par in ((gs, {}, [{"name": "nearest_airport_id", "value": "EFHK"}, {"name": "gs_location", "value": {"lat": 60.3, "lon": 25.0}}]),
+                              (air, gs, [{"name": "ac_location", "value": {"loc": {"lat": 59.6, "lon": 25.6}, "alt": 21000}}, {"name": "dst_airport", "value": "EFHK"}])):
+            self.links.add({"t": {"sec": time.time()}, "avlc": {"src": src, "dst": dst, "xid": {"vdl_params": par}}})
         i = 0
         while True:
             reg, fl, hx, lab, txt = demo[i % len(demo)]
@@ -333,7 +373,7 @@ class AcarsFeed:
             await asyncio.sleep(random.uniform(6, 14))
 
     def snapshot(self) -> dict:
-        return {"enabled": bool(self.cfg.get("enabled")), "count": self.count,
+        return {"enabled": bool(self.cfg.get("enabled")), "count": self.count, "news": self.news,
                 "sources": [{"src": k, **v} for k, v in self.sources.items()]}
 
     def messages(self, text_only: bool | None = None, hexes: set | None = None, limit: int = 300) -> list[dict]:

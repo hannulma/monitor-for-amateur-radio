@@ -2,6 +2,7 @@
 
 python3 tools/sdrtest/make_signals.py adsb <tiedosto> [sekuntia]   → kolme lentokonetta Etelä-Suomen yllä, 2,4 MS/s
 python3 tools/sdrtest/make_signals.py ft8|ft4 <tiedosto>   → kolmen aseman viestit äänenä (raaka, 48 kHz, 16-bittinen mono, 15 s)
+python3 tools/sdrtest/make_signals.py vdl2more <tiedosto>  → yhteydenavaus, maa-asema, sijainti ja osiin jaettu pakattu viesti
 python3 tools/sdrtest/make_signals.py vdl2 <tiedosto> <kHz> [<kHz> …]  → ACARS-viesti VDL2-kanavalla näin kaukana keskitaajuudesta, 1,05 MS/s
 python3 tools/sdrtest/make_signals.py ais <tiedosto> [sekuntia]   → kolme laivaa Helsingin edustalla, molemmat AIS-kanavat, 1,536 MS/s
 """
@@ -150,6 +151,25 @@ def acars_frame(icao, reg, flight, label, text, msgno="M01A"):
     return p + bytes([f & 255, f >> 8])
 
 
+def xid_frame(icao, dst_airport, lat, lon, alt_ft, gs=0x10AB20):
+    """Koneen yhteydenavaus maa-asemaan (XID, Link Establishment): paikka 0,1 asteen ja korkeus 1000 jalan tarkkuudella, määräkenttä."""
+    loc = ((round(lat * 10) & 0xFFF) << 12 | round(lon * 10) & 0xFFF).to_bytes(3, "big") + bytes([round(alt_ft / 1000)])
+    return _xid(_addr(4, gs, False) + _addr(1, int(icao, 16), True), 0xBF, [(1, b"\x00"), (0x83, dst_airport.encode()), (0x84, loc)])
+
+
+def gsif_frame(airports, near, lat, lon, gs=0x10AB20):
+    """Maa-aseman oma lähetys (GSIF): kentät, joita se palvelee, ja aseman paikka."""
+    loc = ((round(lat * 10) & 0xFFF) << 12 | round(lon * 10) & 0xFFF).to_bytes(3, "big")
+    return _xid(_addr(7, 0xFFFFFF, False) + _addr(4, gs, True), 0xAF, [(0xC1, airports.encode()), (0xC3, near.encode()), (0xC8, loc)])
+
+
+def _xid(addr, ctl, params):
+    body = b"".join(bytes([i, len(v)]) + v for i, v in params)
+    p = addr + bytes([ctl, 0x82, 0xF0]) + len(body).to_bytes(2, "big") + body
+    f = _crc16(p, 0xFFFF, 0xFFFF)
+    return p + bytes([f & 255, f >> 8])
+
+
 def _burst(frame):
     flag = [0, 1, 1, 1, 1, 1, 1, 0]
     bs, ones = [], 0
@@ -190,13 +210,32 @@ def _rc(t, a=0.6):
 
 def vdl2(path, offs_khz):
     msgs = [("461E2A", "OH-LWA", "AY0007", "H1", "TESTI 1 FL360 ETA 1242"), ("4AC9E1", "SE-RKA", "SK1734", "80", "POSN60120E024560 FL310")]
+    vdl2_frames(path, [(acars_frame(*msgs[j % 2], msgno=f"M{j + 1:02d}A"), off) for j, off in enumerate(offs_khz)])
+
+
+# Julkinen näyte: acars-decoder-typescript (MIT), miam-fixtures.json "v1_deflate_a350_rep216", tunnukset keksittyjä
+MIAM = ("22!<<,(/l\"8X0NqZ+!'s.16q5u3#f$E?|78N:\\JhRU\\Ps)o3[uJW9In`*.&])8=LA-0/4,nQQ2XTUp[a@-fUc&ulQnEc]=PCC7*^PGTgf*7b_9gAa4dgi\\jN)b)KdZuU^j+5B\"dI]`U8PidMgolb8fO:20=bu[`_t9Mij\\"
+        ".20Q'NfWAMrd[ai';`&4r;R+0c38bI(<</T/4LiO!qb`FJ?V++MVmS=+Hl3..f")
+
+
+def vdl2_more(path):
+    """Yhteydenavaus, maa-aseman tiedot, sijaintiraportti ja kahteen osaan jaettu pakattu tiedosto (MIAM)."""
+    a = ("4AC9E1", "SE-RKA", "SK1734")
+    half = len(MIAM) // 2
+    parts = [f"F007{len(MIAM):06d}261231235900", "S007001" + MIAM[:half], "S007002" + MIAM[half:]]
+    vdl2_frames(path, [(gsif_frame("EFHKEFTU", "EFHK", 60.3, 24.9), 125), (xid_frame("461E2A", "EGLL", 60.8, 23.9, 21000), 125),
+                       (acars_frame(*a, "38", "/SK1734/311226/E 24.658/N 60.590/15072/-------/      /- 20/21770/ 23/\r\n52/", "M10A"), -75)]
+                + [(acars_frame(*a, "MA", t, f"M{11 + i}A"), 125) for i, t in enumerate(parts)])
+
+
+def vdl2_frames(path, frames):
     k = [_rc(i / SPS - 4) for i in range(8 * SPS)]
-    n = int(VRATE * 0.6)
+    n = int(VRATE * (0.3 + 0.1 * max(3, len(frames) if len(frames) < 4 else len(frames) * 2)))
+    gap = 0.1 if len(frames) < 4 else 0.2
     re, im = [0.0] * n, [0.0] * n
-    for j, off in enumerate(offs_khz):
-        m = msgs[j % 2]
-        ph = _burst(acars_frame(*m, msgno=f"M{j + 1:02d}A"))
-        s0 = int(VRATE * 0.05) + j * int(VRATE * 0.1)
+    for j, (frame, off) in enumerate(frames):
+        ph = _burst(frame)
+        s0 = int(VRATE * 0.05) + j * int(VRATE * gap)
         w = 2 * math.pi * off * 1000 / VRATE
         L = (len(ph) + 8) * SPS
         br, bi = [0.0] * L, [0.0] * L
@@ -373,6 +412,8 @@ if __name__ == "__main__":
         ftx(sys.argv[2], sys.argv[1])
     elif len(sys.argv) >= 4 and sys.argv[1] == "vdl2":
         vdl2(sys.argv[2], [float(x) for x in sys.argv[3:]])
+    elif len(sys.argv) == 3 and sys.argv[1] == "vdl2more":
+        vdl2_more(sys.argv[2])
     elif len(sys.argv) >= 3 and sys.argv[1] == "ais":
         ais(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 6.0)
     else:

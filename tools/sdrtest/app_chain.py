@@ -30,6 +30,9 @@ def signals():
     (tmp / "m.txt").write_bytes(b"OH2BEA-9>APDW18,WIDE1-1:!6010.00N/02456.00E>Testi\n")
     subprocess.run([str(dw / f"gen_packets{EXE}"), "-r", "48000", "-o", str(tmp / "t.wav"), str(tmp / "m.txt")], check=True, cwd=str(dw), stdout=subprocess.DEVNULL)
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "vdl2", str(tmp / "v.iq"), "125", "-75"], check=True)
+    subprocess.run([sys.executable, str(HERE / "make_signals.py"), "vdl2more", str(tmp / "v2.iq")], check=True)
+    with open(tmp / "v.iq", "ab") as f:
+        f.write((tmp / "v2.iq").read_bytes())
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "ais", str(tmp / "s.iq"), "6"], check=True)
     for k in ("ft8", "ft4"):
         subprocess.run([sys.executable, str(HERE / "make_signals.py"), k, str(tmp / f"{k}.raw")], check=True)
@@ -107,6 +110,9 @@ async def main():
     m = mon.acars.msgs[0]
     assert m["reg"] in ("OH-LWA", "SE-RKA") and m["kind"] == "VDL2" and m["freq"] in (136.975, 136.775), m
     print(m)
+    await until("kahteen osaan jaettu pakattu viesti aukesi", lambda: any("TOO MUCH WASTE" in x["text"] and x.get("inner") == {"l": "H1", "s": "DF"} for x in mon.acars.msgs))
+    await until("koneen paikka yhteydenavauksesta ja maa-asema", lambda: any(x["hex"] == "461E2A" and x.get("pt") and x["dst"] == "EGLL" for x in mon.acars.links.aircraft(mon.acars.names))
+                and any(g.get("apt") == "EFHK" for g in mon.acars.links.ground()))
     procs += [hub.jobs[x][k] if k == "dec" else hub.jobs[x][k].proc for x in (a, b) for k in ("stick", "dec")]
     sdr.SLOT.update(adsb=8, vdl2=5)
     mon.acars.seen.clear()

@@ -2,6 +2,29 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b7",
+      "date": "2026-12-31",
+      "new": [
+        {
+          "fi": "Lentokoneet kartalle myös viesteistä: kone, joka kertoo VDL2- tai ACARS-viestissä paikkansa, näkyy violettina kartan lentokonetasolla ja lentokonelistalla, vaikka ADS-B ei kuuluisi. Merkissä näkyy, milloin paikka on kuultu. Valinta on Lentokoneet-valikossa.",
+          "en": "Aircraft on the map from messages too: an aircraft that reports its position in a VDL2 or ACARS message is shown in violet on the aircraft layer and in the aircraft list, even when no ADS-B is heard. The marker tells when the position was heard. The choice is in the Aircraft menu."
+        },
+        {
+          "fi": "Koneen määräkenttä ja maa-asema näkyvät koneen kortissa, kun kone kertoo ne avatessaan VDL2-yhteyden. Viestien tilarivillä näkyvät kuullut maa-asemat.",
+          "en": "An aircraft's destination and ground station are shown in its card when it reports them while opening a VDL2 connection. The status line of the messages shows the ground stations heard."
+        },
+        {
+          "fi": "Airbus A350:n huoltojärjestelmän viestit selkokielellä: reitti, järjestelmä, vaikutus, tärkeys ja aika.",
+          "en": "Airbus A350 maintenance system messages in plain language: route, system, effect, priority and time."
+        },
+        {
+          "fi": "Useaan viestiin jaetut pakatut tiedostot kootaan ja avataan, kun kaikki osat on kuultu SDR-tikulla.",
+          "en": "Packed files split over several messages are put together and opened once every part has been heard with the SDR dongle."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.56.0b6",
       "date": "2026-12-31",
       "new": [

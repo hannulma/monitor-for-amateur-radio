@@ -605,6 +605,17 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
 - **VDL2 channels** (`sdr.py`): `vdl2_channels(country, own)`; a stick's own list is `vdl2` (136.400–137.300 MHz in 25 kHz steps, at most
   8, missing = automatic). `vdl2_center()` moves the centre by 12.5 kHz when 136.850 is chosen, so that no channel sits on the DC spike.
   `_channel()` counts messages and frames per channel; the snapshot has `chan` = [[hz, messages, frames, last], …].
+- **Aircraft from messages (0.56.0b7)**: `vdl2link.py` reads the frames without text: XID from an aircraft (`ac_location` with 0.1° and
+  1000 ft resolution, `dst_airport`), XID from a ground station (`nearest_airport_id`, `airport_coverage`, `gs_location`) and the ATN
+  logon (`atn_context_mgmt_logon_request`: flight, departure, destination). `GET /api/acars` returns them as `air` and `ground`; `news`
+  in the state tells the browser to fetch again. `static/js/24-viestikoneet.js` combines them with positions the interpreter finds in the
+  texts (`tkPos`), drops aircraft that ADS-B already shows, positions older than 30 min and VDL2/ACARS positions more than 600 km from
+  home, and draws the rest on the ADS-B layer (`msg: true`). Setting `adsb.msg_pos`. Nothing is sent anywhere.
+- **Split MIAM files**: dumpvdl2 is built with zlib (inflate only, static), so libacars reassembles and unpacks files sent as "F" and "S"
+  frames. `_file()` in `acars.py` keeps the parts on one row (`mf` = file id, `seg`) and takes the inner text and its label (`inner`)
+  from the last part. Single-message MIAM ("T") is still unpacked in the browser.
+- **Airbus maintenance XML** (`<RTR>…<IDCMS>`, label MA): `tkXml()` is a small tolerant reader without entities or DTDs, `tkCms()` shows the
+  route, ATA chapter, effect, description, priority and time of each fault.
 
 ## Port calls and winter navigation on the ship layer (0.41)
 

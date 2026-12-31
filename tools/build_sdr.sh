@@ -28,6 +28,8 @@ D1090_REPO=https://github.com/flightaware/dump1090
 D1090_REF=465e06330372ab0586a6a5063c66b60a8750f2b6      # lokakuu 2026
 ACARS_REPO=https://github.com/szpajder/libacars
 ACARS_REF=88402846bd0521627503e13c7c69e513f37979a0      # 2.2.3 (marraskuu 2026)
+ZLIB_REPO=https://github.com/madler/zlib
+ZLIB_REF=da607da739fa6047df13e66a2af6b8bec7c2a498       # 1.3.2 (zlib-lisenssi)
 VDL2_REPO=https://github.com/szpajder/dumpvdl2
 VDL2_REF=686e87f2294ef6275855ba7364bd4bb9a0f8f56a      # 2.7.0 (elokuu 2026)
 FT8_REPO=https://github.com/kgoba/ft8_lib
@@ -160,6 +162,7 @@ cp COPYING "$OUT/LICENSE-dump1090.txt"
 echo "== libacars $ACARS_REF ja dumpvdl2 $VDL2_REF"
 cd "$WORK"
 fetch "$ACARS_REPO" "$ACARS_REF" libacars
+fetch "$ZLIB_REPO" "$ZLIB_REF" zlib
 fetch "$VDL2_REPO" "$VDL2_REF" dumpvdl2
 CM=(-DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.6 -G "Unix Makefiles")
 [ "$OS" = Darwin ] && CM+=(-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0)
@@ -168,18 +171,22 @@ mkdir -p "$WORK/pc" "$WORK/acars/lib"
 quiet() { "$@" >"$WORK/log" 2>&1 || { grep -E "error|undefined|Error" "$WORK/log" | head -60; tail -20 "$WORK/log"; return 1; }; }
 ( # MSYS: C11-tila piilottaa muuten mm. funktion strsep, eikä alloca tule stdlib.h:sta
   [ "$OS" = Windows ] && { export PATH=/usr/bin CC=/usr/bin/gcc; CM+=("-DCMAKE_C_FLAGS=-D_GNU_SOURCE -include alloca.h"); }
-  # MIAM-pakkaus (zlib), XML ja OHMA jätetään pois: niiden sisältö näkyy viestissä sellaisenaan
-  quiet cmake -S libacars -B acars-build "${CM[@]}" -DZLIB=OFF -DLIBXML2=OFF -DJANSSON=OFF
+  # zlib: libacars avaa pakatut MIAM-viestit ja kokoaa useaan osaan jaetut tiedostot. Vain purkupuoli, staattisena ja omalla nimellä,
+  # jottei linkitys osu järjestelmän omaan kirjastoon. XML:n muotoilu ja OHMAn JSON jätetään pois: ne tehdään selaimessa.
+  for f in adler32 crc32 inffast inflate inftrees zutil; do ${CC:-gcc} -std=gnu11 -O2 -w $ARCHS -Izlib -c "zlib/$f.c" -o "acars/lib/$f.o"; done
+  if [ "$OS" = Darwin ]; then libtool -static -o acars/lib/libbmmz.a acars/lib/*.o; else ar rcs acars/lib/libbmmz.a acars/lib/*.o; fi
+  quiet cmake -S libacars -B acars-build "${CM[@]}" -DZLIB=ON -DZLIB_LIBRARY="$WORK/acars/lib/libbmmz.a" -DZLIB_INCLUDE_DIR="$WORK/zlib" -DLIBXML2=OFF -DJANSSON=OFF
+  grep -rq "define WITH_ZLIB" acars-build || { echo "libacars: zlib ei tullut mukaan"; exit 1; }
   quiet cmake --build acars-build -j"$JOBS" --target acars_static -- -k
   cp "$(find acars-build -name 'libacars-2.a' | head -1)" acars/lib/
   mkdir -p acars/include/libacars/asn1; cp libacars/libacars/*.h acars/include/libacars/; cp libacars/libacars/asn1/*.h acars/include/libacars/asn1/; find acars-build -name version.h -exec cp {} acars/include/libacars/ \;
   printf 'Name: glib-2.0\nDescription: shim\nVersion: 2.80.0\nCflags: -I%s\nLibs: -lpthread\n' "$HERE/glib-shim" > pc/glib-2.0.pc
-  printf 'Name: libacars\nDescription: static\nVersion: 2.2.3\nCflags: -I%s\nLibs: -L%s -lacars-2 -lm\n' "$WORK/acars/include" "$WORK/acars/lib" > pc/libacars-2.pc
+  printf 'Name: libacars\nDescription: static\nVersion: 2.2.3\nCflags: -I%s\nLibs: -L%s -lacars-2 -lbmmz -lm\n' "$WORK/acars/include" "$WORK/acars/lib" > pc/libacars-2.pc
   PKG_CONFIG_PATH="$WORK/pc" PKG_CONFIG_LIBDIR="$WORK/pc" quiet cmake -S dumpvdl2 -B vdl2-build "${CM[@]}" -DRTLSDR=OFF -DMIRISDR=OFF -DSDRPLAY=OFF \
     -DSDRPLAY3=OFF -DSOAPYSDR=OFF -DETSY_STATSD=OFF -DSQLITE=OFF -DZMQ=OFF -DRAW_BINARY_FORMAT=OFF
   quiet cmake --build vdl2-build -j"$JOBS" -- -k )
 cp "vdl2-build/src/dumpvdl2$EXE" "$OUT/"
-cp dumpvdl2/LICENSE "$OUT/LICENSE-dumpvdl2.txt"; cp libacars/LICENSE.md "$OUT/LICENSE-libacars.txt"
+cp dumpvdl2/LICENSE "$OUT/LICENSE-dumpvdl2.txt"; cp libacars/LICENSE.md "$OUT/LICENSE-libacars.txt"; cp zlib/LICENSE "$OUT/LICENSE-zlib.txt"
 echo "== AIS-catcher $AIS_REF"
 fetch "$AIS_REPO" "$AIS_REF" aiscatcher
 ( # Vain purku vakiosyötteestä: laiteajurit, verkkosivu, rajapinnat, tietokannat ja salaus jätetään pois. Mitään ei lähetetä verkkoon.
@@ -216,7 +223,7 @@ $CC -std=gnu11 -O3 -w $ARCHS $HFD -Ift8_lib -Iminiaudio -o "$OUT/hfdec$EXE" "$HE
   echo "dump1090 $VER (GPL-2.0-or-later): $D1090_REPO/tree/$D1090_REF"
   echo "  Modified / muutettu (tools/build_sdr.sh): interactive.c – no ncurses table view; SDR libraries left out, samples are read from standard input"
   echo "dumpvdl2 2.7.0 (GPL-3.0-or-later), unmodified / muuttamaton: $VDL2_REPO/tree/$VDL2_REF"
-  echo "  Built with / käännetty: tools/glib-shim (MIT) in place of GLib / GLibin sijasta; libacars 2.2.3 (MIT), static: $ACARS_REPO/tree/$ACARS_REF"
+  echo "  Built with / käännetty: tools/glib-shim (MIT) in place of GLib / GLibin sijasta; libacars 2.2.3 (MIT), static: $ACARS_REPO/tree/$ACARS_REF; zlib 1.3.2 (zlib license), static, decompression only: $ZLIB_REPO/tree/$ZLIB_REF"
   echo "AIS-catcher 0.71 (GPL-3.0-only), unmodified / muuttamaton: $AIS_REPO/tree/$AIS_REF"
   echo "  Built without / jätetty pois: device drivers, web viewer, APIs, databases and TLS; samples are read from standard input"
   echo "hfdec (MIT), Monitor for Amateur Radio: tools/hfdec/hfdec.c; ft8_lib (MIT): $FT8_REPO/tree/$FT8_REF; miniaudio (public domain / MIT-0): $MA_REPO/tree/$MA_REF"

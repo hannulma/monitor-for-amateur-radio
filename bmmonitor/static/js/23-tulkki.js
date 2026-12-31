@@ -49,6 +49,40 @@ function tkFault(m) {
   const sys = +f[1] >= 70 && +f[1] <= 80 ? "Moottorit" : TK_ATA[+f[1]], at = tkClock(f[4] * 3600 + f[5] * 60 + +f[6]), ph = TK_PHASE[f[7].replace(/ /g, "")] ? T(TK_PHASE[f[7].replace(/ /g, "")]) : f[7].toLowerCase();
   return {title: T("Vikailmoitus"), maybe: true, sum: [sys ? T(sys) : `ATA ${f[1]}`, ph, at], rows: [[T("Järjestelmä"), (sys ? T(sys) + " " : "") + `(ATA ${f[1]}-${f[2]})`], [T("Vian koodi"), f[3]], [T("Lennon vaihe"), ph], [T("Kellonaika"), at]], eng: [], more: []};
 }
+// Airbusin huoltojärjestelmän viesti (A350) on XML:ää. Pieni lukija riittää: keskeneräisestäkin viestistä saadaan alku, eikä viitteitä avata.
+function tkXml(t) {
+  const root = {n: "", a: {}, t: "", c: []}, st = [root], ent = {amp: "&", lt: "<", gt: ">", quot: '"', apos: "'"}, un = s => s.replace(/&(amp|lt|gt|quot|apos);/g, (m, k) => ent[k]);
+  for (const part of t.slice(0, 30000).split("<").slice(1)) {
+    const i = part.indexOf(">"), tag = i < 0 ? "" : part.slice(0, i), name = (tag.match(/^\/?([A-Za-z][\w.-]*)/) || [])[1]; if (!name) continue;
+    if (tag[0] === "/") { const k = st.map(x => x.n).lastIndexOf(name); if (k > 0) st.length = k; continue; }
+    const el = {n: name, a: {}, t: un(part.slice(i + 1)).trim(), c: []};
+    for (const a of tag.matchAll(/([\w:.-]+)="([^"]*)"/g)) el.a[a[1]] = un(a[2]);
+    st[st.length - 1].c.push(el); if (!tag.endsWith("/")) st.push(el);
+  }
+  return root;
+}
+const tkFind = (el, name) => { for (const c of el.c) { if (c.n === name) return c; const r = tkFind(c, name); if (r) return r; } return null; };
+const TK_PRIO = {low: "matala", medium: "keskitaso", high: "korkea"};
+function tkCms(t) {
+  if (!/^\s*<[A-Za-z]/.test(t) || !t.includes("<IDCMS")) return null;
+  const x = tkXml(t), get = (el, ...p) => { for (const n of p) el = el && tkFind(el, n); return el; }, txt = (...a) => (get(...a) || {t: ""}).t, at = s => { const m = String(s || "").match(/(\d\d):(\d\d):(\d\d)$/); return m ? tkClock(m[1] * 3600 + m[2] * 60 + +m[3]) : ""; };
+  const type = (get(x, "ACD") || {a: {}}).a.type || "", from = txt(x, "FROM"), to = txt(x, "TO"), rows = [["Lento", txt(x, "FNBR")], ["Koneen tyyppi", type], ["Lähtöpaikka", from ? tkPlace(from) : ""], ["Määränpää", to ? tkPlace(to) : ""]];
+  const all = (el, n) => el.c.flatMap(c => c.n === n ? [c] : all(c, n)), f = all(x, "ITD").map(i => {
+    const mm = get(i, "MM"), ata = mm ? txt(mm, "ATA") : "", sys = TK_ATA[+ata.slice(0, 2)] || (+ata.slice(0, 2) >= 70 && +ata.slice(0, 2) <= 80 ? "Moottorit" : "");
+    return {sys: sys ? T(sys) : ata ? "ATA " + ata.slice(0, 2) : "", ata, fx: txt(i, "NFDE", "MD") || txt(i, "FDE", "MD"), what: mm ? txt(mm, "MD") : "", code: mm ? txt(mm, "MC") : "", t: mm ? at(txt(mm, "DA")) : "", dev: mm ? (get(mm, "SYS") || {a: {}}).a.name || "" : "", prio: mm ? txt(mm, "PRIO").toLowerCase() : ""};
+  });
+  f.forEach((v, i) => { if (f.length > 1) rows.push(["", T("Vika {n}", {n: i + 1})]);
+    rows.push(["Järjestelmä", v.sys + (v.ata.length === 4 ? ` (ATA ${v.ata.slice(0, 2)}-${v.ata.slice(2)})` : "")], ["Laite", v.dev], ["Vaikutus", v.fx], ["Vian kuvaus", v.what], ["Tärkeys", TK_PRIO[v.prio] ? T(TK_PRIO[v.prio]) : v.prio], ["Vian koodi", v.code], ["Vika havaittu", v.t]); });
+  const s = f[0], sum = s ? [s.sys, s.fx || s.what] : [type]; if (from && to) sum.push(tkCity(from) + " → " + tkCity(to));
+  sum.push(f.length > 1 ? T("yhteensä {n} vikaa", {n: f.length}) : (s && s.t) || at(txt(x, "DA")));
+  return {title: T(s ? "Vikailmoitus" : "Huoltojärjestelmän viesti"), sum: sum.filter(Boolean), rows: rows.filter(r => r[1]).map(r => [r[0] ? T(r[0]) : "", r[1]]), eng: [], more: [["XML", t]]};
+}
+function tkPos(m) {          // koneen paikka viestistä: {lat, lon, alt (ft), track} tai null
+  if (m.up || m.part || !m.text || m.atc || tkState !== 2) return null;
+  const r = tkRaw(m), w = r ? r.raw : {}, p = w.position; if (!p) return null;
+  const lat = Number(p.latitude), lon = Number(p.longitude); if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || (!lat && !lon)) return null;
+  return {lat, lon, alt: w.altitude > 0 ? Number(w.altitude) : null, track: w.track != null && !isNaN(w.track) ? Number(w.track) : null};
+}
 // pitkä viesti näytetään lyhennettynä: koneelle tarkoitettu data kahtena rivinä, luettava teksti (sää, ATIS, miehistön viestit) pidempään
 function tkReadable(t) {
   const w = t.split(/[\s/]+/).filter(Boolean), a = w.filter(x => /^[A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö'-]{1,15}[.,:;]?$/.test(x));
@@ -68,7 +102,7 @@ function tkLoad() {
   s.onload = async () => {
     try { tkDec = new window.AcarsDecoder.MessageDecoder(); } catch (e) { tkState = 3; return; }
     try { tkPlaces = await (await fetchT("/static/vendor/acars/airports.json" + v, 20000)).json(); } catch (e) { /* nimet puuttuvat: tunnukset riittävät */ }
-    tkState = 2; if (TAB === "valvonta") renderAcars();
+    tkState = 2; if (TAB === "valvonta") renderAcars(); else if (covAdsb && covMap && covMap.hasLayer(covAdsb)) renderAdsb();
   };
   document.head.appendChild(s);
 }
@@ -103,10 +137,10 @@ function tkAtc(m) {          // CPDLC suoraan dumpvdl2:lta
   return {title: T(m.up ? "Lennonjohto koneelle" : "Kone lennonjohdolle"), sum: own.map((x, i) => x || String(m.text || "").split("\n")[i] || "").filter(Boolean), rows: [], eng: [], more: []};
 }
 function tkRaw(m) {
-  const k = m.label + "|" + m.text;
+  const k = m.label + "|" + (m.inner ? m.inner.l : "") + "|" + m.text;
   if (tkCache.has(k)) return tkCache.get(k);
   let r = null;
-  try { r = tkDec.decode({label: m.label, text: m.text}); } catch (e) { r = null; }
+  try { r = tkDec.decode(m.inner ? {label: m.inner.l, sublabel: m.inner.s, text: m.text} : {label: m.label, text: m.text}); } catch (e) { r = null; }
   const d = r && r.decoded && r.formatted && r.formatted.description;
   if (m.label === "MA" && r && /^Unknown/.test(d || "") && r.remaining && r.remaining.text)          // pakkaus aukesi, mutta sisältöä ei tunneta
     r = {d: "MIAM Message", raw: {text: r.remaining.text}, items: r.formatted.items || []};
@@ -118,7 +152,9 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (m.atc) return tkAtc(m);
   const flt = m.part ? null : tkFault(m); if (flt) return flt;
   if (tkState !== 2 || !m.text || m.part) return null;
-  const r = tkRaw(m); if (!r) return null;
+  const xml = tkCms(m.text); if (xml) return xml;
+  const r = tkRaw(m); if (!r) return m.inner ? {title: T(TK_TITLE["MIAM Message"]), sum: [], rows: [], eng: [], more: []} : null;
+  const cms = tkCms(r.raw.text || ""); if (cms) return cms;
   const w = r.raw, mt = w.maintenance || {}, name = mt.name && TK_TITLE[mt.name] ? mt.name : r.d;
   const a = w.departure_icao || w.departure_iata, b = w.arrival_icao || w.arrival_iata, sum = [];
   if (a && b) sum.push(tkCity(a) + " → " + tkCity(b)); else if (b) sum.push("→ " + tkCity(b));
@@ -127,6 +163,7 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (w.atis_airport) sum.push(tkPlace(w.atis_airport)); else if (w.ground_address && /^(AFN|CPDLC|ADS-C)/.test(r.d)) sum.push(tkPlace(w.ground_address));
   if (w.arrival_gate) sum.push(T(TK_ITEM.AGATE) + " " + w.arrival_gate);
   if (w.altitude && !a) sum.push(tkNum(w.altitude) + " ft");
+  const pos = !a && tkPos(m), home = pos && covHome(); if (home) { const km = kmFrom(home, pos.lat, pos.lon); sum.push(D(km, km < 10 ? 1 : 0) + " " + DIRS8()[Math.round(msgBearing({lat: home[0], lon: home[1]}, pos) / 45) % 8]); }
   if (w.text && sum.length < 2 && !tkReadable(m.text)) sum.push(String(w.text).replace(/\s+/g, " ").slice(0, 160));
   const rows = [], more = [];
   for (const i of r.items) {
@@ -139,7 +176,7 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
 const tkKey = m => (m.k ? [m.k, m.hex, m.label] : [m.t, m.hex, m.label, m.msgno]).join("|");          // k: palat, joiden rivi täydentyy
 const tkMemo = new Map();
 function tkHtml(m) {          // lista piirretään uudelleen joka viestistä: valmis solu muistetaan
-  const k = tkKey(m), q = [k, m.k ? m.text.length : "", tkOpen.has(k), tkOpen.has(k + "|+"), tkOpen.has(k + "|t"), tkState, LOC()].join("|");
+  const k = tkKey(m), q = [k, m.k ? m.text.length : "", tkOpen.has(k), tkOpen.has(k + "|+"), tkOpen.has(k + "|t"), tkState, LOC(), covHome()].join("|");
   if (!tkMemo.has(q)) { if (tkMemo.size > 900) tkMemo.clear(); tkMemo.set(q, tkCell(m, k)); }
   return tkMemo.get(q);
 }

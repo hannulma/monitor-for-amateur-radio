@@ -50,6 +50,7 @@ DEFAULT_ADSB = {
     "enabled": False,        # lentokonetaso päällä (kartan tasovalinta)
     "source": "adsbfi",
     "own_only": True,        # oma vastaanotin lähteenä: vain sen kuulemat koneet; False = myös verkon koneet
+    "msg_pos": True,         # myös koneet, joiden paikka on kuultu viesteissä (ACARS/VDL2)
     "net": "adsbfi",         # palvelu, josta verkon koneet haetaan oman vastaanottimen rinnalle
     "url": "",               # Radarcape / oma vastaanotin: osoite lähiverkossa
     "km": 100,
@@ -65,7 +66,7 @@ DEFAULT_ADSB = {
 
 def normalize_adsb(new: dict, old: dict) -> dict:
     out = {**DEFAULT_ADSB, **(old or {})}
-    for k in ("enabled", "hide_ground", "labels", "alert", "alert_7600", "sms", "own_only"):
+    for k in ("enabled", "hide_ground", "labels", "alert", "alert_7600", "sms", "own_only", "msg_pos"):
         if k in new:
             out[k] = bool(new[k])
     if "source" in new:

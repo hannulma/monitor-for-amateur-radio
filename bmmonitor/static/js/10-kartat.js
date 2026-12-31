@@ -2048,9 +2048,11 @@ function adsbStatus() {
   let t = "";
   if (on) {
     if (!a.home) t = T("Aseta kotisijainti Palvelut-välilehdellä.");
+    else if (adsbMsgN && !adsbData.length && adsbCfg().source === "sdr") t = msgPlanesText(adsbMsgN);
     else if (a.ok === false) t = T("Lentokoneiden haku epäonnistui: {e}", {e: a.error || "?"});
     else if (!a.updated) t = T("Haetaan lentokoneita…");
     else if (a.note) t = a.note;
+    else if (!adsbData.length && !a.count && adsbMsgN) t = msgPlanesText(adsbMsgN);
     else if (!adsbData.length && !a.count && adsbIsOwn(adsbCfg()) && !a.both) t = T("Oma vastaanotin ei kuule nyt lentokoneita. Kartalla näytetään vain sen kuulemat koneet (Lentokoneet ▾).");
     else if (!adsbData.length) t = a.count ? T("Ei koneita valituilla suodattimilla (Lentokoneet ▾).") : T("Ei lentokoneita alueella.");
   }
@@ -2062,7 +2064,7 @@ function adsbAlt(a, short) {          // korkeus käyttäjän yksiköillä
   if (IMPERIAL()) return a.fl >= 180 ? "FL" + String(a.fl).padStart(3, "0") : Math.round(a.alt_m / 0.3048).toLocaleString(LOC()) + " ft";
   return a.alt_m >= 1000 && short ? dec((a.alt_m / 1000).toFixed(1)) + " km" : a.alt_m.toLocaleString(LOC()) + " m";
 }
-function adsbColor(a) { return a.emergency ? "#c62828" : a.ground ? "#9e9e9e" : "#0277bd"; }
+function adsbColor(a) { return a.msg ? "#7e57c2" : a.emergency ? "#c62828" : a.ground ? "#9e9e9e" : "#0277bd"; }
 // Kuvakkeet konetyypin mukaan (ylöspäin = pohjoinen, käännetään lentosuunnan mukaan) ja peruskoko pikseleinä
 const AC_JET = "M12 2c.8 0 1.3.7 1.3 1.6v5.6l7.7 4.6v2l-7.7-2.3v4.6l2.3 1.7v1.6L12 20.4l-3.6 1v-1.6l2.3-1.7v-4.6L3 15.8v-2l7.7-4.6V3.6C10.7 2.7 11.2 2 12 2z";
 const AC_SHAPE = {
@@ -2081,7 +2083,7 @@ function adsbIcon(a) {
   const k = AC_SHAPE[a.kind] ? a.kind : "other";
   const px = Math.round(AC_SHAPE[k][1] * (AC_SCALE[adsbCfg().icon] || 1));
   return L.divIcon({className: "stamark", iconSize: [px, px], iconAnchor: [px / 2, px / 2],
-    html: acSvg(k, adsbColor(a), px, k === "other" ? null : (a.track != null ? a.track : 0))});
+    html: (a.msg && now() - a.ts > 600 ? '<span style="opacity:.6">' : "<span>") + acSvg(k, adsbColor(a), px, k === "other" ? null : (a.track != null ? a.track : 0)) + "</span>"});
 }
 function adsbLabel(a) {
   const id = a.call || a.reg || a.hex.toUpperCase();
@@ -2089,17 +2091,19 @@ function adsbLabel(a) {
   const arrow = a.vr_ms > 1 ? " ↑" : a.vr_ms < -1 ? " ↓" : "";
   // merkissä korkeus aina lentopintana (ilmailun tapa), kortissa käyttäjän yksiköillä
   const fl = a.ground ? "GND" : a.fl != null ? "FL" + String(Math.max(0, a.fl)).padStart(3, "0") : "";
+  if (a.msg) return [id, fl, heardAgo(a.ts)].filter(Boolean).join(" · ");          // paikka viestistä: ikä aina näkyviin
   return [id, a.type].filter(Boolean).join(" ") + (fl ? " · " + fl + arrow : "");
 }
 function adsbPopup(a) {
-  const id = a.call || a.reg || a.hex.toUpperCase();
+  if (a.msg) return msgPopup(a);
+  const inf = airInfo(a.hex), id = a.call || a.reg || a.hex.toUpperCase();
   const tile = (t, v, sub) => `<div><small>${esc(T(t))}</small><b>${esc(v || "–")}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>`;
   const altSub = a.ground ? "" : a.fl != null ? (IMPERIAL() ? a.alt_m.toLocaleString(LOC()) + " m" : "FL" + String(a.fl).padStart(3, "0")) : "";
   const spd = a.kmh == null ? "" : IMPERIAL() ? Math.round(a.kmh / 1.609).toLocaleString(LOC()) + " mph" : a.kmh.toLocaleString(LOC()) + " km/h";
   const vr = a.vr_ms == null || a.ground ? "" : Math.abs(a.vr_ms) < 0.3 ? T("tasalento") : (a.vr_ms > 0 ? "+" : "") + (IMPERIAL() ? `${a.vr_fpm.toLocaleString(LOC())} ft/min`
     : `${dec(a.vr_ms.toFixed(1))} m/s (${a.vr_fpm.toLocaleString(LOC())} ft/min)`);
   const rows = [["Nousu / lasku", vr], ["Squawk", a.squawk], ["Etäisyys kotoa", `${D(a.km, a.km < 10 ? 1 : 0)} · ${DIRS8()[Math.round(a.brg / 45) % 8]}`],
-    ["ICAO-tunnus", a.hex.toUpperCase()], ["Havaittu", T("{a} · {s}", {a: ago(a.ts), s: a.rf ? T("oma vastaanotin") : adsbNetName(adsbIsOwn(adsbCfg()) ? adsbCfg().net : adsbCfg().source)})]]
+    ["Määränpää", inf.dst ? tkPlace(inf.dst) : ""], ["ICAO-tunnus", a.hex.toUpperCase()], ["Havaittu", T("{a} · {s}", {a: ago(a.ts), s: a.rf ? T("oma vastaanotin") : adsbNetName(adsbIsOwn(adsbCfg()) ? adsbCfg().net : adsbCfg().source)})]]
     .filter(r => r[1]);
   return `<div class="accard"><div class="h">${acSvg(AC_SHAPE[a.kind] ? a.kind : "other", adsbColor(a), 24)}`
     + `<div><b>${esc(id)}</b><br><span class="muted">${esc([a.reg !== id ? a.reg : "", a.desc || a.type].filter(Boolean).join(" · "))}</span></div></div>`
@@ -2115,7 +2119,7 @@ function adsbPopup(a) {
 const adsbMarkers = new Map();     // hex -> marker: päivitetään paikallaan, jotta avoin kortti ei sulkeudu
 // Sujuva liike: kone siirtyy viimeisimmän nopeuden ja suunnan mukaan havainnon iästä laskien (enintään 60 s);
 // uusi havainto korjaa sijainnin pehmeästi 2 s:ssa. Ei maassa oleville eikä alle 50 kn nopeuksilla.
-let adsbSkew = 0, adsbTick = null;
+let adsbSkew = 0, adsbTick = null, adsbMsgN = 0;          // adsbMsgN: koneet, joiden paikka on viestistä
 const adsbOff = new Map(), adsbTrails = new Map();
 const adsbPredictOn = () => { try { return localStorage.getItem("bmm.adsbPredict") !== "0"; } catch (e) { return true; } };
 function adsbPredict(a, nowS) {
@@ -2152,7 +2156,9 @@ function renderAdsb() {
   let follow = null;
   for (const [, tl] of adsbTrails) covAdsb.removeLayer(tl);
   adsbTrails.clear();
-  adsbData.forEach(a => {
+  const extra = covMap.hasLayer(covAdsb) ? msgPlanes(adsbData) : [];
+  adsbMsgN = extra.length;
+  adsbData.concat(extra).forEach(a => {
     seen.add(a.hex);
     if (a.trail && a.trail.length) { const tl = trailLine([...a.trail, [a.lat, a.lon]], adsbColor(a), covAdsb); if (tl) adsbTrails.set(a.hex, tl); }
     const perm = !!(a.emergency || lbl), cls = "aclbl" + (a.emergency ? " emg" : ""), txt = esc(adsbLabel(a));
@@ -2167,7 +2173,7 @@ function renderAdsb() {
       adsbMarkers.set(a.hex, m.addTo(covAdsb));
     } else {
       const old = m.getLatLng(), np = adsbPredict(a, now / 1000);
-      if (adsbPredictOn()) adsbOff.set(a.hex, {dlat: old.lat - np[0], dlon: old.lng - np[1], t0: now});
+      if (adsbPredictOn() && !a.msg) adsbOff.set(a.hex, {dlat: old.lat - np[0], dlon: old.lng - np[1], t0: now});
       const ic = adsbIcon(a), key = iconKey(ic);
       m._ac = a; m.setLatLng(adsbPos(a, now));
       if (key !== m._icKey) { m._icKey = key; m.setIcon(ic); }
@@ -2186,7 +2192,7 @@ function renderAdsb() {
   const lk = (k, t) => `<span>${acSvg(k, "#0277bd", 14)} ${esc(T(t))}</span>`;
   $("covAdsbLegend").innerHTML = on ? `<span class="stalegend">${lk("heavy", "Laajarunko")}${lk("jet", "Suihkukone")}${lk("turboprop", "Potkuriturbiini")}`
     + `${lk("heli", "Helikopteri")}${lk("light", "Pienkone")}${lk("glider", "Purjekone")}`
-    + `<span>${sw("#9e9e9e")} ${esc(T("Maassa"))}</span><span>${sw("#c62828")} ${esc(T("Hätäkoodi (7500, 7600, 7700)"))}</span></span>` : "";
+    + (adsbMsgN ? `<span>${sw("#7e57c2")} ${esc(T("Paikka viestistä (VDL2)"))}</span>` : "") + `<span>${sw("#9e9e9e")} ${esc(T("Maassa"))}</span><span>${sw("#c62828")} ${esc(T("Hätäkoodi (7500, 7600, 7700)"))}</span></span>` : "";
   adsbStatus();
 }
 document.addEventListener("click", e => {
@@ -2222,7 +2228,7 @@ function fillAdsbFilter() {
   $("adsbOwn").checked = own && c.own_only !== false; $("adsbOwn").disabled = !own; $("adsbOwnL").classList.toggle("muted", !own);
   $("adsbOwnHint").textContent = own ? "" : T("Koneet tulevat nyt vain verkosta. Valitse tikun käytöksi Lentokoneet kohdassa Ohjelma → SDR-tikku.");
   $("adsbOwnHint").style.display = own ? "none" : "";
-  $("adsbGround").checked = c.hide_ground !== false; $("adsbLabels").checked = c.labels !== false;
+  $("adsbMsg").checked = c.msg_pos !== false; $("adsbGround").checked = c.hide_ground !== false; $("adsbLabels").checked = c.labels !== false;
 }
 async function adsbSaveOwn(only) {          // vain oma vastaanotin / myös verkon koneet
   const j = await saveCfg({adsb: {own_only: only}});
@@ -2234,11 +2240,11 @@ $("adsbOwn").onchange = () => adsbSaveOwn($("adsbOwn").checked);
 async function saveAdsbFilter() {
   const alt = (document.querySelector('[name="adsbAlt"]:checked') || {}).value || "all";
   const icon = (document.querySelector('[name="adsbIcon"]:checked') || {}).value || "normal";
-  const j = await saveCfg({adsb: {alt, icon, hide_ground: $("adsbGround").checked, labels: $("adsbLabels").checked}});
+  const j = await saveCfg({adsb: {alt, icon, hide_ground: $("adsbGround").checked, msg_pos: $("adsbMsg").checked, labels: $("adsbLabels").checked}});
   if (j.ok) { S.config = j.config; adsbMarkers.forEach(m => covAdsb.removeLayer(m)); adsbMarkers.clear(); adsbLoad(); }
 }
 document.querySelectorAll('[name="adsbAlt"], [name="adsbIcon"]').forEach(r => { r.onchange = saveAdsbFilter; });
-$("adsbGround").onchange = saveAdsbFilter; $("adsbLabels").onchange = saveAdsbFilter;
+$("adsbGround").onchange = saveAdsbFilter; $("adsbMsg").onchange = saveAdsbFilter; $("adsbLabels").onchange = saveAdsbFilter;
 $("adsbPredict").checked = adsbPredictOn();
 $("adsbPredict").onchange = () => { try { localStorage.setItem("bmm.adsbPredict", $("adsbPredict").checked ? "1" : "0"); } catch (e) { /* */ } adsbOff.clear(); renderAdsb(); };
 $("adsbFiltBtn").onclick = e => { e.stopPropagation(); mapPanelClose("ais"); fillAdsbFilter(); $("adsbPanel").hidden = !$("adsbPanel").hidden;

@@ -2685,6 +2685,7 @@ def make_app(mon: Monitor) -> web.Application:
         hexes = {h for h in re.split(r"[,\s]+", q.get("hex", "").upper()) if re.fullmatch(r"[0-9A-F]{6}", h)} or None
         to = None if "all" not in q else q.get("all") != "1"
         return web.json_response({"ok": True, "msgs": mon.acars.messages(to, hexes, 300 if hexes is None else 20),
+                                  **({"air": mon.acars.links.aircraft(mon.acars.names), "ground": mon.acars.links.ground()} if hexes is None else {}),
                                   **mon.acars.snapshot()})
 
     async def tool_digicover(request):

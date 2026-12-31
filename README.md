@@ -434,7 +434,9 @@ and undocumented; the integration follows Pat 1.0.
   A recognised message is explained in plain language (for example *Engine take-off report · Helsinki → Berlin*), and *Show details*
   opens it as a table. This happens in your own browser. Not every message can be interpreted and an interpretation can be wrong, so
   the original message is always shown. A long message is shortened, and *Show whole message* opens the rest. The parts of an
-  incomplete message share one row. Messages between air traffic control and pilots (CPDLC) are shown when they come from the SDR
+  incomplete message share one row, and a packed file split over several messages is put together once every part has been heard.
+  Aircraft that report their position in a message also appear on the map's aircraft layer (violet, with the age of the position) and
+  in the aircraft list, even when no ADS-B is heard. The status line shows the ground stations heard. Messages between air traffic control and pilots (CPDLC) are shown when they come from the SDR
   dongle or dumpvdl2.
 
 ### Propagation
@@ -860,7 +862,7 @@ For SDR dongles the packages also include, as separate programs, rtl_test, rtl_f
 [rtl-sdr](https://github.com/osmocom/rtl-sdr) (GPL-2.0-or-later, with [libusb](https://github.com/libusb/libusb), LGPL-2.1) and
 [dump1090](https://github.com/flightaware/dump1090) (FlightAware's version, GPL-2.0-or-later; on Windows with the MSYS2 runtime,
 LGPL-3.0) and [dumpvdl2](https://github.com/szpajder/dumpvdl2) (GPL-3.0-or-later, with
-[libacars](https://github.com/szpajder/libacars), MIT). *hfdec* for HF listening is this app's own helper (MIT, tools/hfdec) and includes
+[libacars](https://github.com/szpajder/libacars), MIT, and [zlib](https://github.com/madler/zlib), zlib licence). *hfdec* for HF listening is this app's own helper (MIT, tools/hfdec) and includes
 [ft8_lib](https://github.com/kgoba/ft8_lib) (© Kārlis Goba YL3JG, MIT), KISS FFT (BSD) and [miniaudio](https://github.com/mackron/miniaudio) (public domain / MIT-0). Ship AIS messages are decoded by [AIS-catcher](https://github.com/jvde-github/AIS-catcher) (© jvde-github and others, GPL-3.0), built without its web server,
 databases and device drivers. *airspyrx* for Airspy receivers is also this app's own helper (MIT, tools/airspyrx) and uses
 [libairspy](https://github.com/airspy/airspyone_host) (© Airspy, Benjamin Vernoux, Youssef Touil and others, BSD). Their licences, exact source versions and our small changes are in the package's sdr folder (SOURCES.txt); the build

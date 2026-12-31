@@ -429,7 +429,9 @@ koneen viimeisimmät viestit näkyvät myös APRS-kartan lentokonekortissa. Vies
 *Tulkki* kertoo tunnistetun viestin sisällön selkokielellä (esimerkiksi *Moottorien lentoonlähtöraportti · Helsinki → Berlin*),
 ja *Näytä tiedot* avaa sen taulukkona. Tulkinta tehdään omassa selaimessa. Kaikkia viestejä ei voi tulkita, ja tulkinta voi olla
 väärä, joten alkuperäinen viesti näkyy aina. Pitkä viesti näkyy lyhennettynä, ja *Näytä koko viesti* avaa loput.
-Keskeneräisen viestin palat ovat samalla rivillä. Lennonjohdon ja ohjaajien viestit (CPDLC) näkyvät, kun viestit tulevat SDR-tikulta
+Keskeneräisen viestin palat ovat samalla rivillä. Useaan viestiin jaetun pakatun tiedoston ohjelma kokoaa, kun kaikki osat on kuultu.
+Koneet, jotka kertovat viestissä paikkansa, näkyvät myös kartan lentokonetasolla (violetti, paikan ikä merkissä) ja
+lentokonelistalla, vaikka ADS-B ei kuuluisi. Tilarivillä näkyvät kuullut maa-asemat. Lennonjohdon ja ohjaajien viestit (CPDLC) näkyvät, kun viestit tulevat SDR-tikulta
 tai dumpvdl2:lta.
 Välilehden alaosassa on kaikkien hälytysten loki.
 
@@ -937,7 +939,7 @@ SDR-tikkuja varten paketeissa ovat myös erillisinä ohjelmina rtl_test, rtl_fm 
 ([rtl-sdr](https://github.com/osmocom/rtl-sdr), GPL-2.0-or-later, mukana [libusb](https://github.com/libusb/libusb), LGPL-2.1) ja
 [dump1090](https://github.com/flightaware/dump1090) (FlightAwaren versio, GPL-2.0-or-later; Windowsissa MSYS2-ajonaikainen
 kirjasto, LGPL-3.0) ja [dumpvdl2](https://github.com/szpajder/dumpvdl2) (GPL-3.0-or-later, mukana
-[libacars](https://github.com/szpajder/libacars), MIT). HF-kuuntelun *hfdec* on tämän ohjelman oma apuohjelma (MIT, tools/hfdec), jossa ovat mukana
+[libacars](https://github.com/szpajder/libacars), MIT, ja [zlib](https://github.com/madler/zlib), zlib-lisenssi). HF-kuuntelun *hfdec* on tämän ohjelman oma apuohjelma (MIT, tools/hfdec), jossa ovat mukana
 [ft8_lib](https://github.com/kgoba/ft8_lib) (© Kārlis Goba YL3JG, MIT), KISS FFT (BSD) ja [miniaudio](https://github.com/mackron/miniaudio) (public domain / MIT-0). Laivojen AIS-viestit purkaa [AIS-catcher](https://github.com/jvde-github/AIS-catcher) (© jvde-github ja muut, GPL-3.0), josta verkkopalvelin, tietokannat ja
 laiteajurit on jätetty pois. Airspy-vastaanottimien *airspyrx* on niin ikään oma apuohjelma (MIT, tools/airspyrx), joka käyttää
 kirjastoa [libairspy](https://github.com/airspy/airspyone_host) (© Airspy, Benjamin Vernoux, Youssef Touil ja muut, BSD). Lisenssit, lähdekoodin tarkat versiot ja pienet muutoksemme ovat paketin sdr-kansiossa (SOURCES.txt);
