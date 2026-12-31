@@ -90,8 +90,30 @@ def _freq_mhz(v) -> float | None:
 
 
 def _part(a: dict) -> bool:
-    """Onko tämä vain pala pidemmästä viestistä? libacars kertoo sen: dumpvdl2 "reassembly", acarsdec "assstat"."""
-    return str(a.get("reassembly") or a.get("assstat") or "").lower() in ("in progress", "out of sequence")
+    """Onko tämä vain pala pidemmästä viestistä? libacars kertoo sen: dumpvdl2 "reassembly", acarsdec "assstat". Jos alku jäi
+    kuulematta, tila on "skipped", mutta lohkon järjestyskirjain ei ole A tai viesti jatkuu ("more")."""
+    st = str(a.get("reassembly") or a.get("assstat") or "").lower()
+    seq = str(a.get("msg_num_seq") or "") or str(a.get("msgno") or "")[3:4]
+    return st in ("in progress", "out of sequence") or (st == "skipped" and (a.get("more") is True or seq not in ("", "A")))
+
+
+def _num(m: dict) -> str:
+    """Viestin numero ilman lohkon järjestyskirjainta: D55A ja D55B ovat saman viestin palat."""
+    return m["msgno"][:3] if re.fullmatch(r"[A-Z]\d\d[A-Z]?", m["msgno"]) else m["msgno"]
+
+
+def _join(m: dict, old: dict | None) -> dict:
+    """Saman viestin kuullut palat yhdeksi riviksi järjestyksessä; puuttuvan kohdalla on …"""
+    seq = m["msgno"][3:4] or m["msgno"]
+    bits = {**((old or {}).get("bits") or {}), seq: m["text"]}
+    text, prev = "", None
+    for s in sorted(bits):
+        gap = prev is not None and len(s) == len(prev) == 1 and ord(s) - ord(prev) > 1
+        text += (" … " if gap else "") + bits[s]
+        prev = s
+    if sorted(bits)[0] > "A" and len(seq) == 1:
+        text = "…" + text
+    return {**m, "text": text[:3000], "bits": bits, "k": (old or {}).get("k") or f"{_num(m)}@{m['t']:.0f}"}
 
 
 def _parse_atc(v: dict, avlc: dict) -> dict | None:
@@ -211,10 +233,13 @@ class AcarsFeed:
             elif m["hex"] in self.names:
                 reg, flight, t = self.names[m["hex"]]
                 m = {**m, "reg": reg, "flight": m["flight"] or (flight if m["t"] - t < 3 * 3600 else "")}
-        if m["text"] and not m.get("part"):      # koko viesti on koossa: sen palat pois listalta
-            for p in [x for x in self.msgs if x.get("part") and x["hex"] == m["hex"] and x["reg"] == m["reg"] and x["label"] == m["label"]
-                      and abs(m["t"] - x["t"]) < 900 and x["text"] and x["text"].strip() in m["text"]]:
+        if m["text"]:                            # saman viestin aiemmat palat: uusi pala liitetään niihin, koko viesti korvaa ne
+            old = [x for x in self.msgs if x.get("part") and x["hex"] == m["hex"] and x["reg"] == m["reg"] and x["label"] == m["label"]
+                   and x["up"] == m["up"] and abs(m["t"] - x["t"]) < (900 if _num(m) else 60) and _num(x) == _num(m)]
+            for p in old:
                 self.msgs.remove(p)
+            if m.get("part"):
+                m = _join(m, old[0] if old else None)
         self.msgs.appendleft(m)
         self.count += 1
         self.mon.dirty = True
@@ -319,7 +344,7 @@ class AcarsFeed:
                 continue
             if hexes is not None and m["hex"] not in hexes:
                 continue
-            out.append(m)
+            out.append({k: v for k, v in m.items() if k != "bits"})
             if len(out) >= limit:
                 break
         return out

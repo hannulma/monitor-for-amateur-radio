@@ -581,6 +581,7 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Valitse enintään {n} kanavaa": "Select at most {n} channels",
     "Oma vastaanotin: {e}": "Own receiver: {e}",
     "Verkko: {e}": "Internet: {e}",
     "Laivoja kuunnellaan yhdellä tikulla kerrallaan": "Only one dongle at a time can listen to ships",

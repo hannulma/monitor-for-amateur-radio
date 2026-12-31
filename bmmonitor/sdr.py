@@ -51,6 +51,7 @@ ADSB_HZ, ADSB_RATE, ADSB_GAIN = 1_090_000_000, 2_400_000, 49.6     # heikot puls
 # VDL2-kanavat (MHz, Euroopan ja Pohjois-Amerikan käytössä olevat; 136,975 on yhteinen kutsukanava kaikkialla). Keskitaajuus ei saa
 # olla kanavan kohdalla, koska tikun oma tasajännitepiikki on siinä.
 VDL2_EU = (136_725_000, 136_775_000, 136_825_000, 136_875_000, 136_975_000)
+VDL2_LO, VDL2_HI, VDL2_STEP, VDL2_MAX = 136_400_000, 137_300_000, 25_000, 8          # omat kanavat: mahtuvat näytekaistaan
 VDL2_US = (136_650_000, 136_700_000, 136_800_000, 136_975_000)
 VDL2_CENTER, VDL2_RATE, VDL2_GAIN = 136_850_000, 1_050_000, 40.2
 AIS_HZ, AIS_RATE = 162_000_000, 1_536_000        # kanavien 161,975 ja 162,025 MHz puolivälissä
@@ -190,8 +191,23 @@ def normalize_sdr(new: dict | None, old: dict | None = None) -> dict:
             s["rate"] = "high" if it.get("rate", p.get("rate")) == "high" else "low"
         s["ppm"] = _num(it.get("ppm", p.get("ppm")) or 0, -200, 200, lambda v: int(round(float(v))))
         s["bias"] = bool(it.get("bias", p.get("bias")))
+        own = normalize_vdl2(it.get("vdl2", p.get("vdl2")))
+        if own:
+            s["vdl2"] = own
         out.append(s)
     return {"sticks": out, "wsjtx": wsjtx}
+
+
+def normalize_vdl2(v) -> list[int]:
+    """Omat VDL2-kanavat hertseinä, tyhjä = automaattinen. Kanavaväli on 25 kHz."""
+    if not v:
+        return []
+    if not isinstance(v, list):
+        raise ValueError(tr("Virheellinen valinta"))
+    out = sorted({_num(x, VDL2_LO, VDL2_HI, lambda y: int(round(float(y) / VDL2_STEP)) * VDL2_STEP) for x in v[:50]})
+    if len(out) > VDL2_MAX:
+        raise ValueError(tr("Valitse enintään {n} kanavaa", n=VDL2_MAX))
+    return out
 
 
 def aprs_presets(cc: str) -> list[dict]:
@@ -224,14 +240,22 @@ def adsb_args(s: dict, index: int) -> list[str]:
     return ["-d", str(index), "-f", str(ADSB_HZ), "-s", str(ADSB_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
 
 
-def vdl2_channels(cc: str) -> tuple:
+def vdl2_channels(cc: str, own=None) -> tuple:
+    """Kuunneltavat kanavat: käyttäjän valitsemat tai maanosan mukaan."""
     from .rigdesk import region
+    if own:
+        return tuple(own)
     return VDL2_US if region(cc) == 2 else VDL2_EU
+
+
+def vdl2_center(channels) -> int:
+    """Näytekaistan keskitaajuus: puoli kanavaväliä sivuun, jos kanava olisi keskellä tasajännitepiikin kohdalla."""
+    return VDL2_CENTER + (VDL2_STEP // 2 if VDL2_CENTER in (channels or ()) else 0)
 
 
 def vdl2_args(s: dict, index: int) -> list[str]:
     g = VDL2_GAIN if s.get("gain") is None else s["gain"] or 0.1
-    return ["-d", str(index), "-f", str(VDL2_CENTER), "-s", str(VDL2_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
+    return ["-d", str(index), "-f", str(vdl2_center(s.get("vdl2"))), "-s", str(VDL2_RATE), "-g", str(g), "-p", str(int(s.get("ppm") or 0))] + (["-T"] if s.get("bias") else []) + ["-"]
 
 
 def ais_args(s: dict, index: int) -> list[str]:
@@ -242,7 +266,7 @@ def ais_args(s: dict, index: int) -> list[str]:
 
 def airspy_args(kind: str, s: dict, serial: str) -> list[str]:
     """airspyrx: näytteet valmiiksi purkuohjelman nopeudella. Taajuuskorjaus ja vahvistuksen automatiikka ovat apuohjelmassa."""
-    hz = {"aprs": s["hz"], "adsb": ADSB_HZ, "vdl2": VDL2_CENTER, "ais": AIS_HZ}.get(kind) or tuned_hz(s)
+    hz = {"aprs": s["hz"], "adsb": ADSB_HZ, "vdl2": vdl2_center(s.get("vdl2")), "ais": AIS_HZ}.get(kind) or tuned_hz(s)
     a = ["-d", str(serial), "-f", str(int(hz)), "-o", AIRSPY_OUT[kind], "-r", s.get("rate") or "low", "-p", str(int(s.get("ppm") or 0))]
     if s.get("gain") is not None:
         a += ["-g", str(int(s["gain"]))]
@@ -258,7 +282,7 @@ def rx_cmd(kind: str, s: dict, dev) -> tuple[str, list[str]]:
 
 
 def dumpvdl2_args(channels, fmt: str = "U8") -> list[str]:
-    return ["--iq-file", "-", "--sample-format", fmt, "--oversample", str(VDL2_RATE // 105_000), "--centerfreq", str(VDL2_CENTER),
+    return ["--iq-file", "-", "--sample-format", fmt, "--oversample", str(VDL2_RATE // 105_000), "--centerfreq", str(vdl2_center(channels)),
             "--output", "decoded:json:file:path=-", *map(str, channels)]
 
 
@@ -555,6 +579,7 @@ class SdrHub:
         self.t0 = time.time()                      # vuorottelun alkuhetki
         self.air = {"n": 0, "pos": 0, "rate": None, "total": None, "t": None, "t0": None, "heard": None, "stats": None}
         self.msg = {"n": 0, "frames": 0, "last": None}
+        self.chan: dict[int, list] = {}           # VDL2-kanava (Hz) → [viestit, kehykset, viimeksi kuultu]
         self.sea = {"n": 0, "last": None}          # AIS-viestit
         self.snap: tuple[float, list] = (0.0, [])  # viimeisimmät koneet: pysyvät kartalla viestijakson ajan
         self.hf = HfRx(self)
@@ -712,7 +737,7 @@ class SdrHub:
             return (kind, *rx_cmd(kind, s, "")[1], *self.hf.dec_args(s))
         if kind == "ais":
             return (kind, *rx_cmd(kind, s, "")[1])
-        return (kind, s.get("gain"), s.get("ppm"), s.get("bias"), s.get("rate"), self._home() if kind == "adsb" else vdl2_channels(self._cc()))
+        return (kind, s.get("gain"), s.get("ppm"), s.get("bias"), s.get("rate"), self._home() if kind == "adsb" else vdl2_channels(self._cc(), s.get("vdl2")))
 
     async def _start(self, kind: str, s: dict):
         tool = {"adsb": "dump1090", "vdl2": "dumpvdl2", "ais": "AIS-catcher", "hf": "hfdec"}[kind]
@@ -738,7 +763,7 @@ class SdrHub:
             elif kind == "hf":
                 dec = await spawn(exe, self.hf.dec_args(s), stdin=r, stdout=asyncio.subprocess.PIPE)
             else:
-                dec = await spawn(exe, dumpvdl2_args(vdl2_channels(self._cc()), "S16_LE" if wide else "U8"), stdin=r, stdout=asyncio.subprocess.PIPE)
+                dec = await spawn(exe, dumpvdl2_args(vdl2_channels(self._cc(), s.get("vdl2")), "S16_LE" if wide else "U8"), stdin=r, stdout=asyncio.subprocess.PIPE)
         except BaseException:
             sp.stop()
             raise
@@ -780,11 +805,22 @@ class SdrHub:
             m = self.msg
             m["frames"] += 1
             m["last"] = time.time()
+            n = feed.count if feed is not None else 0
             if feed is not None:
-                n = feed.count
                 feed.feed_bytes(raw, f"sdr:{name}")
                 m["n"] += feed.count - n
+            self._channel(raw, feed.count - n if feed is not None else 0)
             self.mon.dirty = True
+
+    def _channel(self, raw: bytes, msgs: int):
+        """Kanavakohtainen laskuri: mistä kanavista kuuluu ja milloin viimeksi."""
+        x = re.search(rb'"freq":\s*(\d+)', raw)
+        if x is None or len(self.chan) > 60 and int(x[1]) not in self.chan:
+            return
+        c = self.chan.setdefault(int(x[1]), [0, 0, 0.0])
+        c[0] += msgs
+        c[1] += 1
+        c[2] = time.time()
 
     async def _ais_read(self, proc, name: str):
         """AIS-catcherin NMEA-lauseet laivaosaan samaa tietä kuin Direwolfin vastaanottamat."""
@@ -1073,9 +1109,12 @@ class SdrHub:
                 if use in AIR_USES:
                     row.update(planes=self.air["pos"], count=self.air["n"], rate=self.air["rate"], quiet=self.quiet())
                 if use in MSG_USES:
-                    row.update(msgs=self.msg["n"], frames=self.msg["frames"], last=self.msg["last"])
+                    row.update(msgs=self.msg["n"], frames=self.msg["frames"], last=self.msg["last"],
+                               chan=[[hz, *(self.chan.get(hz) or [0, 0, 0])] for hz in vdl2_channels(self._cc(), s.get("vdl2"))])
             if self.demo and use != "off":
                 row.update(st="ok", error="", tuner="Rafael Micro R820T", planes=7, ships=6, rate=183.0, msgs=14, frames=62, count=row.get("count") or 9, last=row.get("last") or time.time() - 20)
+                if row.get("chan"):
+                    row["chan"] = [[c[0], *d] for c, d in zip(row["chan"], [[0, 3, time.time() - 1500], [0, 0, 0], [2, 9, time.time() - 400], [4, 17, time.time() - 190], [8, 33, time.time() - 20]])]
             t = self.tests.get(f["id"])
             if t:
                 row["test"] = {k: t[k] for k in ("ok", "error", "tuner", "lost", "t")}

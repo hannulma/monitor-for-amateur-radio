@@ -471,6 +471,7 @@ DE: dict[str, str] = {
     "Set your own callsign in the log settings": "Eigenes Rufzeichen in den Log-Einstellungen eintragen",
     "The reference lists are already being updated": "Die Referenzlisten werden bereits aktualisiert",
     "The list format has changed": "Das Format der Liste hat sich geändert",
+    "Select at most {n} channels": "Wähle höchstens {n} Kanäle",
     "Own receiver: {e}": "Eigener Empfänger: {e}",
     "Internet: {e}": "Internet: {e}",
     "Only one dongle at a time can listen to ships": "Nur ein Stick kann gleichzeitig Schiffe hören",

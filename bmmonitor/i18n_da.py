@@ -469,6 +469,7 @@ DA: dict[str, str] = {
     "Set your own callsign in the log settings": "Angiv dit eget kaldesignal i logindstillingerne",
     "The reference lists are already being updated": "Referencelisterne opdateres allerede",
     "The list format has changed": "Listens format er ændret",
+    "Select at most {n} channels": "Vælg højst {n} kanaler",
     "Own receiver: {e}": "Egen modtager: {e}",
     "Internet: {e}": "Internet: {e}",
     "Only one dongle at a time can listen to ships": "Kun én dongle ad gangen kan lytte på skibe",

@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.56.0b6",
+      "date": "2026-12-31",
+      "new": [
+        {
+          "fi": "Pitkät lentokoneviestit näkyvät lyhennettyinä, ja Näytä koko viesti avaa loput. Luettava teksti, kuten sää ja ATIS-tiedotteet, näkyy pidempänä.",
+          "en": "Long aircraft messages are shortened, and Show whole message opens the rest. Readable text such as weather and ATIS information is shown at greater length."
+        },
+        {
+          "fi": "VDL2-kanavat näkyvät tikun tilassa: kunkin kanavan viestien määrä ja milloin kanavalla on viimeksi ollut liikennettä.",
+          "en": "The VDL2 channels are shown in the dongle's status: the number of messages on each channel and when there was last traffic on it."
+        },
+        {
+          "fi": "VDL2-kanavat voi valita itse tikun lisäasetuksissa, enintään 8 yhtä aikaa. Oletuksena ohjelma valitsee ne kotisijainnin mukaan.",
+          "en": "You can choose the VDL2 channels yourself in the dongle's advanced settings, at most 8 at the same time. By default the app chooses them by home location."
+        },
+        {
+          "fi": "Koneen vikailmoitukset selkokielellä: järjestelmä, lennon vaihe ja kellonaika. Tulkinta on merkitty todennäköiseksi.",
+          "en": "Aircraft fault reports in plain language: the system, flight phase and time. The interpretation is marked as probable."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Keskeneräisen viestin palat näkyivät eri riveillä. Nyt ne ovat samalla rivillä, ja puuttuvan osan kohdalla on kolme pistettä.",
+          "en": "The parts of an incomplete message were shown on separate rows. They are now on one row, with an ellipsis in place of a missing part."
+        }
+      ]
+    },
+    {
       "v": "0.56.0b5",
       "date": "2026-12-30",
       "new": [

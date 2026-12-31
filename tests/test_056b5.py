@@ -39,7 +39,7 @@ def test_parts_disappear_when_the_message_is_complete():
     f.feed_bytes(frame(1000, REPORT[:200], "in progress", "A"), "x")
     f.feed_bytes(frame(1001, REPORT[200:350], "in progress", "B"), "x")
     f.feed_bytes(frame(1001, "MUU PALA", "in progress", "B", "4AC9E1", ".SE-XXX"), "x")
-    assert [m["part"] for m in f.messages()] == [True, True, True]
+    assert [m["part"] for m in f.messages()] == [True, True]            # saman viestin palat ovat yhtenä rivinä (0.56.0b6)
     f.feed_bytes(frame(1002, REPORT, "complete", "C"), "x")
     rows = f.messages()
     assert [(m["reg"], m["part"]) for m in rows] == [("OH-XXX", False), ("SE-XXX", True)] and rows[0]["text"] == REPORT

@@ -38,6 +38,27 @@ const TK_ATC = {"CLIMB TO [level]": "Nouse korkeuteen {a}", "DESCEND TO [level]"
   "MAINTAIN [speed]": "Säilytä nopeus {a}", "RESUME NORMAL SPEED": "Palaa normaaliin nopeuteen", "RESUME OWN NAVIGATION": "Jatka omaa reittiä", "WILCO": "Ymmärretty, toimin ohjeen mukaan", "ROGER": "Viesti vastaanotettu", "UNABLE": "Ei onnistu",
   "STANDBY": "Odota", "AFFIRM": "Kyllä", "NEGATIVE": "Ei", "REQUEST [level]": "Pyytää korkeutta {a}", "REQUEST CLIMB TO [level]": "Pyytää nousua korkeuteen {a}", "REQUEST DESCENT TO [level]": "Pyytää laskua korkeuteen {a}",
   "REQUEST DIRECT TO [position]": "Pyytää suoraan pisteeseen {a}", "DUE TO WEATHER": "Syynä sää", "[facility designation]": "Lennonjohtoyksikkö: {a}", "CURRENT DATA AUTHORITY": "Tietoyhteys lennonjohtoon on käytössä"};
+// konevalmistajan vikailmoitus "3443F0017  31Dec2026 13:32:14 CRUISE   0": ATA-järjestelmänumero, vian koodi, aika ja lennon vaihe.
+// Muodolle ei löytynyt julkista kuvausta (A220, airBaltic 12/2026), joten rivillä kerrotaan, että tulkinta on todennäköinen.
+const TK_ATA = {21: "Ilmastointi ja paineistus", 22: "Automaattiohjaus", 23: "Viestintälaitteet", 24: "Sähköjärjestelmä", 25: "Matkustamon varusteet", 26: "Palonilmaisu ja sammutus", 27: "Ohjainjärjestelmä", 28: "Polttoainejärjestelmä",
+  29: "Hydrauliikka", 30: "Jäänesto", 31: "Mittarit ja tallentimet", 32: "Laskutelineet", 33: "Valot", 34: "Suunnistuslaitteet", 35: "Happijärjestelmä", 36: "Paineilmajärjestelmä", 38: "Vesi- ja jätejärjestelmä", 42: "Keskustietokone",
+  44: "Matkustamon järjestelmät", 45: "Huoltojärjestelmä", 46: "Tietojärjestelmät", 47: "Polttoainesäiliöiden suojakaasu", 49: "Apuvoimalaite", 52: "Ovet"};
+const TK_PHASE = {CRUISE: "matkalennolla", CLIMB: "nousussa", DESCENT: "laskussa", TAKEOFF: "lentoonlähdössä", "TAKE-OFF": "lentoonlähdössä", APPROACH: "lähestymisessä", LANDING: "laskeutumisessa", TAXI: "rullauksessa", GROUND: "maassa"};
+function tkFault(m) {
+  const f = String(m.text || "").match(/^\s*(\d\d)(\d\d)(F\d{4})\s+\d{2}[A-Za-z]{3}\d{4}\s+(\d\d):(\d\d):(\d\d)\s+([A-Z][A-Z-]*(?: [A-Z-]+)*)\s+\d+\s*$/); if (!f) return null;
+  const sys = +f[1] >= 70 && +f[1] <= 80 ? "Moottorit" : TK_ATA[+f[1]], at = tkClock(f[4] * 3600 + f[5] * 60 + +f[6]), ph = TK_PHASE[f[7].replace(/ /g, "")] ? T(TK_PHASE[f[7].replace(/ /g, "")]) : f[7].toLowerCase();
+  return {title: T("Vikailmoitus"), maybe: true, sum: [sys ? T(sys) : `ATA ${f[1]}`, ph, at], rows: [[T("Järjestelmä"), (sys ? T(sys) + " " : "") + `(ATA ${f[1]}-${f[2]})`], [T("Vian koodi"), f[3]], [T("Lennon vaihe"), ph], [T("Kellonaika"), at]], eng: [], more: []};
+}
+// pitkä viesti näytetään lyhennettynä: koneelle tarkoitettu data kahtena rivinä, luettava teksti (sää, ATIS, miehistön viestit) pidempään
+function tkReadable(t) {
+  const w = t.split(/[\s/]+/).filter(Boolean), a = w.filter(x => /^[A-Za-zÅÄÖåäö][A-Za-zÅÄÖåäö'-]{1,15}[.,:;]?$/.test(x));
+  return a.length >= 5 && a.join("").length > .4 * w.join("").length;
+}
+function tkCut(t) {          // lyhennetty teksti tai null, kun viesti mahtuu näkyviin kokonaan
+  const [n, rows] = tkReadable(t) ? [900, 14] : [200, 2], lines = t.split(/\r?\n/);
+  if (t.length <= n * 1.25 && lines.length <= rows + 1) return null;
+  return lines.slice(0, rows).join("\n").slice(0, n).trimEnd() + " …";
+}
 function tkLoad() {
   if (tkState) return;
   tkState = 1;
@@ -95,6 +116,7 @@ function tkRaw(m) {
 }
 function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai null, kun viestiä ei tunneta
   if (m.atc) return tkAtc(m);
+  const flt = m.part ? null : tkFault(m); if (flt) return flt;
   if (tkState !== 2 || !m.text || m.part) return null;
   const r = tkRaw(m); if (!r) return null;
   const w = r.raw, mt = w.maintenance || {}, name = mt.name && TK_TITLE[mt.name] ? mt.name : r.d;
@@ -105,7 +127,7 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (w.atis_airport) sum.push(tkPlace(w.atis_airport)); else if (w.ground_address && /^(AFN|CPDLC|ADS-C)/.test(r.d)) sum.push(tkPlace(w.ground_address));
   if (w.arrival_gate) sum.push(T(TK_ITEM.AGATE) + " " + w.arrival_gate);
   if (w.altitude && !a) sum.push(tkNum(w.altitude) + " ft");
-  if (w.text && sum.length < 2) sum.push(String(w.text).replace(/\s+/g, " ").slice(0, 160));
+  if (w.text && sum.length < 2 && !tkReadable(m.text)) sum.push(String(w.text).replace(/\s+/g, " ").slice(0, 160));
   const rows = [], more = [];
   for (const i of r.items) {
     if (TK_SKIP.has(i.code) || i.code === "PARAM") continue;
@@ -114,21 +136,21 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   const [eng, rest] = tkEngines(mt.parameters || []);
   return {title: TK_TITLE[name] ? T(TK_TITLE[name]) : name, sum: sum.slice(0, 4), rows, eng, more: [...more, ...rest]};
 }
-const tkKey = m => [m.t, m.hex, m.label, m.msgno].join("|");
+const tkKey = m => (m.k ? [m.k, m.hex, m.label] : [m.t, m.hex, m.label, m.msgno]).join("|");          // k: palat, joiden rivi täydentyy
 const tkMemo = new Map();
 function tkHtml(m) {          // lista piirretään uudelleen joka viestistä: valmis solu muistetaan
-  const k = tkKey(m), q = [k, tkOpen.has(k), tkOpen.has(k + "|+"), tkState, LOC()].join("|");
+  const k = tkKey(m), q = [k, m.k ? m.text.length : "", tkOpen.has(k), tkOpen.has(k + "|+"), tkOpen.has(k + "|t"), tkState, LOC()].join("|");
   if (!tkMemo.has(q)) { if (tkMemo.size > 900) tkMemo.clear(); tkMemo.set(q, tkCell(m, k)); }
   return tkMemo.get(q);
 }
 function tkCell(m, k) {          // viestin solu: selkokielinen rivi, tiedot avattuna ja aina alkuperäinen viesti
-  const x = tulkkaa(m), open = tkOpen.has(k), n = x ? x.rows.length + x.eng.length + x.more.length : 0;
+  const raw = m.text || "", cut = tkCut(raw), all = tkOpen.has(k + "|t"), x = tulkkaa(m), open = tkOpen.has(k), n = x ? x.rows.length + x.eng.length + x.more.length : 0;
   const tr = r => `<tr><td class="muted">${esc(r[0])}</td>${r.slice(1).map(v => `<td>${esc(v)}</td>`).join("")}</tr>`;
-  return (x ? `<div class="tk"><b>${esc(x.title)}</b>${x.sum.length ? " · " + x.sum.map(esc).join(" · ") : ""}${n ? ` <button type="button" class="linkbtn" data-tk="${esc(k)}" aria-expanded="${open}">${esc(T(open ? "Piilota tiedot" : "Näytä tiedot"))}</button>` : ""}</div>` : "")
+  return (x ? `<div class="tk"><b>${esc(x.title)}</b>${x.sum.length ? " · " + x.sum.map(esc).join(" · ") : ""}${x.maybe ? ` <span class="muted">${esc(T("(todennäköinen tulkinta)"))}</span>` : ""}${n ? ` <button type="button" class="linkbtn" data-tk="${esc(k)}" aria-expanded="${open}">${esc(T(open ? "Piilota tiedot" : "Näytä tiedot"))}</button>` : ""}</div>` : "")
     + (x && open ? `<div class="tkbox">${x.rows.length ? `<table>${x.rows.map(tr).join("")}</table>` : ""}`
       + (x.eng.length ? `<table><tr><th></th><th>${esc(T("Moottori {n}", {n: 1}))}</th><th>${esc(T("Moottori {n}", {n: 2}))}</th></tr>${x.eng.map(tr).join("")}</table>` : "")
       + (x.more.length ? `<div class="tkmore"><button type="button" class="linkbtn" data-tk="${esc(k)}|+" aria-expanded="${tkOpen.has(k + "|+")}">${esc(T("Muut tiedot (englanniksi)"))} ${tkOpen.has(k + "|+") ? "▴" : "▾"}</button></div>${tkOpen.has(k + "|+") ? `<table>${x.more.map(tr).join("")}</table>` : ""}` : "") + "</div>" : "")
-    + `<span class="tkraw${x ? " muted" : ""}">${esc(m.text || "")}</span>${m.part ? ` <span class="muted">${esc(T("(osa viestistä, loput puuttuvat)"))}</span>` : ""}`;
+    + `<span class="tkraw${x && !tkReadable(raw) ? " muted" : ""}">${esc(cut && !all ? cut : raw)}</span>${cut ? ` <button type="button" class="linkbtn" data-tk="${esc(k)}|t" aria-expanded="${all}">${esc(all ? T("Lyhennä viesti") : T("Näytä koko viesti ({n} merkkiä)", {n: raw.length.toLocaleString(LOC())}))}</button>` : ""}${m.part ? ` <span class="muted">${esc(T("(osa viestistä, loput puuttuvat)"))}</span>` : ""}`;
 }
 const tkShort = m => { const x = tulkkaa(m); return x ? [x.title, ...x.sum].join(" · ") : m.text; };          // yhdelle riville: konetaulukko ja kartan kortti
 $("acBody").addEventListener("click", e => {

@@ -42,6 +42,18 @@ const sdrLowGain = r => { const g = sdrConf(r.id).gain, a = r.gains || SDR_GAINS
 const sdrQuiet = r => (r.use === "adsb" || r.use === "both") && r.st === "ok" && r.quiet >= 5
   ? (sdrLowGain(r) == null ? "" : T("Vahvistus on {g} dB. Valitse Vahvistus: Automaattinen, niin lentokoneille käytetään suurinta vahvistusta.", {g: dec(sdrLowGain(r))}) + " ")
     + T("Yhtään lentokonetta ei ole kuulunut {n} minuuttiin. Lentokoneet lähettävät 1090 MHz:llä, jota VHF-antenni ja pitkä kaapeli vaimentavat. Kokeile noin 7 cm:n piiska-antennia ikkunan ääressä.", {n: r.quiet}) : "";
+const SDR_VDL2 = Array.from({length: 16}, (_, i) => 136600000 + i * 25000);          // valittavat kanavat 136,600–136,975 MHz
+const sdrMhz = hz => dec((hz / 1e6).toFixed(3));
+function sdrChans(r) {      // kanavat, joita viesteille kuunnellaan: määrä ja milloin kanavalla on viimeksi ollut liikennettä
+  if (!(r.use === "vdl2" || r.use === "both") || r.st !== "ok" || !(r.chan || []).length) return "";
+  return `<div class="hint sdrch">${esc(T("Kanavat (MHz):"))} ${r.chan.map(([hz, msgs, f, t]) => `<span class="${msgs ? "ok" : f ? "" : "muted"}"><b>${esc(sdrMhz(hz))}</b> ${esc(!f ? T("ei vielä mitään") : (msgs === 1 ? T("1 viesti") : msgs ? T("{n} viestiä", {n: msgs}) : T("liikennettä")) + aisAge(t))}</span>`).join(" · ")}</div>`;
+}
+function sdrChanSet(c, dis) {      // kanavien valinta: automaattinen tai omat
+  const auto = (S.sdr.vdl2 || []), own = c.vdl2 || [], all = [...new Set([...SDR_VDL2, ...own])].sort((a, b) => a - b);
+  return `<div class="fld sdrvdl"><label>${esc(T("VDL2-kanavat"))}</label><select data-s="vdlm"${dis}><option value="">${esc(T("Automaattinen"))}</option><option value="own"${own.length ? " selected" : ""}>${esc(T("Omat kanavat"))}</option></select>
+    ${own.length ? `<div class="checks">${all.map(hz => `<label><input type="checkbox" data-s="vdl" value="${hz}"${own.includes(hz) ? " checked" : ""}${dis}> ${esc(sdrMhz(hz))}</label>`).join("")}</div>` : ""}
+    <div class="hint">${esc(own.length ? T("Kaikkia valittuja kuunnellaan yhtä aikaa, enintään 8 kanavaa. {f} MHz on käytössä kaikkialla.", {f: sdrMhz(136975000)}) : T("Kotisijainnin mukaan: {l} MHz. Kaikkia kuunnellaan yhtä aikaa.", {l: auto.map(sdrMhz).join(" · ")}))}</div></div>`;
+}
 function sdrCard(r) {
   const gains = r.gains || SDR_GAINS, air = r.family === "airspy", c = sdrConf(r.id), use = c.use || "off", pre = S.sdr.aprs || [], hz = c.hz || (pre[0] || {}).hz || 144800000, own = use === "aprs" && !pre.some(p => p.hz === hz);
   const dis = sdrView() ? " disabled" : "", f = (l, x, h) => `<div class="fld"><label>${esc(T(l))}</label>${x}${h ? `<div class="hint">${esc(T(h))}</div>` : ""}</div>`;
@@ -62,6 +74,7 @@ function sdrCard(r) {
         + f("Näytenopeus", `<select data-s="rate"${dis}>${opt("low", T("Pienin nopeus"), c.rate !== "high")}${opt("high", T("Suurin nopeus"), c.rate === "high")}</select>`, "Suurin nopeus kuormittaa tietokonetta ja USB-väylää enemmän. Kokeile sitä, jos pienimmällä ei kuulu mitään.")
       : gains.length < 2 ? "" : f("Vahvistus", `<select data-s="gain"${dis}>${opt("", T("Automaattinen"), c.gain == null)}${gains.concat(c.gain != null && !gains.includes(c.gain) ? [c.gain] : []).map(g => opt(g, dec(g) + " dB", c.gain === g)).join("")}</select>`, "Pienennä, jos lähellä on vahvoja lähettimiä.")}
       ${f("Taajuuskorjaus (ppm)", `<input type="number" data-s="ppm" min="-200" max="200" step="1" value="${+c.ppm || 0}" style="width:90px"${dis}>`, "Uusissa tikuissa yleensä 0.")}
+      ${use === "vdl2" || use === "both" ? sdrChanSet(c, dis) : ""}
       ${use === "hf" ? (air ? "" : f("HF-vastaanotto", `<select data-s="ds"${dis}>${[["auto", "Automaattinen"], ["q", "Suora näytteenotto (Q)"], ["i", "Suora näytteenotto (I)"], ["tuner", "Viritin"]].map(([k, t]) => opt(k, T(t), ((c.hf || {}).ds || "auto") === k)).join("")}</select>`, "Vaihda, jos lyhytaalloilla ei kuulu mitään."))
         + f("Ylösmuunnin (MHz)", `<input type="text" inputmode="decimal" data-s="up" value="${esc(dec((c.hf || {}).up || 0))}" style="width:90px"${dis}>`, air ? "0 = SpyVerter (120 MHz) automaattisesti alle 24 MHz:n taajuuksilla." : "Erillisen HF-muuntimen siirtotaajuus, esim. 125. Muuten 0.") : ""}
       <div class="fld checks" style="align-self:end"><label><input type="checkbox" data-s="bias"${c.bias ? " checked" : ""}${dis}> ${esc(T("Syöttöjännite antenniin (bias-T)"))}</label>
@@ -106,7 +119,7 @@ function renderSdr() {
   if (sig !== SDR.sig && !typing) { SDR.sig = sig; box.innerHTML = rows.map(sdrCard).join(""); $("sdrHelp").innerHTML = sdrHelpHtml(); }
   rows.forEach(r => {
     const el = box.querySelector(`.sdrcard[data-id="${r.id}"]`); if (!el) return;
-    const [k, t] = sdrStatus(r), qt = sdrQuiet(r), h = `<span class="${k}">●</span> ${esc(t)}${qt ? `<div class="hint warn">${esc(qt)}</div>` : ""}`, s = el.querySelector("[data-st]"), q = el.querySelector("[data-test]"), th = SDR.test === r.id ? esc(T("Testi kestää noin 5 sekuntia.")) : sdrTestLine(r.test);
+    const [k, t] = sdrStatus(r), qt = sdrQuiet(r), h = `<span class="${k}">●</span> ${esc(t)}${sdrChans(r)}${qt ? `<div class="hint warn">${esc(qt)}</div>` : ""}`, s = el.querySelector("[data-st]"), q = el.querySelector("[data-test]"), th = SDR.test === r.id ? esc(T("Testi kestää noin 5 sekuntia.")) : sdrTestLine(r.test);
     if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; }
     if (q.dataset.h !== th) { q.dataset.h = th; q.innerHTML = th; }
     const b = el.querySelector('[data-act="test"]'); if (b) b.disabled = !!(SDR.test || r.busy);
@@ -129,7 +142,7 @@ function sdrAtDraw() {
     list.forEach(r => {
       const el = box.querySelector(`.sdrat[data-id="${r.id}"] .sdrst`); if (!el) return;
       const [k, t] = r.use === "off" || uses.includes(r.use) || !r.open ? sdrStatus(r) : ["muted", T("Muussa käytössä")];
-      const qt = uses.includes(r.use) ? sdrQuiet(r) : "", h = `<span class="${k}">●</span> ${esc(t)}` + (qt ? `<div class="hint warn">${esc(qt)}</div>` : "") + (SDR.err && SDR.errAt === r.id + box.dataset.sdrat ? `<br><span class="bad">${esc(SDR.err)}</span>` : "");
+      const qt = uses.includes(r.use) ? sdrQuiet(r) : "", h = `<span class="${k}">●</span> ${esc(t)}` + (uses.includes("vdl2") ? sdrChans(r) : "") + (qt ? `<div class="hint warn">${esc(qt)}</div>` : "") + (SDR.err && SDR.errAt === r.id + box.dataset.sdrat ? `<br><span class="bad">${esc(SDR.err)}</span>` : "");
       if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
     });
   });
@@ -172,6 +185,8 @@ $("sdrList").addEventListener("change", e => {
   else if (k === "ds") sdrSave(id, {hf: {ds: v}});
   else if (k === "up") { e.target.blur(); sdrSave(id, {hf: {up: parseFloat(v.replace(",", ".")) || 0}}); }
   else if (k === "bias") sdrSave(id, {bias: e.target.checked});
+  else if (k === "vdlm") sdrSave(id, {vdl2: v ? [...(S.sdr.vdl2 || [])] : []});
+  else if (k === "vdl") sdrSave(id, {vdl2: [...el.querySelectorAll('[data-s="vdl"]:checked')].map(x => +x.value)});          // kaikki pois = automaattinen
 });
 $("sdrList").addEventListener("toggle", e => { const k = e.target.dataset && e.target.dataset.more; if (k) e.target.open ? SDR.open.add(k) : SDR.open.delete(k); }, true);
 $("sdrList").addEventListener("click", async e => {

@@ -469,6 +469,7 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "Select at most {n} channels": "Veldu mest {n} rásir",
     "Own receiver: {e}": "Eigið viðtæki: {e}",
     "Internet: {e}": "Netið: {e}",
     "Only one dongle at a time can listen to ships": "Aðeins einn lykill í einu getur hlustað á skip",

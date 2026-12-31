@@ -79,7 +79,8 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   the satellite frequency), aircraft (ADS-B, 1090 MHz), aircraft text messages (VDL2, around 137 MHz), ships (AIS, 162 MHz) or shortwave (see [HF](#hf)). Plug it in, open *App → SDR dongle* and choose what it listens to; the
   app starts the bundled decoders in the background. An APRS dongle works like a receive-only radio: map, iGate, coverage and
   *Am I heard?*. Aircraft appear on the map's aircraft layer and messages in the Monitoring tab and
-  in the aircraft's details; one dongle can also do both in turns. Ships appear on the map's ship layer and in the Monitoring tab. One use per dongle at a time, several dongles can run side by
+  in the aircraft's details; one dongle can also do both in turns. The app picks the VDL2 channels by home location, and you can
+  choose them yourself in the dongle's advanced settings (at most 8 at once); the status shows which channels carry traffic. Ships appear on the map's ship layer and in the Monitoring tab. One use per dongle at a time, several dongles can run side by
   side. You can see the dongle's status and change its use in the HF and Monitoring tabs too. *Test the dongle* checks it and makes a report
   you can copy. Older tuners work within their limits: an FC0013 hears aircraft less well and an FC0012 does not reach 1090 MHz; the app tells you. On Windows an RTL-SDR dongle needs the
   WinUSB driver once (the app shows the steps with Zadig); an Airspy needs no separate driver. On Linux the distribution's rtl-sdr or airspy package
@@ -432,7 +433,8 @@ and undocumented; the integration follows Pat 1.0.
   messages also appear in its card on the APRS map. Messages stay in this app only (in memory, at most 500) and are not forwarded.
   A recognised message is explained in plain language (for example *Engine take-off report · Helsinki → Berlin*), and *Show details*
   opens it as a table. This happens in your own browser. Not every message can be interpreted and an interpretation can be wrong, so
-  the original message is always shown. Messages between air traffic control and pilots (CPDLC) are shown when they come from the SDR
+  the original message is always shown. A long message is shortened, and *Show whole message* opens the rest. The parts of an
+  incomplete message share one row. Messages between air traffic control and pilots (CPDLC) are shown when they come from the SDR
   dongle or dumpvdl2.
 
 ### Propagation

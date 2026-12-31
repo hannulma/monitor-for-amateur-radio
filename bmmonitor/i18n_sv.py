@@ -469,6 +469,7 @@ SV: dict[str, str] = {
     "Set your own callsign in the log settings": "Ange ditt eget anrop i logginställningarna",
     "The reference lists are already being updated": "Referenslistorna uppdateras redan",
     "The list format has changed": "Listans format har ändrats",
+    "Select at most {n} channels": "Välj högst {n} kanaler",
     "Own receiver: {e}": "Egen mottagare: {e}",
     "Internet: {e}": "Internet: {e}",
     "Only one dongle at a time can listen to ships": "Bara en dongel i taget kan lyssna på fartyg",

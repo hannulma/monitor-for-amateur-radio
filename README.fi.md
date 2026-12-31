@@ -211,7 +211,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   satelliittitaajuus), lentokoneita (ADS-B, 1090 MHz), lentokoneiden tekstiviestejä (VDL2, noin 137 MHz), laivoja (AIS, 162 MHz) tai lyhytaaltoja (katso [HF](#hf)). Kytke tikku, avaa *Ohjelma → SDR-tikku* ja valitse, mitä se kuuntelee;
   ohjelma käynnistää mukana tulevat purkuohjelmat taustalle. APRS-tikku toimii kuin vain vastaanottava radio: kartta, iGate,
   kuuluvuus ja *Kuulunko minä?*. Lentokoneet näkyvät kartan lentokonetasolla ja viestit Valvonta-välilehdellä ja
-  koneen tiedoissa; yksi tikku osaa myös vuorotella näitä kahta. Laivat näkyvät kartan laivatasolla ja Valvonta-välilehdellä. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
+  koneen tiedoissa; yksi tikku osaa myös vuorotella näitä kahta. VDL2-kanavat ohjelma valitsee kotisijainnin mukaan, ja ne voi
+  valita itse tikun lisäasetuksissa (enintään 8 yhtä aikaa); tikun tilassa näkyy, millä kanavilla on liikennettä. Laivat näkyvät kartan laivatasolla ja Valvonta-välilehdellä. Tikulla on yksi käyttö kerrallaan, ja useampi tikku
   voi toimia rinnakkain. Tikun tilan näkee ja käytön voi vaihtaa myös HF- ja Valvonta-välilehdillä. *Testaa tikku* tarkistaa tikun
   ja tekee kopioitavan raportin. Vanhemmat virittimet toimivat rajoillaan: FC0013 kuulee lentokoneita heikommin, ja FC0012 ei yllä
   lentokoneiden 1090 MHz:iin; ohjelma kertoo tästä. RTL-SDR-tikku tarvitsee Windowsissa kerran
@@ -427,7 +428,8 @@ koneen viimeisimmät viestit näkyvät myös APRS-kartan lentokonekortissa. Vies
 (muistissa, enintään 500), niitä ei välitetä eteenpäin.
 *Tulkki* kertoo tunnistetun viestin sisällön selkokielellä (esimerkiksi *Moottorien lentoonlähtöraportti · Helsinki → Berlin*),
 ja *Näytä tiedot* avaa sen taulukkona. Tulkinta tehdään omassa selaimessa. Kaikkia viestejä ei voi tulkita, ja tulkinta voi olla
-väärä, joten alkuperäinen viesti näkyy aina. Lennonjohdon ja ohjaajien viestit (CPDLC) näkyvät, kun viestit tulevat SDR-tikulta
+väärä, joten alkuperäinen viesti näkyy aina. Pitkä viesti näkyy lyhennettynä, ja *Näytä koko viesti* avaa loput.
+Keskeneräisen viestin palat ovat samalla rivillä. Lennonjohdon ja ohjaajien viestit (CPDLC) näkyvät, kun viestit tulevat SDR-tikulta
 tai dumpvdl2:lta.
 Välilehden alaosassa on kaikkien hälytysten loki.
 

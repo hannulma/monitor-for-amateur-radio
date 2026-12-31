@@ -469,6 +469,7 @@ NB: dict[str, str] = {
     "Set your own callsign in the log settings": "Angi ditt eget kallesignal i logginnstillingene",
     "The reference lists are already being updated": "Referanselistene oppdateres allerede",
     "The list format has changed": "Formatet på listen er endret",
+    "Select at most {n} channels": "Velg høyst {n} kanaler",
     "Own receiver: {e}": "Egen mottaker: {e}",
     "Internet: {e}": "Internett: {e}",
     "Only one dongle at a time can listen to ships": "Bare én dongel om gangen kan lytte på skip",

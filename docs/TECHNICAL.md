@@ -591,12 +591,20 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   (0.0.0.0) and TCP clients (newline-delimited JSON, reconnect 5 s … 5 min). `parse()` handles acarsdec/vdlm2dec flat JSON,
   dumpvdl2 `vdl2.avlc.acars` and dumphfdl `hfdl…acars`; dedup by (reg|hex, label, msgno, text[:80]); 500 kept in memory.
   `GET /api/acars[?all=1][&hex=…]`; the ADS-B card shows the latest three messages with the same ICAO hex or registration.
-  Fragments (`part`, libacars "reassembly"/"assstat" = in progress) are listed until the complete message arrives and removes them.
+  Fragments (`part`, libacars "reassembly"/"assstat" = in progress, or "skipped" with more blocks or a block letter after A) of one
+  message share a row: `_join()` merges them in block order within 900 s (60 s without a message number), " … " marks a gap and `k`
+  keeps the row's key stable. The complete message replaces them.
   ATN B1 CPDLC (`avlc.x25…cpdlc` of dumpvdl2) is turned into text by `cpdlc.py` (label "CPDLC", `atc` = [{l template, v values}],
   `ack` = logical acknowledgement only, hidden in the text-only list); the registration comes from other messages of the same address.
   Plain-language view (0.56.0b5): `static/js/23-tulkki.js` loads `static/vendor/acars/acars-decoder.js` (built with
   `tools/make_acars_decoder.sh`) and `airports.json` (`tools/make_airports.py`) when the first message is shown. Everything runs in the
   browser; `TK_TITLE`, `TK_ITEM`, `TK_ENGINE` and `TK_ATC` hold the translated titles, fields and phrases, the rest stays in English.
+  0.56.0b6: `tkFault()` reads reports such as `3443F0017 31Dec2026 13:32:14 CRUISE 0` as an ATA chapter, phase and time. No public
+  format description was found, so the row is marked as a probable interpretation. `tkCut()` shortens raw data to about 200 characters
+  or two lines and readable text to about 900 characters.
+- **VDL2 channels** (`sdr.py`): `vdl2_channels(country, own)`; a stick's own list is `vdl2` (136.400–137.300 MHz in 25 kHz steps, at most
+  8, missing = automatic). `vdl2_center()` moves the centre by 12.5 kHz when 136.850 is chosen, so that no channel sits on the DC spike.
+  `_channel()` counts messages and frames per channel; the snapshot has `chan` = [[hz, messages, frames, last], …].
 
 ## Port calls and winter navigation on the ship layer (0.41)
 
