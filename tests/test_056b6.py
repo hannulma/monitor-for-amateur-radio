@@ -86,7 +86,7 @@ def node(expr: str):
     """Tulkin puhtaat funktiot Nodessa ilman selainta."""
     cut = JS[JS.index("const TK_ATA"):JS.index("function tkLoad")]
     code = "const T=(s,p)=>s;const tkClock=v=>'t'+v;" + cut + f"console.log(JSON.stringify({expr}))"
-    r = subprocess.run(["node", "-e", code], capture_output=True, encoding="utf-8", timeout=60)          # Windowsin oletus ei ole UTF-8
+    r = subprocess.run(["node", "-"], input=code, capture_output=True, encoding="utf-8", timeout=60)          # Windowsin oletus ei ole UTF-8
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

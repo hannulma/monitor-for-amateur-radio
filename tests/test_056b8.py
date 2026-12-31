@@ -92,7 +92,7 @@ def node(expr: str):
     stub = ("let ACAIR=[],ACGS=[{id:'10AB20',apt:'EFHK'}],tkState=2;const ACARS_LABEL={Q0:'yhteyskoe'},T=(s,p)=>Object.entries(p||{}).reduce((x,[k,v])=>x.replace('{'+k+'}',v),s),dec=s=>s.replace('.',','),esc=s=>String(s),LOC=()=>'fi',"
             "tkClock=v=>'t'+v,tkPlace=c=>c,tkCity=c=>c==='EDDB'?'Berlin':c,covHome=()=>[60,25],D=(k,d)=>k.toFixed(d)+' km',DIRS8=()=>['P','KO','I','KA','E','LO','L','LU'],kmFrom=(h,a,b)=>Math.hypot((a-h[0])*111,(b-h[1])*55.5),"
             "tkDec={decode:m=>m.text==='194524,34973,2124,   7.2,N 59.891 E 25.630'?{decoded:true,formatted:{description:'Position Report',items:[]},raw:{position:{latitude:59.891,longitude:25.63},altitude:34973,eta_time:77040}}:{decoded:false,formatted:{description:'Not Decoded'}}};")
-    r = subprocess.run(["node", "-e", stub + cut + f"console.log(JSON.stringify({expr}))"], capture_output=True, encoding="utf-8", timeout=60)
+    r = subprocess.run(["node", "-"], input=stub + cut + f"console.log(JSON.stringify({expr}))", capture_output=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

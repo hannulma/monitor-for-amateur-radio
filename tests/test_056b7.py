@@ -103,7 +103,7 @@ def node(expr: str):
     stub = ("const T=(s,p)=>Object.entries(p||{}).reduce((x,[k,v])=>x.replace('{'+k+'}',v),s),tkClock=v=>'t'+v,tkPlace=c=>c,tkCity=c=>c,now=()=>10000,trailMin=()=>TR,D=(k,d)=>k.toFixed(d)+' km',aisAge=t=>'('+t+')';"
             "let TR=0,ACARS=[],ACAIR=[],ACGS=[],C={},tkState=2;const S={acars:{enabled:true}},adsbCfg=()=>C,covHome=()=>[60,25],tkRaw=m=>m.r?{raw:m.r}:null;"
             "const kmFrom=(h,a,b)=>Math.hypot((a-h[0])*111,(b-h[1])*55.5);")
-    r = subprocess.run(["node", "-e", stub + cut + f"console.log(JSON.stringify({expr}))"], capture_output=True, encoding="utf-8", timeout=60)
+    r = subprocess.run(["node", "-"], input=stub + cut + f"console.log(JSON.stringify({expr}))", capture_output=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 

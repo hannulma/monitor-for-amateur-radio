@@ -137,7 +137,7 @@ def test_simulated_signal_has_right_parity_and_crc():
 @needs_node
 def test_type_of_own_frequency():
     line_ = next(x for x in JS.splitlines() if x.startswith("const sdrChanKind"))
-    r = subprocess.run(["node", "-e", line_ + "\nconsole.log(JSON.stringify([129.125,131.55,135.9,136,136.975].map(sdrChanKind)))"], capture_output=True, encoding="utf-8", timeout=60)
+    r = subprocess.run(["node", "-"], input=line_ + "\nconsole.log(JSON.stringify([129.125,131.55,135.9,136,136.975].map(sdrChanKind)))", capture_output=True, encoding="utf-8", timeout=60)
     assert json.loads(r.stdout) == ["acars", "acars", "acars", "vdl2", "vdl2"]
 
 
@@ -153,7 +153,7 @@ def test_warning_and_rejected_request_in_plain_language():
     code = ("const T=(s,p)=>s,tkClock=v=>'t'+v;" + src[ata:src.index("};", ata) + 2] + "\n" + src[i:src.index("// pitkä viesti näytetään lyhennettynä")]
             + "\nconsole.log(JSON.stringify([tkCfds({warning_message:'NAV GPS2 FAULT',ata:'34-58-00',ata_chapter:'34',flight_phase:'06',message_timestamp:5}),"
               "tkCfds({fault_message:'GPSSU 1,,,,HARD',ata:'73-20-00',ata_chapter:'73'})]))")
-    r = subprocess.run(["node", "-e", code], capture_output=True, encoding="utf-8", timeout=60)
+    r = subprocess.run(["node", "-"], input=code, capture_output=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr
     w, f = json.loads(r.stdout)
     assert w["title"] == "Koneen varoitus" and w["sum"][1:] == ["NAV GPS2 FAULT", "t5"] and ["Lennon vaihe", "ilmassa"] in w["rows"] and "34-58" in str(w["rows"][0])

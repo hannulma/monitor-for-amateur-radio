@@ -19,7 +19,7 @@ def atr(text: str):
     ata, a = JS.index("const TK_ATA"), JS.index("const TK_CAP")
     code = ("const T=(s,p)=>Object.entries(p||{}).reduce((x,[k,v])=>x.replace('{'+k+'}',v),s),tkClock=v=>'t'+v;" + JS[ata:JS.index("};", ata) + 2] + "\n"
             + JS[a:JS.index("// pitkä viesti näytetään lyhennettynä")] + f"\nconsole.log(JSON.stringify(tkAtr({json.dumps(text)})))")
-    r = subprocess.run(["node", "-e", code], capture_output=True, encoding="utf-8", timeout=60)
+    r = subprocess.run(["node", "-"], input=code, capture_output=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
@@ -67,7 +67,7 @@ def test_row_labels_are_translated():
 def fault(*texts):
     code = ("const T=(s,p)=>s,tkClock=v=>'t'+v;" + JS[JS.index("const TK_ATA"):JS.index("// Airbusin huoltojärjestelmän viesti (A350)")]
             + f"\nconsole.log(JSON.stringify({json.dumps(texts)}.map(text=>tkFault({{text}}))))")
-    r = subprocess.run(["node", "-e", code], capture_output=True, encoding="utf-8", timeout=60)
+    r = subprocess.run(["node", "-"], input=code, capture_output=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
