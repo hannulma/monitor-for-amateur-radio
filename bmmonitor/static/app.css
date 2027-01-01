@@ -107,7 +107,7 @@
   .sdradd { display: flex; gap: 8px; flex-wrap: wrap; } .sdradd input { width: 110px; }
   .tk { margin-bottom: 3px; } .tkraw { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono, monospace); font-size: 12px; }
   .tkdata { word-break: break-all; }
-  .tkbox { display: flex; flex-wrap: wrap; gap: 4px 28px; margin: 4px 0 8px; } .tkbox table { width: auto; } .tkbox td, .tkbox th { padding: 2px 14px 2px 0; white-space: normal; } .tkbox .tkmore { flex-basis: 100%; }
+  .tkbox { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 28px; margin: 4px 0 8px; } .tkbox table { width: auto; } .tkbox td, .tkbox th { padding: 2px 14px 2px 0; white-space: normal; } .tkbox .tkmore { flex-basis: 100%; }
   @media (max-width: 700px) {          /* puhelin: viesti omalle rivilleen, ettei sitä tarvitse vierittää sivulta esiin */
     .actbl, #acBody { display: block; } .actbl thead { display: none; } #acBody > tr { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: 4px 0; }
     #acBody > tr > td { border: 0; padding: 2px 8px 2px 0; } #acBody > tr > td.wrap { order: 9; flex: 1 0 100%; min-width: 0; }

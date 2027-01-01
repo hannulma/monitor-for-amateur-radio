@@ -635,7 +635,10 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   They are returned by `GET /api/acars?all=1` in addition to the 300 messages. S frames are never listed.
 - **Partial messages (0.56.0b8)**: `num` and `blk` tell the message number and the blocks heard. `tkPartial()` reads the `/N1…` and `/N2…`
   lines of Airbus engine reports (N1 command, N1, N2, EGT in tenths) when the start is missing. `tkClean()` removes a leading `//` and a
-  trailing comma before a second decoding attempt.
+  trailing comma before a second decoding attempt. Since 0.57.0b2 the message number may start with a digit (`809A`, Airbus A220), a message
+  whose blocks are all heard out of order is completed by `_join()`, and a repeated block of a complete message is dropped.
+- **Airline formats read by the app (0.57)**: `tkRoute()` Finnair flight information, `tkMove()` Royal Air Maroc OT/ON/IN/CLS/OPN and the flight
+  summary (fields are shown only when times and fuel add up; crew is only counted), `tkItt()` A220 report R641 (turbine temperature).
 - **Split MIAM files**: dumpvdl2 is built with zlib (inflate only, static), so libacars reassembles and unpacks files sent as "F" and "S"
   frames. `_file()` in `acars.py` keeps the parts on one row (`mf` = file id, `seg`) and takes the inner text and its label (`inner`)
   from the last part. Single-message MIAM ("T") is still unpacked in the browser.

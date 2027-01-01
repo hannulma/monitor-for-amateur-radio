@@ -99,6 +99,15 @@ function tkAdsc(m) {          // ADS-C, versio 2: koneen automaattinen sijaintir
     ["Ulkolämpötila", d.temp != null ? dec(String(d.temp)).replace("-", "−") + " °C" : ""], ["Lentoreitti", r.map(w => (/^[A-Z]{4}$/.test(w[0]) ? tkPlace(w[0]) : w[0]) + (tkUtc(w[1]) ? " " + tkUtc(w[1]) : "")).join(" → ")], ["Maa-asema", gsName(m.gs)]];
   return {title: T(TK_TITLE["ADS-C Report"]), sum: [alt, tkFar(d), /^[A-Z]{4}$/.test(end) ? "→ " + tkCity(end) : r.length ? "→ " + r[0][0] : ""].filter(Boolean), rows: rows.filter(x => x[1]).map(x => [T(x[0]), x[1]]), eng: [], more: d.event ? [["Reported event", d.event]] : []};
 }
+// Airbus A220:n raportti R641: jaksot "ITT_#10100(06:58:36),/P,837.2,30.0,/S,…" ja "ITT_#20100(…)…" eli turbiinin lämpötila (ITT) kummastakin moottorista. Jakson lopussa
+// ovat samat lämpötilat vierekkäin ja niiden perässä korkeus jalkoina ja Mach-luku. Päätelty viestistä (1/2027): luvun 30.0 ja muiden mittausten merkitystä ei tiedetä.
+function tkItt(t) {
+  const e = {}; let at = ""; for (const m of String(t || "").matchAll(/ITT_#([12])\d{4}\(([0-2]\d:[0-5]\d:[0-5]\d)\),\/P,(\d{2,4}\.\d),/g)) { e[m[1]] = +m[3]; at = at || tkUtc(m[2]); }
+  if (!/^R641V/.test(t) || !e[1] && !e[2]) return null;
+  const c = x => x ? dec(x.toFixed(1)) + " °C" : "", s = [...t.matchAll(/,(\d{2,4}\.\d),(\d{2,4}\.\d),(?:[\d.]+,){5}(\d{1,5}),(0\.\d{5}),/g)].find(m => Math.abs(m[1] - (e[1] || m[1])) <= 15 && Math.abs(m[2] - (e[2] || m[2])) <= 15);
+  return {sum: [T("turbiinin lämpötila {n}", {n: [1, 2].map(n => e[n] ? Math.round(e[n]) : "").filter(Boolean).join(" / ") + " °C"}), s ? tkNum(s[3]) + " ft" : ""].filter(Boolean), eng: [[T("Turbiinin lämpötila (ITT)"), c(e[1]), c(e[2])]],
+    rows: [["Mitattu", at], ["Korkeus", s ? tkNum(s[3]) + " ft" : ""], ["Mach-luku", s ? dec((+s[4]).toFixed(3)) : ""]].filter(r => r[1]).map(r => [T(r[0]), r[1]])};
+}
 // yhteysliikenne, jossa ei ole tekstiä: näkyy, kun valinta "Vain viestit, joissa on tekstiä" on pois
 const TK_LINK = {LE: "Kone avaa yhteyden maa-asemaan", LE_R: "Yhteys hyväksytty", HO: "Yhteys siirtyy toiselle maa-asemalle", LPM: "Yhteyden asetukset vaihtuvat", LCR: "Yhteys hylätty", LOGON: "Kirjautuminen lennonjohdon tietoyhteyteen",
   LOGON_R: "Lennonjohto vastasi kirjautumiseen", CONTACT: "Lennonjohto pyytää kirjautumaan toiselle asemalle", ADSC: "Lennonjohto tilaa sijaintiraportit", GSIF: "Maa-aseman oma lähetys"};
@@ -138,6 +147,39 @@ function tkRoute(t) {
   const at = tkClock(m[10] * 3600 + m[11] * 60), day = new Date(Date.UTC(2000 + +m[5], m[4] - 1, +m[3])).toLocaleDateString(LOC(), {timeZone: "UTC"});
   return {title: T("Lennon tiedot"), sum: [tkCity(m[6]) + " → " + tkCity(m[7]), m[8] ? T("varakenttä {n}", {n: tkCity(m[8])}) : "", at].filter(Boolean), eng: [],
     rows: [["Lento", m[1]], ["Päivämäärä", day], ["Lähtöpaikka", tkPlace(m[6])], ["Määränpää", tkPlace(m[7])], ["Varakenttä", m[8] ? tkPlace(m[8]) : ""], ["Lähetetty", at]].filter(r => r[1]).map(r => [T(r[0]), r[1]]), more: [["Message type", m[2]], ["Code", m[9]]].filter(r => r[1])};
+}
+// Royal Air Marocin Boeing 737:n lähtö- ja saapumisviestit (1/2027): "OT,lähtö,määränpää,lento,päivä,lähti,arvioitu saapuminen,polttoaine,", "ON,…,laskeutui,
+// polttoaine,DLY…", "IN,…,laskeutui,portilla,polttoaine,", ovet "CLS,lähtö,määränpää,hhmmss" ja "OPN,…" sekä lennon yhteenveto "M,31DEC26,lento,…". Kentät on
+// päätelty yhden koneen peräkkäisistä viesteistä, joissa samat ajat ja polttoaineet toistuvat. Polttoaine on satoja kiloja (muilla yhtiöillä yksikkö voi olla toinen,
+// joten se näytetään vain RAM-lennoista). Päivä "0101" jätetään pois, koska järjestystä ei tiedetä. Yhteenvedon miehistöstä kerrotaan vain lukumäärä, ei nimiä.
+const TK_MOVE = {OT: "Lähtö portilta", ON: "Laskeutuminen", IN: "Saapuminen portille", CLS: "Ovet suljettu", OPN: "Ovet avattu"};
+const tkMin = s => /^([01]\d|2[0-3])[0-5]\d$/.test(s || "") ? +s.slice(0, 2) * 60 + +s.slice(2) : null;
+const tkSpan = n => `${Math.floor(n / 60)} h ${n % 60} min`;
+function tkMove(t) {
+  const h = t.match(/^\s*(?:(OT|ON|IN|CLS|OPN)|M,(\d\d)([A-Z]{3})(\d\d),([A-Z]{3}\d{1,4}[A-Z]?) *),([A-Z]{4}),([A-Z]{4}),/); if (!h) return null;
+  const f = t.trim().split(",").map(x => x.trim()), k = h[1], dep = h[6], arr = h[7], clk = n => n == null ? "" : tkClock(n * 60), route = dep === arr ? tkCity(dep) : tkCity(dep) + " → " + tkCity(arr);
+  const ends = dep === arr ? [["Lentokenttä", tkPlace(dep)]] : [["Lähtöpaikka", tkPlace(dep)], ["Määränpää", tkPlace(arr)]];
+  const out = (title, sum, rows) => ({title: T(title), sum: [route, ...sum].filter(Boolean), rows: rows.filter(r => r[1]).map(r => [T(r[0]), r[1]]), eng: [], more: []});
+  if (k === "CLS" || k === "OPN") {
+    const c = (f[3] || "").match(/^([01]\d|2[0-3])([0-5]\d)([0-5]\d)$/); if (!c || f.length > 4) return null;
+    const at = tkClock(c[1] * 3600 + c[2] * 60 + +c[3]); return out(TK_MOVE[k], [at], [...ends, [TK_MOVE[k], at]]);
+  }
+  const flt = k ? f[3] : h[5], ton = v => /^RAM/.test(flt) && /^\d{1,4}$/.test(v || "") ? dec((v / 10).toFixed(1)) + " t" : "";
+  if (k) {
+    const a = tkMin(f[5]), b = k === "ON" ? null : tkMin(f[6]), fuel = ton(f[k === "ON" ? 6 : 7]); if (!/^[A-Z]{3}\d{1,4}[A-Z]?$/.test(flt) || !/^\d{4}$/.test(f[4]) || a == null || k === "IN" && b == null) return null;
+    const rows = k === "OT" ? [["Lähti portilta", clk(a)], ["Arvioitu saapuminen", clk(b)]] : [["Laskeutui", clk(a)], ["Saapui portille", clk(b)]];
+    return out(TK_MOVE[k], [clk(k === "IN" ? b : a), k === "OT" && b != null ? T("arvioitu saapuminen {t}", {t: clk(b)}) : "", fuel && T("polttoainetta {n}", {n: fuel})], [["Lento", flt], ...ends, ...rows, ["Polttoainetta jäljellä", fuel]]);
+  }
+  const [o, u, d, i, air, blk] = f.slice(5, 11).map(tkMin), gap = (x, y) => (y - x + 1440) % 1440;
+  if ([o, u, d, i, air, blk].includes(null) || Math.abs(gap(u, d) - air) > 1 || Math.abs(gap(o, i) - blk) > 1) return null;          // lento- ja porttiaika ovat viestissä valmiina: niistä näkee, että kentät ovat oikein
+  let pil = 0, cab = 0; for (const m of t.matchAll(/,\s*[^,\s][^,]*,\s*\d+,(PF|PM|ARA|DUA|MMA|NNA)(?=,)/g)) if (/^(MMA|NNA)$/.test(m[1])) cab++; else pil++;
+  // polttoaineet miehistön jälkeen: [tankatut litrat, tiheys,] portilla, ilmaan noustessa, laskeutuessa, perillä, kulutus. Kulutuksen pitää täsmätä, muuten kohtia ei näytetä
+  const q = (t.split("SUP:")[1] || "").split(",").map(x => x.trim()).filter(Boolean), at = q.findIndex((x, n) => { const v = q.slice(n, n + 5); return v.length === 5 && v.every(y => /^\d{1,4}$/.test(y)) && +v[0] >= +v[1] && +v[1] > +v[2] && +v[2] >= +v[3] && Math.abs(v[0] - v[2] - v[4]) <= 2; });
+  const fu = at < 0 ? [] : q.slice(at, at + 5), [lit, den] = at > 1 ? q.slice(at - 2, at) : [], up = ton(fu[0]) && /^\d{3,6}$/.test(lit || "") && /^0?[78]\d\d$/.test(den || "") && lit * den / 1e5 <= +fu[0] ? +lit : 0, mon = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC".indexOf(h[3]);
+  const day = mon < 0 || mon % 3 ? "" : new Date(Date.UTC(2000 + +h[4], mon / 3, +h[2], 0, o)).toLocaleDateString(LOC());          // lähtöpäivä omassa ajassa kuten kellonajatkin
+  return out("Lennon yhteenveto", [T("lentoaika {t}", {t: tkSpan(air)}), ton(fu[4]) ? T("polttoainetta kului {n}", {n: ton(fu[4])}) : ""], [["Lento", flt], ["Päivämäärä", day], ...ends, ["Lähti portilta", clk(o)], ["Nousi ilmaan", clk(u)], ["Laskeutui", clk(d)], ["Saapui portille", clk(i)],
+    ["Lentoaika", tkSpan(air)], ["Portilta portille", tkSpan(blk)], ["Tankattu (päätelty)", up ? tkNum(up) + " l" : ""], ["Polttoaine lähtiessä", ton(fu[0])], ["Polttoaine perillä", ton(fu[3])], ["Polttoainetta kului", ton(fu[4])],
+    ["Miehistö", pil ? T("ohjaajia {a}, matkustamossa {b}", {a: pil, b: cab}) : ""]]);
 }
 // ATR 42/72:n raportti "A24/ATR7250024,1,1/A1…/B1DATE,GMT,FLT/B2DEC31,2212,1045/C1…": otsikossa raportin numero ja konetyyppi, riveillä kirjain ja
 // järjestysnumero, välilyöntien tilalla pilkut. Raportit 22 (lennon viat), 23 (maakoe) ja 24 (heti hälytyksestä lennolla) ovat ATR:n MPC-asiakirjan nimiä;
@@ -195,7 +237,8 @@ const tkCity = c => { c = String(c || "").trim().toUpperCase(); return tkPlaces.
 function tkClock(v) {          // viestissä on UTC-kellonaika; päivä voi puuttua tai olla väärä, joten näytetään vain kello omassa ajassa
   const s = ((Math.round(Number(v)) % 86400) + 86400) % 86400, d = new Date(now() * 1000);
   d.setUTCHours(Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60, 0);
-  return hmTime(d.getTime() / 1000);
+  const day = new Date().toDateString(), same = [0, -1, 1].map(k => d.getTime() + k * 864e5).find(x => new Date(x).toDateString() === day);          // illan UTC-aika on Suomessa jo seuraavan päivän puolella: pysytään tässä päivässä, ettei aikaan tule väärää päivämäärää
+  return hmTime((same || d.getTime()) / 1000);
 }
 const tkNum = v => dec(String(v)).replace(/\b(\d{1,3})(\d{3})\b(?![,.]\d)/, "$1 $2");
 const TK_UNIT = {feet: "ft", knots: "kt", degrees: "°", mach: "", C: "°C", "% rpm": "%", hours: "h", minutes: "min", pounds: "lb", psia: "psi", "% MAC": "% MAC"};
@@ -240,7 +283,7 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (m.part) return tkPartial(m);
   const flt = tkFault(m) || tkAtr(m.text || ""); if (flt) return flt;
   if (tkState !== 2 || !m.text) return null;
-  const xml = tkCms(m.text) || tkRoute(m.text); if (xml) return xml;
+  const xml = tkCms(m.text) || tkRoute(m.text) || tkMove(m.text); if (xml) return xml;
   const r = tkRaw(m); if (!r) return m.inner ? {title: T(TK_TITLE["MIAM Message"]), sum: [], rows: [], eng: [], more: []} : null;
   const cms = tkCms(r.raw.text || ""); if (cms) return cms;
   if (r.raw.ata_chapter && (r.raw.warning_message || r.raw.fault_message)) return tkCfds(r.raw);
@@ -259,13 +302,14 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
     if (TK_SKIP.has(i.code) || i.code === "PARAM") continue;
     if (TK_ITEM[i.code]) rows.push([T(TK_ITEM[i.code]), tkValue(i, w)]); else more.push([i.label, tkValue(i, w)]);
   }
-  const [eng, rest] = tkEngines(mt.parameters || []);
+  const [eng, rest] = tkEngines(mt.parameters || []), itt = tkItt(m.text);
+  if (itt) return {title: T("Moottoriraportti"), maybe: true, sum: [...sum.slice(0, 1), ...itt.sum], rows: [...rows.filter(r => r[0] !== T("Mittausaika")), ...itt.rows], eng: itt.eng, more};
   return {title: TK_TITLE[name] ? T(TK_TITLE[name]) : name, sum: sum.slice(0, 4), rows, eng, more: [...more, ...rest]};
 }
 const tkKey = m => (m.link ? ["L", m.link.k, m.link.gs, m.hex, m.t, m.link.n] : m.k ? [m.k, m.hex, m.label] : [m.t, m.hex, m.label, m.msgno]).join("|");          // k: palat, joiden rivi täydentyy
 const tkMemo = new Map();
 function tkHtml(m) {          // lista piirretään uudelleen joka viestistä: valmis solu muistetaan
-  const k = tkKey(m), q = [k, m.k ? m.text.length : "", tkOpen.has(k), tkOpen.has(k + "|+"), tkOpen.has(k + "|t"), tkState, LOC(), covHome(), m.link || m.adsc ? ACGS.length : ""].join("|");
+  const k = tkKey(m), q = [k, m.k ? m.text.length + (m.part ? "p" : "") : "", tkOpen.has(k), tkOpen.has(k + "|+"), tkOpen.has(k + "|t"), tkState, LOC(), covHome(), m.link || m.adsc ? ACGS.length : ""].join("|");
   if (!tkMemo.has(q)) { if (tkMemo.size > 900) tkMemo.clear(); tkMemo.set(q, tkCell(m, k)); }
   return tkMemo.get(q);
 }
@@ -281,7 +325,7 @@ function tkCell(m, k) {          // viestin solu: selkokielinen rivi, tiedot ava
     + (x && open ? `<div class="tkbox">${x.rows.length ? `<table>${x.rows.map(tr).join("")}</table>` : ""}`
       + (x.eng.length ? `<table><tr><th></th><th>${esc(T("Moottori {n}", {n: 1}))}</th><th>${esc(T("Moottori {n}", {n: 2}))}</th></tr>${x.eng.map(tr).join("")}</table>` : "")
       + (x.more.length ? `<div class="tkmore"><button type="button" class="linkbtn" data-tk="${esc(k)}|+" aria-expanded="${tkOpen.has(k + "|+")}">${esc(T("Muut tiedot (englanniksi)"))} ${tkOpen.has(k + "|+") ? "▴" : "▾"}</button></div>${tkOpen.has(k + "|+") ? `<table>${x.more.map(tr).join("")}</table>` : ""}` : "") + "</div>" : "")
-    + (raw ? `<span class="tkraw${tkReadable(raw) ? "" : x ? " tkdata muted" : " tkdata"}">${esc(cut && !all ? cut : raw)}</span>` : x ? "" : `<span class="muted">${esc(T(ACARS_LABEL[m.label] ? "{l}, ei tekstiä" : "ei tekstiä", {l: T(ACARS_LABEL[m.label] || "")}))}</span>`) + `${cut ? ` <button type="button" class="linkbtn" data-tk="${esc(k)}|t" aria-expanded="${all}">${esc(all ? T("Lyhennä viesti") : T("Näytä koko viesti ({n} merkkiä)", {n: raw.length.toLocaleString(LOC())}))}</button>` : ""}${m.part ? ` <span class="muted">${esc(m.num && m.blk && m.blk.length ? T("(osa viestistä {n}: kuultu {b}, loput puuttuvat)", {n: m.num, b: tkBlocks(m.blk)}) : T("(osa viestistä, loput puuttuvat)"))}</span>` : ""}`;
+    + (raw ? `<span class="tkraw${tkReadable(raw) ? "" : x ? " tkdata muted" : " tkdata"}">${esc(cut && !all ? cut : raw)}</span>` : x ? "" : `<span class="muted">${esc(T(ACARS_LABEL[m.label] ? "{l}, ei tekstiä" : "ei tekstiä", {l: T(ACARS_LABEL[m.label] || "")}))}</span>`) + `${cut ? ` <button type="button" class="linkbtn" data-tk="${esc(k)}|t" aria-expanded="${all}">${esc(all ? T("Lyhennä viesti") : T("Näytä koko viesti ({n} merkkiä)", {n: raw.length.toLocaleString(LOC())}))}</button>` : ""}${m.part ? ` <span class="muted">${esc(m.num && m.blk && m.blk.length ? T("(vajaa viesti {n}, osat: {b})", {n: m.num, b: tkBlocks(m.blk)}) : T("(osa viestistä, loput puuttuvat)"))}</span>` : ""}`;
 }
 const tkShort = m => { const x = tulkkaa(m); return x ? [x.title, ...x.sum].join(" · ") : m.text; };          // yhdelle riville: konetaulukko ja kartan kortti
 $("acBody").addEventListener("click", e => {

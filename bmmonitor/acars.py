@@ -95,29 +95,41 @@ def _part(a: dict) -> bool:
     kuulematta, tila on "skipped", mutta lohkon järjestyskirjain ei ole A tai viesti jatkuu ("more")."""
     st = str(a.get("reassembly") or a.get("assstat") or "").lower()
     seq = str(a.get("msg_num_seq") or "") or str(a.get("msgno") or "")[3:4]
-    return st in ("in progress", "out of sequence") or (st == "skipped" and (a.get("more") is True or seq not in ("", "A")))
+    return st in ("in progress", "out of sequence") or (st in ("skipped", "duplicate") and (a.get("more") is True or seq not in ("", "A")))
+
+
+def _last(a: dict) -> bool:
+    """Onko tämä viestin viimeinen lohko? Kaikki dekooderit eivät kerro sitä."""
+    return a.get("more") is False and str(a.get("reassembly") or "").lower() != "in progress"
 
 
 def _num(m: dict) -> str:
-    """Viestin numero ilman lohkon järjestyskirjainta: D55A ja D55B ovat saman viestin palat. Osiin jaetulla tiedostolla sen numero."""
+    """Viestin numero ilman lohkon järjestyskirjainta: D55A ja D55B ovat saman viestin palat, samoin 809A ja 809B (A220 aloittaa numeron
+    numerolla eikä kirjaimella). Osiin jaetulla tiedostolla sen numero."""
     if m.get("mf") is not None:
         return f"F{m['mf']}"
-    return m["msgno"][:3] if re.fullmatch(r"[A-Z]\d\d[A-Z]?", m["msgno"]) else m["msgno"]
+    return m["msgno"][:3] if re.fullmatch(r"[A-Z\d]\d\d[A-Z]", m["msgno"]) else m["msgno"]
 
 
 def _join(m: dict, old: dict | None) -> dict:
-    """Saman viestin kuullut palat yhdeksi riviksi järjestyksessä; puuttuvan kohdalla on …"""
+    """Saman viestin kuullut palat yhdeksi riviksi järjestyksessä; puuttuvan kohdalla on …. Kun kaikki palat on kuultu, viesti on kokonainen,
+    vaikka dekooderi ei olisi koonnut sitä (palat tulivat väärässä järjestyksessä)."""
     seq = f"{m['seg']:03d}" if m.get("mf") is not None else m["msgno"][3:4] or m["msgno"]
     first = "001" if m.get("mf") is not None else "A"
     bits = {**((old or {}).get("bits") or {}), seq: m["text"]}
-    text, prev = "", None
+    text, prev, holes = "", None, False
+    end = seq if m.get("last") else (old or {}).get("end")
     for s in sorted(bits):
         gap = prev is not None and (int(s) - int(prev) > 1 if first == "001" else len(s) == len(prev) == 1 and ord(s) - ord(prev) > 1)
         text += (" … " if gap else "") + bits[s]
+        holes = holes or gap
         prev = s
+    k = (old or {}).get("k") or f"{_num(m)}@{m['t']:.0f}"
+    if m.get("mf") is None and len(seq) == 1 and not holes and sorted(bits)[0] == first and prev == end:
+        return {**m, "text": text[:BIG], "part": False, "k": k}
     if sorted(bits)[0] > first and len(seq) == len(first):
         text = "…" + text
-    return {**m, "text": text[:3000], "bits": bits, "num": _num(m), "blk": [s.lstrip("0") for s in sorted(bits) if s.strip("0")], "k": (old or {}).get("k") or f"{_num(m)}@{m['t']:.0f}"}
+    return {**m, "end": end, "text": text[:3000], "bits": bits, "num": _num(m), "blk": [s.lstrip("0") for s in sorted(bits) if s.strip("0")], "k": k}
 
 
 def _file(a: dict) -> dict:
@@ -179,7 +191,7 @@ def parse(obj: dict) -> dict | None:
                 "reg": str(a.get("reg") or "").lstrip(".").upper()[:10], "flight": str(a.get("flight") or "").upper()[:10],
                 "label": str(a.get("label") or "")[:4], "text": str(a.get("msg_text") or "")[:3000],
                 "msgno": str(a.get("msg_num") or "") + str(a.get("msg_num_seq") or ""),
-                "level": v.get("sig_level"), "up": up, "part": _part(a), "gs": str((src if up else dst).get("addr") or "").upper()[:6], **_file(a)}
+                "level": v.get("sig_level"), "up": up, "part": _part(a), "last": _last(a), "gs": str((src if up else dst).get("addr") or "").upper()[:6], **_file(a)}
     if isinstance(obj.get("hfdl"), dict):
         h = obj["hfdl"]
         a = _find(h, "acars")
@@ -193,7 +205,7 @@ def parse(obj: dict) -> dict | None:
         return {"t": float(t), "kind": "HFDL", "freq": _freq_mhz(h.get("freq")), "hex": _hex((ac.get("ac_info") or {}).get("icao")),
                 "reg": str(a.get("reg") or "").lstrip(".").upper()[:10], "flight": str(a.get("flight") or "").upper()[:10],
                 "label": str(a.get("label") or "")[:4], "text": str(a.get("msg_text") or "")[:3000],
-                "msgno": str(a.get("msg_num") or ""), "level": h.get("sig_level"), "up": up, "part": _part(a)}
+                "msgno": str(a.get("msg_num") or "") + str(a.get("msg_num_seq") or ""), "level": h.get("sig_level"), "up": up, "part": _part(a), "last": _last(a)}
     if any(k in obj for k in ("label", "tail", "text", "flight")) and ("freq" in obj or "timestamp" in obj):
         kind = "VDL2" if obj.get("toaddr") is not None or str(obj.get("app", {}).get("name", "")).lower().startswith("vdlm2") \
             else "ACARS"
@@ -274,6 +286,10 @@ class AcarsFeed:
             elif m["hex"] in self.names:
                 reg, flight, t = self.names[m["hex"]]
                 m = {**m, "reg": reg, "flight": m["flight"] or (flight if m["t"] - t < 3 * 3600 else "")}
+        if m.get("part") and m["text"] and m.get("mf") is None and any(
+                not x.get("part") and x["hex"] == m["hex"] and x["reg"] == m["reg"] and x["label"] == m["label"] and x["up"] == m["up"] and _num(x) == _num(m)
+                and abs(m["t"] - x["t"]) < 900 and m["text"] in x["text"] for x in self.msgs):
+            return                          # kone toisti palan, joka on jo kokonaisessa viestissä
         if m["text"] or m.get("mf") is not None:          # saman viestin aiemmat palat: uusi pala liitetään niihin, koko viesti korvaa ne
             old = [x for x in self.msgs if x.get("part") and x["hex"] == m["hex"] and x["reg"] == m["reg"] and x["label"] == m["label"]
                    and x["up"] == m["up"] and abs(m["t"] - x["t"]) < (900 if _num(m) else 60)
@@ -283,7 +299,7 @@ class AcarsFeed:
             old = [x for x in old if x.get("mf") == m.get("mf")]
             if m.get("part"):
                 m = _join(m, old[0] if old else None)
-            elif m.get("mf") is not None and old:
+            elif old:                       # sama rivi jatkuu: auki oleva rivi pysyy auki
                 m = {**m, "k": old[0].get("k")}
         self.msgs.appendleft(m)
         self.count += 1
@@ -394,7 +410,7 @@ class AcarsFeed:
                 continue
             if hexes is not None and m["hex"] not in hexes:
                 continue
-            out.append({k: v for k, v in m.items() if k != "bits"})
+            out.append({k: v for k, v in m.items() if k not in ("bits", "end", "last")})
             if len(out) >= limit:
                 break
         if not to and hexes is None:          # yhteysliikenne tekstiviestien lisäksi, ei niiden tilalle

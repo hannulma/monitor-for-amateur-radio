@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.57.0b2",
+      "date": "2027-01-01",
+      "new": [
+        {
+          "fi": "Royal Air Marocin koneiden lähtö- ja saapumisviestit näkyvät selkokielellä: ovet suljettu ja avattu, lähtö portilta, laskeutuminen ja saapuminen portille, kellonajat, arvioitu saapuminen ja polttoaine.",
+          "en": "Departure and arrival messages from Royal Air Maroc aircraft are shown in plain language: doors closed and opened, leaving the gate, landing and arrival at the gate, times, estimated arrival and fuel."
+        },
+        {
+          "fi": "Saman yhtiön lennon yhteenveto: lentoaika, aika portilta portille, polttoaineen kulutus ja miehistön lukumäärä. Miehistön nimiä ei nosteta esiin.",
+          "en": "The same airline's flight summary: flight time, time from gate to gate, fuel used and the number of crew. Crew names are not highlighted."
+        },
+        {
+          "fi": "Airbus A220 -koneen moottoriraportista näkyy kummankin moottorin turbiinin lämpötila sekä korkeus ja nopeus mittauksen aikana (todennäköinen tulkinta).",
+          "en": "An engine report from an Airbus A220 shows the turbine temperature of both engines, and the altitude and speed during the measurement (probable interpretation)."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Osissa saapuva viesti on yhdellä rivillä, joka täydentyy. Ennen esimerkiksi Airbus A220 -koneiden viestien jokainen osa jäi omalle rivilleen, vaikka koko viesti saatiin. Koneen toistama osa ei enää tee uutta riviä.",
+          "en": "A message that arrives in parts takes one row, which fills up. Before, every part of messages from Airbus A220 aircraft, for example, stayed on its own row even when the whole message was received. A part repeated by the aircraft no longer makes a new row."
+        },
+        {
+          "fi": "Koneen viestin kellonaikaan tuli joskus väärä päivämäärä, kun viestissä oli illan UTC-aika.",
+          "en": "The time in an aircraft message sometimes got a wrong date when the message held a late evening UTC time."
+        }
+      ]
+    },
+    {
       "v": "0.57.0b1",
       "date": "2027-01-01",
       "new": [
