@@ -4072,5 +4072,7 @@ window.I18N_LANGS.is = {
     "connection established": "samband komst á",
     "available: {n}": "tiltækt: {n}",
     "Heading": "Stefna nefs",
+    "USB port {p}": "USB-tengi {p}",
+    "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Annar lykill er með sama raðnúmer og sömu viðtækjarás. Hafðu hvorn þeirra alltaf í sama USB-tengi, þá haldast stillingarnar á réttum lykli.",
 
 };

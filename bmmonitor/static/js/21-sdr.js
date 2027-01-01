@@ -103,8 +103,8 @@ function sdrCard(r) {
       <div class="fld checks" style="align-self:end"><label><input type="checkbox" data-s="bias"${c.bias ? " checked" : ""}${dis}> ${esc(T("Syöttöjännite antenniin (bias-T)"))}</label>
         <div class="hint">${esc(T("Vain antennivahvistimelle, joka tarvitsee sen. Muuten jätä pois: jännite voi vahingoittaa laitteita."))}</div></div>
     </div></details>`}` : "";
-  return `<div class="sdrcard" data-id="${esc(r.id)}"><div class="sdrh"><h3>${esc(r.name)}</h3>${r.serial ? `<span class="muted">${esc(T("sarjanumero {s}", {s: r.serial}))}</span>` : ""}</div>
-    <div class="sdrst" data-st role="status"></div>${set}
+  return `<div class="sdrcard" data-id="${esc(r.id)}"><div class="sdrh"><h3>${esc(r.name)}</h3>${r.serial ? `<span class="muted">${esc(T("sarjanumero {s}", {s: r.serial}) + (r.port ? " · " + T("USB-portti {p}", {p: r.port}) : ""))}</span>` : ""}</div>
+    <div class="sdrst" data-st role="status"></div>${r.alike ? `<div class="hint">${esc(T("Toisella tikulla on sama sarjanumero ja sama viritinpiiri. Pidä kumpikin aina samassa USB-portissa, niin asetukset pysyvät oikealla tikulla."))}</div>` : ""}${set}
     <div class="frow sdrb">${r.here && !sdrView() ? `<button type="button" data-act="test">${esc(T("Testaa tikku"))}</button>` : ""}
       ${["aprs", "adsb", "both", "ais"].includes(use) ? `<button type="button" data-act="map">${esc(T("Avaa kartta"))}</button>` : ""}
       ${SDR_VDL2_USE.includes(use) || use === "acars" ? `<button type="button" data-act="msgs">${esc(T("Avaa viestit"))}</button>` : ""}
@@ -137,7 +137,7 @@ function renderSdr() {
   if ($("sdrCount").textContent !== cnt) $("sdrCount").textContent = cnt;
   sdrAtDraw();
   if (!sdrVisible()) return;
-  const sig = JSON.stringify([((S.config || {}).sdr || {}).sticks, rows.map(r => [r.id, r.here, r.open, r.name, r.why, r.gains, r.far, r.edge]), SDR.rep, x.tools, LANG, sdrView()]);
+  const sig = JSON.stringify([((S.config || {}).sdr || {}).sticks, rows.map(r => [r.id, r.here, r.open, r.name, r.why, r.gains, r.far, r.edge, r.port, r.alike]), SDR.rep, x.tools, LANG, sdrView()]);
   const box = $("sdrList"), typing = box.contains(document.activeElement) && /INPUT/.test(document.activeElement.tagName) && document.activeElement.type !== "checkbox";
   if (sig !== SDR.sig && !typing) { SDR.sig = sig; box.innerHTML = rows.map(sdrCard).join(""); $("sdrHelp").innerHTML = sdrHelpHtml(); }
   rows.forEach(r => {

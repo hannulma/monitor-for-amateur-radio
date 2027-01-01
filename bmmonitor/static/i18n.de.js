@@ -4094,5 +4094,7 @@ window.I18N_LANGS.de = {
     "connection established": "Verbindung hergestellt",
     "available: {n}": "verfügbar: {n}",
     "Heading": "Steuerkurs",
+    "USB port {p}": "USB-Anschluss {p}",
+    "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Ein anderer Stick hat dieselbe Seriennummer und denselben Tunerchip. Lass jeden Stick immer am selben USB-Anschluss, damit die Einstellungen beim richtigen Stick bleiben.",
 
 };

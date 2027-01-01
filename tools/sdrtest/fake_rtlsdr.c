@@ -10,6 +10,7 @@ typedef struct rtlsdr_dev { uint32_t freq, rate; int direct, tuner; volatile int
 /* Virittimet: librtlsdr:n tunnusnumero, nimi, vahvistukset (0,1 dB) ja taajuusalue (MHz). Alueen ulkopuolella kuuluu vain kohinaa. */
 static const struct { const char *key; int type; const char *name; double lo, hi; int n, g[29]; } tuners[] = {
 	{"R820T", 5, "Rafael Micro R820T", 24, 1766, 29, {0, 9, 14, 27, 37, 77, 87, 125, 144, 157, 166, 197, 207, 229, 254, 280, 297, 328, 338, 364, 372, 386, 402, 421, 434, 439, 445, 480, 496}},
+	{"R828D", 6, "Rafael Micro R828D", 24, 1766, 29, {0, 9, 14, 27, 37, 77, 87, 125, 144, 157, 166, 197, 207, 229, 254, 280, 297, 328, 338, 364, 372, 386, 402, 421, 434, 439, 445, 480, 496}},
 	{"FC0013", 3, "Fitipower FC0013", 22, 1100, 23, {-99, -73, -65, -63, -60, -58, -54, 58, 61, 63, 65, 67, 68, 70, 71, 179, 181, 182, 184, 186, 188, 191, 197}},
 	{"FC0012", 2, "Fitipower FC0012", 22, 948.6, 5, {-99, -40, 71, 179, 192}},
 	{"E4000", 1, "Elonics E4000", 52, 1100, 14, {-10, 15, 40, 65, 90, 115, 140, 165, 190, 215, 240, 290, 340, 420}},
@@ -24,6 +25,7 @@ int rtlsdr_get_device_usb_strings(uint32_t i, char *m, char *p, char *s) {
 	if (m) strcpy(m, sticks[i].v); if (p) strcpy(p, sticks[i].p); if (s) strcpy(s, sticks[i].s);
 	return 0;
 }
+int rtlsdr_get_device_port(uint32_t i, char *out, int size) { load(); if (i >= (uint32_t)n_sticks) return -2; snprintf(out, size, "%s", sticks[i].port); return 0; }
 int rtlsdr_open(rtlsdr_dev_t **d, uint32_t i) {
 	load(); if (i >= (uint32_t)n_sticks) return -1;
 	if (open_err == -6) { fprintf(stderr, "usb_claim_interface error -6\n"); return -6; }

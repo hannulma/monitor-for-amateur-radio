@@ -3900,6 +3900,8 @@
     "yhteys avattu": "connection established",
     "käytössä {n}": "available: {n}",
     "Nokan suunta": "Heading",
+    "USB-portti {p}": "USB port {p}",
+    "Toisella tikulla on sama sarjanumero ja sama viritinpiiri. Pidä kumpikin aina samassa USB-portissa, niin asetukset pysyvät oikealla tikulla.": "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

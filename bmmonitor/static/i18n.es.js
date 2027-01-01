@@ -4092,5 +4092,7 @@ window.I18N_LANGS.es = {
     "connection established": "conexión establecida",
     "available: {n}": "disponible: {n}",
     "Heading": "Rumbo de la proa",
+    "USB port {p}": "puerto USB {p}",
+    "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Otro receptor tiene el mismo número de serie y el mismo chip sintonizador. Mantén cada uno siempre en el mismo puerto USB para que los ajustes sigan en el receptor correcto.",
 
 };

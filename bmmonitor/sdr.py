@@ -34,6 +34,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -345,6 +346,8 @@ def dump_args(outdir: Path, home, fmt: str = "UC8") -> list[str]:
 LIST_RE = re.compile(r"^\s+(\d+):\s\s(.*), (.*), SN: (.*)$")
 TUNER_RE = re.compile(r"^Found (.+?) tuner\s*$")
 LOST_RE = re.compile(r"lost at least (\d+) bytes")
+PORT_RE = re.compile(r"^\s+USB port ([\d.-]+)@(\d+)\s*$")
+TWINS = 8                            # samannimisiä ja -numeroisia tikkuja enintään
 
 
 def _clean(s: str) -> str:
@@ -352,9 +355,13 @@ def _clean(s: str) -> str:
 
 
 def parse_list(text: str) -> list[dict]:
-    """rtl_testin laitelista. Tikku, jota ei voi avata (ajuri tai käyttöoikeus), näkyy ilman nimeä ja sarjanumeroa: "open": False."""
+    """rtl_testin laitelista. Tikku, jota ei voi avata (ajuri tai käyttöoikeus), näkyy ilman nimeä ja sarjanumeroa: "open": False.
+    Mukana oleva rtl_test kertoo myös USB-portin ja osoitteen, joka vaihtuu joka kerta, kun tikku kytketään."""
     out, seen = [], collections.Counter()
     for line in text.splitlines():
+        m = PORT_RE.match(line)
+        if m and out:
+            out[-1].update(port=m[1], addr=m[2])
         m = LIST_RE.match(line)
         if not m:
             continue
@@ -362,6 +369,28 @@ def parse_list(text: str) -> list[dict]:
         n = seen[(v, p, s)]
         seen[(v, p, s)] += 1
         out.append({"index": int(m[1]), "vendor": v, "product": p, "serial": s, "n": n, "id": stick_id(v, p, s, n), "open": bool(v or p or s)})
+    return out
+
+
+def tell_apart(rows: list[dict], known: dict[int, dict], taken: set[int] = frozenset()) -> list[int]:
+    """Samanlaiset tikut (sama valmistaja, tuote ja sarjanumero) → järjestysnumerot n, joihin asetukset on tallennettu.
+    rows: [{"port", "tuner"}], known: n → {"port", "tuner"} viime kerralta, tyhjä = ei tiedossa. taken: numerot, jotka ovat jo toisella tikulla.
+    Viritinpiiri ei vaihdu, joten väärä viritin sulkee tikun aina pois. Portti ratkaisee, jos virittimet ovat samat."""
+    out: list[int | None] = [None] * len(rows)
+    free = {n: k for n, k in sorted(known.items()) if n not in taken}
+    same = lambda a, b, key: bool(a.get(key)) and a.get(key) == b.get(key)                                          # noqa: E731
+    clash = lambda a, b: bool(a.get("tuner") and b.get("tuner") and a["tuner"] != b["tuner"])                       # noqa: E731
+    for fits in (lambda r, k: same(r, k, "port") and not clash(r, k), lambda r, k: same(r, k, "tuner"), lambda r, k: not clash(r, k)):
+        for i, r in enumerate(rows):
+            if out[i] is None:
+                out[i] = next((n for n, k in free.items() if fits(r, k)), None)
+                free.pop(out[i], None)
+    for i in range(len(rows)):                     # ennen näkemätön tikku ei saa toisen asetuksia
+        if out[i] is None:
+            used = {*taken, *(n for n in out if n is not None)}
+            out[i] = next((n for n in range(TWINS) if n not in used and n not in known), None)
+            if out[i] is None:
+                out[i] = next((n for n in range(TWINS) if n not in used), TWINS - 1)
     return out
 
 
@@ -470,6 +499,28 @@ def run_airspy_test(serial: str, rate: str = "low", secs: float = 3) -> dict:
     return {"ok": not err, "error": err, "tuner": tuner, "lost": round(lost, 2), "text": text}
 
 
+def run_tuner(index: int, timeout: float = 5) -> str:
+    """Tikun viritinpiiri: avataan ja suljetaan saman tien. Tyhjä = tikkua ei saatu auki."""
+    exe = find_tool("rtl_test")
+    kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
+    try:
+        p = subprocess.Popen([exe, "-d", str(index), "-t"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, cwd=str(Path(exe).parent), **kw)
+    except OSError:
+        return ""
+    t = threading.Timer(timeout, p.kill)
+    t.start()
+    try:
+        tuner = next((m[1] for m in (TUNER_RE.match(x.decode("utf-8", "replace").strip()) for x in p.stderr) if m), "")
+        if "E4000" in tuner:                       # valitsin -t mittaisi sen alueen; muilla ohjelma lopettaa heti itse
+            p.terminate()
+        p.stderr.read()
+        p.stderr.close()
+        p.wait()
+    finally:
+        t.cancel()
+    return tuner
+
+
 def run_test(index: int, secs: float = TEST_SECS) -> dict:
     """Lukee tikkua muutaman sekunnin (rtl_test) ja kertoo virittimen, kadonneet näytteet ja virheet."""
     exe = find_tool("rtl_test")
@@ -494,7 +545,53 @@ def run_test(index: int, secs: float = TEST_SECS) -> dict:
     err = "" if alive else next((e for e in map(explain, text.splitlines()) if e), "") or tr("Tikku ei vastannut")
     if not err and pct > 0.5:
         err = tr("Näytteitä katoaa ({p} %). Kokeile toista USB-porttia ilman jakajaa.", p=f"{pct:.1f}")
-    return {"ok": not err, "error": err, "tuner": tuner, "lost": round(pct, 2), "text": text}
+    lv = run_levels(index) if not err else None
+    if lv and dead(*lv):
+        err = tr("Tikku lähettää näytteitä, mutta ei kuule mitään. Irrota tikku ja kytke se takaisin.")
+    return {"ok": not err, "error": err, "tuner": tuner, "lost": round(pct, 2), "text": text, "levels": lv}
+
+
+LEVEL_BYTES = 524_288                # neljännessekunti; jälkimmäinen puolikas mitataan, koska alussa viritin vasta asettuu
+
+
+def iq_levels(raw: bytes) -> tuple[float, float]:
+    """Näytteiden vaihtelu (keskihajonta, 8-bittisiä askelia) I- ja Q-haarassa erikseen."""
+    out = []
+    for b in (raw[0::2], raw[1::2]):
+        m = sum(b) / max(len(b), 1)
+        out.append(round(max(sum(x * x for x in b) / max(len(b), 1) - m * m, 0) ** 0.5, 2))
+    return out[0], out[1]
+
+
+def dead(i: float, q: float) -> bool:
+    """Toinen tai kumpikin haara on mykkä: silloin mitään ei kuulu, vaikka näytteitä tulee tasaisesti."""
+    return max(i, q) < 0.05 or (max(i, q) > 0.5 and min(i, q) < 0.05 * max(i, q))
+
+
+def run_levels(index: int, hz: int = AIS_HZ, timeout: float = 6) -> tuple[float, float] | None:
+    """rtl_test laskee vain, tulevatko kaikki näytteet perille. Tämä katsoo, onko niissä mitään. None = ei saatu mitattua."""
+    exe = find_tool("rtl_sdr")
+    if not exe:
+        return None
+    kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
+    try:
+        p = subprocess.Popen([exe, "-d", str(index), "-f", str(hz), "-s", "1024000", "-n", str(LEVEL_BYTES // 2), "-"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, cwd=str(Path(exe).parent), **kw)
+    except OSError:
+        return None
+    t = threading.Timer(timeout, p.kill)
+    t.start()
+    try:
+        raw = p.stdout.read(LEVEL_BYTES)
+        p.stdout.close()
+        try:
+            p.wait(3)
+        except subprocess.TimeoutExpired:
+            p.terminate()
+            p.wait()
+    finally:
+        t.cancel()
+    return iq_levels(raw[len(raw) // 4 * 2:]) if len(raw) >= LEVEL_BYTES // 2 else None
 
 
 # ---------------- prosessit ----------------
@@ -616,7 +713,10 @@ class SdrHub:
         self.wake = asyncio.Event()
         self.state: dict[str, dict] = {}           # tikku → {"st", "error", "tuner", "since"}
         self.tests: dict[str, dict] = {}
-        self.tuners = self._load_tuners()          # tikku → viritinpiiri: kerran nähty muistetaan, jotta rajat tiedetään ennen käynnistystä
+        self.tuners = self._load("tuners")         # tikku → viritinpiiri: kerran nähty muistetaan, jotta rajat tiedetään ennen käynnistystä
+        self.ports = self._load("ports")           # tikku → USB-portti, jossa se viimeksi oli
+        self.at: dict[str, tuple | None] = {}      # tikku → sen avain, kun se viimeksi avattiin
+        self.plugged: dict[tuple, str] = {}        # (nimi, sarjanumero, portti, osoite) → tikku: pysyy samana, kunnes tikku irrotetaan
         self.last: dict[str, StickProc] = {}       # tikun viimeisin ohjelma: seuraava odottaa sen loppumista
         self.busy: set[str] = set()                # testattavana: kuuntelu odottaa
         self.jobs: dict[str, dict] = {}            # tikku → {"kind": adsb | vdl2 | acars | ais | hf, "sig", "stick": StickProc, "dec": purkuohjelma, "dir", "t0"}
@@ -643,25 +743,26 @@ class SdrHub:
         return next((s for s in self.sticks() if s["id"] == sid), None)
 
     # ---------------- virittimet ----------------
-    def _load_tuners(self) -> dict[str, str]:
+    def _load(self, what: str) -> dict[str, str]:
         try:
-            d = json.loads((self.workdir / "tuners.json").read_text("utf-8"))
+            d = json.loads((self.workdir / f"{what}.json").read_text("utf-8"))
             return {str(k): str(v)[:60] for k, v in d.items()} if isinstance(d, dict) else {}
         except (OSError, ValueError):
             return {}
 
-    def know(self, sid: str, tuner: str):
-        if not tuner or self.tuners.get(sid) == tuner:
-            return
-        self.tuners[sid] = tuner
-        self.mon.dirty = True
-        if self.demo:
-            return
-        try:
-            self.workdir.mkdir(parents=True, exist_ok=True)
-            (self.workdir / "tuners.json").write_text(json.dumps(dict(list(self.tuners.items())[-20:])), "utf-8")
-        except OSError as e:
-            log.info("Virittimen tallennus ei onnistunut: %s", e)
+    def know(self, sid: str, tuner: str = "", port: str = ""):
+        for what, d, v in (("tuners", self.tuners, tuner), ("ports", self.ports, port)):
+            if not v or d.get(sid) == v:
+                continue
+            d[sid] = v
+            self.mon.dirty = True
+            if self.demo:
+                continue
+            try:
+                self.workdir.mkdir(parents=True, exist_ok=True)
+                (self.workdir / f"{what}.json").write_text(json.dumps(dict(list(d.items())[-20:])), "utf-8")
+            except OSError as e:
+                log.info("Tikun tietojen tallennus ei onnistunut: %s", e)
 
     # ---------------- laitteet ----------------
     async def scan(self) -> list[dict]:
@@ -677,19 +778,63 @@ class SdrHub:
 
     async def _scan(self) -> list[dict]:
         try:
-            rows, _ = await asyncio.to_thread(run_list)
+            rows, _ = await self._rows()
             self.scan_error = ""
         except RuntimeError as e:
             rows, self.scan_error = [], str(e)
-        live = [f for f in self.found if f["id"] in self.running_ids()]
-        for r in rows:
-            if not r["open"] and live:
-                old = next((f for f in live if f["index"] == r["index"]), None)
-                if old:
-                    r.update({k: old[k] for k in ("vendor", "product", "serial", "n", "id", "open", "dev") if k in old})
         self.found, self.scanned = rows, time.time()
         self.mon.dirty = True
         return rows
+
+    async def _rows(self) -> tuple[list[dict], str]:
+        """Kytketyt tikut (kutsuja pitää lukkoa), samanlaiset tikut omilla tunnuksillaan."""
+        rows, text = await asyncio.to_thread(run_list)
+        live = [f for f in self.found if f["id"] in self.running_ids()]
+        for r in rows:
+            if not r["open"] and live:
+                old = next((f for f in live if r.get("port") and (f.get("port"), f.get("addr")) == (r["port"], r["addr"])), None) or next((f for f in live if f["index"] == r["index"]), None)
+                if old:
+                    r.update({k: old[k] for k in ("vendor", "product", "serial", "n", "id", "open", "dev") if k in old}, kept=True)
+        groups: dict[tuple, list[dict]] = {}
+        for r in rows:
+            if r["open"] and r.get("port"):        # ilman porttia (järjestelmän oma rtl_test) jää vain järjestys
+                groups.setdefault((r["vendor"], r["product"], r["serial"]), []).append(r)
+        for who, twins in groups.items():
+            await self._tell_apart(who, twins)
+        now = {self._plug(r) for g in groups.values() for r in g}
+        self.plugged = {k: v for k, v in self.plugged.items() if k in now}
+        return rows, text
+
+    @staticmethod
+    def _plug(r: dict) -> tuple:
+        return r["vendor"], r["product"], r["serial"], r["port"], r["addr"]
+
+    async def _tell_apart(self, who: tuple, twins: list[dict]):
+        """Samanlaisten tikkujen järjestysnumerot portin ja virittimen perusteella. Viritin luetaan vain juuri kytketystä tikusta,
+        ja vain jos tikkuja on useampi tai ainoa on vaihtanut porttia."""
+        ids = {n: stick_id(*who, n) for n in range(TWINS)}
+        conf = {s["id"] for s in self.sticks()}
+        known = {n: {"port": self.ports.get(i), "tuner": self.tuners.get(i)} for n, i in ids.items() if i in conf or i in self.ports or i in self.tuners}
+        new = []
+        for r in twins:
+            if not r.get("kept"):
+                sid = self.plugged.get(self._plug(r))
+                n = next((n for n, i in ids.items() if i == sid), None)
+                if n is None:
+                    new.append(r)
+                else:
+                    r.update(n=n, id=sid)
+        taken = {r["n"] for r in twins if r not in new}
+        moved = len(known) == 1 and next(iter(known.values()))["tuner"] and next(iter(known.values()))["port"] not in (r["port"] for r in new)
+        for r in new:
+            r["tuner"] = await asyncio.to_thread(run_tuner, r["index"]) if len(twins) > 1 or len(known) > 1 or moved else ""
+        for r, n in zip(new, tell_apart(new, known, taken)):
+            r.update(n=n, id=ids[n])
+            self.know(r["id"], r["tuner"], r["port"])
+            if r.pop("tuner") or (len(twins) == 1 and len(known) < 2):          # viritintä ei saatu luettua: yritetään seuraavalla kerralla uudelleen
+                self.plugged[self._plug(r)] = r["id"]
+            else:
+                log.info("Samanlaisten tikkujen erottelu: viritintä ei saatu luettua portista %s", r["port"])
 
     def running_ids(self) -> set[str]:
         out = {sid for sid, j in self.jobs.items() if j["stick"].running}
@@ -705,6 +850,7 @@ class SdrHub:
         rows = await self._scan()
         r = next((x for x in rows if x["id"] == sid and x["open"]), None)
         if r:
+            self.at[sid] = self._plug(r) if r.get("port") else None
             return r.get("dev", r["index"])
         if self.scan_error:
             raise RuntimeError(self.scan_error)
@@ -738,7 +884,13 @@ class SdrHub:
             tool, args = rx_cmd(kind, s, await self.device_of(sid))
             r, w = os.pipe()
             sp = self.last[sid] = StickProc(stick_name(s))
-            sp.on_tuner = lambda t: self.know(sid, t)
+            at = self.at.get(sid)
+
+            def opened(t):
+                self.know(sid, t)
+                if at:
+                    self.plugged[at] = sid         # käytössä olevaa tikkua ei avata enää viritintä varten
+            sp.on_tuner = opened
             try:
                 await sp.start(tool, args, w)
             except BaseException:
@@ -1124,7 +1276,7 @@ class SdrHub:
                 await self.last[sid].gone()
             async with self.lock:
                 try:
-                    rows, listing = await asyncio.to_thread(run_list)
+                    rows, listing = await self._rows()
                 except RuntimeError as e:
                     rows, listing = [], str(e)
                 r = next((x for x in rows if x["id"] == sid), None)
@@ -1156,6 +1308,7 @@ class SdrHub:
                           f"{'airspyrx' if fam == 'airspy' else 'rtl_test'}: {'bundled' if bundled_dir() and tool.startswith(str(bundled_dir())) else tool or '-'}",
                           f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ', ' + str(s['hf']) if s.get('use') == 'hf' and s.get('hf') else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}{', rate ' + s['rate'] if s.get('rate') else ''}",
                           *self._air_report(s), *self._msg_report(s), "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
+                          *([f"samples at {AIS_HZ // 1_000_000} MHz: I {res['levels'][0]}, Q {res['levels'][1]}"] if res.get("levels") else []),
                           f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"])).strip() + "\n"
 
     def _air_report(self, s: dict) -> list[str]:
@@ -1199,6 +1352,7 @@ class SdrHub:
         links = rx.links if rx is not None else {}
         conf = {s["id"]: s for s in self.sticks()}
         rows = []
+        twin = collections.Counter((f["vendor"], f["product"], f["serial"]) for f in self.found if family(f) == "rtl" and f.get("open"))
         for f in [*self.found, *({**s, "index": None, "open": False} for s in conf.values() if not any(f["id"] == s["id"] for f in self.found))]:
             s = conf.get(f["id"]) or {}
             use = s.get("use") or "off"
@@ -1239,6 +1393,11 @@ class SdrHub:
                 row["test"] = {k: t[k] for k in ("ok", "error", "tuner", "lost", "t")}
                 row["tuner"] = row["tuner"] or t["tuner"]
             row["tuner"] = row["tuner"] or self.tuners.get(f["id"], "")
+            if twin[(f.get("vendor"), f.get("product"), f.get("serial"))] > 1:          # muuten samannimisiä ei erota toisistaan
+                row["port"] = f.get("port") or ""
+                row["alike"] = sum(self.tuners.get(g["id"], "") == row["tuner"] for g in self.found if (g["vendor"], g["product"], g["serial"]) == (f["vendor"], f["product"], f["serial"])) > 1
+                if row["tuner"] and not {**f, **s}.get("name"):
+                    row["name"] += f" ({row['tuner'].split()[-1]})"
             row.update(self._limits(row["tuner"], s))
             row["busy"] = f["id"] in self.busy
             rows.append(row)

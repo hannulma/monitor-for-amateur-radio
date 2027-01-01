@@ -2,6 +2,30 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.58.0b5",
+      "date": "2027-01-01",
+      "new": [
+        {
+          "fi": "SDR-tikun testi tarkistaa myös, onko näytteissä mitään kuultavaa. Ennen se tarkisti vain, tulevatko näytteet perille.",
+          "en": "The dongle test also checks whether the samples contain anything. Before, it only checked that the samples arrive."
+        },
+        {
+          "fi": "Jos tikuilla on sama nimi ja sarjanumero, tikun kortilla näkyy myös viritinpiiri ja USB-portti.",
+          "en": "If dongles have the same name and serial number, the dongle's card also shows the tuner chip and the USB port."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "SDR-tikku ei kuullut lyhytaaltojen kuuntelun jälkeen enää laivoja, lentokoneiden viestejä eikä muutakaan, ennen kuin se irrotettiin ja kytkettiin takaisin. Vika koski tikkuja, joissa on viritinpiiri FC0013, FC0012, E4000 tai FC2580.",
+          "en": "After listening to HF, a dongle no longer heard ships, aircraft messages or anything else until it was unplugged and plugged back in. This affected dongles with the tuner chip FC0013, FC0012, E4000 or FC2580."
+        },
+        {
+          "fi": "Kahden samannimisen SDR-tikun asetukset saattoivat vaihtua keskenään, jos toinen ei ollut kiinni tai USB-portti vaihtui. Ohjelma tunnistaa tikut nyt viritinpiiristä ja USB-portista.",
+          "en": "The settings of two SDR dongles with the same name could be swapped if one was not plugged in or the USB port changed. The program now recognises the dongles by the tuner chip and the USB port."
+        }
+      ]
+    },
+    {
       "v": "0.58.0b3",
       "date": "2027-01-01",
       "new": [

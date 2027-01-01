@@ -4072,5 +4072,7 @@ window.I18N_LANGS.da = {
     "connection established": "forbindelse oprettet",
     "available: {n}": "tilgængelig: {n}",
     "Heading": "Næsens retning",
+    "USB port {p}": "USB-port {p}",
+    "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "En anden dongle har samme serienummer og samme tunerchip. Hav altid hver af dem i samme USB-port, så bliver indstillingerne hos den rigtige dongle.",
 
 };

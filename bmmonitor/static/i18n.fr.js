@@ -4088,5 +4088,7 @@ window.I18N_LANGS.fr = {
     "connection established": "connexion établie",
     "available: {n}": "disponible : {n}",
     "Heading": "Cap",
+    "USB port {p}": "port USB {p}",
+    "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Une autre clé a le même numéro de série et la même puce tuner. Gardez toujours chaque clé sur le même port USB pour que les réglages restent sur la bonne clé.",
 
 };

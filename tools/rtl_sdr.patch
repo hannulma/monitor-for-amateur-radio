@@ -65,3 +65,95 @@
  	rtlsdr_close(dev);
  	free (buffer);
  out:
+--- librtlsdr.c
++++ librtlsdr.c
+@@ -677,6 +677,10 @@
+ 		rtlsdr_set_i2c_repeater(dev, 0);
+ 	}
+ 
++	/* leave both ADC inputs on for the next program */
++	if (dev->direct_sampling)
++		rtlsdr_demod_write_reg(dev, 0, 0x08, 0xcd, 1);
++
+ 	/* poweroff demodulator and ADCs */
+ 	rtlsdr_write_reg(dev, SYSB, DEMOD_CTL, 0x20, 1);
+ 
+@@ -1410,6 +1414,43 @@
+ 	return r;
+ }
+ 
++/* Monitor for Amateur Radio: USB port and address of a dongle as "1-1.2@7", without opening it. Many dongles
++ * have the same serial number, and the port tells them apart; the address changes every time one is plugged in. */
++int rtlsdr_get_device_port(uint32_t index, char *out, int size)
++{
++	int i, k, n, len, r = -2;
++	libusb_context *ctx;
++	libusb_device **list;
++	struct libusb_device_descriptor dd;
++	uint8_t port[8];
++	uint32_t device_count = 0;
++	ssize_t cnt;
++
++	if (libusb_init(&ctx) < 0)
++		return -1;
++	cnt = libusb_get_device_list(ctx, &list);
++	for (i = 0; i < cnt; i++) {
++		if (libusb_get_device_descriptor(list[i], &dd) < 0 || !find_known_device(dd.idVendor, dd.idProduct))
++			continue;
++		if (device_count++ != index)
++			continue;
++		n = libusb_get_port_numbers(list[i], port, sizeof(port));
++		len = snprintf(out, size, "%d-", libusb_get_bus_number(list[i]));
++		for (k = 0; k < n && len < size; k++)
++			len += snprintf(out + len, size - len, k ? ".%d" : "%d", port[k]);
++		if (n > 0 && len < size) {
++			snprintf(out + len, size - len, "@%d", libusb_get_device_address(list[i]));
++			r = 0;
++		}
++		break;
++	}
++	if (cnt >= 0)
++		libusb_free_device_list(list, 1);
++	libusb_exit(ctx);
++
++	return r;
++}
++
+ int rtlsdr_get_index_by_serial(const char *serial)
+ {
+ 	int i, cnt, r;
+@@ -1636,6 +1677,9 @@
+ 		rtlsdr_set_direct_sampling(dev, 1);
+ 		break;
+ 	default:
++		/* enable In-phase + Quadrature ADC input: direct sampling turns
++		 * one of them off and the chip keeps that as long as it has power */
++		rtlsdr_demod_write_reg(dev, 0, 0x08, 0xcd, 1);
+ 		break;
+ 	}
+ 
+--- convenience/convenience.c
++++ convenience/convenience.c
+@@ -245,10 +245,12 @@
+ 	return r;
+ }
+ 
++int rtlsdr_get_device_port(uint32_t index, char *out, int size);
++
+ int verbose_device_search(char *s)
+ {
+ 	int i, device_count, device, offset;
+-	char *s2;
++	char *s2, port[64];
+ 	char vendor[256] = "", product[256] = "", serial[256] = "";
+ 	device_count = rtlsdr_get_device_count();
+ 	if (!device_count) {
+@@ -259,6 +261,8 @@
+ 	for (i = 0; i < device_count; i++) {
+ 		vendor[0] = product[0] = serial[0] = 0; rtlsdr_get_device_usb_strings(i, vendor, product, serial);
+ 		fprintf(stderr, "  %d:  %s, %s, SN: %s\n", i, vendor, product, serial);
++		if (rtlsdr_get_device_port(i, port, sizeof(port)) == 0)
++			fprintf(stderr, "      USB port %s\n", port);
+ 	}
+ 	fprintf(stderr, "\n");
+ 	/* does string look like raw id number */

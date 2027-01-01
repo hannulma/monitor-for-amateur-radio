@@ -469,6 +469,7 @@ NB: dict[str, str] = {
     "Set your own callsign in the log settings": "Angi ditt eget kallesignal i logginnstillingene",
     "The reference lists are already being updated": "Referanselistene oppdateres allerede",
     "The list format has changed": "Formatet på listen er endret",
+    "The dongle sends samples but hears nothing. Unplug the dongle and plug it back in.": "Dongelen sender sampler, men hører ingenting. Trekk ut dongelen og sett den inn igjen.",
     "Only one dongle at a time can be used for listening": "Bare én dongel om gangen kan brukes til lytting",
     "First choose Listening as the use of the SDR dongle": "Velg først Lytting som bruk for SDR-dongelen",
     "{t} messages are listened to with one dongle at a time": "{t}-meldinger lyttes til med én dongel om gangen",

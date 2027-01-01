@@ -4086,5 +4086,7 @@ window.I18N_LANGS.it = {
     "connection established": "connessione stabilita",
     "available: {n}": "disponibile: {n}",
     "Heading": "Prua",
+    "USB port {p}": "porta USB {p}",
+    "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Un'altra chiavetta ha lo stesso numero di serie e lo stesso chip sintonizzatore. Tieni ciascuna sempre nella stessa porta USB, così le impostazioni restano alla chiavetta giusta.",
 
 };

@@ -4072,5 +4072,7 @@ window.I18N_LANGS.sv = {
     "connection established": "förbindelse upprättad",
     "available: {n}": "tillgängligt: {n}",
     "Heading": "Nosens riktning",
+    "USB port {p}": "USB-port {p}",
+    "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "En annan dongel har samma serienummer och samma mottagarkrets. Ha alltid var och en i samma USB-port, så stannar inställningarna hos rätt dongel.",
 
 };

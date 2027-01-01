@@ -471,6 +471,7 @@ ES: dict[str, str] = {
     "Set your own callsign in the log settings": "Indica tu indicativo en los ajustes del log",
     "The reference lists are already being updated": "Las listas de referencias ya se están actualizando",
     "The list format has changed": "El formato de la lista ha cambiado",
+    "The dongle sends samples but hears nothing. Unplug the dongle and plug it back in.": "El receptor envía muestras, pero no oye nada. Desconéctalo y vuelve a conectarlo.",
     "Only one dongle at a time can be used for listening": "Solo un receptor a la vez puede usarse para la escucha",
     "First choose Listening as the use of the SDR dongle": "Elige primero Escucha como uso del receptor SDR",
     "{t} messages are listened to with one dongle at a time": "Los mensajes {t} se escuchan con un solo receptor a la vez",

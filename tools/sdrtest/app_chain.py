@@ -191,6 +191,33 @@ async def main():
     # FM ja vesiputous: sama tikkuohjelma, kun taajuus vaihtuu kaistan sisällä
     await fm_and_waterfall(hub, a)
     procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
+    # Kaksi tikkua, joilla on sama nimi ja sarjanumero: asetukset seuraavat oikeaa tikkua, kun toinen irrotetaan ja lista vaihtaa järjestystä
+    one, two = "stick Realtek|RTL2838UHIDIR|00000001|R828D|1-1.2@7\n", "stick Realtek|RTL2838UHIDIR|00000001|FC0013|1-3@8\n"
+    mon.update_config({"sdr": {"sticks": [], "wsjtx": {"on": False}}})
+    hub.tuners.clear()
+    hub.ports.clear()
+    setup(sticks=(one, two))
+    await hub.scan()
+    a, b = (stick_id("Realtek", "RTL2838UHIDIR", "00000001", n) for n in (0, 1))
+    assert {f["id"]: f["port"] for f in hub.found} == {a: "1-1.2", b: "1-3"} and "R828D" in hub.tuners[a] and "FC0013" in hub.tuners[b], (hub.found, hub.tuners)
+    dev = {f["id"]: {k: f[k] for k in ("id", "vendor", "product", "serial", "n")} for f in hub.found}
+    mon.ais.rf_ships.clear()
+    mon.update_config({"sdr": {"sticks": [{**dev[a], "use": "adsb"}, {**dev[b], "use": "ais"}]}})
+    await until("samanlaiset tikut: lentokoneet ja laivat", lambda: snap(a)["st"] == snap(b)["st"] == "ok" and mon.ais.rf_ships)
+    twins = [hub.jobs[a]["stick"].proc, hub.jobs[b]["stick"].proc]
+    assert "FC0013" in hub.jobs[b]["stick"].tuner and "R828D" in hub.jobs[a]["stick"].tuner and "FC0013" in snap(b)["name"] and not snap(b)["alike"]
+    procs += [*twins, hub.jobs[a]["dec"], hub.jobs[b]["dec"]]
+    setup(sticks=(two,))                                  # ensimmäinen irti: toinen on nyt listan ainoa
+    for x in twins:
+        x.kill()
+    await until("toinen tikku jatkaa omilla asetuksillaan", lambda: snap(a)["st"] == "bad" and not snap(a)["here"] and snap(b)["st"] == "ok" and hub.jobs[b]["stick"].proc not in twins, 60)
+    assert "FC0013" in hub.jobs[b]["stick"].tuner and hub.jobs[b]["kind"] == "ais", snap(b)
+    setup(sticks=(two, one.replace("@7", "@9")))          # takaisin, lista toisin päin
+    await until("ensimmäinen palaa omilla asetuksillaan", lambda: snap(a)["st"] == "ok" and snap(b)["st"] == "ok", 60)
+    assert "R828D" in hub.jobs[a]["stick"].tuner and hub.jobs[a]["kind"] == "adsb" and hub.jobs[b]["kind"] == "ais", (snap(a), snap(b))
+    procs += [hub.jobs[x][k] if k == "dec" else hub.jobs[x][k].proc for x in (a, b) for k in ("stick", "dec")]
+    mon.ais.rf_ships.clear()
+    mon.update_config({"sdr": {"sticks": []}, "ais": {"enabled": False}})
     # Vanhempi tikku, jossa on viritin FC0013: samat ohjelmat, omat vahvistukset ja raja 1100 MHz:ssä
     old = ("stick Realtek|RTL2838UHIDIR|00000013|FC0013\n",)
     setup(sticks=old)
