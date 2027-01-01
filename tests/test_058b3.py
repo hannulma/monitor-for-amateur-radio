@@ -77,7 +77,7 @@ def test_link_state_and_embraer_codes():
     f, m = tulkkaa({"text": FDE}, {"text": "MM1707260101ACA\n17060215 1282826\n17060505 1282826\n"})
     r = dict(f["rows"])
     assert f["title"] == "Ohjaamon ilmoitukset" and f["maybe"] and f["sum"] == ["4 ilmoitusta", "voimassa 1", "17:02"]
-    assert r == {"Koodi 301": "17:00–17:02", "Koodi 308": "17:00–17:02", "Koodi 296": "–17:01", "Koodi 310": "17:03–"}
+    assert r == {"Koodi 301": "17:00–17:02", "Koodi 308": "17:00–17:02", "Koodi 296": "poistui 17:01", "Koodi 310": "17:03–"}
     assert m["title"] == "Vikaluettelo" and m["sum"] == ["1 ilmoitus", "17:07"] and m["rows"] == [["Koodi 128-2826", "17:06"]]          # alku ja loppu samalla minuutilla: aika kerran
 
 
@@ -86,7 +86,7 @@ def test_a330_weather():
     x, = tulkkaa({"text": WX81}); pos, = tulkkaa({"text": WX81}, expr="tkPos")
     assert x["title"] == "Säätiedot" and x["sum"] == ["Helsinki → Istanbul", "1 havainto"] and x["maybe"]
     assert dict(x["rows"])["Tuuli"].endswith("3 970 ft · 60,300 N, 24,800 E · 207° / 17 kt · -3,5 °C")
-    assert pos == {"lat": 60.3, "lon": 24.8, "alt": 3970, "track": None}
+    assert pos == {"lat": 60.3, "lon": 24.8, "alt": 3970, "track": None, "at": 62880}
 
 
 @needs_node

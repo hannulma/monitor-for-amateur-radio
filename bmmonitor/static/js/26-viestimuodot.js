@@ -6,8 +6,20 @@ const tkDeg = (h, v) => { const n = v.includes(".") ? +v : +v / 100; return /[SW
 const tkLatLon = p => `${dec(Math.abs(p.lat).toFixed(3))} ${p.lat < 0 ? "S" : "N"}, ${dec(Math.abs(p.lon).toFixed(3))} ${p.lon < 0 ? "W" : "E"}`;
 // Air China (label 10): "POS011345,N58.730,E027.053,2213,  970931,36998,129752" = päivä ja aika, paikka, arvioitu saapuminen, tuntematon, korkeus (ft), polttoaine (lb)
 // China Eastern (label 11): "POS⏎CAS 265,LAT N058.78,LON E027.31,ALT 39005,FOB 119982,UTC 133140,PD 58.71,WD -152,WS 79,TAT -58"
+// Air Chinan toinen muoto: "POS012015, N 5950,E 2550,---,280,20515,  65,35000, 480,-286,-574,7" = …, arvioitu saapuminen, mittarinopeus, tuulen suunta (asteen sadasosina) ja nopeus, korkeus, polttoaine (100 kg),
+// lämpötila anturissa ja ulkona (0,1 °C), tuntematon. Merkitys varmistui: tuuli ja lämpötila ovat samat kuin koneen säähavainnossa kahta minuuttia myöhemmin, ja nopeus, korkeus ja lämpötilat antavat saman Mach-luvun.
+function tkMach(cas, alt) {          // Mach-luku mittarinopeudesta (kt) ja korkeudesta (ft), standardi-ilmakehä
+  const p = alt < 36089 ? Math.pow(1 - 6.87559e-6 * alt, 5.25588) : .22336 * Math.exp((36089 - alt) / 20806), q = Math.pow(1 + .2 * (cas / 661.47) ** 2, 3.5) - 1;
+  return Math.sqrt(5 * (Math.pow(q / p + 1, 2 / 7) - 1));
+}
+function tkAirPosCas(t) {
+  const a = t.match(/^POS\d\d(\d{4}), *([NS]) *(\d{4}), *([EW]) *(\d{4,5}), *(\d{4}|-+), *(\d{2,3}), *(\d{1,5}|-+), *(\d{1,3}|-+), *(\d{3,5}), *(\d{1,4}|-+), *(-?\d{1,3}), *(-?\d{1,3}), *([^,]*)$/), at = a && tkMin(a[1]); if (at == null) return null;
+  const [, , ns, lat, ew, lon, eta, cas, wd, ws, alt, fob, t1, t2, x] = a, tat = t1 / 10, sat = t2 / 10, mach = tkMach(+cas, +alt);
+  if (Math.abs((sat + 273.15) * (1 + .2 * mach * mach) - 273.15 - tat) > 3) return null;
+  return {lat: tkDeg(ns, lat), lon: tkDeg(ew, lon), alt: +alt, at: at * 60, eta: tkMin(eta), cas: +cas, wind: isNaN(wd) || isNaN(ws) || wd > 36000 ? null : [Math.round(wd / 100) % 360, +ws], tat, sat, kg: (+fob || 0) * 100, other: x ? [["Unknown field", x]] : [], likely: true};
+}
 function tkAirPos(t) {
-  t = String(t || "").trim(); let o = null;
+  t = String(t || "").trim(); let o = tkAirPosCas(t);
   const a = t.match(/^POS\d\d(\d{4}), *([NS]) *(\d\d\.?\d{2,3}), *([EW]) *(\d{2,3}\.?\d{2,3}), *(\d{4}|-*), *([\d.-]*), *(\d{3,5}), *(\d{4,6}|-*)$/);
   const b = t.match(/^POS\s+CAS\s*(\d+|-+),LAT ([NS]) ?(\d+\.\d+),LON ([EW]) ?(\d+\.\d+),ALT\s*(\d+),FOB\s*(\d+|-+),UTC (\d{6}),PD\s*([\d.-]+),WD\s*(-?\d+|-+),WS\s*(\d+|-+),TAT\s*(- ?)?(\d+|-+)$/);
   if (a) { const at = tkMin(a[1]); if (at == null) return null; o = {lat: tkDeg(a[2], a[3]), lon: tkDeg(a[4], a[5]), alt: +a[8], at: at * 60, eta: tkMin(a[6]), fuel: +a[9] || 0, other: a[7] ? [["Unknown field", a[7]]] : []}; }
@@ -29,14 +41,14 @@ function tkAirPos14(t) {
   return {lat: tkDeg(p[1], p[2] + "." + p[3]), lon: tkDeg(p[4], p[5] + "." + p[6]), alt: +g("ALT"), at: u[1] * 3600 + u[2] * 60 + +u[3], eta: null, cas: +g("CAS") || 0, gs: +g("GS") || 0, wind: wind(g("WD"), g("WS")), kg: (+g("FOB") || 0) * 100,
     ff: [+g("FF1") || 0, +g("FF2") || 0], from: r ? r[1] : "", to: r ? r[2] : "", other: [], likely: true, rough: true};
 }
-function tkAirPosText(t) {
+function tkAirPosText(t, m) {
   const o = tkAirPos(t); if (!o) return null;
   const alt = tkNum(o.alt) + " ft", eta = o.eta == null ? "" : tkClock(o.eta * 60);
-  const two = o.ff && o.ff[0] && o.ff[1], km = covHome() && !o.rough ? tkFar(o) : "", where = o.rough ? `≈ ${dec(Math.abs(o.lat).toFixed(1))} ${o.lat < 0 ? "S" : "N"}, ${dec(Math.abs(o.lon).toFixed(1))} ${o.lon < 0 ? "W" : "E"}` : tkLatLon(o);
-  return {title: T("Sijaintiraportti"), maybe: !!o.likely, sum: [o.from ? tkCity(o.from) + " → " + tkCity(o.to) : "", eta && T("Arvioitu saapuminen") + " " + eta, alt, km].filter(Boolean), more: o.other,
+  const late = m && m.t ? tkLate(m, o) : "", two = o.ff && o.ff[0] && o.ff[1], km = covHome() && !o.rough ? tkFar(o) : "", where = o.rough ? `≈ ${dec(Math.abs(o.lat).toFixed(1))} ${o.lat < 0 ? "S" : "N"}, ${dec(Math.abs(o.lon).toFixed(1))} ${o.lon < 0 ? "W" : "E"}` : tkLatLon(o);
+  return {title: T("Sijaintiraportti"), maybe: !!o.likely, sum: [o.from ? tkCity(o.from) + " → " + tkCity(o.to) : "", late, eta && T("Arvioitu saapuminen") + " " + eta, alt, km].filter(Boolean), more: o.other,
     eng: two ? [[T(TK_ENGINE.FF), ...o.ff.map(x => tkNum(x) + " kg/h")]] : [],
     rows: [["Aika viestissä", tkClock(o.at)], ["Lähtöpaikka", o.from && tkPlace(o.from)], ["Määränpää", o.to && tkPlace(o.to)], ["Sijainti", where], ["Korkeus", alt], ["Arvioitu saapuminen", eta], ["Mittarinopeus", o.cas ? o.cas + " kt" : ""], ["Maanopeus", o.gs ? o.gs + " kt" : ""], ["Tuuli", o.wind ? `${o.wind[0]}° / ${o.wind[1]} kt` : ""],
-      ["Lämpötila", o.temp == null ? "" : tkNum(o.temp) + " °C"], ["Polttoainetta jäljellä", o.fuel ? tkFuelLb(o.fuel) : o.kg ? dec((o.kg / 1000).toFixed(1)) + " t" : ""]].filter(r => r[1]).map(r => [T(r[0]), r[1]])};
+      ["Lämpötila", o.temp == null ? "" : tkNum(o.temp) + " °C"], ["Ulkolämpötila", o.sat == null ? "" : tkNum(o.sat) + " °C"], ["Lämpötila anturissa", o.tat == null ? "" : tkNum(o.tat) + " °C"], ["Polttoainetta jäljellä", o.fuel ? tkFuelLb(o.fuel) : o.kg ? dec((o.kg / 1000).toFixed(1)) + " t" : ""]].filter(r => r[1]).map(r => [T(r[0]), r[1]])};
 }
 // Boeing 737:n moottoriraportit kolmessa muodossa. Ulkoilman ja anturin lämpötilan pitää sopia Mach-lukuun, muuten viestiä ei tulkita.
 // 0) "TKO000058 6473197FHK GKK 010116131438   7.3   2.5  16980.294 68456⏎85006TOFFA02 …": sama muoto lentoonlähdöstä. Laite katkaisee rivin 69 merkin jälkeen, joten rivit yhdistetään ensin.
@@ -64,8 +76,15 @@ function tkEngB737(t) {
   return {tail: a[1], from: a[2], to: a[3], at: tkMin(a[4]), ph: a[5], gw: a[6] * 10, alt: +a[7], cas: +a[8], m: a[9] / 1000, sat: v(10) / 10, tat: v(11) / 10, pos: {lat: min(a[12], a[13], a[14]), lon: min(a[15], a[16], a[17])},
     n1: [a[18] / 100, a[19] / 100], n2: [a[20] / 10, a[21] / 10], egt: [+a[22], +a[23]], ff: [+a[24], +a[25]], lb: true};
 }
+// 4) "TKO106X-XXXX010110200025N03003500320480029000000900090009400941720710120130310030806565…" lentoonlähdön jälkeen, yhtenä rivinä: raportin numero, tunnus (voi olla entisen omistajan ajalta), päivä, aika, anturin ja ulkoilman
+// lämpötila (0,1 °C), korkeus, Mach, paino (10 kg), painopiste, N1, N2, EGT, kaksi tuntematonta lukua ja kulutus (kg/h). Lämpötilat sopivat Mach-lukuun 0,1 asteen tarkkuudella, ja kulutus on samalla suoralla kuin muodossa 0.
+function tkEngTko(t) {
+  const a = t.match(/^TKO\d{3}([A-Z0-9]{1,2}-(?:[A-Z]{3,4}|\d{4}|\d{3}[A-Z]))([01]\d[0-3]\d)((?:[01]\d|2[0-3])[0-5]\d)([N\d]\d{3})([N\d]\d{3})(\d{5})(\d{3})(\d{4})\d{7}(\d{4})(\d{4})(\d{4})(\d{4})(\d{3})(\d{3})\d{6}(\d{4})(\d{4})/); if (!a) return null;
+  const c = x => (x[0] === "N" ? -x.slice(1) : +x) / 10;
+  return {ph: "TO", tail: a[1], at: tkMin(a[3]), tat: c(a[4]), sat: c(a[5]), alt: +a[6], m: a[7] / 1000, gw: a[8] * 10, n1: [a[9] / 10, a[10] / 10], n2: [a[11] / 10, a[12] / 10], egt: [+a[13], +a[14]], ff: [+a[15], +a[16]]};
+}
 function tkCruise(t, reg) {
-  t = String(t || ""); const v = tkEngCrz(t) || tkEngCols(t) || tkEngB737(t);
+  t = String(t || ""); const v = tkEngCrz(t) || tkEngCols(t) || tkEngB737(t) || tkEngTko(t);
   if (!v || v.at == null || v.tat == null || !(v.m > .1 && v.m < 1) || !v.n1 || v.n1.some(x => x < 15 || x > 120)) return null;
   if (v.sat == null ? v.ph !== "TO" || Math.abs(v.tat) > 60 || Math.abs(v.n1[0] - v.n1[1]) > 5 || !v.egt || v.egt.some(x => x < 400 || x > 1100) : Math.abs((v.sat + 273.15) * (1 + .2 * v.m * v.m) - 273.15 - v.tat) > 2) return null;
   const f = (x, n, u) => dec(x.toFixed(n)) + " " + u, row = (c, x, g) => x && [T(TK_ENGINE[c]), g(x[0]), g(x[1])], ff = x => v.lb ? `${tkNum(Math.round(x * TK_LB))} kg/h (${tkNum(x)} lb/h)` : tkNum(x) + " kg/h", p = v.from && v.to, alt = v.alt ? tkNum(v.alt) + " ft" : "";
@@ -163,11 +182,25 @@ function tkReport(mt, w, open) {
   return {sum: mt.family === "airbus_acms" && mt.name && !TK_TITLE[mt.name] && !/^Airbus ACMS/.test(mt.name) ? [mt.name] : [], rows: []};          // raportin oma nimi, esim. REP054 "Traffic Policing Failure"
 }
 const tkHead = m => { const s = String(m.text || ""); if (!s || s[0] === "…") return ""; const c = s.split(" … ")[0]; if (m.label === "MA") return c; const i = Math.max(c.lastIndexOf("/"), c.lastIndexOf("\n")); return i > 20 ? c.slice(0, i) : c; };
+// Airbusin suoritusarvojen (A02) viimeinen rivi "/X70700,E0240,N600,030,225,N170,…": suunta, paikka 0,1 asteen tarkkuudella, tuulen nopeus ja suunta. Raportin paikka ja tuuli löytyvät vain sieltä.
+function tkA02Pos(t) {
+  const a = String(t || "").replace(/\r?\n/g, "").match(/\/X[67]\d{4},([EW])(\d{4}),([NS])(\d{3}),(\d{3}),([0-3]\d\d),/); if (!a || a[2] > 1800 || a[4] > 900) return null;
+  return {where: `≈ ${dec((a[4] / 10).toFixed(1))} ${a[3]}, ${dec((a[2] / 10).toFixed(1))} ${a[1]}`, wind: `${a[6] % 360}° / ${+a[5]} kt`};
+}
+function tkTail(t) {
+  const p = /^[^/]*\/X[67]|\/X5[^/]*\/X6/.test(t || "") ? tkA02Pos(t) : null;
+  return p && {title: T("Lennon suoritusarvot"), maybe: true, sum: [p.where, p.wind], rows: [[T("Sijainti"), p.where], [T("Tuuli"), p.wind]], eng: [], more: []};
+}
 function tkPart(m) {
-  const own = tkPartial(m) || tkGenx(m.text) || tkTrackText(m), text = own || tkState !== 2 ? "" : tkHead(m); if (own || text.length < 20) return own;
+  const own = tkPartial(m) || tkGenx(m.text) || tkTrackText(m) || tkTail(m.text), text = own || tkState !== 2 ? "" : tkHead(m); if (own || text.length < 20) return own;
   const x = tulkkaa({...m, part: false, text}); return x && (x.sum.length || x.rows.length) ? x : null;
 }
 // Kirjaston antamat arvot luettavaan muotoon: tuuli "197.27 degrees at 23 knots", säähavainto "N63469E025324(63.782 N, 25.540 E)@16:33:00 at FL370: 194° at 43kt, -61.5°C at FL370" ja reitti "HK902@17:06:55 > (60.1 N, 24.5 E) > OBUPU"
+function tkObs(v, one) {          // säähavainto "58.841 N, 27.530 E, 21:50:00, 33003 feet, -56 C, wind 194 degrees at 73 knots"; ainoasta havainnosta paikka, korkeus ja aika ovat jo omilla riveillään
+  const a = String(v || "").match(/^([\d.]+ [NS]), ([\d.]+ [EW]), (\d\d):(\d\d):\d\d, (\d+) feet, (-?\d+(?:\.\d+)?) C, wind (\d+) degrees at (\d+) knots$/); if (!a) return null;
+  const wind = `${a[7] % 360}° / ${a[8]} kt`, temp = tkNum(a[6]) + " °C";
+  return one ? {sum: wind + " · " + temp, rows: [[T("Tuuli"), wind], [T("Ulkolämpötila"), temp]]} : {rows: [[T("Tuuli"), [tkClock(a[3] * 3600 + a[4] * 60), tkNum(a[5]) + " ft", `${dec(a[1])}, ${dec(a[2])}`, wind, temp].join(" · ")]]};
+}
 function tkNice(c, v) {
   const hm = (h, m) => tkClock(h * 3600 + m * 60), ll = (a, b) => `${dec(a)}, ${dec(b)}`; let m;
   if (c === "WIND" && (m = v.match(/^(\d+(?:\.\d+)?) degrees at (\d+) knots$/))) return `${Math.round(m[1])}° / ${m[2]} kt`;
@@ -177,12 +210,32 @@ function tkNice(c, v) {
 }
 // Polttoaine kirjaston sijaintiraporteista. H1 "POSN…": sadat paunat (Finnairin Airbusit: yhdeksässä viestiparissa 1.1.2027 sama luku kuin kiloina samaan aikaan lähetetyssä raportissa). Muista yhtiöistä ei ole vertailua, joten
 // yksikkö jätetään auki. Label 38 "/AY0558/010127/E 25.151/N 60.470/6827/LUTAL  /…/- 7/19727/ 23/31/": seuraava reittipiste ja viimeisenä polttoaine (100 kg).
+const tkJettime = m => /^JP/.test(m.flight || "") || /^OY-J/.test(m.reg || "");
 function tkFuel(m, rows) {
   const t = String(m.text || ""), f = rows.find(x => x[0] === T(TK_ITEM.FOB)), n = f && /^POS[NS]\d/.test(t) ? +f[1].replace(/\D/g, "") : 0, out = [];
   if (n && /^\D*$/.test(f[1].replace(/[\d\s]/g, ""))) f[1] = /^(AY|FIN)/.test(m.flight || "") || /^OH-L/.test(m.reg || "") ? tkFuelLb(n) : `${tkNum(n)} (${T("yksikkö ei tiedossa")})`;
   const a = m.label === "38" && t.replace(/\r?\n/g, "").match(/^\/[A-Z0-9]+\/\d{6}\/[EW] *[\d.]+\/[NS] *[\d.]+\/\d+\/([A-Z0-9 -]+)\/[^/]*\/[^/]*\/[^/]*\/ *\d+\/ *(\d{1,4})\/? *$/);
+  // Turkish (label 16): "/N 59.500/E 24.500/14000/0101/1200/210/1510/" = …, aika, polttoaine, saapuminen. Kilot päätelty: A330 kolmen tunnin päässä kotoa, 210 = 21,0 t. Viisi numeroa on kiloina.
+  // Jettime (label 16): "120000,14000,1330, 100,…" = aika, korkeus, saapuminen, polttoaine (100 lb): siirtolennon lentoonlähtöraportissa koko koneen paino oli niin pieni, ettei siihen mahdu sama luku kiloina. PRG-viestissä sama yksikkö.
+  const u = m.label === "16" && t.trim().match(/^\/[NS] *[\d.]+\/[EW] *[\d.]+\/\d+\/\d{4}\/\d{4}\/(\d{2,3}|\d{5})\/\d{4}\/?$/), jt = tkJettime(m), j = m.label === "16" && t.trim().match(/^\d{6},\d+,\d{4}, *(\d{1,3}),([^,]*)$/);
+  if (u) { const q = +u[1] * (u[1].length < 5 ? 100 : 1); out.push([T(TK_ITEM.FOB), /^(TK|THY)/.test(m.flight || "") || /^TC-/.test(m.reg || "") ? dec((q / 1000).toFixed(1)) + " t" : `${tkNum(q)} (${T("yksikkö ei tiedossa")})`]); }
+  if (j) { out.push([T(TK_ITEM.FOB), jt ? tkFuelLb(j[1] * 100) : `${tkNum(j[1] * 100)} (${T("yksikkö ei tiedossa")})`]); if (/^M+\.M/.test(j[2])) out.push([T(TK_ITEM.POS), T("kone ei ilmoittanut")]); }
+  const d = /^PRG\//.test(t) && rows.find(x => x[0] === T(TK_ITEM.DEST_FUEL)), dn = d ? +d[1].replace(/\D/g, "") : 0; if (dn) d[1] = jt ? tkFuelLb(dn) : `${tkNum(dn)} (${T("yksikkö ei tiedossa")})`;
   if (a) { if (/[A-Z]/.test(a[1])) out.push([T("Seuraava reittipiste"), a[1].trim()]); out.push([T(TK_ITEM.FOB), dec((a[2] / 10).toFixed(1)) + " t"]); }
   return out;
+}
+// Turkish, labelit 26 ja 27: "/270101/1225/08000/EFHK/" ja "/270101/1222/EFHK/" = päivä (vvkkpp), aika, polttoaine ja kenttä. Kone lähestyi samaa kenttää vartti aiemmin ja polttoainetta oli vähän enemmän, joten viestit kertovat saapumisesta.
+// Sitä, kumpi aika on laskeutuminen, portti tai ovien avaus, ei tiedetä, joten aika näytetään sellaisenaan.
+function tkArrival(m) {
+  const a = /^2[67]$/.test(m.label || "") && String(m.text || "").match(/^\s*\/2\d[01]\d[0-3]\d\/([01]\d|2[0-3])([0-5]\d)\/(?:(\d{5})\/)?([A-Z]{4})\/?\s*$/); if (!a || !tkPlaces || !tkPlaces.icao[a[4]]) return null;
+  const at = tkClock(a[1] * 3600 + a[2] * 60), kg = a[3] ? dec((a[3] / 1000).toFixed(1)) + " t" : "";
+  return {title: T("Saapumistiedot"), maybe: true, sum: [tkPlace(a[4]), at], eng: [], more: [], rows: [[T("Lentokenttä"), tkPlace(a[4])], [T("Aika viestissä"), at], ...(kg ? [[T(TK_ITEM.FOB), /^(TK|THY)/.test(m.flight || "") || /^TC-/.test(m.reg || "") ? kg : `${tkNum(+a[3])} (${T("yksikkö ei tiedossa")})`]] : [])]};
+}
+// Boeing 787:n matkalentoraportin kolmas rivi "28035000816-2862001053000BCG00A00A" = mittarinopeus, korkeus, Mach, lämpötila anturissa (0,1 °C), paino (kg), painopiste. Nopeuden, korkeuden ja Mach-luvun pitää sopia yhteen.
+function tkSs(t) {
+  const a = String(t || "").match(/^SS03\d\d[^]*?[A-Z]{2}\r?\n(\d{3})(\d{5})(\d{3})([ -]\d{3})(\d{6})(\d{4})[A-Z]/); if (!a || Math.abs(tkMach(+a[1], +a[2]) - a[3] / 1000) > .02) return null;
+  const alt = tkNum(+a[2]) + " ft";
+  return {alt, rows: [["Korkeus", alt], ["Mittarinopeus", +a[1] + " kt"], ["Mach-luku", dec("0." + a[3])], ["Lämpötila anturissa", tkNum(a[4] / 10) + " °C"], ["Koneen paino", dec((a[5] / 1000).toFixed(1)) + " t"]].map(r => [T(r[0]), r[1]])};
 }
 // Tietoyhteyden tila (label SA): "0LS170440V" = versio, E avattu / L katkennut, yhteys, kellonaika ja käytettävissä olevat yhteydet
 const TK_MEDIA = {V: "VHF (ACARS)", 2: "VHF (VDL2)", S: "satelliitti", H: "HF", G: "Globalstar", C: "ICO", X: "Inmarsat", I: "Iridium"};
@@ -201,7 +254,7 @@ function tkFde(t) {
   }
   if (!by.size) return null; const live = [...by.values()].filter(o => o.last === "on").length, mm = h[1] === "MM";
   return {title: T(mm ? "Vikaluettelo" : "Ohjaamon ilmoitukset"), maybe: true, eng: [], more: [], sum: [by.size === 1 ? T("1 ilmoitus") : T("{n} ilmoitusta", {n: by.size}), mm ? "" : live ? T("voimassa {n}", {n: live}) : T("kaikki poistuneet"), tkClock(h[2] * 3600 + h[3] * 60)].filter(Boolean),
-    rows: [...by].map(([k, o]) => [T("Koodi {n}", {n: k}), (o.on == null ? "" : tkClock(o.on)) + (o.last === "off" ? tkClock(o.off) === (o.on == null ? "" : tkClock(o.on)) ? "" : "–" + tkClock(o.off) : mm ? "" : "–") + (o.n > 1 ? ` · ${o.n} ×` : "")])};
+    rows: [...by].map(([k, o]) => o.on == null && o.last === "off" ? [T("Koodi {n}", {n: k}), T("poistui {t}", {t: tkClock(o.off)})] : [T("Koodi {n}", {n: k}), (o.on == null ? "" : tkClock(o.on)) + (o.last === "off" ? tkClock(o.off) === (o.on == null ? "" : tkClock(o.on)) ? "" : "–" + tkClock(o.off) : mm ? "" : "–") + (o.n > 1 ? ` · ${o.n} ×` : "")])};
 }
 // Airbus A330:n säähavainto (Turkish): "…R81/A33081,1,1⏎/WX02EN01EFHKLTFM⏎N60179E02450817280397M0352070170XXXX2400ZOA-P" = paikka, aika, korkeus (10 ft), lämpötila (0,1 °C), tuulen suunta ja nopeus.
 // Tarkistettu muiden koneiden raporteista samalla alueella ja korkeudella.
@@ -209,6 +262,6 @@ function tkWx81(t) {
   const h = String(t || "").match(/\/WX\d\d[A-Z]\w\d\d([A-Z]{4})([A-Z]{4})\s/); if (!h) return null;
   const l = [...t.matchAll(/^([NS])(\d\d)([0-5]\d\d)([EW])(\d{3})([0-5]\d\d)([01]\d|2[0-3])([0-5]\d)(\d{4})([MP])(\d{3})([0-3]\d\d)(\d{3})/gm)].map(x => ({lat: (x[1] === "S" ? -1 : 1) * (+x[2] + x[3] / 600), lon: (x[4] === "W" ? -1 : 1) * (+x[5] + x[6] / 600), at: x[7] * 3600 + x[8] * 60, alt: x[9] * 10, temp: (x[10] === "M" ? -1 : 1) * x[11] / 10, wind: `${x[12] % 360}° / ${+x[13]} kt`}));
   if (!l.length) return null; const o = l[l.length - 1];
-  return {title: T("Säätiedot"), maybe: true, pos: {lat: o.lat, lon: o.lon, alt: o.alt, track: null}, sum: [tkCity(h[1]) + " → " + tkCity(h[2]), l.length === 1 ? T("1 havainto") : T("{n} havaintoa", {n: l.length})], eng: [], more: [],
+  return {title: T("Säätiedot"), maybe: true, pos: {lat: o.lat, lon: o.lon, alt: o.alt, track: null, at: o.at}, sum: [tkCity(h[1]) + " → " + tkCity(h[2]), l.length === 1 ? T("1 havainto") : T("{n} havaintoa", {n: l.length})], eng: [], more: [],
     rows: [[T("Lähtöpaikka"), tkPlace(h[1])], [T("Määränpää"), tkPlace(h[2])], ...l.map(p => [T("Tuuli"), [tkClock(p.at), tkNum(p.alt) + " ft", tkLatLon(p), p.wind, tkNum(p.temp) + " °C"].join(" · ")])]};
 }

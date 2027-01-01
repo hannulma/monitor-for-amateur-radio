@@ -3902,6 +3902,11 @@
     "Nokan suunta": "Heading",
     "USB-portti {p}": "USB port {p}",
     "Toisella tikulla on sama sarjanumero ja sama viritinpiiri. Pidä kumpikin aina samassa USB-portissa, niin asetukset pysyvät oikealla tikulla.": "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.",
+    "Lennon suoritusarvot": "Flight performance",
+    "mitattu {t}": "measured at {t}",
+    "Polttoainetta perillä": "Fuel at destination",
+    "poistui {t}": "cleared at {t}",
+    "kone ei ilmoittanut": "not reported by the aircraft",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

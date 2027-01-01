@@ -16,8 +16,9 @@ from pathlib import Path
 URL = "https://raw.githubusercontent.com/vradarserver/standing-data/main/airlines/schema-01/airlines.csv"
 OUT = Path(__file__).resolve().parent.parent / "bmmonitor" / "static" / "vendor" / "acars" / "airlines.json"
 # usean yhtiön tunnukset: nykyinen reittiliikenteen yhtiö (ICAO-tunnus)
-PICK = {"CA": "CCA", "MU": "CES", "CZ": "CSN", "U2": "EZY", "JL": "JAL", "NO": "NOS", "DP": "PBD", "4Y": "OCN", "BF": "FBU", "5F": "FIA", "2L": "OAW", "VL": "LHX", "H4": "HYS", "NT": "IBB", "N7": "FCM", "JO": "JTF"}
+PICK = {"CA": "CCA", "MU": "CES", "CZ": "CSN", "U2": "EZY", "JL": "JAL", "NO": "NOS", "DP": "PBD", "4Y": "OCN", "BF": "FBU", "5F": "FIA", "2L": "OAW", "VL": "LHX", "H4": "HYS", "NT": "IBB", "N7": "FCM", "JO": "JTF", "JP": "JTD"}
 NAME = {"BTI": "airBaltic", "JTF": "Jettime", "TAP": "TAP Air Portugal", "TVF": "Transavia France", "FDB": "flydubai", "FCM": "Nordic Regional Airlines (Norra)"}
+IATA = {"JTD": "JP"}          # puuttuu lähteestä: IATA on antanut lakkautetun Adria Airwaysin tunnuksen Jettimelle
 
 
 def main() -> None:
@@ -26,6 +27,7 @@ def main() -> None:
     icao: dict[str, str] = {}
     for r in csv.DictReader(io.StringIO(raw)):
         code, short = (r["ICAO"] or "").strip().upper(), (r["IATA"] or "").strip().upper()
+        short = IATA.get(code, short)
         name = NAME.get(code) or re.sub(r"\s+", " ", r["Name"] or "").strip()
         if not name or not re.fullmatch(r"[A-Z0-9]{2}", short):
             continue

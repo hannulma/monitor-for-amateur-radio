@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.59.0b1",
+      "date": "2027-01-02",
+      "new": [
+        {
+          "fi": "Lisää lentokoneiden viestejä selkokielellä: Air Chinan sijainti-, sää- ja matkalentoraportit tuulineen, lämpötiloineen ja painoineen, Turkish Airlinesin saapumistiedot ja Boeing 737:n lentoonlähtöraportti.",
+          "en": "More aircraft messages in plain language: Air China position, weather and cruise reports with wind, temperatures and weight, Turkish Airlines arrival information and a Boeing 737 takeoff report."
+        },
+        {
+          "fi": "Airbusin suoritusarvoissa näkyvät myös koneen paikka ja tuuli. Ne löytyvät usein myös vajaasta raportista, josta on kuultu vain loppu.",
+          "en": "Airbus performance reports also show the aircraft's position and the wind, often even when only the end of the report was heard."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Kone saattoi näkyä kartalla väärässä paikassa, jos se lähetti vanhan sijaintinsa myöhässä. Paikan ikä lasketaan nyt viestin omasta kellonajasta, ja viestissä lukee, milloin sijainti on mitattu.",
+          "en": "An aircraft could be shown in the wrong place on the map when it sent an old position late. The age of a position now comes from the time in the message, and the message tells when the position was measured."
+        },
+        {
+          "fi": "JP-lennoilla näkyi lakkautetun Adria Airwaysin nimi. Tunnus kuuluu nykyään Jettimelle.",
+          "en": "JP flights showed the name of Adria Airways, which no longer exists. The code now belongs to Jettime."
+        },
+        {
+          "fi": "Laskussa lähetettyä moottori- ja suoritusarvoraporttia ei enää kutsuta matkalentoraportiksi.",
+          "en": "An engine or performance report sent during descent is no longer called a cruise report."
+        }
+      ]
+    },
+    {
       "v": "0.58.0",
       "date": "2027-01-01",
       "stable": true,

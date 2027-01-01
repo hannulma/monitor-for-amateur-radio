@@ -96,7 +96,7 @@ def test_opened_text_is_shown_instead_of_the_packed_one():
         first, second, pos, own, h1, part = js(code)
     finally:
         JS = old
-    assert first == second == PRM and pos == {"lat": 60.22, "lon": 24.9, "alt": 9100, "track": 350} and own == [] and h1 == "" and part == [PRM, ""]          # vajaastakin näkyy se osa, joka avautuu
+    assert first == second == PRM and pos == {"lat": 60.22, "lon": 24.9, "alt": 9100, "track": 350, "at": 38580} and own == [] and h1 == "" and part == [PRM, ""]          # vajaastakin näkyy se osa, joka avautuu
 
 
 @needs_node
@@ -136,5 +136,5 @@ def test_texts_are_translated_and_connected():
     labels = set(re.findall(r'\[+"([A-ZÄÖ][^"]+)", ', JS)) | set(re.findall(r'T\("([^"]+)"', JS)) | set(re.findall(r'[A-Z]{4,}: "([^"]+)"', JS)) | {"säätää", "kiinni", "Polttoainetta jäljellä (päätelty)", "Vapaa teksti"}
     missing = [x for x in labels - {"Unknown field", "Uplink reference", "PD", "RGLT", "CLSD", "FF", "N1", "N2", "EGT"} if f'"{x}":' not in en]
     assert len(labels) >= 25 and missing == []
-    for name in ("tkAirPosText(m.text)", "tkCruise(m.text, m.reg)", "tkPrm(tkOpened(m))", "tkWindReq(m.text)", "tkGenx(m.text)", "tkAirPos(m.text)", "tkSsr(m.text)", "tkFree(m.text)"):
+    for name in ("tkAirPosText(m.text, m)", "tkCruise(m.text, m.reg)", "tkPrm(tkOpened(m))", "tkWindReq(m.text)", "tkGenx(m.text)", "tkAirPos(m.text)", "tkSsr(m.text)", "tkFree(m.text)"):
         assert name in TULKKI, name

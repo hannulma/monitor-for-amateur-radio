@@ -4074,5 +4074,10 @@ window.I18N_LANGS.is = {
     "Heading": "Stefna nefs",
     "USB port {p}": "USB-tengi {p}",
     "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Annar lykill er með sama raðnúmer og sömu viðtækjarás. Hafðu hvorn þeirra alltaf í sama USB-tengi, þá haldast stillingarnar á réttum lykli.",
+    "Flight performance": "Afkastagögn flugs",
+    "measured at {t}": "mælt kl. {t}",
+    "Fuel at destination": "Eldsneyti á áfangastað",
+    "cleared at {t}": "hvarf kl. {t}",
+    "not reported by the aircraft": "vélin tilkynnti hana ekki",
 
 };

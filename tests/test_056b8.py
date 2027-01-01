@@ -119,7 +119,7 @@ def test_adsc_and_connection_rows_in_plain_language():
     m = feed(fr(1000, x25=x25(SAMPLES[0]))).messages(True)[0]
     x = node(f"[tulkkaa({json.dumps(m)}),tkPos({json.dumps(m)})]")
     rows = dict(x[0]["rows"])
-    assert x[0]["title"] == "Sijaintiraportti lennonjohdolle" and x[0]["sum"][0] == "35 000 ft" and x[0]["sum"][-1] == "→ Berlin" and x[1] == {"lat": 60.20958, "lon": 23.68611, "alt": 35000, "track": 225}
+    assert x[0]["title"] == "Sijaintiraportti lennonjohdolle" and x[0]["sum"][0] == "35 000 ft" and x[0]["sum"][-1] == "→ Berlin" and x[1] == {"lat": 60.20958, "lon": 23.68611, "alt": 35000, "track": 225, "at": 71710}
     assert rows["Tuuli"] == "270° 62 kt" and rows["Ulkolämpötila"] == "−56,5 °C" and rows["Lentoreitti"] == "TEVRU t72060 → EDDB t77040" and rows["Maa-asema"] == "EFHK"
     link = lambda **k: node(f"tulkkaa({json.dumps({'text': '', 'label': '', 'link': k})})")      # noqa: E731
     assert link(k="LE", gs="10AB20", dst="EDDB", lat=61, lon=25, alt=21000, n=2) == {"title": "Kone avaa yhteyden maa-asemaan", "sum": ["EFHK", "→ Berlin", "21 000 ft", "≈ 111 km P", "×2"], "rows": [], "eng": [], "more": []}

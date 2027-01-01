@@ -4074,5 +4074,10 @@ window.I18N_LANGS.nb = {
     "Heading": "Nesens retning",
     "USB port {p}": "USB-port {p}",
     "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "En annen dongel har samme serienummer og samme mottakerkrets. Ha alltid hver av dem i samme USB-port, så blir innstillingene hos riktig dongel.",
+    "Flight performance": "Flyytelser",
+    "measured at {t}": "målt {t}",
+    "Fuel at destination": "Drivstoff ved ankomst",
+    "cleared at {t}": "forsvant {t}",
+    "not reported by the aircraft": "ikke oppgitt av flyet",
 
 };

@@ -4088,5 +4088,10 @@ window.I18N_LANGS.it = {
     "Heading": "Prua",
     "USB port {p}": "porta USB {p}",
     "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Un'altra chiavetta ha lo stesso numero di serie e lo stesso chip sintonizzatore. Tieni ciascuna sempre nella stessa porta USB, così le impostazioni restano alla chiavetta giusta.",
+    "Flight performance": "Prestazioni in volo",
+    "measured at {t}": "misurato alle {t}",
+    "Fuel at destination": "Carburante a destinazione",
+    "cleared at {t}": "cessato alle {t}",
+    "not reported by the aircraft": "non comunicata dall'aereo",
 
 };

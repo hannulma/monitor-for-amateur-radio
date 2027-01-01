@@ -4094,5 +4094,10 @@ window.I18N_LANGS.es = {
     "Heading": "Rumbo de la proa",
     "USB port {p}": "puerto USB {p}",
     "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Otro receptor tiene el mismo número de serie y el mismo chip sintonizador. Mantén cada uno siempre en el mismo puerto USB para que los ajustes sigan en el receptor correcto.",
+    "Flight performance": "Datos de rendimiento en vuelo",
+    "measured at {t}": "medido a las {t}",
+    "Fuel at destination": "Combustible en destino",
+    "cleared at {t}": "desaparecido a las {t}",
+    "not reported by the aircraft": "no comunicada por el avión",
 
 };

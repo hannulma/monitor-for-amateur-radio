@@ -4090,5 +4090,10 @@ window.I18N_LANGS.fr = {
     "Heading": "Cap",
     "USB port {p}": "port USB {p}",
     "Another dongle has the same serial number and the same tuner chip. Always keep each one in the same USB port, so that the settings stay with the right dongle.": "Une autre clé a le même numéro de série et la même puce tuner. Gardez toujours chaque clé sur le même port USB pour que les réglages restent sur la bonne clé.",
+    "Flight performance": "Performances en vol",
+    "measured at {t}": "mesuré à {t}",
+    "Fuel at destination": "Carburant à destination",
+    "cleared at {t}": "disparu à {t}",
+    "not reported by the aircraft": "non communiquée par l'avion",
 
 };
