@@ -2,22 +2,43 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
-      "v": "0.57.0b3",
+      "v": "0.57.0",
       "date": "2027-01-01",
+      "stable": true,
       "new": [
         {
-          "fi": "APRS-kartan taso APRS-IS-asemat näyttää myös verkosta tulevat objektit, kuten toistimet. Ennen kartalla olivat vain radiolla kuullut objektit.",
-          "en": "The APRS-IS stations layer on the APRS map also shows objects from the network, such as repeaters. Before, the map had only objects heard on the radio."
+          "fi": "Vakaa versio 0.57.0: lentokoneiden viestit näkyvät selkokielellä, ja SDR-tikun kuuntelussa on vesiputous ja FM-kuuntelu 2 metrillä ja 70 senttimetrillä.",
+          "en": "Stable release 0.57.0: aircraft messages are shown in plain language, and listening with the SDR dongle has a waterfall and FM on 2 m and 70 cm."
+        },
+        {
+          "fi": "Lentokoneiden viestit: mistä viestissä on kyse, reitti, kellonajat, varoitukset ja moottorien arvot. Alkuperäinen viesti näkyy aina. Koneet, jotka kertovat viestissä paikkansa, näkyvät myös kartalla.",
+          "en": "Aircraft messages: what the message is about, route, times, warnings and engine values. The original message is always shown. Aircraft that report their position in a message also appear on the map."
+        },
+        {
+          "fi": "SDR-tikku kuuntelee myös perinteistä ACARSia. Viestikanavat tulevat kotisijainnin mukaan, ja ne voi valita itse.",
+          "en": "The SDR dongle also listens to classic ACARS. The message channels follow your home position, and you can choose them yourself."
+        },
+        {
+          "fi": "Merenkulun turvalaitteet ja muut AIS-viestit omissa näkymissään. Kartalla voi näyttää vain omalla vastaanottimella kuullut laivat ja lentokoneet.",
+          "en": "Aids to navigation and other AIS messages in their own views. The map can show only the ships and aircraft heard with your own receiver."
+        },
+        {
+          "fi": "APRS-kartan taso APRS-IS-asemat näyttää myös verkosta tulevat objektit, kuten toistimet.",
+          "en": "The APRS-IS stations layer on the APRS map also shows objects from the network, such as repeaters."
         }
       ],
       "fixed": [
         {
-          "fi": "APRS-kartalta puuttuivat asemat, joiden kutsussa on yli kuusi merkkiä, esimerkiksi DMR-toistin OH2DMRH, ja asemat, joiden SSID on pieni kirjain. Myös niiden lähettämät objektit ja asemakortti toimivat nyt.",
-          "en": "Stations whose callsign has more than six characters, for example the DMR repeater OH2DMRH, and stations with a lower-case SSID were missing from the APRS map. The objects they send and the station card work now too."
+          "fi": "Lentokoneet, niiden viestit ja laivat eivät käynnistyneet RTL-SDR-tikulla, jos syöttöjännite antenniin (bias-T) oli päällä.",
+          "en": "Aircraft, their messages and ships did not start on an RTL-SDR dongle when the bias-T was on."
         },
         {
-          "fi": "Kartalla näkyvät myös iGaten välittämät sääasemat, joilta ei ole vielä säätietoja, sekä asemat, joiden sijainti on paketissa tekstin perässä.",
-          "en": "The map also shows weather stations passed on by an iGate that have no weather data yet, and stations whose position comes after text in the packet."
+          "fi": "APRS-kartalta puuttuivat asemat, joiden kutsussa on yli kuusi merkkiä, esimerkiksi DMR-toistin OH2DMRH, sekä asemat, joiden SSID on pieni kirjain.",
+          "en": "Stations whose callsign has more than six characters, for example the DMR repeater OH2DMRH, and stations with a lower-case SSID were missing from the APRS map."
+        },
+        {
+          "fi": "Pelastushelikopterit ja AIS-hätälähettimet näkyvät aina laivalistalla ja kartalla.",
+          "en": "Rescue helicopters and AIS distress transmitters are always shown in the ship list and on the map."
         }
       ]
     },

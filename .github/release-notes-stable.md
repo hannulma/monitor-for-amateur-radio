@@ -1,5 +1,43 @@
-**Vakaa versio 0.55.0.** Tietokoneeseen kytketty SDR-tikku riittää nyt vastaanottimeksi: sillä voi kuunnella laivoja, lentokoneita, APRS-asemia tai HF-bandeja ilman muita ohjelmia. Uusi HF-välilehti näyttää, ketkä kuuluvat nyt. Alla myös 0.51- ja 0.52-sarjojen uudistukset.
-*Stable release 0.55.0 – an SDR dongle in your computer is now enough as a receiver: it listens to ships, aircraft, APRS stations or the HF bands without other programs. The new HF tab shows who can be heard now. The 0.51 and 0.52 series features are listed below.*
+**Vakaa versio 0.57.0.** Lentokoneiden viestit näkyvät nyt selkokielellä, ja SDR-tikun kuuntelussa on vesiputous ja FM-kuuntelu 2 metrillä ja 70 senttimetrillä. Alla myös 0.55- ja 0.52-sarjojen uudistukset.
+*Stable release 0.57.0 – aircraft messages are now shown in plain language, and listening with the SDR dongle has a waterfall and FM on 2 m and 70 cm. The 0.55 and 0.52 series features are listed below.*
+
+### Uutta 0.57.0:ssa / New in 0.57.0
+
+**Kuuntelu SDR-tikulla / Listening with the SDR dongle**
+
+- **Vesiputous:** näet signaalit taajuuden ympäriltä, enintään 1 MHz kerralla. Napsauta signaalia, niin tikku kuuntelee sitä. Taajuus ja lähetelaji vaihtuvat heti samalla kaistalla.
+  *Waterfall: see the signals around the frequency, up to 1 MHz at a time. Click a signal and the dongle listens to it. Frequency and mode change at once within the same band.*
+- **FM-kuuntelu 2 metrillä ja 70 senttimetrillä:** kohinasalpa, kanava-askeleet ja pikavalinnat maan mukaan (kutsukanavat, APRS, ISS). Tarvitset näille alueille sopivan antennin.
+  *FM listening on 2 m and 70 cm: squelch, channel steps and quick choices for your country (calling channels, APRS, ISS). You need an antenna made for these bands.*
+- **Korjattu:** lentokoneet, niiden viestit ja laivat eivät käynnistyneet RTL-SDR-tikulla, jos syöttöjännite antenniin (bias-T) oli päällä.
+  *Fixed: aircraft, their messages and ships did not start on an RTL-SDR dongle when the bias-T was on.*
+
+**Lentokoneiden viestit / Aircraft messages**
+
+- **Selkokielellä:** ohjelma kertoo, mistä viestissä on kyse, esimerkiksi *Laskeutuminen · Casablanca → Helsinki*, ja *Näytä tiedot* avaa sen taulukkona. Mukana ovat mm. lähtö- ja saapumisajat, sää, koneen varoitukset ja moottorien arvot. Kaikkia viestejä ei voi tulkita, ja alkuperäinen viesti näkyy aina. Viestit pysyvät omassa ohjelmassasi.
+  *In plain language: the app tells what a message is about, for example Landing · Casablanca → Helsinki, and Show details opens it as a table. This covers departure and arrival times, weather, aircraft warnings, engine values and more. Not every message can be interpreted, and the original message is always shown. The messages stay in your own app.*
+- **Lennonjohdon ja ohjaajien viestit (CPDLC)** näkyvät samassa luettelossa, ja yleisimmät lauseet ovat omalla kielelläsi.
+  *Messages between air traffic control and pilots (CPDLC) are in the same list, with the most common phrases in your own language.*
+- **Koneet kartalle viesteistä:** kone, joka kertoo viestissä paikkansa, näkyy violettina kartalla ja lentokonelistalla, vaikka ADS-B ei kuuluisi.
+  *Aircraft on the map from messages: an aircraft that reports its position in a message is shown in violet on the map and in the aircraft list, even when no ADS-B is heard.*
+- **Perinteinen ACARS ja kanavien valinta:** tikku kuuntelee VDL2:n lisäksi myös ACARSia noin 131 MHz:n alueella. Kanavat tulevat kotisijainnin mukaan, ja ne voi valita itse.
+  *Classic ACARS and channel choice: in addition to VDL2, the dongle listens to ACARS around 131 MHz. The channels follow your home position, and you can choose them yourself.*
+- **Yksi viesti, yksi rivi:** osissa saapuva viesti täydentyy samalla rivillä, ja pitkä viesti näkyy lyhennettynä.
+  *One message, one row: a message that arrives in parts fills up on the same row, and a long message is shortened.*
+
+**Laivat, lentokoneet ja APRS-kartta / Ships, aircraft and the APRS map**
+
+- **Turvalaitteet ja muut AIS-viestit:** loistot ja poijut ovat omassa näkymässään ja kartalla, ja viallinen näkyy punaisena. *Muut*-näkymä kertoo selkokielellä esimerkiksi säätiedot ja sataman liikennevalot.
+  *Aids to navigation and other AIS messages: lights and buoys have their own view and appear on the map, with faulty ones in red. The Other view tells in plain language about weather data and port traffic signals, for example.*
+- **Vain omalla vastaanottimella kuullut:** kartalla voi näyttää vain itse kuullut laivat ja lentokoneet, tai täydentää niitä verkon tiedoilla.
+  *Only what your own receiver has heard: the map can show only the ships and aircraft you heard yourself, or complete them with data from the network.*
+- **Korjattu:** APRS-kartalta puuttuivat asemat, joiden kutsussa on yli kuusi merkkiä, esimerkiksi DMR-toistimet. Myös verkosta tulevat objektit näkyvät nyt tasolla *APRS-IS-asemat*.
+  *Fixed: stations whose callsign has more than six characters, such as DMR repeaters, were missing from the APRS map. Objects from the network are now shown on the APRS-IS stations layer too.*
+- **Korjattu:** pelastushelikopterit ja AIS-hätälähettimet näkyvät aina laivalistalla ja kartalla.
+  *Fixed: rescue helicopters and AIS distress transmitters are always shown in the ship list and on the map.*
+
+Laivojen ja VDL2-viestien vastaanotto on kokeiltu oikealla RTL-SDR-tikulla. **Perinteinen ACARS ja Airspy on testattu vain simuloiduilla signaaleilla:** paina *Testaa tikku* ja kerro, miten tikkusi toimii.
+*Reception of ships and VDL2 messages has been tried with a real RTL-SDR dongle. Classic ACARS and the Airspy have been tested with simulated signals only: press Test the dongle and tell us how yours works.*
 
 ### Uutta 0.55.0:ssa / New in 0.55.0
 
@@ -15,8 +53,8 @@
   *APRS without a radio: the dongle works like a receive-only radio. The map, the iGate, coverage and Am I heard? use its packets.*
 - **HF-kuuntelu:** kuuntele HF-bandeja selaimessa (USB, LSB, CW, AM) ja näe FT8- ja FT4-viestit ilman muita ohjelmia. WSJT-X, JTDX ja JS8Call voivat käyttää tikkua vastaanottimenaan. Tarvitset HF-antennin ja tikun, jossa on HF-tulo.
   *HF listening: listen to the HF bands in your browser (USB, LSB, CW, AM) and see FT8 and FT4 messages without other programs. WSJT-X, JTDX and JS8Call can use the dongle as their receiver. You need an HF antenna and a dongle with an HF input.*
-- **Laitteet:** RTL-SDR-tikut merkistä riippumatta sekä Airspy R2 ja Airspy Mini. Laivojen vastaanotto on kokeiltu oikealla RTL-SDR-tikulla. **Muut käytöt ja Airspy on testattu vain simuloiduilla signaaleilla:** paina *Testaa tikku* ja kerro, miten tikkusi toimii.
-  *Devices: RTL-SDR dongles of any brand, the Airspy R2 and the Airspy Mini. Ship reception has been tried with a real RTL-SDR dongle. The other uses and the Airspy have been tested with simulated signals only: press Test the dongle and tell us how yours works.*
+- **Laitteet:** RTL-SDR-tikut merkistä riippumatta sekä Airspy R2 ja Airspy Mini.
+  *Devices: RTL-SDR dongles of any brand, the Airspy R2 and the Airspy Mini.*
 
 **HF-välilehti ja digilähetteet / HF tab and digital modes**
 
@@ -56,35 +94,10 @@
 - **Korjattu:** etäisyys ja suunta näkyvät taas kaikilla kartan korteilla (puuttuivat versiosta 0.51.1), ja tehonsäätö on poistettu niiltä radioilta, joiden tehoa ei voi lukea muuttamatta sitä.
   *Fixed: distance and direction are shown again on all map cards (missing in 0.51.1), and the power control has been removed for radios whose power cannot be read without changing it.*
 
-### Korjattu 0.51.1:ssä / Fixed in 0.51.1
+### Tärkeää, jos päivität versiosta 0.51.0 / Important when updating from 0.51.0
 
 - **Tärkeä: tarkista radiosi lähetysteho,** jos ohjaat radiota Kenwood-tyyppisellä CAT-ohjauksella (mm. Kenwood, Elecraft, FlexRadio, QRPLabs). Versioissa 0.51.0b1–0.51.0 radiopaneelin avaaminen saattoi jättää radion pienimmälle teholle. Nyt paneeli ei muuta tehoa.
   *Important: check your radio's transmit power if you control it with Kenwood-type CAT control (Kenwood, Elecraft, FlexRadio, QRPLabs and others). In versions 0.51.0b1–0.51.0, opening the radio panel could leave the radio at its lowest power. The panel no longer changes the power.*
-- **Radiot-ikkuna avautuu heti,** vaikka radio vastaisi hitaasti, eikä jää enää tilaan ”Ladataan…”. Jos tietoja ei saada, ikkuna kertoo syyn. Painikkeet, joita radio ei todellisuudessa tue, jäävät pois.
-  *The Radios window opens at once even if a radio answers slowly, and no longer gets stuck at "Loading…". If the data cannot be read, the window tells the reason. Keys that the radio does not actually support are left out.*
-- **APRS-kartta ei enää jumita,** kun zoomaat lähelle tai kun kartta päivittyy minuutin välein. Kartta piirtää vain näkyvän alueen asemat ja muuttaa vain sitä, mikä on muuttunut. Kun siirrät karttaa nopeasti, reunoille tulevat asemat ilmestyvät siirron päätyttyä.
-  *The APRS map no longer freezes when you zoom in or when it refreshes once a minute. It draws only the stations in the visible area and changes only what has changed. When you move the map quickly, stations at the edges appear when the movement ends.*
-- **Avoin kortti pysyy auki** ja sen tiedot päivittyvät, vaikka kartta päivittyy.
-  *An open card stays open and its details are updated when the map refreshes.*
-- **Autonäkymän kartta** näyttää viimeisen tunnin asemat eikä koko vuorokautta, ja se kuormittaa puhelinta ja tablettia vähemmän.
-  *The car view map shows the stations of the last hour instead of the whole day, and it loads your phone or tablet less.*
-
-### Uutta 0.51.0:ssa / New in 0.51.0
-
-- **Radiot-valikko ja radiopaneeli** (yläpalkki): näet kaikkien radioidesi tilan yhdellä silmäyksellä. Jos radiota voi ohjata tietokoneelta (CAT, Hamlib), sen näytöstä avautuu paneeli: HF-radiolle viisarimittari, säätönuppi ja bandit, FM-radiolle etupaneeli ja puhelimella käsiradio. Painikkeet tulevat siitä, mitä radiosi osaa, ja muistipaikat ovat ohjelman omia. Paneeli ei avaa lähetintä. Uutta, kokeiltu simuloiduilla radioilla: kerro, miten se toimii omalla radiollasi.
-  *Radios menu and radio panel (top bar): see the status of all your radios at a glance. If a radio can be controlled from the computer (CAT, Hamlib), its display opens a panel: an S-meter, tuning knob and bands for an HF radio, a front panel for an FM radio and a handheld on a phone. The keys come from what your radio can do, and the memory channels are the app's own. The panel never keys the transmitter. This is new and tested with simulated radios: please tell us how it works with yours.*
-- **Majakka odottaa, kun radio ei ole APRS-taajuudella:** myös digi, iGaten lähetys ja viestit odottavat, kun radion ohjaus kertoo radion olevan muualla. Ohjelma kertoo syyn, ja yksi painike palauttaa radion APRS-taajuudelle. Jokaisella radiolla on oma muokattava lista APRS-taajuuksista; valmiina ovat maasi 2 metrin taajuus ja HF-APRS.
-  *The beacon waits when the radio is not on an APRS frequency: the digipeater, iGate transmissions and messages also wait when radio control says the radio is elsewhere. The app tells you why, and one button takes the radio back. Each radio has its own editable list of APRS frequencies, with your country's 2 m frequency and HF APRS ready.*
-- **Laitteet-välilehti poistui:** seurattavat toistimet, hotspotit ja kaverit ovat BrandMeister-välilehden alaosassa ja gateway-valvonta Winlink-välilehdellä. Osioiden otsikot kertovat tilanteen, ja Winlink-välilehteen tulee merkki, jos gateway lakkaa raportoimasta. Laitteesi, kaverisi ja hälytyksesi säilyvät.
-  *The Devices tab is gone: watched repeaters, hotspots and friends are at the bottom of the BrandMeister tab and gateway monitoring is on the Winlink tab. The section headings show the situation, and the Winlink tab gets a mark if the gateway stops reporting. Your devices, friends and alerts are kept.*
-- **APRS-kartan suodatin koskee kaikkia APRS-tasoja:** *Suoraan kuullut* näyttää vain sen, minkä oma radiosi on kuullut suoraan, myös sääasemista ja objekteista. Verkosta saadut asemat näkyvät himmeinä, ja sama asema näkyy vain kerran.
-  *The APRS map filter applies to every APRS layer: Heard directly shows only what your own radio has heard directly, including weather stations and objects. Stations from the network are dimmed, and a station is shown only once.*
-- **Digirig Mobile:** CAT-ohjaus ja lähettimen avaus toimivat samasta sarjaportista. Myös ohje on korjattu: Digirig Mobile avaa lähettimen RTS-linjalla, Digirig Lite äänikortin GPIO:lla. Kokeilematta oikealla laitteella.
-  *Digirig Mobile: CAT control and PTT work through the same serial port. The guide has been corrected too: Digirig Mobile keys the transmitter with the RTS line, Digirig Lite with the sound card GPIO. Not yet tested with the real device.*
-- **Vain radion ohjaus (CAT):** uusi radiotyyppi esimerkiksi HF-radiolle, jota ei käytetä APRS:ään.
-  *Radio control only (CAT): a new radio type, for example for an HF radio not used for APRS.*
-- **Asennuksen tarkistus** kattaa kaikkien radioiden ohjauksen, ja linkki vie suoraan sen radion asetuksiin.
-  *The installation check covers control of every radio, with a link straight to that radio's settings.*
 
 [Code signing policy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/CODE_SIGNING.md) · [Tietosuoja / Privacy](https://github.com/hannulma/monitor-for-amateur-radio/blob/main/PRIVACY.md)
 
