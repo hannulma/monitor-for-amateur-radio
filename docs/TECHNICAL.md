@@ -208,7 +208,7 @@ contact's station on the same band within ±30 min of the contact.
   `/proc/asound/cards` (plughw:CARD=…,DEV=0), Windows/macOS by starting Direwolf briefly and parsing its device list
   (`GET /api/aprsrx/audiodevices`, local only). The dw settings are address-like (`lan.ADDRESS_LISTS`): remote devices
   cannot change them. macOS: `NSMicrophoneUsageDescription` in Info.plist.
-- **Callsigns on the map (0.57.0b3)**: `aprsrx.IS_CALL` accepts up to 9 characters with the SSID (APRS-IS rule), also a lower-case SSID; such stations reach RF
+- **Callsigns on the map (0.57.0)**: `aprsrx.IS_CALL` accepts up to 9 characters with the SSID (APRS-IS rule), also a lower-case SSID; such stations reach RF
   only inside a third-party packet. The iGate still uses the AX.25 form and `hamcall.check`, so they are shown but never gated. `/api/aprsrx/extra?layer=is`
   returns stations and objects (`obj: true`). `_pos_body()` also finds a position that starts with `!` within the first 40 characters.
 - **Own station** (`bmmonitor/station.py`): `aprsrx.beacon` (enabled, call, symbol, comment ≤ 40, interval 10–240 min,
