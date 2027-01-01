@@ -648,6 +648,9 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   Since 0.58.0b2: `tkAirPos14()` label 14 position reports (an ambiguous coordinate format is shown rounded and not put on the map), `tkEngCrz()` also reads `TKO…` take-off reports,
   `tkTrack()` Boeing 737 MAX position lists (every point goes to the aircraft's trail; times are checked against the reception time), `tkFlr()` Airbus faults, `tkRes()` acknowledgements,
   `tkReport()` details for ACMF, FDE and A350 REP004, and `tkPart()`: an incomplete message whose beginning was heard is interpreted like a complete one, without its last, possibly cut field.
+  Since 0.58.0b3: `tkNum()` separates thousands only at the start of a number that does not begin with zero; counters, serial numbers and codes are shown as they are. `tkNice()` rewrites the library's wind, weather and route
+  values, `tkFuel()` gives the fuel of `POSN…` (hundreds of pounds, verified for Finnair only; for others "unit not known") and label 38 (hundreds of kg), `tkLinkState()` label SA, `tkFde()` Embraer E190 FDE and MM lists
+  (code names are not known), `tkWx81()` A330 weather, `tkEcam()`/`tkLru()` names of Airbus warnings and devices. Cruise performance reports are not used for positions (0.1° resolution, measured up to 30 min earlier).
 - **Message types (0.58.0b2)**: `28-viestilajit.js`. `tkKind()` gets the type from the interpreter's title (`TK_KINDS`; a test checks that every title has a type and that translations do not mix types).
   The settings hold the hidden types, so a new type is visible at once: `adsb.msg_hide` (map, default `ack`) and `acars.hide` (list). All messages are still received, because they give aircraft positions.
 - **Airline names, map rows and message file (0.58)**: `27-viestiapu.js`. `tkAirline()` maps the flight code to a name with `airlines.json` (tools/make_airlines.py, Virtual

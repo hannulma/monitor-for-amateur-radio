@@ -2,6 +2,34 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.58.0b3",
+      "date": "2027-01-01",
+      "new": [
+        {
+          "fi": "Lisää lentokoneiden viestejä selkokielellä: Embraer E190:n ohjaamon ilmoitukset, satelliitti- ja VHF-yhteyden tila, Airbus A330:n säähavainnot, jäljellä oleva polttoaine lyhyissä sijaintiraporteissa sekä Airbusin huoltotiedot ja GPS- ja ADS-B-viat.",
+          "en": "More aircraft messages in plain language: flight deck messages of the Embraer E190, state of the satellite and VHF connections, weather observations of the Airbus A330, remaining fuel in short position reports, and Airbus maintenance information and GPS and ADS-B faults."
+        },
+        {
+          "fi": "Airbusin moottoriraporttien yhteenvedossa näkyvät moottorien kierrosluku ja korkeus, ja matkalennon suoritusarvot ovat taulukossa moottoreittain.",
+          "en": "The summary of Airbus engine reports shows the engine speed and altitude, and the cruise performance values are in a table for each engine."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Lentokoneiden viestien luvuissa ja yksiköissä oli virheitä: osa kellonajoista, Mach-luvuista ja sarjanumeroista jakautui väärästä kohdasta, polttoaineelta puuttui yksikkö ja sama arvo näkyi kahteen kertaan.",
+          "en": "Numbers and units in aircraft messages had errors: some times, Mach numbers and serial numbers were split in the wrong place, the fuel had no unit and the same value was shown twice."
+        },
+        {
+          "fi": "Airbusin huoltotieto (MAINTENANCE STATUS) näkyi koneen varoituksena.",
+          "en": "Airbus maintenance information (MAINTENANCE STATUS) was shown as an aircraft warning."
+        },
+        {
+          "fi": "Lentokone saattoi siirtyä kartalla hetkeksi väärään paikkaan, kun sen viestissä oli aiemmin mitattu paikka.",
+          "en": "An aircraft could move to a wrong place on the map for a moment when its message had a position measured earlier."
+        }
+      ]
+    },
+    {
       "v": "0.58.0b2",
       "date": "2027-01-01",
       "new": [

@@ -150,7 +150,8 @@ def test_interface_offers_own_frequency():
 def test_warning_and_rejected_request_in_plain_language():
     src = (STATIC / "js" / "23-tulkki.js").read_text("utf-8")
     ata, i = src.index("const TK_ATA"), src.index("const TK_FWC")
-    code = ("const T=(s,p)=>s,tkClock=v=>'t'+v;" + src[ata:src.index("};", ata) + 2] + "\n" + src[i:src.index("// pitkä viesti näytetään lyhennettynä")]
+    fmt = (STATIC / "js" / "26-viestimuodot.js").read_text("utf-8")
+    code = ("const T=(s,p)=>s.replace('{n}',(p||{}).n),tkClock=v=>'t'+v;" + fmt[fmt.index("const TK_LRU"):fmt.index("function tkFlr(")] + src[ata:src.index("};", ata) + 2] + "\n" + src[i:src.index("// pitkä viesti näytetään lyhennettynä")]
             + "\nconsole.log(JSON.stringify([tkCfds({warning_message:'NAV GPS2 FAULT',ata:'34-58-00',ata_chapter:'34',flight_phase:'06',message_timestamp:5}),"
               "tkCfds({fault_message:'GPSSU 1,,,,HARD',ata:'73-20-00',ata_chapter:'73'})]))")
     r = subprocess.run(["node", "-"], input=code, capture_output=True, encoding="utf-8", timeout=60)

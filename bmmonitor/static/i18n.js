@@ -3885,6 +3885,21 @@
     "Tulkitsemattomat": "Not interpreted",
     "Ei viestejä valituista lajeista.": "No messages of the selected types.",
     "Viestilajit valitaan kartan viestikentän painikkeesta.": "Choose the message types with the button of the message field on the map.",
+    "1 havainto": "1 observation",
+    "{n} havaintoa": "{n} observations",
+    "GPS-vastaanotin {n} ei toimi": "GPS receiver {n} is not working",
+    "huoltotarve: {n}": "maintenance needed: {n}",
+    "GPS-antenni": "GPS antenna",
+    "jäänilmaisin": "ice detector",
+    "Raporttipyyntö": "Report request",
+    "kaikki poistuneet": "all cleared",
+    "voimassa {n}": "{n} still active",
+    "Koodi {n}": "Code {n}",
+    "yksikkö ei tiedossa": "unit not known",
+    "yhteys katkesi": "connection lost",
+    "yhteys avattu": "connection established",
+    "käytössä {n}": "available: {n}",
+    "Nokan suunta": "Heading",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];
