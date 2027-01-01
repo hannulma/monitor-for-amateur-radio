@@ -34,6 +34,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -494,7 +495,53 @@ def run_test(index: int, secs: float = TEST_SECS) -> dict:
     err = "" if alive else next((e for e in map(explain, text.splitlines()) if e), "") or tr("Tikku ei vastannut")
     if not err and pct > 0.5:
         err = tr("Näytteitä katoaa ({p} %). Kokeile toista USB-porttia ilman jakajaa.", p=f"{pct:.1f}")
-    return {"ok": not err, "error": err, "tuner": tuner, "lost": round(pct, 2), "text": text}
+    lv = run_levels(index) if not err else None
+    if lv and dead(*lv):
+        err = tr("Tikku lähettää näytteitä, mutta ei kuule mitään. Irrota tikku ja kytke se takaisin.")
+    return {"ok": not err, "error": err, "tuner": tuner, "lost": round(pct, 2), "text": text, "levels": lv}
+
+
+LEVEL_BYTES = 524_288                # neljännessekunti; jälkimmäinen puolikas mitataan, koska alussa viritin vasta asettuu
+
+
+def iq_levels(raw: bytes) -> tuple[float, float]:
+    """Näytteiden vaihtelu (keskihajonta, 8-bittisiä askelia) I- ja Q-haarassa erikseen."""
+    out = []
+    for b in (raw[0::2], raw[1::2]):
+        m = sum(b) / max(len(b), 1)
+        out.append(round(max(sum(x * x for x in b) / max(len(b), 1) - m * m, 0) ** 0.5, 2))
+    return out[0], out[1]
+
+
+def dead(i: float, q: float) -> bool:
+    """Toinen tai kumpikin haara on mykkä: silloin mitään ei kuulu, vaikka näytteitä tulee tasaisesti."""
+    return max(i, q) < 0.05 or (max(i, q) > 0.5 and min(i, q) < 0.05 * max(i, q))
+
+
+def run_levels(index: int, hz: int = AIS_HZ, timeout: float = 6) -> tuple[float, float] | None:
+    """rtl_test laskee vain, tulevatko kaikki näytteet perille. Tämä katsoo, onko niissä mitään. None = ei saatu mitattua."""
+    exe = find_tool("rtl_sdr")
+    if not exe:
+        return None
+    kw = {"creationflags": NO_WINDOW} if sys.platform == "win32" else {}
+    try:
+        p = subprocess.Popen([exe, "-d", str(index), "-f", str(hz), "-s", "1024000", "-n", str(LEVEL_BYTES // 2), "-"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, cwd=str(Path(exe).parent), **kw)
+    except OSError:
+        return None
+    t = threading.Timer(timeout, p.kill)
+    t.start()
+    try:
+        raw = p.stdout.read(LEVEL_BYTES)
+        p.stdout.close()
+        try:
+            p.wait(3)
+        except subprocess.TimeoutExpired:
+            p.terminate()
+            p.wait()
+    finally:
+        t.cancel()
+    return iq_levels(raw[len(raw) // 4 * 2:]) if len(raw) >= LEVEL_BYTES // 2 else None
 
 
 # ---------------- prosessit ----------------
@@ -1156,6 +1203,7 @@ class SdrHub:
                           f"{'airspyrx' if fam == 'airspy' else 'rtl_test'}: {'bundled' if bundled_dir() and tool.startswith(str(bundled_dir())) else tool or '-'}",
                           f"use {s.get('use') or 'off'}{', ' + str(s.get('hz')) + ' Hz' if s.get('use') == 'aprs' else ', ' + str(s['hf']) if s.get('use') == 'hf' and s.get('hf') else ''}, gain {s.get('gain') if s.get('gain') is not None else 'auto'}, ppm {s.get('ppm') or 0}{', rate ' + s['rate'] if s.get('rate') else ''}",
                           *self._air_report(s), *self._msg_report(s), "", listing.replace("No matching devices found.", "").strip(), "", body.strip(), "",
+                          *([f"samples at {AIS_HZ // 1_000_000} MHz: I {res['levels'][0]}, Q {res['levels'][1]}"] if res.get("levels") else []),
                           f"result: {'OK' if res['ok'] else res['error']} · tuner {res['tuner'] or '-'} · lost {res['lost']} %"])).strip() + "\n"
 
     def _air_report(self, s: dict) -> list[str]:

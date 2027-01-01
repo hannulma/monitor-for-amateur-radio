@@ -616,6 +616,10 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   (an Airspy always 2.4). `normalize_channels()` accepts 118–137.3 MHz, 8 channels and a span of `CH_SPAN`. One stick per mode, so two sticks
   can listen to VDL2 and ACARS at the same time. A strong signal leaks to neighbouring channels: `_acars_read()` waits 0.4 s and keeps the
   strongest copy. The snapshot has `achan` for ACARS next to `chan`; the counters are in `poa` and `msg`.
+- **State left in the dongle (0.58.0b4)**: direct sampling turns off one ADC input of the RTL2832U (demodulator register 0:08), and the chip keeps its registers as long as USB gives it power.
+  librtlsdr 2.0.3 writes the register again only for R820T and R828D, so FC0013, FC0012, E4000 and FC2580 dongles stayed deaf after HF until they were unplugged. `tools/rtl_sdr.patch` turns both inputs on when a
+  dongle is opened and after direct sampling. `tools/sdrtest/regs.c` runs the real driver against a simulated chip that keeps its registers, for every tuner (part of the `fake` build). rtl_test only counts samples,
+  so `run_levels()` also reads a quarter of a second at 162 MHz and reports the variation of I and Q; `dead()` tells when one or both are silent.
 - **Listening and waterfall (`hfrx.py`, 0.57.0b1)**: rtl_sdr (`-D`/`-I` direct sampling, `-T` bias-T: `tools/rtl_sdr.patch`) or `airspyrx -o iq`
   → I/Q at 1.2 MS/s → `tools/hfdec`. hfdec picks one channel (two decimation stages to 48 kHz), demodulates (USB, LSB, CW, AM, FM, digi), decodes
   FT8/FT4 and computes waterfall rows. `HfRx.center()` keeps the stick on the same centre (`window()`: a narrow band's middle, otherwise a 500 kHz

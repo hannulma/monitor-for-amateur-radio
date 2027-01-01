@@ -581,6 +581,7 @@ EN: dict[str, str] = {
     "Aseta oma kutsu lokin asetuksiin": "Set your own callsign in the log settings",
     "Kohdeluetteloiden päivitys on jo käynnissä": "The reference lists are already being updated",
     "Luettelon muoto on muuttunut": "The list format has changed",
+    "Tikku lähettää näytteitä, mutta ei kuule mitään. Irrota tikku ja kytke se takaisin.": "The dongle sends samples but hears nothing. Unplug the dongle and plug it back in.",
     "Kuuntelussa on yksi tikku kerrallaan": "Only one dongle at a time can be used for listening",
     "Valitse ensin SDR-tikun käytöksi Kuuntelu": "First choose Listening as the use of the SDR dongle",
     "{t}-viestejä kuunnellaan yhdellä tikulla kerrallaan": "{t} messages are listened to with one dongle at a time",

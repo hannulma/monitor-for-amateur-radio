@@ -469,6 +469,7 @@ IS: dict[str, str] = {
     "Set your own callsign in the log settings": "Settu eigið kallmerki í stillingar dagbókar",
     "The reference lists are already being updated": "Verið er að uppfæra tilvísanalistana",
     "The list format has changed": "Snið listans hefur breyst",
+    "The dongle sends samples but hears nothing. Unplug the dongle and plug it back in.": "Lykillinn sendir sýni en heyrir ekkert. Taktu hann úr sambandi og stingdu honum aftur í samband.",
     "Only one dongle at a time can be used for listening": "Aðeins einn lykill í einu getur verið í hlustun",
     "First choose Listening as the use of the SDR dongle": "Veldu fyrst Hlustun sem notkun SDR-lykilsins",
     "{t} messages are listened to with one dongle at a time": "Hlustað er á {t}-skeyti með einum lykli í einu",

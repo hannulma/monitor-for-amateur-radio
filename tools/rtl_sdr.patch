@@ -65,3 +65,26 @@
  	rtlsdr_close(dev);
  	free (buffer);
  out:
+--- librtlsdr.c
++++ librtlsdr.c
+@@ -677,6 +677,10 @@
+ 		rtlsdr_set_i2c_repeater(dev, 0);
+ 	}
+ 
++	/* leave both ADC inputs on for the next program */
++	if (dev->direct_sampling)
++		rtlsdr_demod_write_reg(dev, 0, 0x08, 0xcd, 1);
++
+ 	/* poweroff demodulator and ADCs */
+ 	rtlsdr_write_reg(dev, SYSB, DEMOD_CTL, 0x20, 1);
+ 
+@@ -1636,6 +1640,9 @@
+ 		rtlsdr_set_direct_sampling(dev, 1);
+ 		break;
+ 	default:
++		/* enable In-phase + Quadrature ADC input: direct sampling turns
++		 * one of them off and the chip keeps that as long as it has power */
++		rtlsdr_demod_write_reg(dev, 0, 0x08, 0xcd, 1);
+ 		break;
+ 	}
+ 

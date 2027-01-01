@@ -186,7 +186,7 @@ while True:
     if open(d + "/mode").read().strip() == "pull":
         e("cb transfer status: 5, canceling..."); sys.exit(1)
     if n != "rtl_test":
-        sys.stdout.buffer.write(b"\\x80" * 4096); sys.stdout.buffer.flush()
+        sys.stdout.buffer.write(bytes(range(120, 136)) * 256); sys.stdout.buffer.flush()
     time.sleep(0.05)
 """
 posix = pytest.mark.skipif(sys.platform == "win32", reason="simuloidut ohjelmat ovat Python-skriptejä")
