@@ -3872,6 +3872,19 @@
     "pysyvä": "permanent",
     "ajoittainen": "intermittent",
     "Ohjaamon ilmoitukset": "Cockpit notifications",
+    "Viestilajit": "Message types",
+    "Poista valinnat": "Clear all",
+    "Sijainti ja reitti": "Position and route",
+    "Lähdöt ja saapumiset": "Departures and arrivals",
+    "Tekniikka": "Technical",
+    "Viat ja varoitukset": "Faults and warnings",
+    "Sää ja tuuli": "Weather and wind",
+    "Lennonjohto": "Air traffic control",
+    "Vapaa teksti ja yhtiön viestit": "Free text and airline messages",
+    "Kuittaukset ja tietoyhteys": "Acknowledgements and data link",
+    "Tulkitsemattomat": "Not interpreted",
+    "Ei viestejä valituista lajeista.": "No messages of the selected types.",
+    "Viestilajit valitaan kartan viestikentän painikkeesta.": "Choose the message types with the button of the message field on the map.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

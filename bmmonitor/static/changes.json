@@ -6,6 +6,10 @@
       "date": "2027-01-01",
       "new": [
         {
+          "fi": "Lentokoneiden viestien lajit voi valita vapaasti: sijainti ja reitti, lähdöt ja saapumiset, tekniikka, viat ja varoitukset, sää ja tuuli, lennonjohto, vapaa teksti, kuittaukset ja tulkitsemattomat. Kartan viestikentällä ja Valvonta-välilehden luettelolla on omat valintansa (painike Viestilajit).",
+          "en": "You can freely choose the types of aircraft messages: position and route, departures and arrivals, technical, faults and warnings, weather and wind, air traffic control, free text, acknowledgements and not interpreted. The message field on the map and the list on the Monitoring tab have their own choices (button Message types)."
+        },
+        {
           "fi": "Lisää lentokoneiden viestejä selkokielellä: lentoonlähtöraportit (Boeing 737 ja Airbus A350), kiinalaisten yhtiöiden sijaintiraportit, LOT:n paikkaluettelot, Airbusin vikailmoitukset ja koneen kuittaukset.",
           "en": "More aircraft messages in plain language: take-off reports (Boeing 737 and Airbus A350), position reports of Chinese airlines, position lists of LOT, Airbus fault messages and the aircraft's acknowledgements."
         },

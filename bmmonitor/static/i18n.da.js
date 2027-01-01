@@ -4044,5 +4044,18 @@ window.I18N_LANGS.da = {
     "permanent": "permanent",
     "intermittent": "periodisk",
     "Cockpit notifications": "Meddelelser i cockpit",
+    "Message types": "Beskedtyper",
+    "Clear all": "Fravælg alle",
+    "Position and route": "Position og rute",
+    "Departures and arrivals": "Afgange og ankomster",
+    "Technical": "Teknik",
+    "Faults and warnings": "Fejl og advarsler",
+    "Weather and wind": "Vejr og vind",
+    "Air traffic control": "Flyveledelse",
+    "Free text and airline messages": "Fritekst og selskabets beskeder",
+    "Acknowledgements and data link": "Kvitteringer og datalink",
+    "Not interpreted": "Ikke tolket",
+    "No messages of the selected types.": "Ingen beskeder af de valgte typer.",
+    "Choose the message types with the button of the message field on the map.": "Beskedtyperne vælges med knappen i kortets beskedfelt.",
 
 };

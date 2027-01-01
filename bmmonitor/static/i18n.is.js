@@ -4044,5 +4044,18 @@ window.I18N_LANGS.is = {
     "permanent": "varanleg",
     "intermittent": "tilfallandi",
     "Cockpit notifications": "Tilkynningar í flugstjórnarklefa",
+    "Message types": "Tegundir skilaboða",
+    "Clear all": "Afvelja allt",
+    "Position and route": "Staðsetning og leið",
+    "Departures and arrivals": "Brottfarir og komur",
+    "Technical": "Tækni",
+    "Faults and warnings": "Bilanir og viðvaranir",
+    "Weather and wind": "Veður og vindur",
+    "Air traffic control": "Flugumferðarstjórn",
+    "Free text and airline messages": "Frjáls texti og skilaboð flugfélagsins",
+    "Acknowledgements and data link": "Staðfestingar og gagnatenging",
+    "Not interpreted": "Ótúlkuð",
+    "No messages of the selected types.": "Engin skilaboð af völdum tegundum.",
+    "Choose the message types with the button of the message field on the map.": "Tegundir skilaboða eru valdar með hnappi skilaboðareitsins á kortinu.",
 
 };

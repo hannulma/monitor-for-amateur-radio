@@ -4064,5 +4064,18 @@ window.I18N_LANGS.es = {
     "permanent": "permanente",
     "intermittent": "intermitente",
     "Cockpit notifications": "Avisos de cabina",
+    "Message types": "Tipos de mensajes",
+    "Clear all": "Quitar todos",
+    "Position and route": "Posición y ruta",
+    "Departures and arrivals": "Salidas y llegadas",
+    "Technical": "Técnica",
+    "Faults and warnings": "Fallos y advertencias",
+    "Weather and wind": "Tiempo y viento",
+    "Air traffic control": "Control aéreo",
+    "Free text and airline messages": "Texto libre y mensajes de la aerolínea",
+    "Acknowledgements and data link": "Confirmaciones y enlace de datos",
+    "Not interpreted": "Sin interpretar",
+    "No messages of the selected types.": "No hay mensajes de los tipos elegidos.",
+    "Choose the message types with the button of the message field on the map.": "Los tipos de mensajes se eligen con el botón del campo de mensajes del mapa.",
 
 };

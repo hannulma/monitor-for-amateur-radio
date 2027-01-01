@@ -23,7 +23,7 @@ CREW = "M,30NOV26,RAM900X ,GMMN,EFHK,2105,VIRTANEN,10001,PF,AAA,DE LA CRUZ,10002
 
 def js(expr, tulkkaa="m => m.ok || null"):
     part = HELP[:HELP.index("function acBar()")] + HELP[HELP.index("function acMask("):HELP.index('$("acDumpBtn")')]
-    pre = ("const T=s=>s,esc=s=>String(s),S={version:'9'},TK_ROUTE=/^x/,tkOpened=m=>m.open||'';" + TULKKI[TULKKI.index("function tkReadable("):TULKKI.index("function tkCut(")]
+    pre = ("const T=s=>s,esc=s=>String(s),S={version:'9'},acKindOk=()=>true,TK_ROUTE=/^x/,tkOpened=m=>m.open||'';" + TULKKI[TULKKI.index("function tkReadable("):TULKKI.index("function tkCut(")]
            + VALV[VALV.index("const acSame"):VALV.index("function renderAcars")] + f"const tulkkaa={tulkkaa};" + part + f"tkAirl={json.dumps(AIRLINES)};")
     r = subprocess.run(["node", "-"], input=pre + f"(async()=>console.log(JSON.stringify(await ({expr}))))()", capture_output=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr

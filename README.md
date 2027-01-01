@@ -433,7 +433,8 @@ and undocumented; the integration follows Pat 1.0.
   ACARS Hub setup (15550, 15555, 15556). A searchable list, optionally only messages with text; an aircraft's latest
   messages also appear in its card on the APRS map. Messages stay in this app only (in memory, at most 500 in the list) and are not forwarded.
   The airline's name is shown under the flight number when the code is unambiguous. In *Aircraft ▾* you can choose to show the latest one, two or three
-  messages at the bottom of the APRS map; a click opens the aircraft on the map. *Save messages to a file…* is a temporary tool for developing
+  messages at the bottom of the APRS map; a click opens the aircraft on the map. *Message types* chooses what is shown (for example only faults or
+  position reports); the map and the list have their own choices. *Save messages to a file…* is a temporary tool for developing
   the interpreter: it saves the messages of the last hours and marks the ones that were not interpreted. Messages may contain names of people, so do not publish the file.
   A recognised message is explained in plain language (for example *Engine take-off report · Helsinki → Berlin*), and *Show details*
   opens it as a table. This happens in your own browser. Not every message can be interpreted and an interpretation can be wrong, so

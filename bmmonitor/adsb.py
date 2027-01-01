@@ -26,6 +26,7 @@ import time
 from urllib.parse import urlsplit
 
 from . import __version__, logquiet
+from .acars import kinds
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.adsb")
@@ -56,6 +57,7 @@ DEFAULT_ADSB = {
     "km": 100,
     "alt": "all",            # korkeussuodatin
     "msg_rows": 0,           # viimeisimmät ACARS/VDL2-viestit kartan alareunassa: 0 = ei näytetä, 1–3 riviä
+    "msg_hide": ["ack"],     # viestilajit, joita ei näytetä kartalla (acars.KINDS)
     "hide_ground": True,
     "labels": True,          # tunnus, tyyppi ja korkeus symbolin vieressä (zoomilla)
     "icon": "normal",        # kuvakkeiden koko: small / normal / large
@@ -82,6 +84,8 @@ def normalize_adsb(new: dict, old: dict) -> dict:
         if new["msg_rows"] not in (0, 1, 2, 3) or isinstance(new["msg_rows"], bool):
             raise ValueError(tr("Virheellinen valinta"))
         out["msg_rows"] = new["msg_rows"]
+    if "msg_hide" in new:
+        out["msg_hide"] = kinds(new["msg_hide"])
     if "icon" in new:
         if new["icon"] not in ("small", "normal", "large"):
             raise ValueError(tr("Virheellinen valinta"))

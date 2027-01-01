@@ -648,6 +648,8 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   Since 0.58.0b2: `tkAirPos14()` label 14 position reports (an ambiguous coordinate format is shown rounded and not put on the map), `tkEngCrz()` also reads `TKO…` take-off reports,
   `tkTrack()` Boeing 737 MAX position lists (every point goes to the aircraft's trail; times are checked against the reception time), `tkFlr()` Airbus faults, `tkRes()` acknowledgements,
   `tkReport()` details for ACMF, FDE and A350 REP004, and `tkPart()`: an incomplete message whose beginning was heard is interpreted like a complete one, without its last, possibly cut field.
+- **Message types (0.58.0b2)**: `28-viestilajit.js`. `tkKind()` gets the type from the interpreter's title (`TK_KINDS`; a test checks that every title has a type and that translations do not mix types).
+  The settings hold the hidden types, so a new type is visible at once: `adsb.msg_hide` (map, default `ack`) and `acars.hide` (list). All messages are still received, because they give aircraft positions.
 - **Airline names, map rows and message file (0.58)**: `27-viestiapu.js`. `tkAirline()` maps the flight code to a name with `airlines.json` (tools/make_airlines.py, Virtual
   Radar Server standing data, CC0; codes shared by several airlines are left out unless one is listed in `PICK`). `acBar()` puts `#covMsgs` inside the
   Leaflet container (`adsb.msg_rows` 0–3) and `--acbar` lifts the attribution above it. Temporary: `AcarsFeed.old` keeps messages that dropped out of the list (24 h, in

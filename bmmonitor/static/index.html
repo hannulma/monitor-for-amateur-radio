@@ -1207,6 +1207,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <label><input type="radio" name="adsbIcon" value="large"> Suuri</label>
           <hr><label><input type="checkbox" id="adsbMsg"> Näytä koneet, joiden paikka on kuultu viesteissä (ACARS/VDL2)</label>
           <label>Viimeisimmät viestit kartan alareunassa <select class="filter" id="adsbMsgRows" autocomplete="off"><option value="0">ei näytetä</option><option value="1">1 viesti</option><option value="2">2 viestiä</option><option value="3">3 viestiä</option></select></label>
+          <div class="hint" style="max-width:300px">Viestilajit valitaan kartan viestikentän painikkeesta.</div>
           <div class="hint" id="adsbMsgHint" style="max-width:300px;display:none">Viestien vastaanotto on pois päältä. Saat sen päälle kohdasta Valvonta → Lentokoneiden viestit.</div>
           <label><input type="checkbox" id="adsbGround"> Piilota maassa olevat</label>
           <label><input type="checkbox" id="adsbLabels"> Näytä tunnukset kartalla</label>
@@ -1218,7 +1219,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="covwrap">
       <div class="mapcol">
         <div id="covMap" aria-label="APRS-kartta: radiolla kuullut asemat, digipiitterit ja RF-kuuluvuus"></div>
-        <div class="acbar" id="covMsgs" aria-label="Viimeisimmät viestit lentokoneista" hidden></div>
+        <div class="acbar" id="covMsgs" aria-label="Viimeisimmät viestit lentokoneista" hidden><button type="button" class="kindtab" data-kinds="map" aria-expanded="false">Viestilajit</button><div class="kindpanel up" data-kindpanel="map" role="group" aria-label="Viestilajit" hidden></div><div id="covMsgRows"></div></div>
         <div class="maplegs" id="covLegs">
           <div class="covleg" id="covLegend"></div>
           <div class="covleg" id="covStaLegend"></div>
@@ -2715,6 +2716,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow" style="align-items:center;margin:6px 0;gap:12px">
         <input type="search" id="acFind" placeholder="Hae: tunnus, lento, label tai teksti" style="min-width:220px" aria-label="Hae viesteistä">
         <label style="margin:0" title="Poista valinta, niin näet myös yhteydenavaukset, maa-asemien omat lähetykset, kuittaukset ja yhteyskokeet."><input type="checkbox" id="acTextOnly"> Vain viestit, joissa on tekstiä</label>
+        <span class="kindwrap"><button type="button" data-kinds="list" aria-expanded="false">Viestilajit</button><div class="kindpanel" data-kindpanel="list" role="group" aria-label="Viestilajit" hidden></div></span>
         <button type="button" id="acDumpBtn" aria-expanded="false" aria-controls="acDump" style="margin-left:auto">Tallenna viestit tiedostoon…</button>
         <a href="#" id="acCfgLink" class="muted">Lähteet (dekooderit, acars_router)</a>
       </div>

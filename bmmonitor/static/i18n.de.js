@@ -4066,5 +4066,18 @@ window.I18N_LANGS.de = {
     "permanent": "dauerhaft",
     "intermittent": "zeitweise",
     "Cockpit notifications": "Cockpit-Meldungen",
+    "Message types": "Nachrichtenarten",
+    "Clear all": "Auswahl aufheben",
+    "Position and route": "Position und Route",
+    "Departures and arrivals": "Abflüge und Ankünfte",
+    "Technical": "Technik",
+    "Faults and warnings": "Fehler und Warnungen",
+    "Weather and wind": "Wetter und Wind",
+    "Air traffic control": "Flugsicherung",
+    "Free text and airline messages": "Freitext und Nachrichten der Fluggesellschaft",
+    "Acknowledgements and data link": "Bestätigungen und Datenverbindung",
+    "Not interpreted": "Nicht gedeutet",
+    "No messages of the selected types.": "Keine Nachrichten der gewählten Arten.",
+    "Choose the message types with the button of the message field on the map.": "Die Nachrichtenarten wählst du mit der Schaltfläche am Nachrichtenfeld der Karte.",
 
 };

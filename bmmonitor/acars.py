@@ -24,7 +24,9 @@ log = logging.getLogger("bmmonitor.acars")
 KEEP = 500
 LOG_S, LOG_MAX = 24 * 3600, 8000          # luettelosta pudonneet viestit tiedostoon tallennusta varten: vain muistissa, ei levyllä
 BIG = 30_000                 # kootun tiedoston enimmäispituus merkkeinä
-DEFAULT_ACARS = {"enabled": False, "udp": "5550, 5555", "tcp": "", "text_only": True}
+# viestilajit, joita käyttäjä voi piilottaa (static/js/28-viestilajit.js): luettelossa acars.hide, kartalla adsb.msg_hide
+KINDS = ("pos", "time", "tech", "fault", "wx", "atc", "text", "ack", "other")
+DEFAULT_ACARS = {"enabled": False, "udp": "5550, 5555", "tcp": "", "text_only": True, "hide": []}
 HOSTPORT_RE = re.compile(r"^([A-Za-z0-9.-]{1,253}|\[[0-9A-Fa-f:.]{2,45}\]):(\d{1,5})$")
 
 
@@ -44,6 +46,11 @@ def _hosts(s) -> list[str]:
     return out[:4]
 
 
+def kinds(v) -> list[str]:
+    """Piilotettavat viestilajit: vain tunnetut, aina samassa järjestyksessä."""
+    return [k for k in KINDS if k in v] if isinstance(v, (list, tuple)) else []
+
+
 def normalize_acars(new: dict | None, old: dict | None = None) -> dict:
     out = {**DEFAULT_ACARS, **(old or {})}
     n = new or {}
@@ -51,6 +58,8 @@ def normalize_acars(new: dict | None, old: dict | None = None) -> dict:
         out["enabled"] = bool(n["enabled"])
     if "text_only" in n:
         out["text_only"] = bool(n["text_only"])
+    if "hide" in n:
+        out["hide"] = kinds(n["hide"])
     if "udp" in n:
         out["udp"] = ", ".join(str(p) for p in _ports(n["udp"]))
     if "tcp" in n:

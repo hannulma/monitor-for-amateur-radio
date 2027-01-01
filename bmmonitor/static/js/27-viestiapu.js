@@ -10,26 +10,33 @@ function tkFlightCell(m) {
   return esc(m.flight || "") + (a ? `<div class="muted acal" title="${esc(T("Yhtiö lentotunnuksen mukaan. Kone voi olla vuokrattu toiselta yhtiöltä."))}">${esc(a)}</div>` : "");
 }
 // --- Viimeisimmät viestit APRS-kartan alareunassa (myös koko ruudulla): lentokoneet näkyvissä ja käyttäjä on valinnut 1–3 riviä ---
-function acBarRows(list, n) { return acFold(list.filter(m => !m.link && !m.part && !m.ack && (m.atc || String(m.text || "").trim()))).slice(0, n); }
+function acBarRows(list, n) {          // n uusinta viestiä valituista lajeista; sama viesti kerran, vajaa vain jos se osattiin tulkita
+  const out = [], seen = new Set(); for (const m of list) {
+    if (out.length >= n) break; if (m.link || m.ack || !m.atc && !String(m.text || "").trim() || m.part && !tulkkaa(m) || !acKindOk("map", m)) continue;
+    const k = acSame(m); if (k && seen.has(k)) continue; seen.add(k); out.push(m);
+  }
+  return out;
+}
 function acBar() {
-  const el = $("covMsgs"), n = +adsbCfg().msg_rows || 0, on = n > 0 && !!(S.acars && S.acars.enabled) && !!covMap && covMap.hasLayer(covAdsb);
+  const el = $("covMsgs"), box = $("covMsgRows"), n = +adsbCfg().msg_rows || 0, on = n > 0 && !!(S.acars && S.acars.enabled) && !!covMap && covMap.hasLayer(covAdsb);
   const html = !on ? "" : acBarRows(ACARS, n).map(m => {
     const x = tulkkaa(m), id = m.reg || m.hex || "", al = tkAirline(m.flight, m.reg), txt = x ? x.sum.join(" · ") : String(m.text || "").replace(/\s+/g, " ").slice(0, 300);
-    return `<button type="button" class="acrow" data-hex="${esc(m.hex || "")}" data-reg="${esc(m.reg || "")}"><span class="muted">${esc(fmtTime(m.t))}</span><b>${esc(id)}</b>${m.flight ? `<span>${esc(m.flight)}${al ? ` <span class="muted">${esc(al)}</span>` : ""}</span>` : ""}`
+    return `<button type="button" class="acrow" data-hex="${esc(m.hex || "")}" data-reg="${esc(m.reg || "")}" data-kind="${tkKind(m)}"><span class="muted">${esc(fmtTime(m.t))}</span><b>${esc(id)}</b>${m.flight ? `<span>${esc(m.flight)}${al ? ` <span class="muted">${esc(al)}</span>` : ""}</span>` : ""}`
       + `<span class="tx">${x ? `<b>${esc(x.title)}</b>${txt ? " · " + esc(txt) : ""}` : `<span class="muted">${esc(txt)}</span>`}</span></button>`;
-  }).join("") || `<div class="hint">${esc(T("Ei viestejä."))}</div>`;
-  if (el.dataset.h === html) return;
+  }).join("") || `<div class="hint">${esc(T(ACARS.length ? "Ei viestejä valituista lajeista." : "Ei viestejä."))}</div>`;
+  acKindButtons(); if (box.dataset.h === html) return;
   if (on && el.parentElement !== covMap.getContainer()) {          // kartan sisään: napsautus ja vieritys eivät siirrä karttaa
     covMap.getContainer().appendChild(el); L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el);
     new ResizeObserver(() => el.closest(".covwrap").style.setProperty("--acbar", el.offsetHeight + "px")).observe(el);          // lähdemerkintä ja koko ruudun tietoruutu nousevat kentän yläpuolelle
   }
-  el.innerHTML = html; el.dataset.h = html; el.hidden = !on;
+  box.innerHTML = html; box.dataset.h = html; el.hidden = !on;
 }
 $("covMsgs").addEventListener("click", async e => {          // kone kartalla: kortti auki; muuten viesti löytyy Valvonta-välilehden luettelosta
   const b = e.target.closest(".acrow"); if (!b) return;
   const hx = b.dataset.hex, reg = b.dataset.reg, k = [...adsbMarkers.entries()].find(([h, m]) => (hx && h.toUpperCase() === hx) || (reg && (m._ac.reg || "") === reg));
   if (k) { covMap.panTo(k[1].getLatLng()); k[1].openPopup(); return; }
   if (fsSec) await fsToggle(fsSec);
+  if (acHidden("list").includes(b.dataset.kind)) acHideOwn.list = acHidden("list").filter(x => x !== b.dataset.kind);          // napsautettu viesti näkyviin, vaikka sen laji on luettelosta piilossa
   showTab("valvonta"); $("acFind").value = reg || hx; renderAcars(); unfold("valv-acars");
 });
 $("adsbMsgRows").onchange = async () => {

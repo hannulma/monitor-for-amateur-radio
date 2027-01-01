@@ -428,6 +428,7 @@ acars_routerin TCP-portteja (15550, 15555, 15556). Lista hakuineen, valinnaisest
 koneen viimeisimmät viestit näkyvät myös APRS-kartan lentokonekortissa. Viestit pysyvät vain tässä ohjelmassa
 (muistissa, luettelossa enintään 500), niitä ei välitetä eteenpäin. Lentonumeron alla on lentoyhtiön nimi, kun tunnus on yksiselitteinen.
 APRS-kartan alareunaan saa valikosta *Lentokoneet ▾* yhden, kaksi tai kolme viimeisintä viestiä; napsautus avaa koneen kartalla.
+Painikkeesta *Viestilajit* valitaan, mitä viestejä näytetään (esimerkiksi vain viat tai sijaintiraportit); kartalla ja luettelolla on omat valintansa.
 *Tallenna viestit tiedostoon…* on väliaikainen apuväline tulkin kehittämiseen: se tallentaa viime tuntien viestit ja merkitsee, mitkä jäivät
 tulkitsematta. Viesteissä voi olla ihmisten nimiä, joten älä julkaise tiedostoa.
 *Tulkki* kertoo tunnistetun viestin sisällön selkokielellä (esimerkiksi *Moottorien lentoonlähtöraportti · Helsinki → Berlin*),

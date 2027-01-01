@@ -136,7 +136,7 @@ function renderAcars() {
   if (c.enabled && (ACARS.length || ACGS.length)) tkLoad();
   const gt = c.enabled ? msgGround() : ""; if ($("acGround").textContent !== gt) $("acGround").textContent = gt;
   const q = $("acFind").value.trim().toUpperCase();
-  const list = acFold(ACARS.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text, tkAirline(m.flight, m.reg)].some(v => String(v || "").toUpperCase().includes(q)) || (m.link && tkShort(m).toUpperCase().includes(q))));
+  acKindButtons(); const all = ACARS.filter(m => acKindOk("list", m)), list = acFold(all.filter(m => !q || [m.reg, m.flight, m.label, m.hex, m.text, tkAirline(m.flight, m.reg)].some(v => String(v || "").toUpperCase().includes(q)) || (m.link && tkShort(m).toUpperCase().includes(q))));
   $("acCount").textContent = c.enabled && ACARS.length ? `· ${list.length}` : "";
   const html = list.slice(0, 450).map(m => `<tr><td style="white-space:nowrap">${esc(fmtTime(m.t))}${m.n > 1 ? ` <span class="muted" title="${esc(T("Sama viesti {n} kertaa, ensimmäinen {t}", {n: m.n, t: fmtTime(m.t0)}))}">×${m.n}</span>` : ""}</td><td><b>${esc(m.reg || m.hex || "")}</b>${m.reg && m.hex ? ` <span class="muted">${esc(m.hex)}</span>` : ""}</td>`
     + `<td>${tkFlightCell(m)}</td><td title="${esc(T(ACARS_LABEL[m.label] || ""))}">${esc(m.label || "")}${m.up ? ` <span class="muted">↓</span>` : ""}</td>`
@@ -144,7 +144,7 @@ function renderAcars() {
     + `<td style="white-space:nowrap" class="muted">${esc(m.kind)}${m.freq ? " " + esc(dec(m.freq.toFixed(3))) : ""}</td></tr>`).join("");
   if ($("acBody").dataset.h !== html) { $("acBody").innerHTML = html; $("acBody").dataset.h = html; }
   $("acEmpty").style.display = list.length ? "none" : "";
-  $("acEmpty").textContent = c.enabled ? T("Ei viestejä.") : "";
+  $("acEmpty").textContent = c.enabled ? T(ACARS.length && !all.length ? "Ei viestejä valituista lajeista." : "Ei viestejä.") : "";
 }
 $("acOn").onchange = async () => {
   const j = await saveCfg({acars: {enabled: $("acOn").checked}});
