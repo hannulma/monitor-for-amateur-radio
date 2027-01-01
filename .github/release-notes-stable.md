@@ -1,5 +1,32 @@
-**Vakaa versio 0.57.0.** Lentokoneiden viestit näkyvät nyt selkokielellä, ja SDR-tikun kuuntelussa on vesiputous ja FM-kuuntelu 2 metrillä ja 70 senttimetrillä. Alla myös 0.55- ja 0.52-sarjojen uudistukset.
-*Stable release 0.57.0 – aircraft messages are now shown in plain language, and listening with the SDR dongle has a waterfall and FM on 2 m and 70 cm. The 0.55 and 0.52 series features are listed below.*
+**Vakaa versio 0.58.0.** Lentokoneiden viimeisimmät viestit näkyvät nyt APRS-kartalla, entistä useampi viesti näkyy selkokielellä, ja SDR-tikku kuulee kaiken myös lyhytaaltojen kuuntelun jälkeen. Alla myös 0.57- ja 0.55-sarjojen uudistukset.
+*Stable release 0.58.0 – the latest aircraft messages are now shown on the APRS map, more messages are in plain language, and an SDR dongle hears everything also after listening to HF. The 0.57 and 0.55 series features are listed below.*
+
+### Uutta 0.58.0:ssa / New in 0.58.0
+
+**SDR-tikku / SDR dongle**
+
+- **Korjattu:** osa tikuista ei kuullut lyhytaaltojen kuuntelun jälkeen laivoja, lentokoneiden viestejä eikä muutakaan, ennen kuin tikku irrotettiin. Vika koski tikkuja, joissa on viritinpiiri FC0013, FC0012, E4000 tai FC2580.
+  *Fixed: after listening to HF, some dongles heard no ships, aircraft messages or anything else until they were unplugged. This affected dongles with the tuner chip FC0013, FC0012, E4000 or FC2580.*
+- **Korjattu:** kahden samannimisen tikun asetukset saattoivat vaihtua keskenään. Ohjelma tunnistaa tikut nyt viritinpiiristä ja USB-portista.
+  *Fixed: the settings of two dongles with the same name could be swapped. The app now recognises the dongles by the tuner chip and the USB port.*
+- **Tikun testi** tarkistaa myös, kuuleeko tikku mitään. Ennen se tarkisti vain, tulevatko näytteet perille.
+  *The dongle test also checks whether the dongle hears anything. Before, it only checked that the samples arrive.*
+
+**Lentokoneiden viestit / Aircraft messages**
+
+- **Viestit kartalla:** valitse APRS-kartalla *Lentokoneet ▾ → Viimeisimmät viestit kartan alareunassa*, niin näet 1–3 viimeisintä viestiä selkokielellä, myös koko ruudulla. Napsauta viestiä, niin kone avautuu kartalla.
+  *Messages on the map: on the APRS map, choose Aircraft ▾ → Latest messages at the bottom of the map to see the latest 1–3 messages in plain language, also in full screen. Click a message to open the aircraft on the map.*
+- **Viestilajit:** valitse itse, näytetäänkö sijainnit, lähdöt ja saapumiset, tekniset viestit, viat, sää, lennonjohto ja muut. Kartalla ja luettelolla on omat valintansa.
+  *Message types: choose whether to show positions, departures and arrivals, technical messages, faults, weather, air traffic control and others. The map and the list have their own choices.*
+- **Paljon lisää selkokielellä:** mm. lentoonlähtö- ja moottoriraportit, koneiden viat, säähavainnot ja pakatut Airbus A350 -viestit. Myös vajaa viesti tulkitaan, jos sen alku on kuultu. Lentonumeron alla on lentoyhtiön nimi.
+  *Many more in plain language: take-off and engine reports, aircraft faults, weather observations, packed Airbus A350 messages and more. An incomplete message is also interpreted if its beginning was heard. The airline's name is under the flight number.*
+- **Korjattu:** viestien luvuissa, yksiköissä ja otsikoissa oli virheitä.
+  *Fixed: numbers, units and titles in the messages had errors.*
+
+**Autonäkymä / Car view**
+
+- **Vieritys:** sivupalstaa voi vierittää, kun osiot eivät mahdu näytölle, esimerkiksi iPadilla. Tekstikooksi voi valita myös erittäin pienen.
+  *Scrolling: the side panel can be scrolled when its sections do not fit on the screen, for example on an iPad. The text size can also be set to very small.*
 
 ### Uutta 0.57.0:ssa / New in 0.57.0
 
@@ -70,29 +97,6 @@ Laivojen ja VDL2-viestien vastaanotto on kokeiltu oikealla RTL-SDR-tikulla. **Pe
   *Radio bands: if the app offers bands that your radio does not have, choose the right ones in the radio's settings.*
 - **Korjattu:** Windowsissa äänikorttiradio saattoi jäädä ilmoitukseen ”Direwolf ei käynnistynyt”, vaikka Direwolf oli käynnissä.
   *Fixed: on Windows, a sound card radio could stay at the message "Direwolf did not start" although Direwolf was running.*
-
-### Uutta 0.52.0:ssa / New in 0.52.0
-
-- **Asemakortti:** klikkaa asemaa APRS-kartalla ja valitse *Asemakortti*. Näet aseman reitin, nopeuden, laitteen tai ohjelman, mitä kautta radiosi on sen kuullut, viimeisimmät paketit ja viestinne.
-  *Station card: click a station on the APRS map and choose Station card. You see its track, speed, radio or program, how your radio heard it, its latest packets and your messages.*
-- **Seuraa asemia:** saat ilmoituksen, kun asema alkaa taas kuulua, lähtee liikkeelle, saapuu valitsemallesi alueelle, poistuu sieltä tai hiljenee.
-  *Follow stations: you are notified when a station is heard again, starts moving, arrives in an area you chose, leaves it or goes quiet.*
-- **APRS-hätäviestit:** ohjelma hälyttää, kun asema lähettää sijaintinsa hätätilassa. Hälytys tulee oletuksena myös hiljaisina tunteina. Ohjelma ei ilmoita viranomaisille. Asetus: APRS → Asetukset → Hälytykset.
-  *APRS emergency messages: the app alerts you when a station sends its position in the emergency state, by default also during quiet hours. The app does not notify the authorities. Setting: APRS → Settings → Alerts.*
-- **Omat objektit kartalle:** merkitse muille APRS-käyttäjille paikka, esimerkiksi tapahtuma tai este. Paina karttaa pitkään tai napsauta hiiren oikealla painikkeella. Objekti poistuu muiden kartoilta, kun poistat sen tai sen aika päättyy.
-  *Your own objects on the map: mark a place, such as an event or an obstacle, for other APRS users. Press and hold the map or right-click it. The object disappears from other maps when you delete it or its time runs out.*
-- **Viesti, joka lähtee, kun asema kuuluu:** valitse viestilomakkeessa *Milloin → Kun asema kuuluu*. Ohjelma yrittää uudelleen, jos asema ei kuittaa, ja kertoo, kun viesti on perillä.
-  *A message that is sent when the station is heard: choose When → When heard in the message form. The app tries again if the station does not acknowledge the message and tells you when it has been delivered.*
-- **Kuuntelutaajuus:** asemakortti näyttää taajuuden, jolla asema kertoo kuuntelevansa, ja CAT-ohjatun radion voi virittää sille yhdellä painikkeella. Oma majakka voi kertoa samoin sinun taajuutesi (oletuksena pois).
-  *Listening frequency: the station card shows the frequency a station says it is listening on, and a CAT-controlled radio can be tuned to it with one button. Your own beacon can tell your frequency too (off by default).*
-- **APRS-kyselyt:** ohjelma vastaa, kun toinen asema kysyy esimerkiksi, mitä asemia kuulet suoraan (`?APRSD`), ja voit kysyä samaa muilta. **Vastaaminen on oletuksena päällä;** voit kytkeä sen pois kohdasta APRS → Asetukset → Viestit.
-  *APRS queries: the app answers when another station asks, for example, which stations you hear direct (`?APRSD`), and you can ask others the same. Answering is on by default; you can turn it off in APRS → Settings → Messages.*
-- **LoRa-APRS** (kokeellinen): lisää LoRa-laite, jossa on KISS-portti, ja valitse radion käytöksi LoRa-APRS. Kokeilematta oikealla laitteella: kerro, miten se toimii.
-  *LoRa APRS (experimental): add a LoRa device with a KISS port and set the radio's use to LoRa APRS. Not yet tested with a real device: please tell us how it works.*
-- **Kartat** ulottuvat osion alareunaan, ja selitteet ovat kartan alla.
-  *Maps reach the bottom of their section, with the legend below the map.*
-- **Korjattu:** etäisyys ja suunta näkyvät taas kaikilla kartan korteilla (puuttuivat versiosta 0.51.1), ja tehonsäätö on poistettu niiltä radioilta, joiden tehoa ei voi lukea muuttamatta sitä.
-  *Fixed: distance and direction are shown again on all map cards (missing in 0.51.1), and the power control has been removed for radios whose power cannot be read without changing it.*
 
 ### Tärkeää, jos päivität versiosta 0.51.0 / Important when updating from 0.51.0
 
