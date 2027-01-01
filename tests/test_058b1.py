@@ -69,7 +69,7 @@ def test_cruise_report_in_two_forms():
 def test_takeoff_report_with_empty_columns_and_the_b737_form():
     a, b = js(f"[tkCruise({json.dumps(TOFF)}),tkCruise({json.dumps(B737)},'YY-DEF')]")
     assert a["title"] == "Moottorien lentoonlähtöraportti" and a["sum"] == ["N1 85,1 / 85,2 %", "1500 ft"] and [r[0][:5] for r in a["eng"]] == ["Puhal", "Ytime", "Pakok"]          # kulutus puuttuu viestistä
-    assert ["Ulkolämpötila", "0 °C"] in a["rows"] and not [r for r in a["rows"] if r[0] in ("Koneen paino", "Mittarinopeus")]
+    assert not [r for r in a["rows"] if r[0] in ("Koneen paino", "Mittarinopeus", "Ulkolämpötila")]          # lämpötilan 0 on puuttuva arvo (0.58.0b2)
     assert b["title"] == "Moottorien matkalentoraportti" and b["sum"] == ["EDDF → Helsinki", "N1 85,1 / 85,2 %", "37012 ft"] and b["rows"][0] == ["Tunnus viestissä", "XX-ABC"]
     assert ["Sijainti", "56,500 N, 19,500 E"] in b["rows"] and ["Koneen paino", "60,0 t"] in b["rows"] and b["eng"][3][1:] == ["998 kg/h (2200 lb/h)", "1002 kg/h (2210 lb/h)"]
     same, bad = js(f"[tkCruise({json.dumps(B737)},'XXABC'),tkCruise({json.dumps(B737.replace('-549-289', '-549-549'))})]")
@@ -88,7 +88,7 @@ def test_a350_status_from_a_packed_message():
 def test_opened_text_is_shown_instead_of_the_packed_one():
     raw = TULKKI[TULKKI.index("const tkClean"):TULKKI.index("// Airbusin varoitus")] + TULKKI[TULKKI.index("function tkRaw(m)"):TULKKI.index("function tulkkaa(m)")]
     code = ("(()=>{class D{decode(m){if(m.label==='MA')this.decode({label:'H1',text:" + json.dumps(PRM) + "});return {decoded:true,raw:{},formatted:{description:'Airbus ACMS Report',items:[]}}}}"
-            "tkDec=new D();const m={label:'MA',text:'T02!packed',hex:'1'},first=tkOpened(m);return [first,tkOpened(m),tkPos(m),Object.keys(tkDec),tkOpened({label:'H1',text:'T02!x'}),tkOpened({...m,part:true})]})()")
+            "tkDec=new D();const m={label:'MA',text:'T02!packed',hex:'1'},first=tkOpened(m);return [first,tkOpened(m),tkPos(m),Object.keys(tkDec),tkOpened({label:'H1',text:'T02!x'}),[tkOpened({...m,part:true}),tkOpened({...m,part:true,text:'…T02!x'})]]})()")
     pre = "let tkDec=null;const tkState=2,tkCache=new Map();" + raw
     global JS
     old, JS = JS, JS + "\n" + pre
@@ -96,7 +96,7 @@ def test_opened_text_is_shown_instead_of_the_packed_one():
         first, second, pos, own, h1, part = js(code)
     finally:
         JS = old
-    assert first == second == PRM and pos == {"lat": 60.22, "lon": 24.9, "alt": 9100, "track": 350} and own == [] and h1 == part == ""
+    assert first == second == PRM and pos == {"lat": 60.22, "lon": 24.9, "alt": 9100, "track": 350} and own == [] and h1 == "" and part == [PRM, ""]          # vajaastakin näkyy se osa, joka avautuu
 
 
 @needs_node
@@ -134,7 +134,7 @@ def test_passenger_assistance_codes_and_free_text():
 def test_texts_are_translated_and_connected():
     en = (STATIC / "i18n.js").read_text("utf-8")
     labels = set(re.findall(r'\[+"([A-ZÄÖ][^"]+)", ', JS)) | set(re.findall(r'T\("([^"]+)"', JS)) | set(re.findall(r'[A-Z]{4,}: "([^"]+)"', JS)) | {"säätää", "kiinni", "Polttoainetta jäljellä (päätelty)", "Vapaa teksti"}
-    missing = [x for x in labels - {"Unknown field", "PD", "RGLT", "CLSD", "FF", "N1", "N2", "EGT"} if f'"{x}":' not in en]
+    missing = [x for x in labels - {"Unknown field", "Uplink reference", "PD", "RGLT", "CLSD", "FF", "N1", "N2", "EGT"} if f'"{x}":' not in en]
     assert len(labels) >= 25 and missing == []
     for name in ("tkAirPosText(m.text)", "tkCruise(m.text, m.reg)", "tkPrm(tkOpened(m))", "tkWindReq(m.text)", "tkGenx(m.text)", "tkAirPos(m.text)", "tkSsr(m.text)", "tkFree(m.text)"):
         assert name in TULKKI, name

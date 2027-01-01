@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.58.0b2",
+      "date": "2027-01-01",
+      "new": [
+        {
+          "fi": "Lisää lentokoneiden viestejä selkokielellä: lentoonlähtöraportit (Boeing 737 ja Airbus A350), kiinalaisten yhtiöiden sijaintiraportit, LOT:n paikkaluettelot, Airbusin vikailmoitukset ja koneen kuittaukset.",
+          "en": "More aircraft messages in plain language: take-off reports (Boeing 737 and Airbus A350), position reports of Chinese airlines, position lists of LOT, Airbus fault messages and the aircraft's acknowledgements."
+        },
+        {
+          "fi": "Vajaa viesti tulkitaan, jos sen alku on kuultu. Ennen vajaista viesteistä näkyi useimmiten vain alkuperäinen teksti.",
+          "en": "An incomplete message is interpreted if its beginning was heard. Before, most incomplete messages were shown only as the original text."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Boeing 737:n lentoonlähtöraportti näytti ulkolämpötilaksi 0 °C, vaikka lämpötila puuttui viestistä.",
+          "en": "The take-off report of the Boeing 737 showed an outside temperature of 0 °C although the message had no temperature."
+        }
+      ]
+    },
+    {
       "v": "0.58.0b1",
       "date": "2027-01-01",
       "new": [

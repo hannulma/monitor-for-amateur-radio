@@ -46,13 +46,13 @@ function acMask(t) {
   return tkReadable(t) ? t.replace(/\+\d[\d -]{7,16}\d/g, nine) : t;
 }
 function acDumpLevel(m, x) {          // mitä tulkki sai viestistä irti
-  if (m.part) return "part";
+  if (m.part && !(x && (x.sum.length || x.rows.length || x.eng.length))) return "part";
   if (!x) return tkReadable(m.text || "") ? "text" : "no";
   return !x.sum.length && !x.rows.length && !x.eng.length ? "title" : x.maybe ? "probable" : "yes";
 }
 function acDumpRow(m) {
   const x = tulkkaa(m), op = tkOpened(m), text = acMask(m.text), open = acMask(op), hid = open !== (op || ""), iso = t => new Date(t * 1000).toISOString().slice(0, 19) + "Z";
-  const r = {t: iso(m.t), n: 1, first: iso(m.t), ok: acDumpLevel(m, x), reg: m.reg, hex: m.hex, flight: m.flight, airline: tkAirline(m.flight, m.reg), kind: m.kind, freq: m.freq, label: m.label, up: m.up || undefined, msgno: m.msgno,
+  const r = {t: iso(m.t), n: 1, first: iso(m.t), ok: acDumpLevel(m, x), reg: m.reg, hex: m.hex, flight: m.flight, airline: tkAirline(m.flight, m.reg), kind: m.kind, freq: m.freq, label: m.label, part: m.part ? (m.blk || []).join("") || "?" : undefined, up: m.up || undefined, msgno: m.msgno,
     title: x ? x.title : undefined, sum: x && x.sum.length ? acMask(x.sum.join(" · ")) : undefined, text: hid ? "(packed text left out: names were masked in the opened text)" : text, open: open || undefined};
   for (const k of Object.keys(r)) if (r[k] === "" || r[k] == null) delete r[k];
   return r;

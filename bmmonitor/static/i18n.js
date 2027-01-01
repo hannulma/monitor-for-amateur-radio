@@ -3857,6 +3857,21 @@
     "Viimeisimmät viestit lentokoneista": "Latest messages from aircraft",
     "Väliaikainen apuväline viestien tulkin kehittämiseen. Mukana ovat viestit ohjelman käynnistyksestä alkaen, enintään vuorokauden ajalta. Oma sijaintisi ei ole mukana. Viestien teksteissä voi olla ihmisten nimiä, joten älä julkaise tiedostoa.": "A temporary tool for developing the message interpreter. It includes messages received since the program was started, from at most the last 24 hours. Your own location is not included. The message texts may contain names of people, so do not publish the file.",
     "ei näytetä": "not shown",
+    "1 ilmoitus": "1 notification",
+    "{n} ilmoitusta": "{n} notifications",
+    "Paikkoja viestissä": "Positions in the message",
+    "Koneen kuittaus": "Aircraft's acknowledgement",
+    "Lentoonlähtöraportti": "Take-off report",
+    "hyväksytty": "accepted",
+    "Suoritusarvotiedot": "Performance data",
+    "GPS- ja ILS-vastaanotin": "GPS and ILS receiver",
+    "transponderi": "transponder",
+    "Epäilty laite": "Suspected unit",
+    "Vian huomasi": "Fault noticed by",
+    "Vian laatu": "Type of fault",
+    "pysyvä": "permanent",
+    "ajoittainen": "intermittent",
+    "Ohjaamon ilmoitukset": "Cockpit notifications",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

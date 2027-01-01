@@ -21,7 +21,7 @@ const TK_TITLE = {
   "Free Text": "Vapaa teksti", "Reject for Request": "Pyyntö hylätty", "Media Advisory": "Tietoyhteyden tila", "Media Advisory Message": "Tietoyhteyden tila", "MIAM Acknowledgement": "Kuittaus", "MIAM Message": "Pakattu viesti", "Flight Report": "Lennon tiedot", "Flight Data": "Lennon tiedot", "Flight Summary Report": "Lennon tiedot",
   "OOOI Report": "Lähtö- ja saapumisajat", "Departure/Arrival Report": "Lähtö- ja saapumisajat", "Arrival Gate": "Porttitieto", "Parking Bay": "Porttitieto", "In Range Report": "Arvioitu saapumisaika",
   "Waypoint Report": "Sijaintiraportti", "Flight Progress Report": "Sijaintiraportti", "M-Series Periodic Position Report": "Sijaintiraportti", "Track Report": "Sijaintiraportti",
-  "MDC Report": "Vikaluettelo", "Fault Log Report": "Vikaluettelo", "Flight Deck Effects": "Vikaluettelo", "Weather Observations": "Säätiedot", "Position Weather Report": "Säätiedot", "Weather/Position Report": "Säätiedot",
+  "MDC Report": "Vikaluettelo", "Fault Log Report": "Vikaluettelo", "Flight Deck Effects": "Ohjaamon ilmoitukset", "Weather Observations": "Säätiedot", "Position Weather Report": "Säätiedot", "Weather/Position Report": "Säätiedot",
   "AOC Weather Uplink": "Säätiedot", "Load Info": "Kuormaustiedot", "GE Engine Report": "Moottoriraportti", "Engine Run Report": "Moottoriraportti", "APU Start Report": "Apuvoimalaitteen raportti", "APU Off Report": "Apuvoimalaitteen raportti",
   "ACMF Snapshot Report": "Koneen tekninen raportti", "Delta 239 Report": "Koneen tekninen raportti", "Hydraulic Report": "Koneen tekninen raportti", "Pneumatic Report": "Koneen tekninen raportti", "OHMA Message": "Koneen tekninen raportti", "Real-Time Parameters": "Koneen tekninen raportti",
   "AOC Acknowledgement": "Kuittaus", "ETA Acknowledgement": "Kuittaus", "Maintenance Command Acknowledged": "Kuittaus", "Arrival Gate Acknowledgement": "Kuittaus", "AOC Uplink Fields": "Yhtiön viesti koneelle", "Maintenance Uplink": "Huoltojärjestelmän viesti",
@@ -132,11 +132,11 @@ function tkLink(m) {
   return {title: T(TK_LINK[l.k] || l.k), sum: sum.filter(x => x && x !== "≈ "), rows: [], eng: [], more: []};
 }
 const tkClean = t => t.replace(/^\s*\/\/(?=\d)/, "").replace(/,\s*$/, "");          // sama viesti ilman alun //-merkkejä ja lopun pilkkua
-const tkOpened = m => { if (m.label !== "MA" || m.inner || m.part || !m.text || tkState !== 2) return ""; const r = tkRaw(m); return r && r.open || ""; };          // pakatun viestin avattu sisältö
+const tkOpened = m => { if (m.label !== "MA" || m.inner || !m.text || tkState !== 2) return ""; const t = m.part ? tkHead(m) : m.text, r = t && tkRaw(m.part ? {...m, text: t} : m); return r && r.open || ""; };          // pakatun viestin avattu sisältö, vajaasta se osa, joka avautuu
 function tkPos(m) {          // koneen paikka viestistä: {lat, lon, alt (ft), track} tai null
   if (m.adsc) return {lat: m.adsc.lat, lon: m.adsc.lon, alt: m.adsc.alt != null ? m.adsc.alt : null, track: m.adsc.trk != null ? m.adsc.trk : null};
   if (m.up || m.part || !m.text || m.atc || tkState !== 2) return null;
-  const o = tkAirPos(m.text); if (o) return {lat: o.lat, lon: o.lon, alt: o.alt, track: null};
+  const o = tkAirPos(m.text); if (o && o.rough) return null; if (o) return {lat: o.lat, lon: o.lon, alt: o.alt, track: null};
   const op = tkPrm(tkOpened(m)); if (op && op.pos) return {...op.pos, alt: op.alt, track: op.hdg};
   const r = tkRaw(m), w = r ? r.raw : {}, p = w.position; if (!p) return null;
   const lat = Number(p.latitude), lon = Number(p.longitude); if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || (!lat && !lon)) return null;
@@ -294,10 +294,10 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (m.atc) return tkAtc(m);
   if (m.link) return tkLink(m);
   if (m.adsc) return tkAdsc(m);
-  if (m.part) return tkPartial(m) || tkGenx(m.text);
+  if (m.part) return tkPart(m);
   const flt = tkFault(m) || tkAtr(m.text || ""); if (flt) return flt;
   if (tkState !== 2 || !m.text) return null;
-  const xml = tkCms(m.text) || tkRoute(m.text) || tkMove(m.text) || tkAirPosText(m.text) || tkCruise(m.text, m.reg) || tkPrmText(m.inner ? m.text : tkOpened(m)) || tkGenx(m.text); if (xml) return xml;
+  const xml = tkRes(m.text) || tkFlr(m.text) || tkTrackText(m) || tkCms(m.text) || tkRoute(m.text) || tkMove(m.text) || tkAirPosText(m.text) || tkCruise(m.text, m.reg) || tkPrmText(m.inner ? m.text : tkOpened(m)) || tkGenx(m.text); if (xml) return xml;
   const r = tkRaw(m), ssr = tkReadable(m.text) ? tkSsr(m.text) : []; if (!r && ssr.length) return {title: T("Vapaa teksti"), sum: ssr.slice(0, 1).map(x => x[1]), rows: ssr, eng: [], more: []};
   if (!r) return m.inner ? {title: T(TK_TITLE["MIAM Message"]), sum: [], rows: [], eng: [], more: []} : null;
   const cms = tkCms(r.raw.text || r.open || ""); if (cms) return cms;
@@ -325,8 +325,9 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   rows.push(...ssr); if (ssr.length) sum.push(ssr[0][1]);
   const [eng, rest] = tkEngines(mt.parameters || []), itt = tkItt(m.text);
   if (itt) return {title: T("Moottoriraportti"), maybe: true, sum: [...sum.slice(0, 1), ...itt.sum], rows: [...rows.filter(r => r[0] !== T("Mittausaika")), ...itt.rows], eng: itt.eng, more};
-  const rq = name.match(/^Request for (.+)$/);
-  return {title: TK_TITLE[name] ? T(TK_TITLE[name]) : rq && TK_TITLE[rq[1]] ? T("Pyyntö") + ": " + T(TK_TITLE[rq[1]]) : name, sum: sum.slice(0, 4), rows, eng, more: [...more, ...rest]};
+  const rq = name.match(/^(Request|Response|Reject) for (.+)$/), rep = tkReport(mt, w, r.open || m.text), rj = m.text.match(/^REJ[A-Z]{3},([01]\d|2[0-3])([0-5]\d)([0-5]\d),/);
+  sum.push(...rep.sum.filter(Boolean)); rows.push(...rep.rows.filter(x => x[1]).map(x => [T(x[0]), x[1]])); if (rj) sum.push(tkClock(rj[1] * 3600 + rj[2] * 60 + +rj[3]));
+  return {title: rep.title || (TK_TITLE[name] ? T(TK_TITLE[name]) : rq && TK_TITLE[rq[2]] ? T(TK_TITLE[rq[1]]) + ": " + T(TK_TITLE[rq[2]]) : name), maybe: !!rep.maybe, sum: sum.slice(0, 4), rows, eng, more: [...more, ...rest]};
 }
 const tkKey = m => (m.link ? ["L", m.link.k, m.link.gs, m.hex, m.t, m.link.n] : m.k ? [m.k, m.hex, m.label] : [m.t, m.hex, m.label, m.msgno]).join("|");          // k: palat, joiden rivi täydentyy
 const tkMemo = new Map();

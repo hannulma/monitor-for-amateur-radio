@@ -13,7 +13,10 @@ function msgPlanes(known) {          // koneet, joita ei ole listassa `known`, s
     if (!by.has(k)) by.set(k, {hex: hx, reg: "", call: "", pts: []});
     const o = by.get(k); o.reg = o.reg || reg; o.call = o.call || call; o.pts.push(p);
   };
-  for (const m of ACARS) { const p = tkPos(m); if (p) add(m.hex, m.reg, m.flight, {...p, t: m.t}, m.kind === "HFDL"); }
+  for (const m of ACARS) {
+    const l = tkState === 2 && !m.up && m.text && !m.link ? tkTrack(m) : null; if (l) { l.forEach(p => add(m.hex, m.reg, m.flight, {lat: p.lat, lon: p.lon, alt: p.alt, track: null, t: p.t}, m.kind === "HFDL")); continue; }
+    const p = tkPos(m); if (p) add(m.hex, m.reg, m.flight, {...p, t: m.t}, m.kind === "HFDL");
+  }
   for (const a of ACAIR) if (a.pt) add(a.hex, a.reg, a.flight, {lat: a.lat, lon: a.lon, alt: a.alt, t: a.pt, rough: true}, false);
   const out = [];
   for (const o of by.values()) {
