@@ -838,12 +838,16 @@ function extraHow(it) {
   if (it.source === "gate") return T("iGaten {r} kautta (APRS-IS)", {r: it.reporter});
   return it.direct ? T("suoraan") : T("digin {d} kautta", {d: it.via});
 }
+const objPopup = o => `<b>${esc(o.name)}</b> <span class="muted">${esc(T(o.data && o.data.type === "item" ? "Item" : "Objekti"))}${o.sym ? " · " + esc(o.sym) : ""}</span><br>`
+  + (o.data && o.data.comment ? esc(o.data.comment) + "<br>" : "")
+  + `${esc(T("Ilmoittaja"))}: ${esc((o.data && o.data.src) || o.reporter)}<br><span class="muted">${esc(T("Päivitetty {a}", {a: ago(o.time)}))} · ${esc(extraHow(o))}</span>`;
 function renderExtra() {
   if (!covWx) return;
-  // sääasemat: säätiedot + radiolla kuullut sääsymbolin asemat, joilta ei ole säätietoja
-  const wxNames = new Set(covWxData.map(w => w.name));
+  // sääasemat: säätiedot + radiolla kuullut (myös iGaten välittämät) sääsymbolin asemat, joilta ei ole säätietoja
+  const wxNames = new Set(covWxData.map(w => w.name)), rfNames = new Set((covStaData || []).map(st => st.call));
   const wxList = covWxData.concat((covStaData || []).filter(st => st.kind === "wx" && !wxNames.has(st.call))
-    .map(st => ({name: st.call, lat: st.lat, lon: st.lon, time: st.last, source: "rf", direct: st.via_direct, via: st.via, data: null, km: st.km})));
+    .map(st => ({name: st.call, lat: st.lat, lon: st.lon, time: st.last, source: "rf", direct: st.via_direct, via: st.via, data: null, km: st.km})))
+    .concat(covGateData.filter(g => g.kind === "wx" && !wxNames.has(g.name) && !rfNames.has(g.name)).map(g => ({...g, data: null})));
   covNum.net = 0;
   markSync(covMap, covWx, wxList.map(w => {
     const t = wxText(w.data, true), net = w.source === "is" && !w.rf ? "net" : w.source === "gate" && !w.rf;
@@ -855,20 +859,18 @@ function renderExtra() {
         + (w.rf ? `<br><span class="muted">${esc(T("Kuultu myös radiolla {a} ({h})", {a: ago(w.rf.time), h: extraHow(w.rf)}))}</span>` : "") + cardBtn(w.name)};
   }));
   markSync(covMap, covObj, covObjData.filter(o => !ownHas(o.name)).map(o => ({id: o.name, at: [o.lat, o.lon], icon: () => staIcon("obj", false, false, o.sym),
-    label: esc(o.name), perm: covLabels, cls: "covlbl",
-    popup: () => `<b>${esc(o.name)}</b> <span class="muted">${esc(T(o.data && o.data.type === "item" ? "Item" : "Objekti"))}${o.sym ? " · " + esc(o.sym) : ""}</span><br>`
-      + (o.data && o.data.comment ? esc(o.data.comment) + "<br>" : "")
-      + `${esc(T("Ilmoittaja"))}: ${esc(o.reporter)}<br><span class="muted">${esc(T("Päivitetty {a}", {a: ago(o.time)}))} · ${esc(extraHow(o))}</span>`})));
+    label: esc(o.name), perm: covLabels, cls: "covlbl", popup: () => objPopup(o)})));
   // verkon asemista vain ne, joita ei jo näy kartalla: oman radion havainto voittaa
   const own = new Set(covMap.hasLayer(covStations) ? [...(covStaData || []).map(st => st.call), ...covGateData.map(g => g.name)] : []);
   if (covMap.hasLayer(covDigis)) covDigiCalls().forEach(c => own.add(c));
   if (covMap.hasLayer(covWx)) wxList.forEach(w => own.add(w.name));
-  const net = (covMap.hasLayer(covIs) ? covIsData : []).filter(st => !own.has(st.name));
+  if (covMap.hasLayer(covObj)) covObjData.forEach(o => own.add(o.name));
+  const net = (covMap.hasLayer(covIs) ? covIsData : []).filter(st => !own.has(st.name) && !(st.obj && ownHas(st.name)));
   covNum.net += net.length;
   renderFolMarks(new Set([...own, ...net.map(st => st.name)]));
   markSync(covMap, covIs, net.map(st => ({id: st.name, at: [st.lat, st.lon], icon: () => staIcon("is", false, "net", st.sym),
     ...staMark(st.name, covLbl("net"), -1000),
-    popup: () => `<b>${esc(st.name)}</b> <span class="muted">APRS-IS${st.sym ? " · " + esc(st.sym) : ""}</span><br>` + emgLine(st.name)
+    popup: () => st.obj ? objPopup(st) : `<b>${esc(st.name)}</b> <span class="muted">APRS-IS${st.sym ? " · " + esc(st.sym) : ""}</span><br>` + emgLine(st.name)
       + `<span class="muted">${esc(T("Sijainti ilmoitettu {a}", {a: ago(st.time)}))} · ${esc(extraHow(st))}${st.km != null && !myPos() ? " · " + esc(D(st.km)) : ""}</span>` + cardBtn(st.name)})));
   covStaLegend();
 }

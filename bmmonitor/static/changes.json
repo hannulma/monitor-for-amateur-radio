@@ -2,6 +2,26 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.57.0b3",
+      "date": "2027-01-01",
+      "new": [
+        {
+          "fi": "APRS-kartan taso APRS-IS-asemat näyttää myös verkosta tulevat objektit, kuten toistimet. Ennen kartalla olivat vain radiolla kuullut objektit.",
+          "en": "The APRS-IS stations layer on the APRS map also shows objects from the network, such as repeaters. Before, the map had only objects heard on the radio."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "APRS-kartalta puuttuivat asemat, joiden kutsussa on yli kuusi merkkiä, esimerkiksi DMR-toistin OH2DMRH, ja asemat, joiden SSID on pieni kirjain. Myös niiden lähettämät objektit ja asemakortti toimivat nyt.",
+          "en": "Stations whose callsign has more than six characters, for example the DMR repeater OH2DMRH, and stations with a lower-case SSID were missing from the APRS map. The objects they send and the station card work now too."
+        },
+        {
+          "fi": "Kartalla näkyvät myös iGaten välittämät sääasemat, joilta ei ole vielä säätietoja, sekä asemat, joiden sijainti on paketissa tekstin perässä.",
+          "en": "The map also shows weather stations passed on by an iGate that have no weather data yet, and stations whose position comes after text in the packet."
+        }
+      ]
+    },
+    {
       "v": "0.57.0b2",
       "date": "2027-01-01",
       "new": [

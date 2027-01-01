@@ -373,8 +373,8 @@ class AprsClient:
             self.hub.handle_message(m.group(1).upper(), m.group(3).strip().upper(), m.group(4), "is", f"{m.group(1)}>{m.group(2)}")
 
     def _act_line(self, line: str):
-        from .aprsrx import parse_position, parse_symbol, parse_third_party
-        m = re.match(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([A-Z0-9-]{1,9})[^:]*:(.+)$", line)
+        from .aprsrx import IS_CALL, parse_position, parse_symbol, parse_third_party
+        m = re.match(f"^({IS_CALL})>([A-Z0-9-]{{1,9}})[^:]*:(.+)$", line)
         if not m:
             return
         src, dest, info = m[1], m[2], m[3].encode("latin-1", "replace")

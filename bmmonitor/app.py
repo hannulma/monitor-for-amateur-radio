@@ -52,7 +52,7 @@ from .propagation import DEFAULT_PROP, WINDOWS as PROP_WINDOWS, PropFeed, normal
 from .tropo import TropoFeed
 from . import lan as lanmod
 from .lan import DEFAULT_LAN, LanAccess, normalize_lan
-from .aprsrx import DEFAULT_APRSRX, DEFAULT_TILES, DEFAULT_TILES_ATTR, AprsRx, normalize_aprsrx
+from .aprsrx import DEFAULT_APRSRX, DEFAULT_TILES, DEFAULT_TILES_ATTR, IS_CALL_RE, AprsRx, normalize_aprsrx
 from .webpush import PushHub, device_name
 from .messaging import (ssl_context as client_ssl_context, DEFAULT_MESSAGING, MessagingHub, friendly_error, http_session, normalize_messaging, split_message,
                         validate_passcode, ws_options)
@@ -2270,8 +2270,10 @@ def make_app(mon: Monitor) -> web.Application:
 
     async def aprsrx_station(request):
         """Asemakortti: mitä oma radio ja APRS-IS tietävät yhdestä asemasta."""
-        call = (request.query.get("call") or "").strip().upper()
-        if not re.fullmatch(r"[A-Z0-9]{1,6}(-[0-9A-Z]{1,2})?", call):
+        call = (request.query.get("call") or "").strip()
+        if not re.fullmatch(r"[A-Z0-9]{1,9}-[a-z]{1,2}", call):          # APRS-IS:n pieni SSID (OH2ABC-i) säilyy
+            call = call.upper()
+        if not IS_CALL_RE.match(call):
             return web.json_response({"ok": False, "error": tr("Virheellinen kutsu: {x}", x=call[:12])}, status=400)
         mon.aprsrx._commit()
         return web.json_response(await in_thread(mon.aprsrx.follow.card, call, request.query.get("period", "24h"), home()))

@@ -150,13 +150,16 @@ def is_alias(call: str) -> bool:
     return bool(ALIASES.match(call.split("-")[0]))
 
 
-IS_CALL_RE = re.compile(r"^[A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?$")
+# APRS-IS:n tunnus on enintään 9 merkkiä SSID:n kanssa (aprs-is.net/Connecting): mukana ovat myös radiolle liian pitkät kutsut, kuten
+# DMR-toistin OH2DMRH, ja pienellä kirjoitettu SSID (-i). Radiolla ne kulkevat iGaten välittämän paketin sisällä.
+IS_CALL = r"(?![A-Za-z0-9-]{10})[A-Z0-9]{1,9}(?:-[0-9A-Za-z]{1,2})?"
+IS_CALL_RE = re.compile(f"^{IS_CALL}$")
 
 
 def valid_source(call: str) -> bool:
     """Kelpaako paketin lähettäjäksi: ei polun yleisnimi (WIDE2-1, TCPIP …) ja kutsussa on numero.
     Rikkinäinen iGate voi välittää APRS-IS:ään paketin, jonka lähettäjäksi on jäänyt polun osa."""
-    c = str(call or "").upper()
+    c = str(call or "")
     return bool(IS_CALL_RE.match(c)) and not is_alias(c) and any(ch.isdigit() for ch in c.split("-")[0])
 
 
@@ -170,14 +173,26 @@ def _b91(s: str) -> int:
     return v
 
 
+def _pos_body(info: bytes) -> str | None:
+    """Sijaintikentästä alkava teksti paketista, jossa on lähettäjän oma sijainti. Sijainti voi alkaa huutomerkillä myös 40 ensimmäisen
+    merkin sisällä tekstin perässä (APRS 1.0.1, luku 5: vanhat digit, esim. "TheNet X-1J4 (OH2X)!6012.00N/…")."""
+    s, t = info.decode("latin-1"), chr(info[0])
+    if t in "/@":
+        return s[8:]
+    if t in "!=":
+        return s[1:]
+    i = s.find("!", 1, 40) if t.isalnum() and not s.startswith("T#") else -1
+    return s[i + 1:] if i > 0 and _uncompressed(s[i + 1:]) else None
+
+
 def _uncompressed(s: str):
-    m = re.match(r"^(\d{2})([\d ]{2})\.([\d ]{2})([NS])(.)(\d{3})([\d ]{2})\.([\d ]{2})([EW])", s)
+    m = re.match(r"^(\d{2})([\d ]{2})\.([\d ]{2})([NSns])(.)(\d{3})([\d ]{2})\.([\d ]{2})([EWew])", s)
     if not m:
         return None
     f = lambda x: x.replace(" ", "0")  # noqa: E731  sijainnin epätarkkuus (välilyönnit)
     lat = int(m[1]) + float(f(m[2]) + "." + f(m[3])) / 60
     lon = int(m[6]) + float(f(m[7]) + "." + f(m[8])) / 60
-    return (-lat if m[4] == "S" else lat), (-lon if m[9] == "W" else lon)
+    return (-lat if m[4] in "Ss" else lat), (-lon if m[9] in "Ww" else lon)
 
 
 def _compressed(s: str):
@@ -234,12 +249,9 @@ def parse_position(dest: str, info: bytes):
             pos = _mic_e(dest, info)
         elif t == "$":
             pos = parse_nmea(info)
-        elif t in "!=/@":
-            s = info.decode("latin-1")
-            body = s[8:] if t in "/@" else s[1:]
-            pos = _uncompressed(body) or _compressed(body)
         else:
-            return None
+            body = _pos_body(info)
+            pos = body and (_uncompressed(body) or _compressed(body))
     except Exception:  # noqa: BLE001
         return None
     if not pos:
@@ -258,9 +270,8 @@ def parse_symbol(dest: str, info: bytes) -> str | None:
     try:
         if t in "`'\x1c\x1d":
             return info[8:9].decode("latin-1") + info[7:8].decode("latin-1") if len(info) >= 9 else None
-        if t in "!=/@":
-            s = info.decode("latin-1")
-            body = s[8:] if t in "/@" else s[1:]
+        body = _pos_body(info) if t != "$" else None
+        if body:
             if _uncompressed(body) and len(body) >= 19:
                 return body[8] + body[18]
             if _compressed(body):
@@ -396,7 +407,7 @@ def parse_third_party(info: bytes) -> dict | None:
         h = head.decode("ascii")
     except UnicodeDecodeError:
         return None
-    m = re.match(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([A-Z0-9-]{1,9})((?:,[A-Za-z0-9*-]{1,10})*)$", h)
+    m = re.match(f"^({IS_CALL})>([A-Z0-9-]{{1,9}})((?:,[A-Za-z0-9*-]{{1,10}})*)$", h)
     if not m or not payload:
         return None
     return {"src": m[1], "dest": m[2], "path": [p for p in m[3].split(",") if p], "info": payload}
@@ -788,7 +799,7 @@ class AprsRx:
         ob = parse_object(info)
         if ob:
             self._extra("obj", ob["name"], source, now, ob["lat"], ob["lon"], ob["sym"], reporter or src, via, direct,
-                        {"comment": ob["comment"], "type": ob["kind"]}, ob["alive"])
+                        {"comment": ob["comment"], "type": ob["kind"], "src": src}, ob["alive"])
             if ob["wx"]:
                 self._extra("wx", ob["name"], source, now, ob["lat"], ob["lon"], ob["sym"], reporter or src, via, direct, ob["wx"])
             return ob["name"]
@@ -825,7 +836,7 @@ class AprsRx:
 
     def handle_is_line(self, line: str):
         """APRS-IS:n paketti (aluesuodattimen asemat kartalle; ei vaikuta RF-tilastoihin)."""
-        m = re.match(r"^([A-Z0-9]{1,6}(?:-[0-9A-Z]{1,2})?)>([A-Z0-9-]{1,9})([^:]*):(.+)$", line)
+        m = re.match(f"^({IS_CALL})>([A-Z0-9-]{{1,9}})([^:]*):(.+)$", line)
         if not m:
             return
         src, dest, path, info = m[1], m[2], m[3], m[4].encode("latin-1", "replace")
@@ -1330,23 +1341,23 @@ class AprsRx:
         return {"stations": out[:2000]}
 
     def extra(self, layer: str, period: str, home, mode: str = "all", via: str | None = None, radio: str | None = None) -> dict:
-        """Kartan lisätasot: wx (sääasemat), obj (objektit ja itemit), gate (iGaten välittämät), is (APRS-IS).
+        """Kartan lisätasot: wx (sääasemat), obj (objektit ja itemit), gate (iGaten välittämät), is (APRS-IS:n asemat ja objektit).
         Kun kartta on rajattu (suoraan / digin kautta / yksi digi / yksi radio), mukana on vain se, minkä oma radio on kuullut niin."""
         since = self._since(period)
         hc, ha = heard_cond(mode, via, radio)
         if hc and layer in ("gate", "is"):
             return {"items": []}
-        kind, sources = {"wx": ("wx", None), "obj": ("obj", ("rf", "gate")), "gate": ("sta", ("gate",)),
-                         "is": ("sta", ("is",))}.get(layer, (None, None))
-        if not kind:
+        kinds, sources = {"wx": (("wx",), None), "obj": (("obj",), ("rf", "gate")), "gate": (("sta",), ("gate",)),
+                          "is": (("sta", "obj"), ("is",))}.get(layer, (None, None))
+        if not kinds:
             return {"items": []}
         db = self._reader()
         try:
-            cond, args = "kind = ? AND ts > ?", [kind, since]
+            cond, args = f"kind IN ({','.join('?' * len(kinds))}) AND ts > ?", [*kinds, since]
             if sources:
                 cond += f" AND source IN ({','.join('?' * len(sources))})"
                 args += list(sources)
-            rows = db.execute(f"SELECT name, source, ts, lat, lon, sym, reporter, via, direct, data, alive FROM extra "
+            rows = db.execute(f"SELECT name, source, ts, lat, lon, sym, reporter, via, direct, data, alive, kind FROM extra "
                               f"WHERE {cond} ORDER BY ts DESC LIMIT 3000", args).fetchall()
             pos = self.positions(db, {r[0] for r in rows if r[3] is None}) if layer == "wx" else {}
             if hc:                                # kuullut asemat ja objektit suodattimen mukaan
@@ -1368,9 +1379,10 @@ class AprsRx:
             rows = [r for r in rows if passes(r[0], r[1], r[6], r[7], r[8])]
         rf = {r[0]: {"time": r[2], "via": r[7] or "", "direct": bool(r[8])} for r in rows if r[1] == "rf"}
         out, seen = [], set()
-        for name, source, ts, lat, lon, sym, rep_, via, direct, data, alive in rows:
-            if layer == "obj" and not alive:
-                seen.add(name)
+        for name, source, ts, lat, lon, sym, rep_, via, direct, data, alive, kind in rows:
+            if kind == "obj" and not alive:
+                if layer == "obj":                          # poistettu objekti ei peitä samannimistä asemaa
+                    seen.add(name)
                 continue
             if name in seen:
                 continue
@@ -1382,7 +1394,7 @@ class AprsRx:
             out.append({"name": name, "source": source, "time": ts, "lat": lat, "lon": lon, "sym": sym,
                         "kind": symbol_kind(sym), "reporter": rep_ or "", "via": via or "", "direct": bool(direct),
                         "data": json.loads(data) if data else None,
-                        "km": round(km(home[0], home[1], lat, lon), 1) if home else None,
+                        "km": round(km(home[0], home[1], lat, lon), 1) if home else None, **({"obj": True} if kind == "obj" else {}),
                         **({"rf": rf[name]} if source != "rf" and name in rf else {})})      # uusin tieto verkosta, mutta kuultu myös radiolla
         return {"items": out}
 
