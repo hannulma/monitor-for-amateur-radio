@@ -93,12 +93,13 @@ function carMsgHtml(m, seen) {
     <div class="h"><b>${esc(m.from)}</b><span>${esc(m.kind)}</span><span style="margin-left:auto">${esc(ago(m.t))}</span><span class="hide" data-hide="${esc(m.key)}" role="button" title="${esc(T("Piilota viesti"))}" aria-label="${esc(T("Piilota viesti"))}">✕</span></div>
     <div class="x">${esc(m.text)}</div>${m.pos ? `<div class="gl">📍 ${esc(T("Näytä kartalla"))}</div>` : ""}</button>`;
 }
+let carNewN = -1, carTouch = 0;          // uusien viestien määrä viime piirrossa ja palstan viimeisin vieritys käsin
 function renderCar() {
   if (!CAR || !S) return;
   if (!carInit) carSetup();
-  const z = String({s: 0.8, m: 0.9, l: 1}[carCfg().size] || 0.9);
+  const z = String({xs: 0.68, s: 0.8, m: 0.9, l: 1}[carCfg().size] || 0.9);
   if ($("car").style.getPropertyValue("--carz") !== z) {
-    $("car").style.setProperty("--carz", z);
+    $("car").style.setProperty("--carz", z); $("car").classList.toggle("xs", carCfg().size === "xs");
     if (carMap) setTimeout(() => carMap.invalidateSize(), 50);
   }
   const p = carPos(), pr = carPrefs();
@@ -117,6 +118,10 @@ function renderCar() {
   const seen = +pr.seen || 0, msgs = carMessages(), nnew = msgs.filter(m => m.t > seen).length;
   const mh = msgs.map(m => carMsgHtml(m, seen)).join("") || `<div class="muted" style="padding:8px">${esc(T("Ei viestejä"))}</div>`;
   if ($("carMsgs").dataset.h !== mh) { $("carMsgs").innerHTML = mh; $("carMsgs").dataset.h = mh; }
+  if (nnew > carNewN && carNewN >= 0 && Date.now() - carTouch > 15000) {          // uusi viesti esiin, ellei palstaa juuri selata
+    const live = $("carTalk").querySelector(".ctalk.live"); $("carMsgH").style.scrollMarginTop = live ? live.offsetHeight + "px" : ""; $("carMsgH").scrollIntoView({block: "start", behavior: "smooth"});
+  }
+  carNewN = nnew;
   $("carNew").style.display = nnew ? "" : "none"; $("carNew").textContent = T("{n} uutta", {n: nnew});
   const nh = carHidden().length; $("carUnhide").hidden = !nh; $("carUnhide").textContent = T("Palauta piilotetut ({n})", {n: nh});
   const top = msgs.find(m => m.key === carSel) || msgs.find(m => m.t > seen) || msgs[0];
@@ -339,6 +344,7 @@ function carToggleSpeak() {
   renderCar();
 }
 function carSetup() {
+  ["touchmove", "wheel"].forEach(n => document.querySelector("#car .cside").addEventListener(n, () => { carTouch = Date.now(); }, {passive: true}));
   carInit = true;
   document.body.classList.add("carmode"); $("car").hidden = false;
   carMap = L.map("carMap", {zoomControl: false, worldCopyJump: true, zoomSnap: 0.5}).setView(carPos() ? carPos().slice(0, 2) : [60.2, 24.9], +carPrefs().zoom || 12);

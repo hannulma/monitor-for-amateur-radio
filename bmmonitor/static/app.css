@@ -592,13 +592,15 @@
   #car { position: fixed; inset: 0; z-index: 9000; background: var(--bg); color: var(--text); display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #car[hidden] { display: none; }
-  #car button { min-height: 56px; border-radius: 14px; font-size: 18px; font-weight: 600; }
+  #car button { min-height: max(56px, calc(46px / var(--carz, 1))); border-radius: 14px; font-size: 18px; font-weight: 600; }
   .ctop { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
   .ctop .me { font-size: 20px; font-weight: 700; color: var(--strong); }
   .ctop .src { font-size: 15px; color: var(--muted); }
   .ctop .src.ok { color: var(--live); }
   .ctop .clk { font-size: 26px; font-weight: 600; color: var(--strong); font-variant-numeric: tabular-nums; margin-left: 6px; }
-  .ctop button { min-height: 48px !important; padding: 0 14px; font-size: 16px !important; }
+  #car.xs :is(.ctalk .lbl, .crep .lbl, .crep .muted, .cwx .wxmore, .cmsgh, .cmsgh .unhide, .cmsg .h, .cmsg .gl, .ctop .src) { font-size: 16px; } #car.xs .crep button { min-height: 50px; }
+  #carExit { min-height: max(48px, calc(44px / var(--carz, 1))) !important; }
+  .ctop button { min-height: max(48px, calc(44px / var(--carz, 1))) !important; padding: 0 14px; font-size: 16px !important; }
   .ctop button.on { background: var(--accent); border-color: var(--accent); color: var(--onaccent); }
   .cbody { flex: 1; display: flex; min-height: 0; }
   .cmap { flex: 1 1 0; position: relative; min-width: 0; }
@@ -608,7 +610,9 @@
   .cmapbtns { position: absolute; right: 14px; bottom: 14px; z-index: 500; display: flex; flex-direction: column; gap: 10px; }
   .cmapbtns button { width: 64px; height: 64px; padding: 0; font-size: 30px !important; background: var(--panel); }
   .cmapbtns button.on { background: var(--accent); color: var(--onaccent); border-color: var(--accent); }
-  .cside { width: 420px; flex: 0 0 420px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  /* koko palsta vierii (iPadilla osiot vievät helposti koko korkeuden); puhuja pysyy ylhäällä ja painikkeet alhaalla */
+  .cside { width: 420px; flex: 0 0 420px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .cside > * { flex: none; } .cside > #carTalk:has(.ctalk.live) { position: sticky; top: 0; z-index: 2; }
   .ctalk { padding: 18px 22px; border-bottom: 1px solid var(--line); }
   .ctalk.live { background: color-mix(in srgb, var(--live) 14%, var(--bg)); }
   .ctalk .lbl { font-size: 15px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; }
@@ -624,7 +628,7 @@
   .cprev div { display: flex; gap: 12px; padding: 3px 0; } .cprev b { min-width: 100px; color: var(--strong); } .cprev .t { margin-left: auto; color: var(--muted); }
   .cmsgh { padding: 12px 22px 6px; font-size: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; }
   .cmsgh .new { padding: 2px 9px; border-radius: 10px; background: var(--warn); color: var(--onaccent); letter-spacing: 0; }
-  .cmsgs { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px; display: flex; flex-direction: column; gap: 8px; }
+  .cside > .cmsgs { flex: 1 0 auto; } .cmsgs { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 8px; }
   .cmsg { padding: 10px 14px; border-radius: 12px; background: var(--panel); border: 2px solid transparent; cursor: pointer; text-align: left; }
   .cmsg.new { border-color: var(--warn); } .cmsg.sel { border-color: var(--accent); }
   .cmsg .h { display: flex; gap: 10px; font-size: 15px; color: var(--muted); } .cmsg .h b { color: var(--warn); }
@@ -632,7 +636,7 @@
   .cmsg .hide:hover, .cmsg .hide:active { color: var(--strong); background: color-mix(in srgb, var(--muted) 20%, transparent); }
   .cmsgh .unhide { margin-left: auto; background: none; border: 0; color: var(--accent); font: inherit; font-size: 13px; letter-spacing: 0; text-transform: none; cursor: pointer; padding: 4px 0; }
   .cmsg .x { margin-top: 3px; font-size: 20px; color: var(--strong); line-height: 1.3; overflow-wrap: anywhere; }
-  .cbtns { padding: 12px 14px 14px; display: flex; gap: 10px; }
+  .cbtns { padding: 12px 14px 14px; display: flex; gap: 10px; position: sticky; bottom: 0; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); }
   .cbtns button { flex: 1; }
   .cbtns button.on, .cbtns .primary { background: var(--accent); border-color: var(--accent); color: var(--onaccent); }
   .covl { position: absolute; z-index: 500; display: none; }
@@ -694,6 +698,11 @@
   @media (min-width: 981px) { .covwrap .mapcol > #covMap, .covwrap .mapcol > #propMap { flex: 1 1 auto; height: auto; min-height: 540px; max-height: max(540px, calc(100vh - 150px)); } }
   .covside .maplegs { display: block; padding: 0; } .covside .maplegs .covleg { margin: 6px 0; }
   #covFarAll { font-size: 12px; margin: 4px 0 0 6px; }
+  .acbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 900; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 94%, transparent); cursor: default; } #covMap .leaflet-bottom { bottom: var(--acbar, 0px); } .acbar[hidden] { display: none; } .acbar > .hint { margin: 0; padding: 6px 10px; }
+  .acrow { display: flex; gap: 10px; align-items: baseline; width: 100%; padding: 6px 10px; border: 0; border-radius: 0; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; white-space: nowrap; }
+  .acrow + .acrow { border-top: 1px solid var(--line); } .acrow:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); } .acrow .tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 700px) { .acrow { flex-wrap: wrap; gap: 2px 8px; } .acrow .tx { flex-basis: 100%; } }
+  .acal { font-size: 12px; max-width: 13em; line-height: 1.25; }
   #covMap { height: 540px; border-radius: 8px; background: var(--covmap); border: 1px solid var(--line); }
   #covMap .leaflet-control-attribution, #scMap .leaflet-control-attribution, #ownMap .leaflet-control-attribution { background: var(--overlay); color: var(--muted); }
   #omList details { border: 1px solid var(--line); border-radius: 6px; margin: 6px 0; }
@@ -789,7 +798,7 @@
   .campop img { width: 100%; max-width: 340px; border-radius: 6px; margin: 4px 0; display: block; min-height: 60px; background: var(--line); }
   .cwx .wxrow { display: flex; gap: 18px; flex-wrap: wrap; align-items: baseline; } .cwx .wxmore { font-size: 14px; }
   .cwx .wxslip { color: #fff; background: #c62828; font-weight: 700; border-radius: 6px; padding: 3px 8px; margin: 2px 0 4px; display: inline-block; }
-  .cosp .ospline { display: flex; gap: 10px; align-items: baseline; padding: 2px 0; } .cosp .ospline b { min-width: 90px; color: var(--strong); }
+  .cosp .ospline { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; padding: 2px 0; } .cosp .ospline b { min-width: 90px; color: var(--strong); }
   .cosp .ospline .t { margin-left: auto; white-space: nowrap; } .cosp .ospline > span { white-space: nowrap; }
   .accard .acmsg { font-size: 12px; margin: 4px 0; white-space: pre-wrap; word-break: break-word; max-height: 6em; overflow: hidden; }
   .chirp h3 { margin: 6px 0; } .chirp [hidden] { display: none !important; }
@@ -827,8 +836,9 @@
   main section.fs > .modal-bg { z-index: 4000; } main section.fs > #symBg { z-index: 4100; } main section.fs #emgBar { flex: none; margin: 8px 8px 0; } main section.fs .mapcol { height: 100%; } main section.fs .mapcol > .maplegs { display: none; }
   main section.fs #rptPane > :not(#rptMap) { display: none; }
   main section.fs .satmapbox { height: 100%; }
+  main section.fs .covside { margin-bottom: var(--acbar, 0px); }
   main section.fs .covside, main section.fs .satside { position: absolute; right: 20px; bottom: 32px; width: 310px; max-width: calc(100% - 60px);
-    max-height: calc(100% - 140px); overflow: auto; z-index: 1000; background: var(--panel); border: 1px solid var(--line);
+    max-height: calc(100% - 140px - var(--acbar, 0px)); overflow: auto; z-index: 1000; background: var(--panel); border: 1px solid var(--line);
     border-radius: 8px; padding: 6px 12px 10px; opacity: .96; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
   main section.fs.sidehide .covside > :not(.fsside), main section.fs.sidehide .satside > :not(.fsside) { display: none; }
   main section.fs.sidehide .covside, main section.fs.sidehide .satside { padding-bottom: 6px; }

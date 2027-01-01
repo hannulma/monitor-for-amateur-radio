@@ -645,6 +645,10 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   Since 0.58 in `26-viestimuodot.js`: `tkAirPos()` label 10/11 position reports (also used by the map), `tkCruise()` Boeing 737 engine reports in three layouts (shown only
   when static and total temperature fit the Mach number), `tkPrm()` A350 status data, `tkWindReq()` REQPWI; `tkOpened()` gives the text that the library
   unpacked from a MIAM (MA) message, and the row shows it instead of the packed one, `tkGenx()` GEnx reports to ILNGE7X, `tkSsr()` IATA assistance codes, `tkFree()` label 80 free text.
+- **Airline names, map rows and message file (0.58)**: `27-viestiapu.js`. `tkAirline()` maps the flight code to a name with `airlines.json` (tools/make_airlines.py, Virtual
+  Radar Server standing data, CC0; codes shared by several airlines are left out unless one is listed in `PICK`). `acBar()` puts `#covMsgs` inside the
+  Leaflet container (`adsb.msg_rows` 0–3) and `--acbar` lifts the attribution above it. Temporary: `AcarsFeed.old` keeps messages that dropped out of the list (24 h, in
+  memory), `/api/acars/dump` returns them, and `acDump()` builds the JSON file in the browser with the interpretation level of each message; `acMask()` hides crew names in known formats.
 - **Split MIAM files**: dumpvdl2 is built with zlib (inflate only, static), so libacars reassembles and unpacks files sent as "F" and "S"
   frames. `_file()` in `acars.py` keeps the parts on one row (`mf` = file id, `seg`) and takes the inner text and its label (`inner`)
   from the last part. Single-message MIAM ("T") is still unpacked in the browser.

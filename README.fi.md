@@ -144,7 +144,8 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   Suomessa ja Ruotsissa valinnaisesti myös kelikamerat kartalle; niissä ja Liettuassa **ajokeli** lähimmältä tiesääasemalta (ilman ja tienpinnan
   lämpötila, keli, tuuli, näkyvyys; liukkaudesta punainen varoitus ja puheena, jos *Lue ääneen* on päällä), Suomessa myös junat.
   Fintraffic Digitraffic, Trafikverket ja Via Lietuva.
-  Tekstien ja osioiden koko (Pieni, Normaali, Suuri) valitaan samassa paikassa; pienempi koko jättää kartalle enemmän tilaa.
+  Tekstien ja osioiden koko (Erittäin pieni, Pieni, Normaali, Suuri) valitaan samassa paikassa; pienempi koko jättää kartalle enemmän tilaa.
+  Sivupalsta vierii, kun osiot eivät mahdu näytölle; *Lue ääneen* ja *Pikavastaus* pysyvät näkyvissä.
   Valinnaisesti APRS-IS-asemat auton ympäriltä (30 km): APRS-IS-suodatin seuraa auton sijaintia.
 - **Matkavahti** (Palvelut → Matkavahti): kun asemasi liikkuu, ohjelma kertoo, mitä edessä on – tieliikennetiedotteet
   (Suomi, Ruotsi, Liettua; maa vaihtuu sijainnin mukaan), liukkaan tien ja säävaroitukset. Tiedot näkyvät autonäkymässä, tulevat
@@ -425,7 +426,10 @@ viesti näkyy rivillä.
 lähettää JSON-viestit ohjelmalle UDP:llä (oletusportit 5550 ja 5555), tai ohjelma lukee ACARS Hub -kokonaisuuden
 acars_routerin TCP-portteja (15550, 15555, 15556). Lista hakuineen, valinnaisesti vain tekstiä sisältävät viestit;
 koneen viimeisimmät viestit näkyvät myös APRS-kartan lentokonekortissa. Viestit pysyvät vain tässä ohjelmassa
-(muistissa, enintään 500), niitä ei välitetä eteenpäin.
+(muistissa, luettelossa enintään 500), niitä ei välitetä eteenpäin. Lentonumeron alla on lentoyhtiön nimi, kun tunnus on yksiselitteinen.
+APRS-kartan alareunaan saa valikosta *Lentokoneet ▾* yhden, kaksi tai kolme viimeisintä viestiä; napsautus avaa koneen kartalla.
+*Tallenna viestit tiedostoon…* on väliaikainen apuväline tulkin kehittämiseen: se tallentaa viime tuntien viestit ja merkitsee, mitkä jäivät
+tulkitsematta. Viesteissä voi olla ihmisten nimiä, joten älä julkaise tiedostoa.
 *Tulkki* kertoo tunnistetun viestin sisällön selkokielellä (esimerkiksi *Moottorien lentoonlähtöraportti · Helsinki → Berlin*),
 ja *Näytä tiedot* avaa sen taulukkona. Tulkinta tehdään omassa selaimessa. Kaikkia viestejä ei voi tulkita, ja tulkinta voi olla
 väärä, joten alkuperäinen viesti näkyy aina. Pitkä viesti näkyy lyhennettynä, ja *Näytä koko viesti* avaa loput.
@@ -964,7 +968,8 @@ kuvakkeet tangrams/iconsista (MIT). Lisenssit ovat kansiossa bmmonitor/static/ve
 © OpenStreetMap contributors (ODbL), pohjakartta [Protomaps](https://protomaps.com).
 
 Lentokoneiden viestit tulkitsee [@airframes/acars-decoder](https://github.com/airframesio/acars-decoder-typescript) (MIT);
-lentokenttien nimet ovat [OurAirportsista](https://ourairports.com/data/) (public domain). Lisenssit ovat kansiossa
+lentokenttien nimet ovat [OurAirportsista](https://ourairports.com/data/) (public domain) ja lentoyhtiöiden nimet
+[Virtual Radar Serverin luettelosta](https://github.com/vradarserver/standing-data) (CC0). Lisenssit ovat kansiossa
 bmmonitor/static/vendor/acars.
 
 DXCC-maiden luettelo (bmmonitor/static/dxcc.json) on muunnettu aineistosta [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)

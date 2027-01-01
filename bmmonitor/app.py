@@ -112,7 +112,7 @@ DEFAULT_CONFIG = {
             "planes": False, "ships": False, "traffic": True,              # tasot autonäkymän kartalla
             "cq": False,                # näytä myös kaikille osoitetut APRS-viestit (CQ, QST, ALL)
             "repeaters": False,         # lähimmät toistimet (SRAL) autonäkymässä
-            "size": "m",                # tekstien ja osioiden koko: s pieni, m normaali, l suuri
+            "size": "m",                # tekstien ja osioiden koko: xs erittäin pieni, s pieni, m normaali, l suuri
             "aprs_is": False,           # APRS-IS-asemat auton ympäriltä (APRS-IS-suodatin auton sijainnin mukaan)
             "trains": False, "roadwx": False, "cams": False,    # junat, ajokeli ja kelikamerat (Digitraffic, Suomi)
             "hotspot": True},           # openSPOT-hotspotin tila autonäkymässä (jos laitteita on lisätty)
@@ -1253,9 +1253,9 @@ def normalize_car(new: dict, old: dict) -> dict:
               "hotspot"):
         if k in new:
             out[k] = bool(new[k])
-    if new.get("size") in ("s", "m", "l"):
+    if new.get("size") in ("xs", "s", "m", "l"):
         out["size"] = new["size"]
-    if out.get("size") not in ("s", "m", "l"):
+    if out.get("size") not in ("xs", "s", "m", "l"):
         out["size"] = "m"
     return out
 
@@ -2690,6 +2690,28 @@ def make_app(mon: Monitor) -> web.Application:
                                   **({"air": mon.acars.links.aircraft(mon.acars.names), "ground": mon.acars.links.ground()} if hexes is None else {}),
                                   **mon.acars.snapshot()})
 
+    async def api_acars_dump(request):
+        """Viestit viime tunneilta tiedostoon tallennusta varten (?hours=1–24). Väliaikainen: poistetaan, kun tulkki on valmis."""
+        try:
+            hours = max(1, min(24, int(request.query.get("hours", 3))))
+        except ValueError:
+            hours = 3
+        return web.json_response({"ok": True, "hours": hours, "msgs": mon.acars.dump(hours)}, headers={"Cache-Control": "no-store"})
+
+    async def acars_dump_file(request):
+        """Oma ikkuna: selaimen kokoama tiedosto kulkee palvelimen kautta, jotta käyttäjä voi valita tallennuspaikan. Vain muistissa, kunnes se on haettu."""
+        if request.method == "POST":
+            text = (await request.json()).get("text")
+            if not isinstance(text, str) or not text:
+                return web.json_response({"ok": False, "error": tr("Virheellinen valinta")}, status=400)
+            mon.acars.dumpfile = text
+            return web.json_response({"ok": True})
+        text, mon.acars.dumpfile = mon.acars.dumpfile, ""
+        if not text:
+            raise web.HTTPNotFound()
+        return web.Response(text=text, content_type="application/json", headers={
+            "Content-Disposition": f'attachment; filename="acars-vdl2-{time.strftime("%Y%m%d-%H%M")}.json"', "Cache-Control": "no-store"})
+
     async def tool_digicover(request):
         """APRS-digikattavuus: SRALin rekisteröidyt digit vs. radiolla kuullut (digin toistamana tai suoraan)."""
         try:
@@ -3363,6 +3385,9 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/openspot", openspot_action)
     app.router.add_post("/api/openspot/restore", openspot_restore)
     app.router.add_get("/api/acars", api_acars)
+    app.router.add_get("/api/acars/dump", api_acars_dump)
+    app.router.add_post("/api/acars/dump", acars_dump_file)
+    app.router.add_get("/api/acars/dump/file", acars_dump_file)
     app.router.add_get("/api/tools/bm", tool_bm)
     app.router.add_get("/api/trains", api_trains)
     app.router.add_get("/api/roadwx", api_roadwx)

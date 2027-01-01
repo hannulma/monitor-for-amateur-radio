@@ -239,6 +239,7 @@ function tkLoad() {
   s.onload = async () => {
     try { tkDec = new window.AcarsDecoder.MessageDecoder(); } catch (e) { tkState = 3; return; }
     try { tkPlaces = await (await fetchT("/static/vendor/acars/airports.json" + v, 20000)).json(); } catch (e) { /* nimet puuttuvat: tunnukset riittävät */ }
+    try { tkAirl = await (await fetchT("/static/vendor/acars/airlines.json" + v, 20000)).json(); } catch (e) { /* yhtiön nimi jää pois */ }
     tkState = 2; if (TAB === "valvonta") renderAcars(); else if (covAdsb && covMap && covMap.hasLayer(covAdsb)) renderAdsb();
   };
   document.head.appendChild(s);

@@ -22,6 +22,7 @@ from . import cpdlc, vdl2link
 log = logging.getLogger("bmmonitor.acars")
 
 KEEP = 500
+LOG_S, LOG_MAX = 24 * 3600, 8000          # luettelosta pudonneet viestit tiedostoon tallennusta varten: vain muistissa, ei levyllä
 BIG = 30_000                 # kootun tiedoston enimmäispituus merkkeinä
 DEFAULT_ACARS = {"enabled": False, "udp": "5550, 5555", "tcp": "", "text_only": True}
 HOSTPORT_RE = re.compile(r"^([A-Za-z0-9.-]{1,253}|\[[0-9A-Fa-f:.]{2,45}\]):(\d{1,5})$")
@@ -229,11 +230,18 @@ class _Udp(asyncio.DatagramProtocol):
         self.feed.feed_bytes(data, f"udp:{addr[0]}")
 
 
+def _view(m: dict) -> dict:
+    """Viesti selaimelle ilman kokoamisen sisäisiä tietoja."""
+    return {k: v for k, v in m.items() if k not in ("bits", "end", "last")}
+
+
 class AcarsFeed:
     def __init__(self, mon, demo: bool = False):
         self.mon = mon
         self.demo = demo
         self.msgs: deque[dict] = deque(maxlen=KEEP)
+        self.old: deque[dict] = deque(maxlen=LOG_MAX)          # vanhin ensin
+        self.dumpfile = ""
         self.seen: deque[tuple] = deque(maxlen=200)
         self.names: dict[str, tuple] = {}         # osoite → (tunnus, lento, aika)
         self.links = vdl2link.Links()
@@ -301,6 +309,10 @@ class AcarsFeed:
                 m = _join(m, old[0] if old else None)
             elif old:                       # sama rivi jatkuu: auki oleva rivi pysyy auki
                 m = {**m, "k": old[0].get("k")}
+        if len(self.msgs) == KEEP:
+            self.old.append(self.msgs[-1])
+            while self.old and self.old[0]["t"] < m["t"] - LOG_S:
+                self.old.popleft()
         self.msgs.appendleft(m)
         self.count += 1
         self.mon.dirty = True
@@ -402,6 +414,11 @@ class AcarsFeed:
         return {"enabled": bool(self.cfg.get("enabled")), "count": self.count, "news": self.news,
                 "sources": [{"src": k, **v} for k, v in self.sources.items()]}
 
+    def dump(self, hours: float) -> list[dict]:
+        """Tekstiviestit viime tunneilta, uusin ensin (väliaikainen: viestien tulkin kehittämiseen)."""
+        since = time.time() - hours * 3600
+        return [_view(m) for m in [*self.msgs, *reversed(self.old)] if m["t"] >= since and m["text"].strip() and not m.get("ack")]
+
     def messages(self, text_only: bool | None = None, hexes: set | None = None, limit: int = 300) -> list[dict]:
         to = self.cfg.get("text_only", True) if text_only is None else text_only
         out = []
@@ -410,7 +427,7 @@ class AcarsFeed:
                 continue
             if hexes is not None and m["hex"] not in hexes:
                 continue
-            out.append({k: v for k, v in m.items() if k not in ("bits", "end", "last")})
+            out.append(_view(m))
             if len(out) >= limit:
                 break
         if not to and hexes is None:          # yhteysliikenne tekstiviestien lisäksi, ei niiden tilalle

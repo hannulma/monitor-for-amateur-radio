@@ -909,7 +909,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         </div>
         <div class="frow">
           <div class="fld"><label for="carSize">Tekstien ja osioiden koko</label>
-            <select id="carSize"><option value="s">Pieni</option><option value="m">Normaali</option><option value="l">Suuri</option></select>
+            <select id="carSize"><option value="xs">Erittäin pieni</option><option value="s">Pieni</option><option value="m">Normaali</option><option value="l">Suuri</option></select>
             <div class="hint">Pienempi koko jättää kartalle enemmän tilaa. Painikkeet pysyvät riittävän suurina ajon aikana napautettaviksi; kartan painikkeiden koko ei muutu.</div></div>
         </div>
         <div class="frow">
@@ -1206,6 +1206,8 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
           <label><input type="radio" name="adsbIcon" value="normal"> Normaali</label>
           <label><input type="radio" name="adsbIcon" value="large"> Suuri</label>
           <hr><label><input type="checkbox" id="adsbMsg"> Näytä koneet, joiden paikka on kuultu viesteissä (ACARS/VDL2)</label>
+          <label>Viimeisimmät viestit kartan alareunassa <select class="filter" id="adsbMsgRows" autocomplete="off"><option value="0">ei näytetä</option><option value="1">1 viesti</option><option value="2">2 viestiä</option><option value="3">3 viestiä</option></select></label>
+          <div class="hint" id="adsbMsgHint" style="max-width:300px;display:none">Viestien vastaanotto on pois päältä. Saat sen päälle kohdasta Valvonta → Lentokoneiden viestit.</div>
           <label><input type="checkbox" id="adsbGround"> Piilota maassa olevat</label>
           <label><input type="checkbox" id="adsbLabels"> Näytä tunnukset kartalla</label>
           <hr><label>Jälki <select class="filter" data-trail="planes" autocomplete="off"><option value="0">ei jälkeä</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="180">3 h</option><option value="360">6 h</option></select></label>
@@ -1216,6 +1218,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     <div class="covwrap">
       <div class="mapcol">
         <div id="covMap" aria-label="APRS-kartta: radiolla kuullut asemat, digipiitterit ja RF-kuuluvuus"></div>
+        <div class="acbar" id="covMsgs" aria-label="Viimeisimmät viestit lentokoneista" hidden></div>
         <div class="maplegs" id="covLegs">
           <div class="covleg" id="covLegend"></div>
           <div class="covleg" id="covStaLegend"></div>
@@ -2712,7 +2715,17 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="frow" style="align-items:center;margin:6px 0;gap:12px">
         <input type="search" id="acFind" placeholder="Hae: tunnus, lento, label tai teksti" style="min-width:220px" aria-label="Hae viesteistä">
         <label style="margin:0" title="Poista valinta, niin näet myös yhteydenavaukset, maa-asemien omat lähetykset, kuittaukset ja yhteyskokeet."><input type="checkbox" id="acTextOnly"> Vain viestit, joissa on tekstiä</label>
-        <a href="#" id="acCfgLink" class="muted" style="margin-left:auto">Lähteet (dekooderit, acars_router)</a>
+        <button type="button" id="acDumpBtn" aria-expanded="false" aria-controls="acDump" style="margin-left:auto">Tallenna viestit tiedostoon…</button>
+        <a href="#" id="acCfgLink" class="muted">Lähteet (dekooderit, acars_router)</a>
+      </div>
+      <div id="acDump" hidden style="margin:6px 0 10px">
+        <div class="frow" style="align-items:center;gap:12px">
+          <label style="margin:0">Viestit ajalta <select class="filter" id="acDumpHours"><option value="1">1 h</option><option value="3" selected>3 h</option><option value="6">6 h</option><option value="12">12 h</option><option value="24">24 h</option></select></label>
+          <label style="margin:0"><input type="checkbox" id="acDumpOnly"> Vain viestit, joita ei tulkittu</label>
+          <button type="button" class="primary" id="acDumpGo">Tallenna tiedosto</button>
+        </div>
+        <div class="hint" id="acDumpMsg" role="status"></div>
+        <div class="hint">Väliaikainen apuväline viestien tulkin kehittämiseen. Mukana ovat viestit ohjelman käynnistyksestä alkaen, enintään vuorokauden ajalta. Oma sijaintisi ei ole mukana. Viestien teksteissä voi olla ihmisten nimiä, joten älä julkaise tiedostoa.</div>
       </div>
       <div id="acCfg" hidden style="margin:6px 0 10px">
         <div class="frow">
@@ -4230,7 +4243,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <div class="crep cwx" id="carTrip" hidden></div>
       <div class="crep cwx" id="carWx" hidden></div>
       <div class="crep cosp" id="carOsp" hidden></div>
-      <div class="cmsgh"><span>Viestit</span><span class="new" id="carNew" style="display:none"></span><button type="button" class="unhide" id="carUnhide" hidden></button></div>
+      <div class="cmsgh" id="carMsgH"><span>Viestit</span><span class="new" id="carNew" style="display:none"></span><button type="button" class="unhide" id="carUnhide" hidden></button></div>
       <div class="cmsgs" id="carMsgs"></div>
       <div class="cbtns"><button id="carSpeak">Lue ääneen</button><button id="carReply">Pikavastaus</button></div>
     </div>

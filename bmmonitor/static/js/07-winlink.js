@@ -508,7 +508,7 @@ function fillCarCfg() {
   $("carTrf").checked = c.traffic !== false; $("carPlanes").checked = !!c.planes; $("carShips").checked = !!c.ships;
   $("carCq").checked = !!c.cq; $("carRepOn").checked = !!c.repeaters; $("carIsOn").checked = !!c.aprs_is;
   $("carTrains").checked = !!c.trains; $("carRoadWx").checked = !!c.roadwx; $("carCams").checked = !!c.cams;
-  $("carOspOn").checked = c.hotspot !== false; $("carSize").value = ["s", "m", "l"].includes(c.size) ? c.size : "m";
+  $("carOspOn").checked = c.hotspot !== false; $("carSize").value = ["xs", "s", "m", "l"].includes(c.size) ? c.size : "m";
 }
 $("carSave").onclick = async () => {
   $("carErr").textContent = "";

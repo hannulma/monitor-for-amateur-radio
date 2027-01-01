@@ -55,6 +55,7 @@ DEFAULT_ADSB = {
     "url": "",               # Radarcape / oma vastaanotin: osoite lähiverkossa
     "km": 100,
     "alt": "all",            # korkeussuodatin
+    "msg_rows": 0,           # viimeisimmät ACARS/VDL2-viestit kartan alareunassa: 0 = ei näytetä, 1–3 riviä
     "hide_ground": True,
     "labels": True,          # tunnus, tyyppi ja korkeus symbolin vieressä (zoomilla)
     "icon": "normal",        # kuvakkeiden koko: small / normal / large
@@ -77,6 +78,10 @@ def normalize_adsb(new: dict, old: dict) -> dict:
         if new["net"] not in NET_URL:
             raise ValueError(tr("Virheellinen valinta"))
         out["net"] = new["net"]
+    if "msg_rows" in new:
+        if new["msg_rows"] not in (0, 1, 2, 3) or isinstance(new["msg_rows"], bool):
+            raise ValueError(tr("Virheellinen valinta"))
+        out["msg_rows"] = new["msg_rows"]
     if "icon" in new:
         if new["icon"] not in ("small", "normal", "large"):
             raise ValueError(tr("Virheellinen valinta"))

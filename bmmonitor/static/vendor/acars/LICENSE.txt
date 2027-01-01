@@ -49,3 +49,4 @@ THE SOFTWARE.
 
 ----
 airports.json: OurAirports (https://ourairports.com/data/), public domain (Unlicense). tools/make_airports.py
+airlines.json: Virtual Radar Server standing-data (https://github.com/vradarserver/standing-data), CC0 1.0. tools/make_airlines.py

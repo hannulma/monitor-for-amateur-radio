@@ -3841,6 +3841,22 @@
     "lentopinta {n}": "flight level {n}",
     "reittipisteitä {n}": "waypoints {n}",
     "(avattu pakatusta viestistä)": "(opened from a packed message)",
+    "Yhtiö lentotunnuksen mukaan. Kone voi olla vuokrattu toiselta yhtiöltä.": "Airline according to the flight number. The aircraft may be leased from another airline.",
+    "Kootaan viestejä…": "Collecting messages…",
+    "Ei viestejä valitulta ajalta.": "No messages from the selected period.",
+    "Tallennettu {f}: {n} viestiä, tulkitsematta jäi {k} erilaista. Vanhin viesti {t}.": "Saved {f}: {n} messages, {k} different ones were not interpreted. Oldest message {t}.",
+    "2 viestiä": "2 messages",
+    "3 viestiä": "3 messages",
+    "Erittäin pieni": "Very small",
+    "Tallenna tiedosto": "Save file",
+    "Tallenna viestit tiedostoon…": "Save messages to a file…",
+    "Vain viestit, joita ei tulkittu": "Only messages that were not interpreted",
+    "Viestien vastaanotto on pois päältä. Saat sen päälle kohdasta Valvonta → Lentokoneiden viestit.": "Receiving messages is off. Turn it on in Monitoring → Aircraft messages.",
+    "Viestit ajalta": "Messages from the last",
+    "Viimeisimmät viestit kartan alareunassa": "Latest messages at the bottom of the map",
+    "Viimeisimmät viestit lentokoneista": "Latest messages from aircraft",
+    "Väliaikainen apuväline viestien tulkin kehittämiseen. Mukana ovat viestit ohjelman käynnistyksestä alkaen, enintään vuorokauden ajalta. Oma sijaintisi ei ole mukana. Viestien teksteissä voi olla ihmisten nimiä, joten älä julkaise tiedostoa.": "A temporary tool for developing the message interpreter. It includes messages received since the program was started, from at most the last 24 hours. Your own location is not included. The message texts may contain names of people, so do not publish the file.",
+    "ei näytetä": "not shown",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

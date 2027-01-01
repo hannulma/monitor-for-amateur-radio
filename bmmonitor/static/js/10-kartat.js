@@ -2195,7 +2195,7 @@ function renderAdsb() {
   $("covAdsbLegend").innerHTML = on ? `<span class="stalegend">${lk("heavy", "Laajarunko")}${lk("jet", "Suihkukone")}${lk("turboprop", "Potkuriturbiini")}`
     + `${lk("heli", "Helikopteri")}${lk("light", "Pienkone")}${lk("glider", "Purjekone")}`
     + (adsbMsgN ? `<span>${sw("#7e57c2")} ${esc(T("Paikka viestistä (ACARS/VDL2)"))}</span>` : "") + `<span>${sw("#9e9e9e")} ${esc(T("Maassa"))}</span><span>${sw("#c62828")} ${esc(T("Hätäkoodi (7500, 7600, 7700)"))}</span></span>` : "";
-  adsbStatus();
+  adsbStatus(); acBar();
 }
 document.addEventListener("click", e => {
   const f = e.target.closest("[data-follow]"); if (!f) return;
@@ -2230,6 +2230,7 @@ function fillAdsbFilter() {
   $("adsbOwn").checked = own && c.own_only !== false; $("adsbOwn").disabled = !own; $("adsbOwnL").classList.toggle("muted", !own);
   $("adsbOwnHint").textContent = own ? "" : T("Koneet tulevat nyt vain verkosta. Valitse tikun käytöksi Lentokoneet kohdassa Ohjelma → SDR-tikku.");
   $("adsbOwnHint").style.display = own ? "none" : "";
+  $("adsbMsgRows").value = String(+c.msg_rows || 0); $("adsbMsgHint").style.display = S.acars && S.acars.enabled ? "none" : "";
   $("adsbMsg").checked = c.msg_pos !== false; $("adsbGround").checked = c.hide_ground !== false; $("adsbLabels").checked = c.labels !== false;
 }
 async function adsbSaveOwn(only) {          // vain oma vastaanotin / myös verkon koneet

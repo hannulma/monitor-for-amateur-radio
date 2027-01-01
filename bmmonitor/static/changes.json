@@ -6,6 +6,22 @@
       "date": "2027-01-01",
       "new": [
         {
+          "fi": "APRS-kartan alareunaan voi valita yhden, kaksi tai kolme viimeisintä lentokoneiden viestiä selkokielellä (Lentokoneet ▾ → Viimeisimmät viestit kartan alareunassa). Kenttä näkyy myös, kun kartta on koko ruudulla. Napsauta viestiä, niin kone avautuu kartalla.",
+          "en": "The latest one, two or three aircraft messages can be shown in plain language at the bottom of the APRS map (Aircraft ▾ → Latest messages at the bottom of the map). The field is also visible when the map is in full screen. Click a message to open the aircraft on the map."
+        },
+        {
+          "fi": "Lentokoneiden viestien luettelossa lentonumeron alla on lentoyhtiön nimi. Hakukenttä löytää viestit myös yhtiön nimellä.",
+          "en": "The list of aircraft messages shows the airline's name under the flight number. The search field also finds messages by the airline's name."
+        },
+        {
+          "fi": "Autonäkymän tekstikooksi voi valita myös erittäin pienen.",
+          "en": "The text size in the car view can also be set to very small."
+        },
+        {
+          "fi": "Väliaikainen painike Tallenna viestit tiedostoon…: viime tuntien lentokoneviestit tiedostoon viestien tulkin kehittämistä varten. Tiedosto kertoo, mitkä viestit jäivät tulkitsematta. Viesteissä voi olla ihmisten nimiä, joten älä julkaise tiedostoa.",
+          "en": "A temporary button, Save messages to a file…: aircraft messages of the last hours to a file for developing the message interpreter. The file tells which messages were not interpreted. Messages may contain names of people, so do not publish the file."
+        },
+        {
           "fi": "Airbus A350 -koneiden pakattujen viestien sisältö näkyy avattuna eikä enää merkkisotkuna. Tilatiedoista näet paikan, korkeuden, tuulen, polttoaineen ja painon, ja kone näkyy niiden perusteella myös kartalla.",
           "en": "The content of packed messages from Airbus A350 aircraft is shown opened instead of as scrambled characters. The status data shows position, altitude, wind, fuel and weight, and the aircraft also appears on the map from it."
         },
@@ -31,6 +47,10 @@
         }
       ],
       "fixed": [
+        {
+          "fi": "Autonäkymän sivupalstaa voi vierittää, kun osiot eivät mahdu näytölle, esimerkiksi iPadilla. Viestit eivät enää jää piiloon, ja Lue ääneen ja Pikavastaus pysyvät näkyvissä.",
+          "en": "The side panel of the car view can be scrolled when its sections do not fit on the screen, for example on an iPad. Messages are no longer hidden, and Read aloud and Quick reply stay visible."
+        },
         {
           "fi": "Koneen ilmoitus saapumisajasta näkyi otsikolla Sijaintiraportti. Nyt otsikko on Arvioitu saapumisaika.",
           "en": "An aircraft's arrival time message had the title Position report. The title is now Estimated time of arrival."

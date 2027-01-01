@@ -342,7 +342,8 @@ and undocumented; the integration follows Pat 1.0.
   In Finland and Sweden optionally also road weather cameras on the map; there and in Lithuania **driving conditions** from the nearest road
   weather station (air and road surface temperature, road condition, wind, visibility; a red warning about slippery roads,
   also spoken if *Read aloud* is on), in Finland also trains. Fintraffic Digitraffic, Trafikverket and Via Lietuva.
-  The size of text and sections (Small, Normal, Large) is chosen in the same place; a smaller size leaves more room for the map.
+  The size of text and sections (Very small, Small, Normal, Large) is chosen in the same place; a smaller size leaves more room for the map.
+  The side panel scrolls when its sections do not fit; *Read aloud* and *Quick reply* stay visible.
   Optionally APRS-IS stations around the car (30 km): the APRS-IS filter follows the car's position.
 - **Road traffic messages on the APRS map** (layer *Road traffic*): the active messages matching the Services tab's road
   traffic filters (radius, regions, roads, message types) as markers and road sections; a marker shows a short
@@ -430,7 +431,10 @@ and undocumented; the integration follows Pat 1.0.
 - **Aircraft messages (ACARS/VDL2)** from your own SDR receiver on the local network: acarsdec, dumpvdl2 or vdlm2dec sends
   JSON messages to the app over UDP (default ports 5550 and 5555), or the app reads the TCP ports of acars_router in an
   ACARS Hub setup (15550, 15555, 15556). A searchable list, optionally only messages with text; an aircraft's latest
-  messages also appear in its card on the APRS map. Messages stay in this app only (in memory, at most 500) and are not forwarded.
+  messages also appear in its card on the APRS map. Messages stay in this app only (in memory, at most 500 in the list) and are not forwarded.
+  The airline's name is shown under the flight number when the code is unambiguous. In *Aircraft ▾* you can choose to show the latest one, two or three
+  messages at the bottom of the APRS map; a click opens the aircraft on the map. *Save messages to a file…* is a temporary tool for developing
+  the interpreter: it saves the messages of the last hours and marks the ones that were not interpreted. Messages may contain names of people, so do not publish the file.
   A recognised message is explained in plain language (for example *Engine take-off report · Helsinki → Berlin*), and *Show details*
   opens it as a table. This happens in your own browser. Not every message can be interpreted and an interpretation can be wrong, so
   the original message is always shown. A long message is shortened, and *Show whole message* opens the rest. The parts of an
@@ -887,7 +891,8 @@ from tangrams/icons (MIT). Licenses are in bmmonitor/static/vendor/maplibre. Map
 (ODbL), basemap [Protomaps](https://protomaps.com).
 
 Aircraft messages are interpreted by [@airframes/acars-decoder](https://github.com/airframesio/acars-decoder-typescript) (MIT);
-airport names are from [OurAirports](https://ourairports.com/data/) (public domain). Licenses are in bmmonitor/static/vendor/acars.
+airport names are from [OurAirports](https://ourairports.com/data/) (public domain) and airline names from
+[Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (CC0). Licenses are in bmmonitor/static/vendor/acars.
 
 The DXCC entity list (bmmonitor/static/dxcc.json) is converted from [k0swe/dxcc-json](https://github.com/k0swe/dxcc-json)
 (Apache-2.0); the licence is in bmmonitor/static/dxcc.LICENSE.txt.
