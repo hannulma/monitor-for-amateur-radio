@@ -2,6 +2,42 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.58.0b1",
+      "date": "2027-01-01",
+      "new": [
+        {
+          "fi": "Airbus A350 -koneiden pakattujen viestien sisältö näkyy avattuna eikä enää merkkisotkuna. Tilatiedoista näet paikan, korkeuden, tuulen, polttoaineen ja painon, ja kone näkyy niiden perusteella myös kartalla.",
+          "en": "The content of packed messages from Airbus A350 aircraft is shown opened instead of as scrambled characters. The status data shows position, altitude, wind, fuel and weight, and the aircraft also appears on the map from it."
+        },
+        {
+          "fi": "Kiinalaisten yhtiöiden koneiden (Air China, China Eastern) sijaintiraportit näkyvät selkokielellä: paikka, korkeus, arvioitu saapuminen, tuuli ja polttoaine. Koneet näkyvät viestin perusteella myös kartalla.",
+          "en": "Position reports from aircraft of Chinese airlines (Air China, China Eastern) are shown in plain language: position, altitude, estimated arrival, wind and fuel. The aircraft also appear on the map from these messages."
+        },
+        {
+          "fi": "Boeing 737 -koneen moottoriraportit lentoonlähdöstä ja matkalennolta: kummankin moottorin kierrosluvut, pakokaasun lämpötila ja kulutus sekä koneen korkeus, nopeus ja paino (todennäköinen tulkinta).",
+          "en": "Engine reports from a Boeing 737 at take-off and in cruise: speeds, exhaust gas temperature and fuel flow of both engines, and the aircraft's altitude, speed and weight (probable interpretation)."
+        },
+        {
+          "fi": "Boeing 787 -koneen raportti moottorivalmistajalle: lento, reitti, aika ja moottorien sarjanumerot, myös vajaasta viestistä (todennäköinen tulkinta).",
+          "en": "Report from a Boeing 787 to the engine manufacturer: flight, route, time and engine serial numbers, also from an incomplete message (probable interpretation)."
+        },
+        {
+          "fi": "Ohjaajien kirjoittama teksti näkyy omana kohtanaan, ja matkustajien avustuskoodit, kuten WCHS (pyörätuoliapu), selitetään.",
+          "en": "Text written by the pilots has its own row, and passenger assistance codes such as WCHS (wheelchair) are explained."
+        },
+        {
+          "fi": "Ohjaajien tuulitietojen pyyntö näkyy selkokielellä, ja lopuillekin viestityypeille on nyt otsikko omalla kielelläsi.",
+          "en": "The pilots' request for wind data is shown in plain language, and the remaining message types now have a title in your language too."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Koneen ilmoitus saapumisajasta näkyi otsikolla Sijaintiraportti. Nyt otsikko on Arvioitu saapumisaika.",
+          "en": "An aircraft's arrival time message had the title Position report. The title is now Estimated time of arrival."
+        }
+      ]
+    },
+    {
       "v": "0.57.0",
       "date": "2027-01-01",
       "stable": true,

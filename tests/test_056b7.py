@@ -13,6 +13,7 @@ from bmmonitor.adsb import DEFAULT_ADSB, normalize_adsb
 ROOT = Path(__file__).parent.parent
 STATIC = Path(acars.__file__).parent / "static"
 JS = (STATIC / "js" / "23-tulkki.js").read_text("utf-8")
+MUODOT = (STATIC / "js" / "26-viestimuodot.js").read_text("utf-8")          # tulkin lisämuodot (0.58)
 MAP = (STATIC / "js" / "24-viestikoneet.js").read_text("utf-8")
 AIR, GS = {"addr": "461e2a", "type": "Aircraft", "status": "Airborne"}, {"addr": "10AB20", "type": "Ground station"}
 
@@ -99,7 +100,7 @@ def test_decoder_is_built_with_zlib():
 
 def node(expr: str):
     """Tulkin ja kartan puhtaat funktiot Nodessa ilman selainta."""
-    cut = JS[JS.index("const TK_ATA"):JS.index("function tkLoad")] + MAP[MAP.index("const MSG_POS_S"):]
+    cut = MUODOT + JS[JS.index("const TK_ATA"):JS.index("function tkLoad")] + MAP[MAP.index("const MSG_POS_S"):]
     stub = ("const T=(s,p)=>Object.entries(p||{}).reduce((x,[k,v])=>x.replace('{'+k+'}',v),s),tkClock=v=>'t'+v,tkPlace=c=>c,tkCity=c=>c,now=()=>10000,trailMin=()=>TR,D=(k,d)=>k.toFixed(d)+' km',aisAge=t=>'('+t+')';"
             "let TR=0,ACARS=[],ACAIR=[],ACGS=[],C={},tkState=2;const S={acars:{enabled:true}},adsbCfg=()=>C,covHome=()=>[60,25],tkRaw=m=>m.r?{raw:m.r}:null;"
             "const kmFrom=(h,a,b)=>Math.hypot((a-h[0])*111,(b-h[1])*55.5);")

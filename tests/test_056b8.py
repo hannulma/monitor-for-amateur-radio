@@ -11,6 +11,7 @@ from bmmonitor import acars, vdl2link
 
 STATIC = Path(acars.__file__).parent / "static"
 JS = (STATIC / "js" / "23-tulkki.js").read_text("utf-8")
+MUODOT = (STATIC / "js" / "26-viestimuodot.js").read_text("utf-8")          # tulkin lisämuodot (0.58)
 MAP = (STATIC / "js" / "24-viestikoneet.js").read_text("utf-8")
 SAMPLES = [json.loads(x) for x in (Path(__file__).parent / "data" / "adsc_v2.jsonl").read_text("utf-8").splitlines()]      # dumpvdl2 2.7.0:n tulostuskoodilla
 AIR, GS = {"addr": "461E2C", "type": "Aircraft", "status": "Airborne"}, {"addr": "10AB20", "type": "Ground station"}
@@ -88,7 +89,7 @@ def test_partial_row_tells_the_number_and_the_parts():
 
 def node(expr: str):
     """Tulkin puhtaat funktiot Nodessa; tkDec tuntee vain siivotun viestin."""
-    cut = JS[JS.index("const tkCache"):JS.index("function tkLoad")] + JS[JS.index("const tkNum"):JS.index("const tkShort")] + MAP[MAP.index("const airInfo"):MAP.index("function msgPlanes")] + MAP[MAP.index("function msgBearing"):MAP.index("function msgPopup")]
+    cut = MUODOT + JS[JS.index("const tkCache"):JS.index("function tkLoad")] + JS[JS.index("const tkNum"):JS.index("const tkShort")] + MAP[MAP.index("const airInfo"):MAP.index("function msgPlanes")] + MAP[MAP.index("function msgBearing"):MAP.index("function msgPopup")]
     stub = ("let ACAIR=[],ACGS=[{id:'10AB20',apt:'EFHK'}],tkState=2;const ACARS_LABEL={Q0:'yhteyskoe'},T=(s,p)=>Object.entries(p||{}).reduce((x,[k,v])=>x.replace('{'+k+'}',v),s),dec=s=>s.replace('.',','),esc=s=>String(s),LOC=()=>'fi',"
             "tkClock=v=>'t'+v,tkPlace=c=>c,tkCity=c=>c==='EDDB'?'Berlin':c,covHome=()=>[60,25],D=(k,d)=>k.toFixed(d)+' km',DIRS8=()=>['P','KO','I','KA','E','LO','L','LU'],kmFrom=(h,a,b)=>Math.hypot((a-h[0])*111,(b-h[1])*55.5),"
             "tkDec={decode:m=>m.text==='194524,34973,2124,   7.2,N 59.891 E 25.630'?{decoded:true,formatted:{description:'Position Report',items:[]},raw:{position:{latitude:59.891,longitude:25.63},altitude:34973,eta_time:77040}}:{decoded:false,formatted:{description:'Not Decoded'}}};")

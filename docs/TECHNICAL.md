@@ -642,6 +642,9 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   whose blocks are all heard out of order is completed by `_join()`, and a repeated block of a complete message is dropped.
 - **Airline formats read by the app (0.57)**: `tkRoute()` Finnair flight information, `tkMove()` Royal Air Maroc OT/ON/IN/CLS/OPN and the flight
   summary (fields are shown only when times and fuel add up; crew is only counted), `tkItt()` A220 report R641 (turbine temperature).
+  Since 0.58 in `26-viestimuodot.js`: `tkAirPos()` label 10/11 position reports (also used by the map), `tkCruise()` Boeing 737 engine reports in three layouts (shown only
+  when static and total temperature fit the Mach number), `tkPrm()` A350 status data, `tkWindReq()` REQPWI; `tkOpened()` gives the text that the library
+  unpacked from a MIAM (MA) message, and the row shows it instead of the packed one, `tkGenx()` GEnx reports to ILNGE7X, `tkSsr()` IATA assistance codes, `tkFree()` label 80 free text.
 - **Split MIAM files**: dumpvdl2 is built with zlib (inflate only, static), so libacars reassembles and unpacks files sent as "F" and "S"
   frames. `_file()` in `acars.py` keeps the parts on one row (`mf` = file id, `seg`) and takes the inner text and its label (`inner`)
   from the last part. Single-message MIAM ("T") is still unpacked in the browser.
