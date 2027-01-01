@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Monitor for Amateur Radio</title>
-<meta name="claude:search" content="Website for Monitor for Amateur Radio, a free open-source desktop app for radio amateurs on Windows, macOS and Linux. Visitors read about BrandMeister DMR monitoring, APRS, logging, propagation and satellites, watch two short videos, try the radio text commands and download the app. Blue design with an illustrated antenna mast, in Finnish, English and Swedish. Also known as Monitor for BrandMeister; product landing page, ham radio software.">
-<meta name="description" content="Ilmainen avoimen lähdekoodin ohjelma radioamatöörin asemalle: BrandMeister, APRS, loki, radiokeli ja satelliitit. Free open-source station software for Windows, macOS and Linux.">
+<meta name="claude:search" content="Website for Monitor for Amateur Radio, a free open-source desktop app for radio amateurs on Windows, macOS and Linux. Visitors read about BrandMeister DMR monitoring, APRS, SDR dongle reception with a waterfall, logging, propagation and satellites, watch two short videos, try the radio text commands and download the app. Blue design with an illustrated antenna mast, in Finnish, English and Swedish. Also known as Monitor for BrandMeister; product landing page, ham radio software.">
+<meta name="description" content="Ilmainen avoimen lähdekoodin ohjelma radioamatöörin asemalle: BrandMeister, APRS, SDR-tikku, loki, radiokeli ja satelliitit. Free open-source station software for Windows, macOS and Linux.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta property="og:title" content="Monitor for Amateur Radio">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hannulma.github.io/monitor-for-amateur-radio/">
-<meta property="og:description" content="BrandMeister, APRS, contact log, propagation and satellites in one free, open-source program for Windows, macOS and Linux.">
+<meta property="og:description" content="BrandMeister, APRS, SDR dongle reception, contact log, propagation and satellites in one free, open-source program for Windows, macOS and Linux.">
 <meta property="og:image" content="https://hannulma.github.io/monitor-for-amateur-radio/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://hannulma.github.io/monitor-for-amateur-radio/">
@@ -42,17 +42,18 @@ img{max-width:100%;height:auto;display:block}
 .top{position:sticky;top:0;z-index:9;background:#083da8;color:#fff;display:flex;align-items:center;gap:8px 26px;padding:8px max(20px,calc((100vw - 1200px)/2));min-height:62px}
 .top a{color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:10px 0}.top nav a:hover{text-decoration:underline}
 .top .name{display:flex;align-items:center;gap:10px;font:800 18px "Red Hat Display",system-ui,sans-serif;flex:1 1 0;margin-right:auto}
-.top nav{display:flex;gap:24px}
+.top nav{display:flex;gap:24px;white-space:nowrap}
 .lang{display:flex;border:1.5px solid #ffffff8c;border-radius:9px;overflow:hidden;flex:none}
 .lang button{border:0;background:none;color:#fff;font:700 15px "Red Hat Text",system-ui,sans-serif;min-width:44px;min-height:42px;cursor:pointer}
 .lang button[aria-pressed=true]{background:#fff;color:#083da8}
-@media(max-width:860px){.top{position:static;flex-wrap:wrap}.top nav{order:3;width:100%;overflow-x:auto;gap:22px;border-top:1px solid #ffffff40}.top nav a{flex:none}html{scroll-padding-top:0}}
+@media(max-width:1060px){.top{position:static;flex-wrap:wrap}.top nav{order:3;width:100%;overflow-x:auto;gap:22px;border-top:1px solid #ffffff40}.top nav a{flex:none}html{scroll-padding-top:0}}
 @media(max-width:420px){.top .name span{font-size:16px;line-height:1.1}}
 </style>
 <header class="top">
   <a class="name" href="#top"><svg width="34" height="34" viewBox="96 90 320 350" aria-hidden="true"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="26"><path d="M164 123A120 120 0 0 0 164 277M348 123A120 120 0 0 1 348 277" opacity=".6"/><path d="M202 155A70 70 0 0 0 202 245M310 155A70 70 0 0 1 310 245M256 226V300L192 424M256 300L320 424M222 366H290"/></g><circle cx="256" cy="200" r="28" fill="#fff"/></svg><span>Monitor for Amateur Radio</span></a>
   <nav aria-label="{{Osiot||Sections||Avsnitt}}">
     <a href="#features">{{Ominaisuudet||Features||Funktioner}}</a>
+    <a href="#sdr">{{SDR-tikku||SDR dongle||SDR-dongel}}</a>
     <a href="#commands">{{Radiokomennot||Radio commands||Radiokommandon}}</a>
     <a href="#radios">{{Radiot||Radios||Radioapparater}}</a>
     <a href="#faq">{{Kysymykset||Questions||Frågor}}</a>
@@ -96,9 +97,9 @@ img{max-width:100%;height:auto;display:block}
   </svg>
   <div class="copy">
     <h1>Monitor for Amateur Radio</h1>
-    <p class="lead">{{BrandMeister, APRS, yhteysloki, radiokeli ja satelliitit samassa ohjelmassa. Ilmainen ja avointa lähdekoodia.||BrandMeister, APRS, contact log, propagation and satellites in one program. Free and open source.||BrandMeister, APRS, loggbok, vågutbredning och satelliter i ett och samma program. Gratis och med öppen källkod.}}</p>
+    <p class="lead">{{BrandMeister, APRS, SDR-vastaanotto, yhteysloki ja radiokeli samassa ohjelmassa. Ilmainen ja avointa lähdekoodia.||BrandMeister, APRS, SDR reception, contact log and propagation in one program. Free and open source.||BrandMeister, APRS, SDR-mottagning, loggbok och vågutbredning i ett och samma program. Gratis och med öppen källkod.}}</p>
     <div class="cta"><a class="btn white" id="main-dl" href="#download">{{Lataa ohjelma||Download||Ladda ner}}</a><a class="btn line" href="https://github.com/hannulma/monitor-for-amateur-radio">{{Lähdekoodi GitHubissa||Source on GitHub||Källkod på GitHub}}</a></div>
-    <p class="ver">{{Vakaa versio||Stable release||Stabil version}} <span class="v">0.57.0</span>. Windows, macOS, Linux.</p>
+    <p class="ver">{{Vakaa versio||Stable release||Stabil version}} <span class="v">0.58.0</span>. Windows, macOS, Linux.</p>
   </div>
   <div class="shot">[[brandmeister|BrandMeister-välilehti: seuratut puheryhmät, käynnissä oleva lähetys ja viimeisimmät puhelut||BrandMeister tab: monitored talkgroups, a transmission in progress and recent calls||Fliken BrandMeister: övervakade talgrupper, en pågående sändning och de senaste anropen|1600|958|eager]]</div>
 </section>
@@ -126,7 +127,7 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
   <div>
     <h2>{{Näet heti, kuka puhuu ja missä||See who is talking, and where||Se direkt vem som pratar och var}}</h2>
     <p class="lead">{{Valitse BrandMeisterin puheryhmät numerolla tai jokerimerkillä: 244* seuraa kaikkia 244-alkuisia ryhmiä.||Pick BrandMeister talkgroups by number or wildcard: 244* follows every group that starts with 244.||Välj BrandMeisters talgrupper med nummer eller jokertecken: 240* följer alla grupper som börjar på 240.}}</p>
-    <p class="note" style="margin-top:22px">{{Sivuston kuvat ovat ohjelman demotilasta. Kutsut ja liikenne ovat keksittyjä.||Screenshots show the program's demo mode. Callsigns and traffic are made up.||Bilderna visar programmets demoläge. Anropssignaler och trafik är påhittade.}}</p>
+    <p class="note" style="margin-top:22px">{{Sivuston kuvissa kutsut, lennot, viestit ja liikenne ovat keksittyjä.||The callsigns, flights, messages and traffic in the screenshots are made up.||Anropssignaler, flygningar, meddelanden och trafik i bilderna är påhittade.}}</p>
   </div>
   <div class="facts">
     <div><h3>{{Kuuntelu||Live audio||Lyssna direkt}}</h3><p>{{Kuuntele yhtä tai useaa puheryhmää suoraan ohjelmassa.||Listen to one or several talkgroups inside the program.||Lyssna på en eller flera talgrupper direkt i programmet.}}</p></div>
@@ -134,6 +135,40 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
     <div><h3>{{Netit ja check-in||Nets and check-ins||Nät och incheckning}}</h3><p>{{Päivän netit omassa ajassa. Kirjaa kierroksen asemat, halutessa yhteiseen Google-taulukkoon.||Today's nets in your local time. Log the round, in a shared Google Sheet if you like.||Dagens nät i din lokala tid. Logga stationerna, om du vill i ett delat Google-kalkylark.}}</p></div>
     <div><h3>{{Tilastot ja toistinkartta||Statistics and repeater map||Statistik och repeaterkarta}}</h3><p>{{Vilkkaimmat ryhmät, eniten puhuneet ja liikenne kartalla toistimen kohdalla.||Busiest groups, top talkers and traffic on a map at each repeater.||De livligaste grupperna, de som pratat mest och trafiken på kartan vid varje repeater.}}</p></div>
   </div>
+</section>
+
+<style>
+.sdr{background:linear-gradient(170deg,#062a78,#0a3f9f 60%,#0b4fd6);color:#fff}
+.sdr .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px clamp(32px,6vw,88px);align-items:end;margin-bottom:40px}.sdr .head .lead{margin:0}
+.sdr .cap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:8px clamp(24px,4vw,56px);margin:24px 0 0}.sdr h3{font-size:24px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(24px,3.4vw,48px);margin-top:56px}.duo h3{margin-top:22px}.duo p{margin-top:8px}
+.uses{list-style:none;margin:52px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 32px}.uses li{border-top:2px solid #6db8ff;padding-top:14px;font-size:16px;color:#d6e6ff}.uses b{display:block;color:#fff;font-size:18px}
+.sdr .fine{font-size:15px;margin-top:36px;color:#d6e6ff;max-width:80ch}
+@media(max-width:860px){.sdr .head,.sdr .cap,.duo{grid-template-columns:minmax(0,1fr)}.uses{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.uses{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band sdr" id="sdr">
+  <div class="head">
+    <h2>{{Ei radiota? <span style="white-space:nowrap">SDR-tikku</span> riittää||No radio? An SDR dongle will do||Ingen radio? Det räcker med en SDR-dongel}}</h2>
+    <p class="lead">{{Kytke edullinen RTL-SDR-tikku tietokoneeseen ja valitse, mitä se kuuntelee: laivoja, lentokoneita, APRS:ää tai radioamatööribandeja. Purkuohjelmat tulevat mukana.||Plug an inexpensive RTL-SDR dongle into your computer and choose what it listens to: ships, aircraft, APRS or the amateur bands. The decoders are included.||Anslut en billig RTL-SDR-dongel till datorn och välj vad den ska lyssna på: fartyg, flygplan, APRS eller amatörradiobanden. Avkodarna ingår.}}</p>
+  </div>
+  <div class="shot">[[vesiputous|Kuuntelu SDR-tikulla: 20 metrin bandin vesiputous, bandien ja lähetelajien painikkeet ja FT8-viestit||Listening with the SDR dongle: waterfall of the 20 m band, buttons for bands and modes, and FT8 messages||Lyssning med SDR-dongeln: vattenfall över 20-metersbandet, knappar för band och sändningsslag samt FT8-meddelanden|1555|889]]</div>
+  <div class="cap"><h3>{{Näe bandi, napsauta signaalia||See the band, click a signal||Se bandet, klicka på en signal}}</h3>
+    <p>{{Vesiputous näyttää enintään 1 MHz kerralla. Kuuntele selaimessa SSB:tä, CW:tä ja AM:ää tai FM:ää 2 metrillä ja 70 senttimetrillä. FT8- ja FT4-viestit tulevat suoraan listalle.||The waterfall shows up to 1 MHz at a time. Listen in your browser to SSB, CW and AM, or to FM on 2 m and 70 cm. FT8 and FT4 messages appear in a list.||Vattenfallet visar upp till 1 MHz åt gången. Lyssna i webbläsaren på SSB, CW och AM, eller på FM på 2 m och 70 cm. FT8- och FT4-meddelanden visas i en lista.}}</p></div>
+  <div class="duo">
+    <div><div class="shot">[[kartta|APRS-kartta koko ruudulla: laivat, lentokoneet ja kolme viimeisintä lentokoneen viestiä alareunassa||APRS map in full screen: ships, aircraft and the three latest aircraft messages at the bottom||APRS-karta i helskärm: fartyg, flygplan och de tre senaste flygplansmeddelandena längst ned|1350|900]]</div>
+      <h3>{{Laivat ja lentokoneet kartalla||Ships and aircraft on the map||Fartyg och flygplan på kartan}}</h3>
+      <p>{{Mitä antennisi kuulee, näkyy kartalla. Viimeisimmät lentokoneiden viestit voi avata kartan alareunaan.||What your antenna hears appears on the map. The latest aircraft messages can be shown along the bottom.||Det din antenn hör visas på kartan. De senaste flygplansmeddelandena kan visas längst ned.}}</p></div>
+    <div><div class="shot">[[viestit|Lentokoneiden viestit selkokielellä: sijainti, laskeutumisen tiedot taulukkona, sää ja arvioitu saapumisaika||Aircraft messages in plain language: position, landing details in a table, weather and estimated arrival||Flygplansmeddelanden i klartext: position, landningens uppgifter i en tabell, väder och beräknad ankomst|1355|885]]</div>
+      <h3>{{Lentokoneiden viestit selkokielellä||Aircraft messages in plain language||Flygplansmeddelanden i klartext}}</h3>
+      <p>{{Lähdöt, saapumiset, sijainnit, sää ja tekniset raportit. Valitse itse, mitä lajeja näytetään. Kaikkia viestejä ei voi tulkita, ja alkuperäinen teksti näkyy aina.||Departures, arrivals, positions, weather and technical reports. Choose which types to show. Not every message can be interpreted, and the original text is always shown.||Avgångar, ankomster, positioner, väder och tekniska rapporter. Välj vilka typer som visas. Alla meddelanden kan inte tolkas, och originaltexten visas alltid.}}</p></div>
+  </div>
+  <ul class="uses">
+    <li><b>{{Laivat||Ships||Fartyg}}</b> {{AIS: sijainnit, tekstiviestit ja turvalaitteet||AIS: positions, text messages and aids to navigation||AIS: positioner, textmeddelanden och sjömärken}}</li>
+    <li><b>{{Lentokoneet||Aircraft||Flygplan}}</b> {{ADS-B-sijainnit sekä VDL2- ja ACARS-viestit||ADS-B positions, VDL2 and ACARS messages||ADS-B-positioner samt VDL2- och ACARS-meddelanden}}</li>
+    <li><b>APRS</b> {{Kuin vain vastaanottava radio, myös iGatena||Like a receive-only radio, also as an iGate||Som en radio för enbart mottagning, även som iGate}}</li>
+    <li><b>{{HF, 2 m ja 70 cm||HF, 2 m and 70 cm||HF, 2 m och 70 cm}}</b> {{Puhe, CW ja digi, myös WSJT-X:lle||Voice, CW and digital, also for WSJT-X||Tal, CW och digitalt, även för WSJT-X}}</li>
+  </ul>
+  <p class="fine">{{Yksi tikku kuuntelee yhtä asiaa kerrallaan tai lentokoneita ja niiden viestejä vuorotellen. Kahdella tikulla kuulet kahta yhtä aikaa. Antennin pitää sopia taajuudelle, ja HF vaatii tikun, jossa on HF-tulo. Windowsissa tikulle vaihdetaan kerran ajuri. Airspy R2 ja Mini: kokeellinen.||One dongle listens to one thing at a time, or to aircraft and their messages in turns. Two dongles hear two things at once. The antenna must suit the frequency, and HF needs a dongle with an HF input. On Windows the dongle needs a driver change once. Airspy R2 and Mini: experimental.||En dongel lyssnar på en sak i taget, eller på flygplan och deras meddelanden turvis. Med två donglar hör du två saker samtidigt. Antennen måste passa frekvensen, och HF kräver en dongel med HF-ingång. I Windows byter du dongelns drivrutin en gång. Airspy R2 och Mini: experimentellt.}}</p>
 </section>
 
 <style>
@@ -281,20 +316,6 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
 .rad .grid div{border-top:2px solid #6db8ff;padding-top:16px}.rad .grid p{margin-top:8px;font-size:16px;color:#d6e6ff}
 @media(max-width:860px){.rad .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.rad .grid{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="band bm" id="sdr" style="background:var(--ice)">
-  <div>
-    <h2>{{Ei radiota? <span style="white-space:nowrap">SDR-tikku</span> riittää||No radio? An SDR dongle will do||Ingen radio? Det räcker med en SDR-sticka}}</h2>
-    <p class="lead">{{Kytke edullinen RTL-SDR-tikku tietokoneeseen ja valitse, mitä se kuuntelee. Purkuohjelmat tulevat mukana.||Plug an inexpensive RTL-SDR dongle into your computer and choose what it listens to. The decoders are included.||Anslut en billig RTL-SDR-sticka till datorn och välj vad den ska lyssna på. Avkodarna ingår.}}</p>
-    <p class="note" style="margin-top:22px">{{Tikku kuuntelee yhtä käyttöä kerrallaan tai lentokoneita ja niiden viestejä vuorotellen. Windowsissa tikulle vaihdetaan kerran ajuri. Airspy R2 ja Mini: kokeellinen.||A dongle listens to one thing at a time, or to aircraft and their messages in turns. On Windows the dongle needs a driver change once. Airspy R2 and Mini: experimental.||En sticka lyssnar på en sak i taget, eller på flygplan och deras meddelanden turvis. I Windows byter du stickans drivrutin en gång. Airspy R2 och Mini: experimentellt.}}</p>
-  </div>
-  <div class="facts">
-    <div><h3>{{Laivat||Ships||Fartyg}}</h3><p>{{AIS-vastaanotto omalla antennilla: laivat kartalla ja tekstiviestit listalla.||AIS reception with your own antenna: ships on the map and text messages in a list.||AIS-mottagning med egen antenn: fartyg på kartan och textmeddelanden i en lista.}}</p></div>
-    <div><h3>{{Lentokoneet||Aircraft||Flygplan}}</h3><p>{{Koneiden sijainnit (ADS-B) ja viestit (VDL2 ja ACARS). Monet viestit näkyvät selkokielellä: lähdöt, saapumiset, sää ja varoitukset.||Aircraft positions (ADS-B) and messages (VDL2 and ACARS). Many messages are shown in plain language: departures, arrivals, weather and warnings.||Flygplanens positioner (ADS-B) och meddelanden (VDL2 och ACARS). Många meddelanden visas i klartext: avgångar, ankomster, väder och varningar.}}</p></div>
-    <div><h3>APRS</h3><p>{{Tikku toimii kuin vain vastaanottava radio, myös iGatena.||The dongle works like a receive-only radio, also as an iGate.||Stickan fungerar som en radio för enbart mottagning, även som iGate.}}</p></div>
-    <div><h3>{{HF, 2 m ja 70 cm||HF, 2 m and 70 cm||HF, 2 m och 70 cm}}</h3><p>{{Kuuntele selaimessa ja napsauta signaalia vesiputouksesta: SSB, CW, AM ja FM sekä FT8- ja FT4-viestit. HF vaatii HF-antennin ja tikun, jossa on HF-tulo.||Listen in your browser and click a signal on the waterfall: SSB, CW, AM and FM, plus FT8 and FT4 messages. HF needs an HF antenna and a dongle with an HF input.||Lyssna i webbläsaren och klicka på en signal i vattenfallet: SSB, CW, AM och FM samt FT8- och FT4-meddelanden. HF kräver en HF-antenn och en sticka med HF-ingång.}}</p></div>
-  </div>
-</section>
-
 <section class="band rad" id="radios">
   <h2>{{Toimii radiolla, joka sinulla jo on||Works with the radio you already own||Fungerar med radion du redan har}}</h2>
   <p class="lead">{{BrandMeister-seuranta ei tarvitse radiota lainkaan. APRS:ää varten voit liittää useamman radion yhtä aikaa, myös eri kaistoille. Signaalin reitti -kaavio näyttää, mitä kautta paketit kulkevat ja missä yhteys on poikki. CAT-ohjattavan radion taajuutta säädät ohjelman radiopaneelista.||BrandMeister monitoring needs no radio at all. For APRS you can connect several radios at once, also on different bands. The Signal path diagram shows which way packets travel and where a connection is broken. A CAT-controlled radio is tuned from the app's radio panel.||För att följa BrandMeister behövs ingen radio alls. För APRS kan du ansluta flera radioapparater samtidigt, även på olika band. Diagrammet Signalens väg visar hur paketen går och var en förbindelse är bruten. En CAT-styrd radio ställer du in från programmets radiopanel.}}</p>
@@ -319,18 +340,18 @@ video{width:100%;height:auto;aspect-ratio:16/9;display:block;border-radius:14px;
 </style>
 <section class="band dl" id="download">
   <h2>{{Lataa Monitor for Amateur Radio||Download Monitor for Amateur Radio||Ladda ner Monitor for Amateur Radio}}</h2>
-  <p class="lead">{{Vakaa versio <span class="v">0.57.0</span>. Jatkossa ohjelma kertoo itse uusista versioista.||Stable release <span class="v">0.57.0</span>. After that, the program tells you about new versions itself.||Stabil version <span class="v">0.57.0</span>. Därefter säger programmet själv till när det finns en ny version.}}</p>
+  <p class="lead">{{Vakaa versio <span class="v">0.58.0</span>. Jatkossa ohjelma kertoo itse uusista versioista.||Stable release <span class="v">0.58.0</span>. After that, the program tells you about new versions itself.||Stabil version <span class="v">0.58.0</span>. Därefter säger programmet själv till när det finns en ny version.}}</p>
   <div class="os">
     <article id="os-win"><h3>Windows</h3><p>{{Windows 10 ja 11||Windows 10 and 11||Windows 10 och 11}}</p>
-      <a class="btn white" data-f="windows-setup.exe" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.57.0/MonitorForBrandMeister-0.57.0-windows-setup.exe">{{Asennusohjelma||Installer||Installationsfil}} (.exe)</a>
-      <p><a data-f="windows-portable.zip" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.57.0/MonitorForBrandMeister-0.57.0-windows-portable.zip">{{Ilman asennusta (.zip)||Portable version (.zip)||Utan installation (.zip)}}</a></p>
+      <a class="btn white" data-f="windows-setup.exe" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.58.0/MonitorForBrandMeister-0.58.0-windows-setup.exe">{{Asennusohjelma||Installer||Installationsfil}} (.exe)</a>
+      <p><a data-f="windows-portable.zip" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.58.0/MonitorForBrandMeister-0.58.0-windows-portable.zip">{{Ilman asennusta (.zip)||Portable version (.zip)||Utan installation (.zip)}}</a></p>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Windows varoittaa allekirjoittamattomasta ohjelmasta. Valitse Lisätietoja ja sitten Suorita silti.||Windows warns about an unsigned program. Choose More info, then Run anyway.||Windows varnar för att programmet är osignerat. Välj Mer information och sedan Kör ändå.}}</p></article>
     <article id="os-mac"><h3>macOS</h3><p>{{macOS 11 tai uudempi, Intel ja Apple Silicon||macOS 11 or later, Intel and Apple silicon||macOS 11 eller senare, Intel och Apple Silicon}}</p>
-      <a class="btn white" data-f="macos-universal.dmg" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.57.0/MonitorForBrandMeister-0.57.0-macos-universal.dmg">{{Levykuva||Disk image||Skivavbild}} (.dmg)</a>
+      <a class="btn white" data-f="macos-universal.dmg" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.58.0/MonitorForBrandMeister-0.58.0-macos-universal.dmg">{{Levykuva||Disk image||Skivavbild}} (.dmg)</a>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Vedä ohjelma Ohjelmat-kansioon ja avaa se. Kun macOS estää avaamisen, mene kohtaan Järjestelmäasetukset → Tietosuoja ja turvallisuus → Avaa silti.||Drag the program to Applications and open it. When macOS blocks it, go to System Settings → Privacy & Security → Open Anyway.||Dra programmet till mappen Program och öppna det. När macOS stoppar det går du till Systeminställningar → Integritet och säkerhet → Öppna ändå.}}</p></article>
     <article id="os-lin"><h3>Linux</h3><p>{{x86_64 sekä arm64 (Raspberry Pi 4/5, 64-bittinen)||x86_64 and arm64 (Raspberry Pi 4/5, 64-bit)||x86_64 och arm64 (Raspberry Pi 4/5, 64-bitars)}}</p>
-      <a class="btn white" data-f="linux-x86_64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.57.0/MonitorForBrandMeister-0.57.0-linux-x86_64.tar.gz">{{Paketti||Archive||Paket}} x86_64 (.tar.gz)</a>
-      <p><a data-f="linux-arm64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.57.0/MonitorForBrandMeister-0.57.0-linux-arm64.tar.gz">{{Raspberry Pi / arm64 (.tar.gz, kokeellinen)||Raspberry Pi / arm64 (.tar.gz, experimental)||Raspberry Pi / arm64 (.tar.gz, experimentellt)}}</a></p>
+      <a class="btn white" data-f="linux-x86_64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.58.0/MonitorForBrandMeister-0.58.0-linux-x86_64.tar.gz">{{Paketti||Archive||Paket}} x86_64 (.tar.gz)</a>
+      <p><a data-f="linux-arm64.tar.gz" href="https://github.com/hannulma/monitor-for-amateur-radio/releases/download/v0.58.0/MonitorForBrandMeister-0.58.0-linux-arm64.tar.gz">{{Raspberry Pi / arm64 (.tar.gz, kokeellinen)||Raspberry Pi / arm64 (.tar.gz, experimental)||Raspberry Pi / arm64 (.tar.gz, experimentellt)}}</a></p>
       <h4>{{Ensimmäinen käynnistys||First start||Första starten}}</h4><p>{{Pura paketti ja käynnistä ohjelma. Se avautuu selaimeen ja lisää käynnistimen sovellusvalikkoon.||Unpack the archive and start the program. It opens in your browser and adds a launcher to the app menu.||Packa upp paketet och starta programmet. Det öppnas i webbläsaren och lägger till en genväg i programmenyn.}}</p>
       <code>./monitor-for-brandmeister/monitor-for-brandmeister</code></article>
   </div>
