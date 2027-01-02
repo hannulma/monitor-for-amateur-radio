@@ -4232,5 +4232,11 @@ window.I18N_LANGS.sv = {
     "Started at about {t}.": "Började ungefär kl. {t}.",
     "About {n} % of the usual is heard. The program is checking whether it continues.": "Ungefär {n} % av det vanliga hörs. Programmet följer om det fortsätter.",
     "Reception is at its usual level ({n} %).": "Mottagningen är på vanlig nivå ({n} %).",
+    "Whole 2 m band: APRS, satellites and listening": "Hela 2 m: APRS, satelliter och lyssning",
+    "{n} packets, last {a}": "{n} paket, senast {a}",
+    "listening to {f}": "lyssning på {f}",
+    "The computer cannot keep up with the dongle's samples: {n} seconds have been missed. Close heavy programs or choose a lighter use for the dongle.": "Datorn hinner inte med alla sampel från dongeln: {n} sekunder har missats. Stäng tunga program eller välj en lättare användning för dongeln.",
+    "The dongle hears the whole 2 m band at once. APRS stations and satellite APRS (145.825 MHz) are decoded to the map all the time, and meanwhile you can listen to any 2 m frequency and watch the waterfall on the HF tab.": "Dongeln hör hela 2 m-bandet på en gång. APRS-stationer och satellit-APRS (145,825 MHz) avkodas till kartan hela tiden, och samtidigt kan du lyssna på vilken 2 m-frekvens som helst och se vattenfallet på fliken HF.",
+    "APRS on {a} and satellites on {b} are decoded all the time. The listening frequency does not affect them.": "APRS på {a} och satelliter på {b} avkodas hela tiden. Lyssningsfrekvensen påverkar dem inte.",
 
 };

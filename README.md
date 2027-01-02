@@ -85,6 +85,10 @@ The tabs are grouped: **BrandMeister · Statistics · Check-in │ APRS · Feeds
   you can copy. Older tuners work within their limits: an FC0013 hears aircraft less well and an FC0012 does not reach 1090 MHz; the app tells you. On Windows an RTL-SDR dongle needs the
   WinUSB driver once (the app shows the steps with Zadig); an Airspy needs no separate driver. On Linux the distribution's rtl-sdr or airspy package
   gives the permission. The dongle never transmits.
+- **The whole 2 m band with one dongle** – choose *Whole 2 m band: APRS, satellites and listening* as the dongle's use. It then hears 144–146 MHz
+  at once: APRS stations (144.800 MHz or your country's frequency) and satellite APRS (145.825 MHz) are decoded to the map all the time, and meanwhile you can
+  listen to any 2 m frequency in the HF tab and watch the waterfall. Satellites are a radio of their own in the APRS part, so you can show only them on the map.
+  The dongle's card tells you if the computer cannot keep up with the samples.
 - **Sound-card radio without other programs** – radio type *Sound card, packet 1200 (the app's own Direwolf)* for a radio
   whose audio is connected to the computer's sound card (e.g. Yaesu HRI-200, SignaLink, Digirig or the radio's USB audio).
   The app starts the bundled [Dire Wolf](https://github.com/wb2osz/direwolf) in the background and writes its settings:

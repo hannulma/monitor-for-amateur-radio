@@ -6,6 +6,7 @@ python tools/sdrtest/app_chain.py <kansio: build_sdr.sh … fake> <Direwolf-kans
 import asyncio
 import json
 import logging
+import math
 import os
 import struct
 import subprocess
@@ -36,10 +37,14 @@ def signals():
         f.write((tmp / "v2.iq").read_bytes())
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "acars", str(tmp / "c.iq"), "-162.5", "37.5"], check=True)          # 131,525 ja 131,725 MHz
     subprocess.run([sys.executable, str(HERE / "make_signals.py"), "ais", str(tmp / "s.iq"), "6"], check=True)
+    (tmp / "k.txt").write_bytes(b"OH2BEA-7>APDW18,RS0ISS*:!6020.00N/02500.00E[Testi ISS:n kautta\n")
+    subprocess.run([str(dw / f"gen_packets{EXE}"), "-r", "48000", "-o", str(tmp / "k.wav"), str(tmp / "k.txt")], check=True, cwd=str(dw), stdout=subprocess.DEVNULL)
     for k in ("ft8", "ft4"):
         subprocess.run([sys.executable, str(HERE / "make_signals.py"), k, str(tmp / f"{k}.raw")], check=True)
-    with wave.open(str(tmp / "t.wav")) as w:
-        (tmp / "t.raw").write_bytes(w.readframes(w.getnframes()) + b"\0" * 96000)
+    for k in "tk":
+        with wave.open(str(tmp / f"{k}.wav")) as w:
+            (tmp / f"{k}.raw").write_bytes(w.readframes(w.getnframes()) + b"\0" * 96000)
+    (tmp / "p.raw").write_bytes(b"".join(struct.pack("<h", int(12000 * math.sin(2 * math.pi * 1000 * i / 48000))) for i in range(48000)))          # puhetta esittävä ääni 145,500 MHz:llä
 
 
 MON = None
@@ -48,7 +53,7 @@ STICKS = ("stick Realtek|RTL2838UHIDIR|00000001\n", "stick Nooelec|NESDR|0000000
 
 
 def setup(sticks=STICKS, extra=""):
-    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\niq 162000000 {tmp / 's.iq'}\niq 131687500 {tmp / 'c.iq'}\nfm 144800000 {tmp / 't.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\nssb 134074000 {tmp / 'ft8.raw'}\n{extra}", "utf-8")
+    (tmp / "sdr.txt").write_text("".join(sticks) + f"iq 1090000000 {tmp / 'a.iq'}\niq 136850000 {tmp / 'v.iq'}\niq 162000000 {tmp / 's.iq'}\niq 131687500 {tmp / 'c.iq'}\nfm 144800000 {tmp / 't.raw'}\nfm 145825000 {tmp / 'k.raw'}\nfm 145500000 {tmp / 'p.raw'}\nutc 1\nssb 14074000 {tmp / 'ft8.raw'}\nssb 14080000 {tmp / 'ft4.raw'}\nssb 134074000 {tmp / 'ft8.raw'}\n{extra}", "utf-8")
 
 
 async def until(what, fn, secs=40):
@@ -101,6 +106,48 @@ async def fm_and_waterfall(hub, sid: str):
     await until("takaisin signaalille", got)
     assert hub.jobs[sid]["stick"].proc.pid == pid                    # tikku ei käynnistynyt uudelleen
     hf.listeners.discard(w)
+
+
+async def whole_2m(mon, hub, rx, sid: str, snap):
+    """Koko 2 m yhdellä tikulla: APRS, satelliitit ja kuunneltava kanava yhtä aikaa samasta näytekaistasta."""
+    hf, s2 = hub.hf, sid + "s"
+    mon.update_config({"sdr": {"sticks": [{"id": sid, "use": "off"}]}})
+    await until("tikku vapaa", lambda: sid not in hub.jobs and not {sid, s2} & set(rx.links))
+    mon.update_config({"sdr": {"sticks": [{"id": sid, "use": "v2", "v2": {"hz": 145_500_000, "m": "FM"}}]}})
+    await until("koko 2 m: APRS ja satelliitti yhtä aikaa", lambda: all(k in rx.links and rx.links[k].status["count"] for k in (sid, s2)))
+    assert rx.routes.band(sid) == "vhf" and rx.routes.band(s2) == "sat", snap(sid)
+    w = Listener(True, "W")
+    hf.listeners.add(w)
+    hf.control()                                          # tekee sivulla /ws/hfrx: joku katsoo vesiputousta
+    rows, loud = [], []
+
+    def got():
+        while not w.q.empty():
+            x = w.q.get_nowait()
+            if isinstance(x, bytes) and x[:1] == b"W":
+                rows.append(x)
+            elif isinstance(x, bytes):
+                loud.append(max(abs(v) for v in struct.unpack(f"<{len(x) // 2 - 1}h", x[2:])))
+        return hf.open and rows and loud and loud[-1] > 3000
+    await until("koko 2 m: FM-ääni 145,500 MHz:ltä", got)
+    _, n, bin_hz, mid = struct.unpack("<cxHfd", rows[-1][:16])
+    assert mid - n / 2 * bin_hz < 144_000_000 and mid + n / 2 * bin_hz > 146_000_000, (mid, bin_hz)
+    pid, c = hub.jobs[sid]["stick"].proc.pid, [rx.links[k].status["count"] for k in (sid, s2)]
+    for hz in (145_990_000, 144_010_000):                 # alueen reunat: tikku ei käynnisty uudelleen, ja paketit tulevat koko ajan
+        await hf.tune(hz)
+        await until(f"tyhjä kanava {hz / 1e6:.3f}: kohinasalpa kiinni", lambda: hf.open is False)
+    await until("paketit jatkuvat kuuntelun rinnalla", lambda: all(rx.links[k].status["count"] > x for k, x in zip((sid, s2), c)))
+    assert hub.jobs[sid]["stick"].proc.pid == pid
+    try:
+        await hf.tune(433_500_000)
+        raise AssertionError("taajuus kaistan ulkopuolelta")
+    except ValueError as e:
+        print(e)
+    await until("kuorma", lambda: hf.load, 20)
+    print("hfdec:", hf.load, snap(sid)["ch"])
+    assert hf.load["lost"] < 1, hf.load
+    hf.listeners.discard(w)
+    return [hub.jobs[sid]["stick"].proc, hub.jobs[sid]["dec"], rx.links[sid].dwp.proc, rx.links[s2].dwp.proc]
 
 
 async def main():
@@ -191,6 +238,12 @@ async def main():
     # FM ja vesiputous: sama tikkuohjelma, kun taajuus vaihtuu kaistan sisällä
     await fm_and_waterfall(hub, a)
     procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"]]
+    procs += await whole_2m(mon, hub, rx, a, snap)
+    hub.jobs[a]["stick"].proc.kill()                      # tikun ohjelma kaatuu: Direwolfit odottavat, ja paketit jatkuvat samoilla yhteyksillä
+    kept, c = rx.links[a].dwp.proc, rx.links[a].status["count"]
+    await until("koko 2 m: tikku palasi", lambda: rx.links[a].status["count"] > c, 60)
+    assert rx.links[a].dwp.proc.returncode is None, (kept.pid, rx.links[a].dwp.proc.pid)
+    procs += [hub.jobs[a]["stick"].proc, hub.jobs[a]["dec"], rx.links[a].dwp.proc, rx.links[a + "s"].dwp.proc]
     # Kaksi tikkua, joilla on sama nimi ja sarjanumero: asetukset seuraavat oikeaa tikkua, kun toinen irrotetaan ja lista vaihtaa järjestystä
     one, two = "stick Realtek|RTL2838UHIDIR|00000001|R828D|1-1.2@7\n", "stick Realtek|RTL2838UHIDIR|00000001|FC0013|1-3@8\n"
     mon.update_config({"sdr": {"sticks": [], "wsjtx": {"on": False}}})
@@ -294,6 +347,11 @@ async def main():
     await until("Airspy ja SpyVerter: FT8-viestit", lambda: {"OH2BEA", "SM0ABC", "DL1XYZ"} <= {d["call"] for d in hf.decodes}, 60)
     keep()
     await fm_and_waterfall(hub, c)
+    keep()
+    for rate in ("low", "high"):
+        mon.update_config({"sdr": {"sticks": [{"id": c, "rate": rate}]}})
+        print("Airspy,", rate)
+        procs += await whole_2m(mon, hub, rx, c, snap)
     keep()
     setup(sticks=())
     procs[-2].kill()

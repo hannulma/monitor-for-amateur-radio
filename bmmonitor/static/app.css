@@ -1083,7 +1083,7 @@
   .hrdec { max-height: 340px; overflow-y: auto; margin: 6px 14px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13.5px; } .hrdec:empty { display: none; }
   .hrd { display: grid; grid-template-columns: 66px 34px 42px minmax(170px, 1fr) minmax(90px, .8fr) auto; gap: 0 10px; align-items: baseline; padding: 3px 10px; } .hrd.sep { border-top: 1px solid var(--line); } .hrd .tm, .hrd .sn, .hrd .df { font-variant-numeric: tabular-nums; color: var(--muted); } .hrd .sn, .hrd .df { text-align: right; } .hrd b { font-weight: 500; } .hrd.cq b { font-weight: 700; color: var(--live); }
   #hrModes { flex-wrap: wrap; }
-  #hrSqBox[hidden], .hrquick[hidden] { display: none; }
+  #hrSqBox[hidden], .hrquick[hidden], .hfbands[hidden] { display: none; }
   .hrquick { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 14px 2px; } .hrquick button { font-variant-numeric: tabular-nums; } .hrquick button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } #hrSqTxt { font-size: 13px; }
   .hrws > .wfbar { padding-top: 6px; } .wfbar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 6px; } .hrws > .wfwrap { padding-top: 0; } .wfwrap { position: relative; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); } #wfCv { display: block; width: 100%; height: 260px; touch-action: manipulation; }
   .wftip { position: absolute; top: 14px; left: 0; padding: 2px 7px; border-radius: 5px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }

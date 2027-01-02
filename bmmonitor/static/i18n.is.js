@@ -4232,5 +4232,11 @@ window.I18N_LANGS.is = {
     "Started at about {t}.": "Hófst um kl. {t}.",
     "About {n} % of the usual is heard. The program is checking whether it continues.": "Um {n} % af því venjulega heyrist. Forritið fylgist með hvort það heldur áfram.",
     "Reception is at its usual level ({n} %).": "Móttakan er á venjulegu stigi ({n} %).",
+    "Whole 2 m band: APRS, satellites and listening": "Allt 2 m bandið: APRS, gervihnettir og hlustun",
+    "{n} packets, last {a}": "{n} pakkar, síðast {a}",
+    "listening to {f}": "hlustun á {f}",
+    "The computer cannot keep up with the dongle's samples: {n} seconds have been missed. Close heavy programs or choose a lighter use for the dongle.": "Tölvan nær ekki að vinna úr öllum sýnum lykilsins: {n} sekúndur hafa fallið út. Lokaðu þungum forritum eða veldu léttari notkun fyrir lykilinn.",
+    "The dongle hears the whole 2 m band at once. APRS stations and satellite APRS (145.825 MHz) are decoded to the map all the time, and meanwhile you can listen to any 2 m frequency and watch the waterfall on the HF tab.": "Lykillinn heyrir allt 2 m bandið í einu. APRS-stöðvar og APRS gervihnatta (145,825 MHz) eru afkóðuð á kortið allan tímann, og á meðan geturðu hlustað á hvaða 2 m tíðni sem er og horft á fossinn á flipanum HF.",
+    "APRS on {a} and satellites on {b} are decoded all the time. The listening frequency does not affect them.": "APRS á {a} og gervihnettir á {b} eru afkóðuð allan tímann. Hlustunartíðnin hefur ekki áhrif á þau.",
 
 };

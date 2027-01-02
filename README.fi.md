@@ -219,6 +219,10 @@ Välilehdet on ryhmitelty ohuilla pystyviivoilla: **BrandMeister · Tilastot · 
   lentokoneiden 1090 MHz:iin; ohjelma kertoo tästä. RTL-SDR-tikku tarvitsee Windowsissa kerran
   WinUSB-ajurin (ohjelma näyttää vaiheet Zadigilla), Airspy ei tarvitse erillistä ajuria. Linuxissa oikeuden antaa jakelun paketti
   rtl-sdr tai airspy. Tikulla ei voi lähettää.
+- **Koko 2 metriä yhdellä tikulla:** valitse tikun käytöksi *Koko 2 metriä: APRS, satelliitit ja kuuntelu*. Tikku kuulee silloin koko 144–146 MHz:n alueen
+  kerralla: APRS-asemat (144,800 MHz tai maan oma taajuus) ja satelliittien APRS (145,825 MHz) puretaan kartalle koko ajan, ja samalla voit kuunnella
+  HF-välilehdellä mitä tahansa 2 metrin taajuutta ja katsoa vesiputousta. Satelliitit ovat APRS-osassa oma radionsa, joten ne voi rajata kartalla.
+  Tikun kortti kertoo, jos tietokone ei ehdi käsitellä kaikkia näytteitä.
 - **Äänikorttiradio ilman muita ohjelmia:** radiotyyppi *Äänikortti, packet 1200 (ohjelman oma Direwolf)* radiolle, jonka
   ääni on kytketty tietokoneen äänikorttiin (esim. Yaesu HRI-200, SignaLink, Digirig tai radion USB-ääni). Ohjelma
   käynnistää mukana tulevan [Dire Wolfin](https://github.com/wb2osz/direwolf) taustalle ja kirjoittaa sen asetukset itse:

@@ -30,7 +30,7 @@ function hfRig(band) {        // valittu radio, jos se kattaa bandin; muuten ens
   return l.find(r => r.id === id) || l[0] || null;
 }
 // HF-listan valittu laite: radio tai HF:ää kuunteleva SDR-tikku (vain vastaanotto). Lokiin ja aktivointeihin käytetään vain radioita (hfRig).
-const hfStick = () => !hfView() && hrSt() ? {id: "sdr", name: T("{n} (vain vastaanotto)", {n: hrRow().name || T("SDR-tikku")}), hz: hrCur().hz, mode: hrCur().m, rx: true} : null;
+const hfStick = () => !hfView() && hrHf() ? {id: "sdr", name: T("{n} (vain vastaanotto)", {n: hrRow().name || T("SDR-tikku")}), hz: hrCur().hz, mode: hrCur().m, rx: true} : null;
 function hfSel() {
   const l = hfRigs(), st = hfStick(); let id = ""; try { id = localStorage.getItem("bmm.hfRig") || ""; } catch (e) { id = ""; }
   return st && (id === "sdr" || !l.length) ? st : l.find(r => r.id === id) || l[0] || null;
@@ -87,7 +87,7 @@ function hfRow(r, i, rig, canTune) {
     <div class="c2"><b>${esc(MHZ(Math.round(r.khz * 1000)))}</b> <span class="hfmd ${r.cls}">${esc(r.md)}</span>${r.split ? `<br><span class="warn">${esc(T("kuuntelee {f}", {f: MHZ(Math.round(r.split * 1000))}))}</span>` : ""}</div>
     <div class="c3">${esc(ago(r.t))} · ${esc(hfBy(r))}${r.cmt ? `<br><span class="muted">${esc(r.cmt)}</span>` : ""}</div>
     <div class="c4 muted" title="${esc(r.exact ? "" : T("sijainti maan tarkkuudella"))}">${esc(hfKm(r.km, r.az))}</div>
-    <div class="c5">${r.reply && !hfView() ? `<button type="button" class="primary" data-hfreply="${esc(r.call)}">${esc(T("Vastaa"))}</button>` : canTune ? `<button type="button" data-hftune="${i}">${esc(T("Viritä"))}</button>` : ""}${hrSt() && !hfView() && !(rig && rig.rx) ? `<button type="button" class="hfear" data-hrspot="${i}" title="${esc(T("Kuuntele SDR-tikulla"))}" aria-label="${esc(T("Kuuntele SDR-tikulla"))}">${ICON_PLAY}</button>` : ""}${hfView() ? "" : `<button type="button" data-hflog="${i}">${esc(T("Kirjaa"))}</button>`}</div></div>`;
+    <div class="c5">${r.reply && !hfView() ? `<button type="button" class="primary" data-hfreply="${esc(r.call)}">${esc(T("Vastaa"))}</button>` : canTune ? `<button type="button" data-hftune="${i}">${esc(T("Viritä"))}</button>` : ""}${hrHf() && !hfView() && !(rig && rig.rx) ? `<button type="button" class="hfear" data-hrspot="${i}" title="${esc(T("Kuuntele SDR-tikulla"))}" aria-label="${esc(T("Kuuntele SDR-tikulla"))}">${ICON_PLAY}</button>` : ""}${hfView() ? "" : `<button type="button" data-hflog="${i}">${esc(T("Kirjaa"))}</button>`}</div></div>`;
 }
 function hfDraw() {
   if (TAB !== "hf") return;
@@ -121,9 +121,9 @@ function hfState() {
   const tip = [];
   if (h.enabled && d && !d.home) tip.push(esc(T("Aseta kotisijainti, niin ohjelma tietää, mikä on lähialuetta.")) + btn("loc", "Kotisijainti"));
   if (h.enabled && d && !d.log) tip.push(esc(T("Uudet maat ja bandit merkitään, kun lokissa on suoria radioyhteyksiä.")) + btn("log", "Tuo loki (ADIF)"));
-  const sd = hfView() || hrSt() ? null : hfIdle();
+  const sd = hfView() || hrHf() ? null : hfIdle();
   if (sd) tip.push(sd.use === "off" ? esc(T("SDR-tikku {n} on kiinni.", {n: sd.name})) + btn("sdrhf", "Kuuntele HF:ää tikulla") : esc(T("SDR-tikku {n} on muussa käytössä: {u}.", {n: sd.name, u: T(SDR_USE[sd.use])})) + btn("sdrgo", "Vaihda käyttöä"));
-  if (h.enabled && !hfView() && !hfRigs().length && !hrSt()) tip.push(esc(T("Viritä-painike tulee näkyviin, kun lisäät radion, jota voi ohjata tietokoneelta (CAT).")) + btn("rig", "Lisää radio"));
+  if (h.enabled && !hfView() && !hfRigs().length && !hrHf()) tip.push(esc(T("Viritä-painike tulee näkyviin, kun lisäät radion, jota voi ohjata tietokoneelta (CAT).")) + btn("rig", "Lisää radio"));
   const x = out.join(" ") + (tip.length ? `<br>${tip.join("<br>")}` : "");
   if ($("hfStatus").dataset.h !== x) { $("hfStatus").dataset.h = x; $("hfStatus").innerHTML = x; }
 }
@@ -141,8 +141,8 @@ function renderHf() {
   $("qRig").hidden = !hfRigs().length && !tuneRigs("").length;
   if (TAB !== "hf") return;
   const r = hfSel(), at = r ? r.id + r.hz : "";
-  if (!!HF.data !== !!h.enabled) hfLoad(true); else if (at !== HF.at || HF.stick !== !!hrSt()) hfDraw(); else { hfState(); hfRigNow(); }
-  HF.at = at; HF.stick = !!hrSt();
+  if (!!HF.data !== !!h.enabled) hfLoad(true); else if (at !== HF.at || HF.stick !== !!hrHf()) hfDraw(); else { hfState(); hfRigNow(); }
+  HF.at = at; HF.stick = !!hrHf();
 }
 const hfIdle = () => { const l = ((S && S.sdr && S.sdr.sticks) || []).filter(r => r.here && r.open); return l.find(r => r.use === "off") || l[0] || null; };
 async function hfOn(k) {

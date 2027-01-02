@@ -28,7 +28,7 @@ function obTodo() {
     it.push([!!(m.enabled && m.login), "Ota APRS-viestit käyttöön ja anna APRS-IS-tunnus (kutsu ja SSID, esim. OH2ABC-10).", "#mLogin"]);
   if (u.has("aprsrf")) {
     it.push([(rx.radios || []).some(r => r.active), "Kytke radio tai TNC tietokoneeseen ja paina Etsi radioni.", "#rxEnabled"]);
-    it.push([sdrOn("aprs") || null, "Ei radiota tietokoneen lähellä? APRS:ää voi kuunnella myös edullisella SDR-tikulla.", "cfg-sdr"]);
+    it.push([sdrOn("aprs", "v2") || null, "Ei radiota tietokoneen lähellä? APRS:ää voi kuunnella myös edullisella SDR-tikulla.", "cfg-sdr"]);
     it.push([null, "Yhteensopivat radiot ja ohjeet (FTM-310 + SCU-20, Direwolf + Digirig).", "doc:COMPATIBILITY"]);
   }
   if (u.has("car")) {

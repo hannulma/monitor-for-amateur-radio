@@ -4066,6 +4066,12 @@
     "Alkoi noin klo {t}.": "Started at about {t}.",
     "Kuuluu noin {n} % tavallisesta. Ohjelma seuraa, jatkuuko se.": "About {n} % of the usual is heard. The program is checking whether it continues.",
     "Vastaanotto on tavallisella tasolla ({n} %).": "Reception is at its usual level ({n} %).",
+    "Koko 2 metriä: APRS, satelliitit ja kuuntelu": "Whole 2 m band: APRS, satellites and listening",
+    "{n} pakettia, viimeksi {a}": "{n} packets, last {a}",
+    "kuuntelu {f}": "listening to {f}",
+    "Tietokone ei ehdi käsitellä kaikkia tikun näytteitä: {n} sekuntia on jäänyt väliin. Sulje raskaita ohjelmia tai valitse tikulle kevyempi käyttö.": "The computer cannot keep up with the dongle's samples: {n} seconds have been missed. Close heavy programs or choose a lighter use for the dongle.",
+    "Tikku kuulee koko 2 metrin alueen kerralla. APRS-asemat ja satelliittien APRS (145,825 MHz) puretaan kartalle koko ajan, ja samalla voit kuunnella mitä tahansa 2 metrin taajuutta ja katsoa vesiputousta HF-välilehdellä.": "The dongle hears the whole 2 m band at once. APRS stations and satellite APRS (145.825 MHz) are decoded to the map all the time, and meanwhile you can listen to any 2 m frequency and watch the waterfall on the HF tab.",
+    "APRS {a} ja satelliitit {b} puretaan koko ajan. Kuuntelutaajuus ei vaikuta niihin.": "APRS on {a} and satellites on {b} are decoded all the time. The listening frequency does not affect them.",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

@@ -1,21 +1,26 @@
 /* hfdec – kuuntelu SDR-tikulla: Monitor for Amateur Radion oma apuohjelma (MIT, kuten itse ohjelma).
  *
- * Lukee tikun I/Q-näytteet leveänä kaistana (1,2 MS/s) standardisyötteestä, poimii siitä yhden kanavan, ilmaisee puheen (USB, LSB, AM, FM), CW:n
+ * Lukee tikun I/Q-näytteet leveänä kaistana (1,2 tai 2,4 MS/s) standardisyötteestä, poimii siitä yhden kanavan, ilmaisee puheen (USB, LSB, AM, FM), CW:n
  * tai digilähetteen, purkaa FT8:n ja FT4:n (ft8_lib, MIT), laskee vesiputousnäytön rivit (KISS FFT, BSD) ja soittaa äänen haluttaessa
  * äänilaitteeseen, josta esim. WSJT-X lukee sen (miniaudio, public domain). Ei lähetä mitään eikä avaa verkkoyhteyksiä.
  *
- *   hfdec --rate <näytteitä/s, 48000:n kerrannainen> --fmt u8|s16 --ctl <tiedosto> [--play <laitteen nimen osa>] [--t0 <unix-aika>]
+ *   hfdec --rate <näytteitä/s, 48000:n kerrannainen> --fmt u8|s16 --ctl <tiedosto> [--play <laitteen nimen osa>] [--t0 <unix-aika>] [--pkt <Hz>,<Hz>]…
  *   hfdec --list                      äänilähdöt JSON-listana
+ *
+ * --pkt <etäisyys keskitaajuudesta>,<kaistan puolikas>: pakettikanava (enintään neljä). Se ilmaistaan samasta kaistasta koko ajan kuunneltavasta
+ * kanavasta riippumatta, ja ääni menee 24 kHz:n näytteinä pakettien purkuohjelmalle (Direwolf).
  *
  * Ohjaus: tiedostossa on yksi rivi "HR1 <nro> <näytön taajuus Hz> <kanavan etäisyys keskitaajuudesta Hz> <laji> <ft8|ft4|-> <kohinasalpa 0–9> <W|N|WN|-> <nro>".
  * Se luetaan 40 ms:n välein, joten taajuus ja laji vaihtuvat ilman uudelleenkäynnistystä. Sama numero alussa ja lopussa = rivi on kokonaan kirjoitettu.
  *
  * Tuloste: kehyksiä [tyyppi 1 tavu][pituus 2 tavua, LE][sisältö]
  *   A  ääni, 12 kHz, 16-bittinen mono
+ *   P  pakettikanavan ääni: kanavan numero (1 tavu) ja 24 kHz:n 16-bittinen mono
  *   W  vesiputouksen rivi koko kaistasta, N  rivi kanavan ympäriltä (48 kHz): int32 keskikohdan etäisyys (Hz), float32 yhden pisteen leveys (Hz),
  *      sitten piste tavua kohti: taso dBFS = (arvo − 255) / 2
  *   J  JSON: {"lvl": dBFS, "sq": 0|1} puolen sekunnin välein ja kun kohinasalpa vaihtuu, {"dec": [{"snr","dt","hz","msg"}…], "t": jakson alku,
- *      "m": "FT8"|"FT4", "f": näytön taajuus}, {"play": nimi}, {"err": teksti}
+ *      "m": "FT8"|"FT4", "f": näytön taajuus}, {"play": nimi}, {"err": teksti},
+ *      {"load": laskentaan kulunut osuus yhdestä ytimestä (%), "lost": näytteistä puuttuneet sekunnit} kymmenen sekunnin välein
  */
 #define _POSIX_C_SOURCE 200809L
 #include <math.h>
@@ -84,6 +89,19 @@ static double now_s(void)
 #endif
 }
 
+static double cpu_s(void)                       /* tämän ohjelman käyttämä suoritinaika */
+{
+#ifdef _WIN32
+	FILETIME a, b, k, u;
+	if (!GetProcessTimes(GetCurrentProcess(), &a, &b, &k, &u)) return 0;
+	return ((double)((uint64_t)k.dwHighDateTime << 32 | k.dwLowDateTime) + (double)((uint64_t)u.dwHighDateTime << 32 | u.dwLowDateTime)) / 1e7;
+#else
+	struct timespec t;
+	clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t);
+	return t.tv_sec + t.tv_nsec / 1e9;
+#endif
+}
+
 static size_t esc(char *d, size_t cap, const char *s)      /* JSON-merkkijonon sisältö */
 {
 	size_t n = 0;
@@ -97,7 +115,21 @@ static size_t esc(char *d, size_t cap, const char *s)      /* JSON-merkkijonon s
 	return n;
 }
 
-/* ---------------------------------------------------------------- suodattimet */
+/* ---------------------------------------------------------------- suodattimet
+ * Neljän luvun vektorit kirjoitetaan auki: kääntäjän oma vektorointi tekee näistä silmukoista noin neljä kertaa hitaampia. */
+typedef float v4 __attribute__((vector_size(16), aligned(4), may_alias));
+#define V(p) (*(const v4 *)(p))
+#define SUM(v) ((v)[0] + (v)[1] + (v)[2] + (v)[3])
+/* kompleksisten näytteiden ja reaalisten kertoimien tulo */
+static inline void dot(const float *h, const float *a, const float *b, int n, float *re, float *im)
+{
+	v4 x = {0}, y = {0}, x2 = {0}, y2 = {0}; int k = 0;
+	for (; k + 8 <= n; k += 8) { v4 c = V(h + k), d = V(h + k + 4); x += c * V(a + k); y += c * V(b + k); x2 += d * V(a + k + 4); y2 += d * V(b + k + 4); }
+	x += x2; y += y2;
+	float r = SUM(x), i = SUM(y);
+	for (; k < n; k++) { r += h[k] * a[k]; i += h[k] * b[k]; }
+	*re = r; *im = i;
+}
 typedef struct { int n, pos; float *h, *re, *im; } fir_t;
 
 static void fir_init(fir_t *f, int n, double cut)          /* ikkunoitu sinc (Blackman), cut = rajataajuus / näytetaajuus */
@@ -121,13 +153,10 @@ static inline void fir_push(fir_t *f, float re, float im)  /* kaksoispuskuri: la
 }
 static inline void fir_get(const fir_t *f, float *re, float *im)
 {
-	const float *a = f->re + f->pos, *b = f->im + f->pos;
-	float r = 0, i = 0;
-	for (int k = 0; k < f->n; k++) { r += f->h[k] * a[k]; i += f->h[k] * b[k]; }
-	*re = r; *im = i;
+	dot(f->h, f->re + f->pos, f->im + f->pos, f->n, re, im);
 }
 
-/* Näytetaajuuden jako kokonaisluvulla D (Kaiser, noin 80 dB). Lohkoittain: historia ja uudet näytteet peräkkäin, kahdeksan summaa rinnakkain. */
+/* Näytetaajuuden jako kokonaisluvulla D (Kaiser, noin 80 dB). Lohkoittain: historia ja uudet näytteet peräkkäin. */
 typedef struct { int n, D; float *h, *re, *im; } dec_t;
 
 static double bessel0(double x) { double s = 1, t = 1; for (int k = 1; k < 40; k++) { t *= (x / 2 / k) * (x / 2 / k); s += t; } return s; }
@@ -146,14 +175,51 @@ static void dec_init(dec_t *d, double rate, int D, double pass, double stop, int
 static int dec_run(dec_t *d, int n, float *oi, float *oq)
 {
 	int m = 0;
-	for (int p = d->D; p <= n; p += d->D) {
-		const float *a = d->re + p, *b = d->im + p, *h = d->h; float x[8] = {0}, y[8] = {0}, r = 0, i = 0;
-		for (int k = 0; k < d->n; k += 8) for (int z = 0; z < 8; z++) { x[z] += h[k + z] * a[k + z]; y[z] += h[k + z] * b[k + z]; }
-		for (int z = 0; z < 8; z++) { r += x[z]; i += y[z]; }
-		oi[m] = r; oq[m++] = i;
-	}
+	for (int p = d->D; p <= n; p += d->D, m++) dot(d->h, d->re + p, d->im + p, d->n, oi + m, oq + m);
 	memmove(d->re, d->re + n, (size_t)d->n * sizeof(float)); memmove(d->im, d->im + n, (size_t)d->n * sizeof(float));
 	return m;
+}
+
+/* Koko kaistan näytteet: historia ja uusi lohko peräkkäin, yhteinen kaikille kanaville. */
+static struct { int rate, D1, n, len; float *h, *re, *im; } wide;
+static void wide_init(int rate, int D1, int block)
+{
+	dec_t d; double r1 = (double)rate / D1;
+	dec_init(&d, rate, D1, 22e3, r1 - 24e3, 0);
+	wide.rate = rate; wide.D1 = D1; wide.n = d.n; wide.len = block; wide.h = d.h; free(d.re); free(d.im);
+	wide.re = calloc((size_t)(d.n + block), sizeof(float)); wide.im = calloc((size_t)(d.n + block), sizeof(float));
+}
+static void wide_next(void)                      /* lohko käsitelty: sen loppu jää historiaksi */
+{
+	memmove(wide.re, wide.re + wide.len, (size_t)wide.n * sizeof(float)); memmove(wide.im, wide.im + wide.len, (size_t)wide.n * sizeof(float));
+}
+
+/* Kanava koko kaistasta. Suodattimen kertoimet siirretään kanavan kohdalle, jolloin riittää kiertää harvennettuja näytteitä eikä koko kaistaa:
+ * toinen ja kolmas kanava maksavat vain muutaman prosentin yhdestä ytimestä. */
+typedef struct { float *hr, *hi; double off, nr, ni; } mix_t;
+static void mix_set(mix_t *m, double off)        /* vaihe jatkuu, joten taajuutta voi siirtää kesken kuuntelun */
+{
+	double w = -2 * M_PI * off / wide.rate;
+	if (!m->hr) { m->hr = calloc((size_t)wide.n, sizeof(float)); m->hi = calloc((size_t)wide.n, sizeof(float)); m->nr = 1; m->ni = 0; }
+	m->off = off;
+	for (int i = 0; i < wide.n; i++) { double a = w * (i - (wide.n - 1) / 2.0); m->hr[i] = (float)(wide.h[i] * cos(a)); m->hi[i] = (float)(wide.h[i] * sin(a)); }
+}
+static int mix_run(mix_t *m, float *oi, float *oq)
+{
+	int k = 0; double w = -2 * M_PI * m->off / wide.rate * wide.D1, cr = cos(w), sr = sin(w);
+	for (int p = wide.D1; p <= wide.len; p += wide.D1) {
+		const float *a = wide.re + p, *b = wide.im + p; v4 x = {0}, y = {0}, x2 = {0}, y2 = {0};
+		for (int j = 0; j < wide.n; j += 8) {
+			v4 c = V(m->hr + j), s = V(m->hi + j), c2 = V(m->hr + j + 4), s2 = V(m->hi + j + 4), u = V(a + j), v = V(b + j), u2 = V(a + j + 4), v2 = V(b + j + 4);
+			x += c * u - s * v; y += c * v + s * u; x2 += c2 * u2 - s2 * v2; y2 += c2 * v2 + s2 * u2;
+		}
+		x += x2; y += y2;
+		float r = SUM(x), i = SUM(y);
+		double q = m->nr * cr - m->ni * sr; m->ni = m->nr * sr + m->ni * cr; m->nr = q;
+		oi[k] = (float)(r * m->nr - i * m->ni); oq[k++] = (float)(r * m->ni + i * m->nr);
+	}
+	double len = 1 / sqrt(m->nr * m->nr + m->ni * m->ni); m->nr *= len; m->ni *= len;      /* pituus korjataan lohkon välein */
+	return k;
 }
 
 /* ---------------------------------------------------------------- vesiputous */
@@ -384,7 +450,7 @@ static bool play_open(const char *want)
 
 /* Ensimmäisen näytteen kellonaika. Näytteet tulevat ryöppyinä ja kuormitettu kone viivästää niitä, muttei koskaan aikaista:
  * aikaisin saapuminen viiden sekunnin ikkunassa kertoo oikean ajan. Kadonneet näytteet korjautuvat seuraavassa ikkunassa. */
-static int rate = IQ_RATE;
+static int rate = IQ_RATE; static double lost;
 static double clock_est(uint64_t have)
 {
 	static double est, win; static uint64_t next;
@@ -392,7 +458,7 @@ static double clock_est(uint64_t have)
 	if (!next) { est = win = off; next = have + 5 * (uint64_t)rate; }
 	if (off < win) win = off;
 	if (win < est) est = win;
-	if (have >= next) { est = win; win = off; next = have + 5 * (uint64_t)rate; }
+	if (have >= next) { if (have > 15 * (uint64_t)rate && win - est > 0.05) lost += win - est; est = win; win = off; next = have + 5 * (uint64_t)rate; }
 	return est;
 }
 
@@ -416,6 +482,35 @@ static inline float biq(biq_t *f, float x)
 #define SQ_HZ 5500
 #define SQ_REF 0.218
 #define SQ_HANG 6                                /* × 40 ms */
+
+/* ---------------------------------------------------------------- pakettikanavat */
+#define PKT_RATE 24000
+#define PKT_MAX 4
+typedef struct { mix_t mix; dec_t d2, d3, da; double off, half; float pi, pq; } pkt_t;
+static pkt_t pkts[PKT_MAX]; static int n_pkts;
+static void pkt_init(pkt_t *k)
+{
+	double r1 = (double)rate / wide.D1; int D2 = (int)(r1 / IQ_RATE);
+	mix_set(&k->mix, k->off);
+	dec_init(&k->d2, r1, D2, k->half, IQ_RATE - k->half, CHUNK * D2);
+	dec_init(&k->d3, IQ_RATE, 1, k->half, k->half + 5000, CHUNK);
+	dec_init(&k->da, IQ_RATE, IQ_RATE / PKT_RATE, 3500, PKT_RATE - 3500, CHUNK);
+}
+static void pkt_run(int nro)
+{
+	static float re[CHUNK], im[CHUNK], z[CHUNK]; static uint8_t b[1 + CHUNK / (IQ_RATE / PKT_RATE) * 2]; pkt_t *k = &pkts[nro];
+	mix_run(&k->mix, k->d2.re + k->d2.n, k->d2.im + k->d2.n);
+	dec_run(&k->d2, CHUNK * k->d2.D, k->d3.re + k->d3.n, k->d3.im + k->d3.n);
+	dec_run(&k->d3, CHUNK, re, im);
+	for (int i = 0; i < CHUNK; i++) {                 /* 1,0 = 10 kHz:n poikkeama: Dopplerin siirtämä satelliittikaan ei leikkaudu */
+		k->da.re[k->da.n + i] = atan2f(im[i] * k->pi - re[i] * k->pq, re[i] * k->pi + im[i] * k->pq) * (float)(IQ_RATE / (2 * M_PI) / 10000);
+		k->pi = re[i]; k->pq = im[i];
+	}
+	int n = dec_run(&k->da, CHUNK, re, z);
+	b[0] = (uint8_t)nro;
+	for (int i = 0; i < n; i++) { float v = re[i] > 0.99f ? 0.99f : re[i] < -0.99f ? -0.99f : re[i]; int16_t o = (int16_t)(v * 32767); memcpy(b + 1 + 2 * i, &o, 2); }
+	frame_out('P', b, 1 + (size_t)n * 2);
+}
 
 /* ---------------------------------------------------------------- pääohjelma */
 static struct { long seq, dial, off; char mode[8], ft[8], sp[8]; int sq; } C = { -1, 0, 0, "usb", "-", "-", 3 };
@@ -473,20 +568,23 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "--rate") && i + 1 < argc) rate = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "--fmt") && i + 1 < argc) u8 = !strcmp(argv[++i], "u8");
 		else if (!strcmp(argv[i], "--t0") && i + 1 < argc) t0 = atof(argv[++i]);
+		else if (!strcmp(argv[i], "--pkt") && i + 1 < argc && n_pkts < PKT_MAX && sscanf(argv[i + 1], "%lf,%lf", &pkts[n_pkts].off, &pkts[n_pkts].half) == 2 && pkts[n_pkts].half >= 4000 && pkts[n_pkts].half <= 18000) { n_pkts++; i++; }
 		else { fprintf(stderr, "hfdec: %s?\n", argv[i]); return 2; }
 	}
 	int D = rate / IQ_RATE, D1 = D % 5 == 0 ? D / 5 : D % 4 == 0 ? D / 4 : 0, D2 = D1 ? D / D1 : 0;
 	if (!ctl || rate % IQ_RATE || !D1 || D > 100) { fprintf(stderr, "hfdec --rate n*48000 --fmt u8|s16 --ctl file\n"); return 2; }
 	ctl_read(ctl); dial = C.dial; set_mode();
 	const int in_n = CHUNK * D, wn = 4;             /* leveän rivin muunnoksia 40 ms:ssa: neljännes näytteistä riittää ja säästää konetta */
-	dec_t d1, d2; memset(&d1, 0, sizeof d1); memset(&d2, 0, sizeof d2);
-	dec_init(&d1, rate, D1, 22e3, (double)rate / D1 - 24e3, in_n);
+	dec_t d2; mix_t mix; memset(&d2, 0, sizeof d2); memset(&mix, 0, sizeof mix);
+	wide_init(rate, D1, in_n); mix_set(&mix, (double)C.off);
+	for (int k = 0; k < n_pkts; k++) pkt_init(&pkts[k]);
 	dec_init(&d2, (double)rate / D1, D2, 20e3, 28e3, CHUNK * D2);
 	static spec_t sw, sn; spec_init(&sw, 'W', rate); spec_init(&sn, 'N', IQ_RATE);
 	bool playing = play && play_open(play);
-	uint8_t *raw = malloc((size_t)in_n * 4); float *xi = malloc((size_t)in_n * 4), *xq = malloc((size_t)in_n * 4);
+	uint8_t *raw = malloc((size_t)in_n * 4); float *const xi = wide.re + wide.n, *const xq = wide.im + wide.n;
 	static float ci[CHUNK], cq[CHUNK], hi[FFT_N + CHUNK], hq[FFT_N + CHUNK], af[CHUNK / DECIM], disc[CHUNK]; static int16_t out[CHUNK / DECIM];
-	double ph = 0, nr = 1, ni = 0, dci = 0, dcq = 0, dc = 0, pw = 0; int pn = 0, row = 0, hang = 0; uint64_t total = 0;
+	double cpu = cpu_s(); uint64_t cpu_at = 0;
+	double ph = 0, dci = 0, dcq = 0, dc = 0, pw = 0; int pn = 0, row = 0, hang = 0; uint64_t total = 0;
 	float gain = 1, env = 0, pi = 0, pq = 0, de = 0, sqg = 0; bool open = false;
 	const size_t size = u8 ? 2 : 4;
 	while (fread(raw, size, (size_t)in_n, stdin) == (size_t)in_n) {
@@ -498,7 +596,7 @@ int main(int argc, char **argv)
 			set_mode();
 			dial = C.dial; slot_t0 = -1; slot_n = 0;      /* jakso alkaa alusta: kahden taajuuden äänet eivät mene sekaisin */
 			env = 0; open = false; hang = 0; pw = 0; pn = 0; de = 0; dc = 0;
-			if (C.off != off0) { memset(d1.re, 0, (size_t)d1.n * 4); memset(d1.im, 0, (size_t)d1.n * 4); }
+			if (C.off != off0) { mix_set(&mix, (double)C.off); memset(d2.re, 0, (size_t)d2.n * 4); memset(d2.im, 0, (size_t)d2.n * 4); }
 		}
 		/* näytteet liukuluvuiksi ja tasajännite pois (osa virittimistä tekee piikin kaistan keskelle) */
 		double si = 0, sq = 0;
@@ -507,15 +605,10 @@ int main(int argc, char **argv)
 		double al = total == (uint64_t)in_n ? 1 : 0.1; dci += al * (si / in_n - dci); dcq += al * (sq / in_n - dcq);
 		for (int i = 0; i < in_n; i++) { xi[i] -= (float)dci; xq[i] -= (float)dcq; }
 		if (strchr(C.sp, 'W')) for (int k = 0; k < wn; k++) spec_add(&sw, xi + k * (in_n / wn), xq + k * (in_n / wn));
-		/* kanava keskelle: kompleksinen kierto, pituus korjataan lohkon välein */
-		double w = -2 * M_PI * (double)C.off / rate, cr = cos(w), sr = sin(w); float *a = d1.re + d1.n, *b = d1.im + d1.n;
-		for (int i = 0; i < in_n; i++) {
-			float c = (float)nr, s = (float)ni; double q = nr * cr - ni * sr;
-			a[i] = xi[i] * c - xq[i] * s; b[i] = xi[i] * s + xq[i] * c;
-			ni = nr * sr + ni * cr; nr = q;
-		}
-		double len = 1 / sqrt(nr * nr + ni * ni); nr *= len; ni *= len;
-		dec_run(&d1, in_n, d2.re + d2.n, d2.im + d2.n);
+		double w;
+		mix_run(&mix, d2.re + d2.n, d2.im + d2.n);
+		for (int k = 0; k < n_pkts; k++) pkt_run(k);
+		wide_next();
 		dec_run(&d2, CHUNK * D2, ci, cq);
 		memmove(hi, hi + CHUNK, FFT_N * 4); memmove(hq, hq + CHUNK, FFT_N * 4); memcpy(hi + FFT_N, ci, sizeof ci); memcpy(hq + FFT_N, cq, sizeof cq);
 		if (++row % 2 == 0) {                         /* noin 12 riviä sekunnissa */
@@ -574,6 +667,11 @@ int main(int argc, char **argv)
 			char js[80];
 			snprintf(js, sizeof js, "{\"lvl\":%.1f,\"sq\":%d}", 10 * log10(pw / pn + 1e-15), open);
 			json_out(js); pw = 0; pn = 0;
+		}
+		if (total - cpu_at >= 10 * (uint64_t)rate) {
+			char js[80]; double c = cpu_s();
+			snprintf(js, sizeof js, "{\"load\":%.1f,\"lost\":%.1f}", 100 * (c - cpu) * rate / (double)(total - cpu_at), lost);
+			json_out(js); cpu = c; cpu_at = total;
 		}
 	}
 	return 0;

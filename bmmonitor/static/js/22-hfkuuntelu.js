@@ -9,6 +9,7 @@ const HR_FT = {FT8: {"160m": 1840, "80m": 3573, "60m": 5357, "40m": 7074, "30m":
 const HR_BANDS = [...HF_BANDS_UI, "2m", "70cm"], HR_VHF = ["2m", "70cm"];
 const HR_STEP = {USB: [1000, 100], LSB: [1000, 100], CW: [1000, 50], AM: [5000, 1000], DIGI: [1000, 100]};
 const hrSt = () => (S && S.sdr && S.sdr.hf) || null;
+const hrHf = () => { const h = hrSt(); return h && !h.v2 ? h : null; };          // null myös silloin, kun tikku kuuntelee vain 2 metriä (HF-lista)
 const hrRow = () => { const h = hrSt(); return h ? (S.sdr.sticks || []).find(r => r.id === h.id) || {} : {}; };
 const hrSide = hz => hz < 10e6 && !(hz > 5.2e6 && hz < 5.5e6) ? "LSB" : "USB";
 const hrStep = m => m === "FM" ? ((hrSt() || {}).vhf || {}).step || [25000, 12500] : HR_STEP[m];
@@ -23,7 +24,7 @@ function hrMsg(c, t, ms) { tuneMsg($("hrMsg"), t ? `<span class="${c}">${esc(t)}
 function hrTune(ch, now) {
   if (!hrSt() || hfView()) return;
   const c = {...hrCur(), ...ch}; HR.want = {hz: Math.round(c.hz), m: c.m}; hrDraw();
-  const near = Math.abs(HR.want.hz - (hrSt().c || 0)) < 47e4;
+  const near = Math.abs(HR.want.hz - (hrSt().c || 0)) < (hrSt().span || 48e4) - 1e4;
   clearTimeout(HR.wt); HR.wt = setTimeout(hrSend, now ? 0 : near ? 60 : 350);
 }
 async function hrSend() {
@@ -146,14 +147,15 @@ function hrDraw() {
   set("hrModes", HR_MODES.map(m => `<button type="button" data-hrm="${m}" class="${m === c.m ? "on" : ""}" aria-pressed="${m === c.m}"${v ? " disabled" : ""}>${esc(m === "DIGI" ? T("Muu digi") : m)}</button>`).join(""));
   const st = hrStep(c.m), lbl = s => s >= 1000 ? dec(String(s / 1000)) + " kHz" : s + " Hz";
   set("hrSteps", st && !v ? [-st[0], -st[1], st[1], st[0]].map(s => `<button type="button" data-hrs="${s}">${s < 0 ? "−" : "+"}${lbl(Math.abs(s))}</button>`).join("") : "");
-  set("hrBands", v ? "" : HR_BANDS.map(x => `<button type="button" data-hrb="${x}" class="${x === b ? "on" : ""}" aria-pressed="${x === b}"><b>${esc(rdBand(x))}</b></button>`).join(""));
+  $("hrBands").hidden = !!h.v2; set("hrBands", v || h.v2 ? "" : HR_BANDS.map(x => `<button type="button" data-hrb="${x}" class="${x === b ? "on" : ""}" aria-pressed="${x === b}"><b>${esc(rdBand(x))}</b></button>`).join(""));
   const fm = c.m === "FM"; $("hrSqBox").hidden = !fm || v; if (fm && document.activeElement !== $("hrSq")) $("hrSq").value = h.sq == null ? 3 : h.sq;
-  $("hrQuick").hidden = !fm || v; if (fm && !v) set("hrQuick", ((h.vhf || {}).quick || []).map(q => `<button type="button" data-hrq="${q.hz}" class="${q.hz === c.hz ? "on" : ""}" aria-pressed="${q.hz === c.hz}"><b>${esc(q.n)}</b> ${esc(MHZ(q.hz))}</button>`).join(""));
+  $("hrQuick").hidden = !fm || v; if (fm && !v) set("hrQuick", ((h.vhf || {}).quick || []).filter(q => !h.v2 || q.hz >= h.lim[0] && q.hz <= h.lim[1]).map(q => `<button type="button" data-hrq="${q.hz}" class="${q.hz === c.hz ? "on" : ""}" aria-pressed="${q.hz === c.hz}"><b>${esc(q.n)}</b> ${esc(MHZ(q.hz))}</button>`).join(""));
   set("hrGo", HR.audio ? `${ICON_STOP} ${esc(T("Lopeta kuuntelu"))}` : `${ICON_PLAY} ${esc(T("Kuuntele"))}`); $("hrGo").classList.toggle("primary", !HR.audio);
   const bad = r.st === "bad", wait = !bad && r.st !== "ok";
   let s = !bad && (wait || HR.want) ? `<span class="warn">●</span> ${esc(T(r.busy ? "Testataan…" : "Viritetään…"))}` : "";       // muu tila on tikun omalla rivillä
   if (!bad && ft && h.empty >= 4) s += `${s ? "<br>" : ""}${esc(T("Minuutin aikana ei ole kuulunut viestejä. Tarkista HF-antenni ja kello, ja kokeile tarvittaessa toista HF-vastaanoton tapaa."))} <button type="button" class="linkbtn" id="hrCfg">${esc(T("Tikun asetukset"))}</button>`;
-  if (!bad && HR_VHF.includes(b)) s += `${s ? "<br>" : ""}${esc(T("2 m ja 70 cm tarvitsevat niille sopivan antennin, HF-antenni kuulee ne huonosti."))}`;
+  if (!bad && h.v2) s += `${s ? "<br>" : ""}${esc(T("APRS {a} ja satelliitit {b} puretaan koko ajan. Kuuntelutaajuus ei vaikuta niihin.", {a: MHZ(h.aprs), b: MHZ(h.sat)}))}`;
+  else if (!bad && HR_VHF.includes(b)) s += `${s ? "<br>" : ""}${esc(T("2 m ja 70 cm tarvitsevat niille sopivan antennin, HF-antenni kuulee ne huonosti."))}`;
   if (HR.audio && HR.ctx && HR.ctx.state !== "running") s += `${s ? " · " : ""}<span class="warn">${esc(T("Selain estää äänen. Paina Kuuntele uudelleen."))}</span>`;
   set("hrState", s);
   const box = $("hrDecBox"); box.hidden = !ft && !HR.dec.length;

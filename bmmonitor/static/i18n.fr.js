@@ -4248,5 +4248,11 @@ window.I18N_LANGS.fr = {
     "Started at about {t}.": "Début vers {t}.",
     "About {n} % of the usual is heard. The program is checking whether it continues.": "Environ {n} % de l'habituel est entendu. Le programme vérifie si cela dure.",
     "Reception is at its usual level ({n} %).": "La réception est à son niveau habituel ({n} %).",
+    "Whole 2 m band: APRS, satellites and listening": "Toute la bande des 2 m : APRS, satellites et écoute",
+    "{n} packets, last {a}": "{n} paquets, dernier {a}",
+    "listening to {f}": "écoute sur {f}",
+    "The computer cannot keep up with the dongle's samples: {n} seconds have been missed. Close heavy programs or choose a lighter use for the dongle.": "L'ordinateur n'arrive pas à traiter tous les échantillons de la clé : {n} secondes ont été perdues. Fermez les programmes lourds ou choisissez une utilisation plus légère pour la clé.",
+    "The dongle hears the whole 2 m band at once. APRS stations and satellite APRS (145.825 MHz) are decoded to the map all the time, and meanwhile you can listen to any 2 m frequency and watch the waterfall on the HF tab.": "La clé entend toute la bande des 2 m à la fois. Les stations APRS et l'APRS par satellite (145,825 MHz) sont décodés en permanence sur la carte ; en même temps, vous pouvez écouter n'importe quelle fréquence des 2 m et regarder la chute d'eau dans l'onglet HF.",
+    "APRS on {a} and satellites on {b} are decoded all the time. The listening frequency does not affect them.": "L'APRS sur {a} et les satellites sur {b} sont décodés en permanence. La fréquence d'écoute n'a pas d'effet sur eux.",
 
 };

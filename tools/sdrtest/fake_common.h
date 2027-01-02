@@ -27,7 +27,7 @@
 #include <unistd.h>
 #endif
 
-#define MAXSRC 8
+#define MAXSRC 16
 static struct { char v[64], p[64], s[64], t[16], port[32]; } sticks[8];
 static struct { unsigned long long sn; unsigned rates[2]; } spies[4];
 static int n_spies;

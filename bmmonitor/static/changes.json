@@ -12,6 +12,14 @@
         {
           "fi": "Vastaanoton vahti: ohjelma kertoo, kuuluuko yhtä hyvin kuin tavallisesti tähän aikaan, ja voi hälyttää, jos vastaanotto heikkenee selvästi.",
           "en": "Reception watch: the program tells whether you hear as well as usual at this time of day, and it can alert you if reception gets clearly worse."
+        },
+        {
+          "fi": "Koko 2 metriä yhdellä SDR-tikulla (Ohjelma → SDR-tikku): APRS ja satelliittien APRS puretaan kartalle koko ajan, ja samalla voit kuunnella mitä tahansa 2 metrin taajuutta ja katsoa vesiputousta koko alueesta.",
+          "en": "The whole 2 m band with one SDR dongle (App → SDR dongle): APRS and satellite APRS are decoded to the map all the time, and meanwhile you can listen to any 2 m frequency and watch a waterfall of the whole band."
+        },
+        {
+          "fi": "Kuuntelu SDR-tikulla kuormittaa tietokonetta vähemmän: äänen laskenta vie kehityskoneella noin puolet aiemmasta.",
+          "en": "Listening with an SDR dongle is lighter on the computer: on our development machine the audio processing takes about half of what it did."
         }
       ],
       "fixed": []

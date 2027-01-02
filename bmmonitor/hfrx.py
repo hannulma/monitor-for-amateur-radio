@@ -1,8 +1,11 @@
-"""Kuuntelu SDR-tikulla (0.54.0b3, FM ja vesiputous 0.57.0b1): puhe selaimeen, FT8 ja FT4 ohjelman omaan listaan sekä ääni ja taajuus WSJT-X:lle.
+"""Kuuntelu SDR-tikulla (0.54.0b3, FM ja vesiputous 0.57.0b1, koko 2 m 0.60.0b1): puhe selaimeen, FT8 ja FT4 ohjelman omaan listaan sekä ääni ja taajuus WSJT-X:lle.
 
 Ketju: rtl_sdr tai airspyrx (I/Q 1,2 MS/s) → hfdec (ohjelman oma apuohjelma, tools/hfdec) → tämä moduuli. sdr.SdrHub käynnistää ohjelmat.
 - Tikku kuuntelee noin megahertsin kaistaa, ja hfdec poimii siitä kanavan. Taajuus ja laji vaihtuvat ohjaustiedostolla heti; tikku viritetään
   uudelleen vain, kun taajuus ei mahdu enää samaan kaistaan (HfRx.center).
+- Koko 2 m (käyttö "v2"): näytteitä 2,4 MS/s, ja hfdec ilmaisee samasta kaistasta koko ajan myös APRS-taajuuden ja satelliittien 145,825 MHz:n.
+  Niiden ääni menee Direwolfille (sdr.BandFeed). Kaista siirtyy vain, jos kuunneltava taajuus ei muuten mahdu siihen, eikä koskaan niin,
+  että paketit jäisivät kaistan ulkopuolelle.
 - Ääni, signaalin taso ja vesiputouksen rivit menevät avoinna oleville kuuntelijoille (/ws/hfrx), puretut viestit muistiin ja HF-listaan.
 - WSJT-X, JTDX, JS8Call ym. saavat äänen virtuaalisesta äänilaitteesta ja ohjaavat taajuutta Hamlibin verkkoradiona (NetRig,
   vain 127.0.0.1). Tikulla ei voi lähettää, joten lähetyksen avaus vastaa aina virheellä.
@@ -34,6 +37,14 @@ SPYVERTER = 120.0                # MHz: Airspyn ylösmuuntimen siirto
 UP_MAX = 60_000_000              # Hz: ylösmuunnin on lyhytaaltoja (ja 6 metriä) varten, ylempänä se ohitetaan
 IQ_RATE = 1_200_000
 SPAN = 480_000                   # Hz: kanava saa olla enintään näin kaukana kaistan keskeltä
+LISTEN = ("hf", "v2")            # käytöt, joissa kuunnellaan selaimessa
+SAT_HZ = 145_825_000             # satelliittien APRS kaikkialla
+V2_LO, V2_HI = 144_000_000, 148_000_000
+V2_RATE = 2_400_000              # suurin näytenopeus, jolla RTL-tikku ei hukkaa näytteitä; koko 144–146 MHz mahtuu siihen
+V2_SPAN = 1_080_000              # kaistan reunat vaimenevat ±1,1 MHz:n jälkeen
+V2_MID = 145_006_250             # kanavien välissä: virittimen oma piikki kaistan keskellä ei osu millekään kanavalle
+V2_HALF = 6_000                  # pakettikanavan suodattimen puolikas. Simuloituna: heikot paketit paremmin kuin rtl_fm:llä (88/100, rtl_fm 70/100), 5 kHz:n deviaatiokin mahtuu
+DEFAULT_V2 = {"hz": 0, "m": "FM", "sq": 3}          # hz 0 = maan FM-kutsutaajuus
 SQ_MAX = 9
 CW_HZ = 700                      # CW-sävel; sama kuin hfdecin suodattimen keskikohta
 NET_PORT = 4542                  # Hamlibin oletus 4532 on usein oikean radion käytössä
@@ -75,6 +86,36 @@ def normalize_hf(new: dict | None, old: dict | None = None) -> dict:
             raise ValueError(tr("Virheellinen valinta"))
         out["sq"] = n["sq"]
     return out
+
+
+def normalize_v2(new: dict | None, old: dict | None = None) -> dict:
+    """Koko 2 metrin käytössä kuunneltava taajuus. Oma muistinsa, jotta HF-kuuntelun taajuus säilyy käytön vaihtuessa."""
+    o = normalize_hf({k: v for k, v in (new or {}).items() if k in DEFAULT_V2 and not (k == "hz" and not v)}, {**DEFAULT_V2, **(old or {})})
+    if o["hz"] and not V2_LO <= o["hz"] <= V2_HI:
+        raise ValueError(tr("Virheellinen taajuus: {x}", x=f"{o['hz'] / 1e6:g} MHz"))
+    return {k: o[k] for k in DEFAULT_V2}
+
+
+def v2_range(aprs: int) -> tuple[int, int]:
+    """Näytekaistan keskikohdan rajat, joilla sekä APRS-taajuus että satelliitit mahtuvat kaistaan."""
+    return max(aprs, SAT_HZ) - V2_SPAN, min(aprs, SAT_HZ) + V2_SPAN
+
+
+def v2_limits(aprs: int) -> tuple[int, int]:
+    """Alin ja ylin taajuus, jota voi kuunnella pakettien rinnalla."""
+    a, b = v2_range(aprs)
+    return max(V2_LO, a - V2_SPAN), min(V2_HI, b + V2_SPAN)
+
+
+def v2_window(hz: int, aprs: int, cur: int = 0) -> int:
+    """Kaistan keskikohta: pysyy paikallaan niin kauan kuin taajuus mahtuu, koska siirto katkaisee pakettien kuuntelun hetkeksi."""
+    lo, hi = v2_range(aprs)
+    if cur and lo <= cur <= hi and abs(hz - cur) <= V2_SPAN:
+        return cur
+    c = min(max(V2_MID, lo), hi)
+    if abs(hz - c) > V2_SPAN:
+        c = min(max(hz - V2_SPAN if hz > c else hz + V2_SPAN, lo), hi)
+    return c + 30_000 if abs(c - SAT_HZ) < 15_000 else c - 30_000 if abs(c - aprs) < 15_000 else c          # piikki ei saa osua pakettikanavalle
 
 
 def normalize_wsjtx(new: dict | None, old: dict | None = None) -> dict:
@@ -138,8 +179,8 @@ def center_hz(s: dict) -> int:
 
 
 def iq_args(s: dict, index: int) -> list[str]:
-    d = direct(s)
-    a = ["-d", str(index), "-f", str(center_hz(s)), "-s", str(IQ_RATE), "-b", "32768", "-p", str(int(s.get("ppm") or 0))]          # -b: pieni pala, lyhyt viive
+    d, v2 = direct(s), s.get("use") == "v2"
+    a = ["-d", str(index), "-f", str(center_hz(s)), "-s", str(V2_RATE if v2 else IQ_RATE), "-b", "65536" if v2 else "32768", "-p", str(int(s.get("ppm") or 0))]          # -b: pieni pala, lyhyt viive
     if d:
         a += ["-D" if d == "q" else "-I"]
     if s.get("gain") is not None:
@@ -207,6 +248,7 @@ class HfRx:
         self.empty = 0                               # peräkkäisiä jaksoja ilman yhtään viestiä
         self.play = ""                               # äänilaite, johon ääni menee nyt
         self.play_error = ""
+        self.load: dict | None = None                # hfdecin oma kuorma: {"load": % yhdestä ytimestä, "lost": puuttuneet sekunnit}
         self.listeners: set[Listener] = set()
         self.rig = NetRig(self)
 
@@ -216,25 +258,41 @@ class HfRx:
         return {**DEFAULT_WSJTX, **(self.hub.cfg.get("wsjtx") or {})}
 
     def stick(self) -> dict | None:
-        return next((s for s in self.hub.sticks() if s["use"] == "hf"), None)
+        return next((self.view(s) for s in self.hub.sticks() if s["use"] in LISTEN), None)
+
+    def view(self, s: dict) -> dict:
+        """Tikun asetukset kuuntelun kannalta: koko 2 metrin käytössä "hf" on sen oma taajuus ja mukana on APRS-taajuus."""
+        if s["use"] != "v2" or "aprs" in s:
+            return s
+        h, aprs, call = {**DEFAULT_V2, **(s.get("v2") or {})}, self.hub.v2_aprs(s), self.vhf()["fm"]["2m"]
+        lo, hi = v2_limits(aprs)
+        if not lo <= h["hz"] <= hi:
+            h["hz"] = call if lo <= call <= hi else 145_500_000
+        return {**s, "hf": {**h, "ds": "tuner", "up": 0.0}, "aprs": aprs}
 
     def dec_args(self, s: dict) -> list[str]:
         w, dev = self.wsjtx, ""
         if w["on"]:
             dev = w["dev"] or (SINK_NAME if sys.platform.startswith("linux") else "")
-        return ["--rate", str(IQ_RATE), "--fmt", "s16" if s.get("vendor") == "Airspy" else "u8", *(["--play", dev] if dev else [])]
+        a = ["--rate", str(V2_RATE if s["use"] == "v2" else IQ_RATE), "--fmt", "s16" if s.get("vendor") == "Airspy" else "u8", *(["--play", dev] if dev else [])]
+        if s["use"] == "v2":                         # kanavien järjestys: 0 = APRS, 1 = satelliitit (sdr.BandFeed)
+            for hz in (s["aprs"], SAT_HZ):
+                a += ["--pkt", f"{hz - self.center(s)},{V2_HALF}"]
+        return a
 
-    def center(self, h: dict) -> int:
+    def center(self, s: dict) -> int:
         """Näytekaistan keskikohta. Pysyy samana niin kauan kuin kanava mahtuu kaistaan, jolloin taajuus vaihtuu tikkua virittämättä."""
-        hz = base_hz(h)
-        if not self.c or abs(hz - self.c) > SPAN:
+        hz = base_hz(s.get("hf") or DEFAULT_HF)
+        if s["use"] == "v2":
+            self.c = v2_window(hz, s["aprs"], self.c)
+        elif not self.c or abs(hz - self.c) > SPAN:
             self.c = window(hz)
         return self.c
 
     def placed(self, s: dict) -> dict:
         """Tikun asetukset, joissa on mukana kaistan keskikohta."""
-        h = s.get("hf") or DEFAULT_HF
-        return {**s, "hf": {**h, "c": self.center(h)}}
+        s = self.view(s)
+        return {**s, "hf": {**(s.get("hf") or DEFAULT_HF), "c": self.center(s)}}
 
     def control(self, s: dict | None = None):
         """Taajuus, laji, kohinasalpa ja vesiputoukset hfdecille. Rivi on kiinteän mittainen, ja sama numero on alussa ja lopussa."""
@@ -245,7 +303,7 @@ class HfRx:
         m, ft = MODES[h["m"]]
         self.seq += 1
         want = "".join(t for t in "WN" if any(ln.spec == t for ln in self.listeners)) or "-"
-        line = f"HR1 {self.seq} {h['hz']} {base_hz(h) - self.center(h)} {m} {ft} {h.get('sq', DEFAULT_HF['sq'])} {want} {self.seq}"
+        line = f"HR1 {self.seq} {h['hz']} {base_hz(h) - self.center(s)} {m} {ft} {h.get('sq', DEFAULT_HF['sq'])} {want} {self.seq}"
         try:
             with open(self.ctl, "r+b" if self.ctl.exists() else "wb") as f:
                 f.write(line.ljust(119).encode() + b"\n")
@@ -258,11 +316,17 @@ class HfRx:
         if s is None:
             raise ValueError(tr("Valitse ensin SDR-tikun käytöksi Kuuntelu"))
         new = {k: v for k, v in (("hz", hz), ("m", m), ("sq", sq)) if v is not None}
+        real, v2 = self.hub.stick(s["id"]), s["use"] == "v2"
         h = normalize_hf(new, s.get("hf"))
-        if h != s.get("hf"):
-            s["hf"] = h
+        if v2:
+            lo, hi = v2_limits(s["aprs"])
+            if not lo <= h["hz"] <= hi:
+                raise ValueError(tr("Tikku kuuntelee koko 2 metrin aluetta. Taajuuden pitää olla {a}–{b} MHz. Muille taajuuksille valitse tikun käytöksi Kuuntelu.", a=f"{lo / 1e6:g}", b=f"{hi / 1e6:g}"))
+            h = {k: h[k] for k in DEFAULT_V2}
+        if real is not None and h != real.get(s["use"]):
+            real[s["use"]] = h                       # avain on sama kuin käytön nimi: hf tai v2
             self.empty = 0
-            self.control(s)
+            self.control(self.view(real))
             self.hub.wake.set()
             self.mon.dirty = True
             if save and self.save_at is None:        # taajuutta voi vierittää nopeasti: asetukset levylle kerran, ei joka askeleella
@@ -276,7 +340,8 @@ class HfRx:
     # ---- hfdecin tuloste
     async def read(self, proc, s: dict):
         h = dict(s.get("hf") or DEFAULT_HF)
-        h_c = h.get("c") or self.center(h)
+        h_c = h.get("c") or self.center(s)
+        self.load = None
         self.lvl, self.open, self.play, self.play_error = None, None, "", ""
         self.control()                               # käynnistyksen aikana tehdyt muutokset
         r = proc.stdout
@@ -286,6 +351,8 @@ class HfRx:
                 body = await r.readexactly(head[1] | head[2] << 8)
                 if head[:1] == b"A":
                     self.send(b"A\0" + body)
+                elif head[:1] == b"P" and body:
+                    self.hub.pcm(s["id"], body[0], body[1:])
                 elif head[:1] in (b"W", b"N") and len(body) > 8:
                     off, bin_hz = struct.unpack_from("<if", body)
                     self.send(struct.pack("<cxHfd", head[:1], len(body) - 8, bin_hz, h_c + off) + body[8:])          # otsikko 16 tavua
@@ -303,6 +370,9 @@ class HfRx:
         if "lvl" in d:
             self.lvl, self.open = d["lvl"], bool(d.get("sq", 1))
             self.send({"lvl": d["lvl"], "sq": int(self.open)})
+        elif "load" in d:
+            self.load = {"load": d["load"], "lost": d.get("lost") or 0}
+            self.mon.dirty = True
         elif "dec" in d:
             rows = [self.decode(x, float(d["t"]), str(d["m"]), int(d.get("f") or h["hz"])) for x in d["dec"]]
             self.slot = {"t": d["t"], "n": len(rows)}
@@ -368,7 +438,8 @@ class HfRx:
             return None
         w = self.wsjtx
         h = {**DEFAULT_HF, **(s.get("hf") or {})}
-        return {"id": s["id"], **h, "c": self.center(h), "vhf": self.vhf(), "direct": direct(s), "count": self.count, "slot": self.slot, "empty": self.empty,
+        v2 = {"v2": True, "aprs": s["aprs"], "sat": SAT_HZ, "lim": list(v2_limits(s["aprs"]))} if s["use"] == "v2" else {}
+        return {"id": s["id"], **h, "c": self.center(s), "span": V2_SPAN if v2 else SPAN, **v2, "load": self.load, "vhf": self.vhf(), "direct": direct(s), "count": self.count, "slot": self.slot, "empty": self.empty,
                 "wsjtx": {**w, "play": self.play, "error": self.play_error or self.rig.error, "clients": len(self.rig.clients), "name": SINK_NAME}}
 
     def vhf(self) -> dict:

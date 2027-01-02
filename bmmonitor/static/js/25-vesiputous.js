@@ -1,7 +1,8 @@
 // Vesiputous SDR-tikun kuunteluun (0.57.0b1): hfdecin rivit piirretään canvasiin, ja signaalin napsautus vaihtaa taajuutta.
-// Rivi: W = koko näytekaista (1,2 MHz, 293 Hz:n pisteet), N = kanavan ympäristö (48 kHz, 12 Hz:n pisteet). Selain tilaa vain sen, jota se näyttää.
+// Rivi: W = koko näytekaista (1,2 MHz, 293 Hz:n pisteet; koko 2 m: 2,4 MHz, 586 Hz), N = kanavan ympäristö (48 kHz, 12 Hz:n pisteet). Selain tilaa vain sen, jota se näyttää.
 const WF = {rows: [], z: null, off: null, img: null, cols: 0, head: 0, sig: "", lo: null, avg: null, spec: null, mid: 0, hover: null, req: 0, acc: null, map: new Map()};
 const WF_ZOOM = [["1000", 1e6, "W", "1 MHz"], ["200", 2e5, "W", "200 kHz"], ["40", 4e4, "N", "40 kHz"], ["10", 1e4, "N", "10 kHz"]];
+const WF_2M = ["2000", 2.1e6, "W", "2 MHz"];          // koko 2 metriä kerralla näkyviin
 const WF_DEF = {FM: "1000", AM: "200", USB: "200", LSB: "200", CW: "40", DIGI: "10", FT8: "10", FT4: "10"};
 const WF_PASS = {USB: [200, 2800], LSB: [-2800, -200], CW: [-250, 250], AM: [-4000, 4000], FM: [-7000, 7000], DIGI: [100, 3100], FT8: [100, 3100], FT4: [100, 3100]};          // kuultava kaista näytön taajuudesta
 const WF_H = {spec: 60, axis: 20, map: 180}, WF_RANGE = 72;          // korkeudet (px) ja väriasteikon leveys (0,5 dB)
@@ -11,11 +12,13 @@ const WF_RGB = (() => {          // yksi sävy tummasta vaaleaan: voimakkaampi s
   return out;
 })();
 const wfOpen = () => !!hrSt() && TAB === "hf" && !document.hidden && $("wfBox").open;
+const wfV2 = () => !!(hrSt() || {}).v2, wfZooms = () => wfV2() ? [WF_2M, ...WF_ZOOM] : WF_ZOOM;
+const wfKey = () => (wfV2() ? "v2" : "") + wfKind(hrCur().m);
 const wfKind = m => m === "USB" || m === "LSB" ? "SSB" : m === "FT4" || m === "FT8" ? "DIGI" : m;
 function wfZoom() {          // tarkkuus muistetaan lähetelajeittain
-  const m = hrCur().m; let z = (WF.z || {})[wfKind(m)];
-  if (!WF.z) { try { WF.z = JSON.parse(localStorage.getItem("bmm.wfZoom") || "{}") || {}; } catch (e) { WF.z = {}; } z = WF.z[wfKind(m)]; }
-  return WF_ZOOM.find(x => x[0] === z) || WF_ZOOM.find(x => x[0] === WF_DEF[m]);
+  const m = hrCur().m, k = wfKey(), l = wfZooms(); let z = (WF.z || {})[k];
+  if (!WF.z) { try { WF.z = JSON.parse(localStorage.getItem("bmm.wfZoom") || "{}") || {}; } catch (e) { WF.z = {}; } z = WF.z[k]; }
+  return l.find(x => x[0] === z) || l.find(x => x[0] === (wfV2() && m === "FM" ? "2000" : WF_DEF[m]));
 }
 const wfWant = () => wfOpen() ? wfZoom()[2] : "";
 function wfSub() {          // kerrotaan palvelimelle, mitä rivejä näytetään
@@ -26,8 +29,8 @@ function wfView() {          // näkyvä alue: {a, b, ty}. Leveässä näkymäss
   const h = hrSt(), c = hrCur(), z = wfZoom(), p = WF_PASS[c.m], mid = c.hz + (p[0] + p[1]) / 2, s = z[1], C = h.c || c.hz;
   let m = mid;
   if (z[2] === "W") {
-    const lim = Math.max(0, 5e5 - s / 2);
-    m = s >= 1e6 ? C : Math.abs(WF.mid - mid) < s * .4 && Math.abs(WF.mid - C) <= lim ? WF.mid : Math.max(C - lim, Math.min(C + lim, mid));
+    const lim = Math.max(0, (h.v2 ? h.span : 5e5) - s / 2);
+    m = s >= (h.v2 ? 2e6 : 1e6) ? C : Math.abs(WF.mid - mid) < s * .4 && Math.abs(WF.mid - C) <= lim ? WF.mid : Math.max(C - lim, Math.min(C + lim, mid));
     WF.mid = m;
   }
   return {a: m - s / 2, b: m + s / 2, ty: z[2]};
@@ -83,7 +86,7 @@ function wfTicks(v, w) {          // tasalukuiset taajuudet, vähintään 60 px:
 }
 function wfMarks() {          // tunnetut taajuudet: FT8, FT4 ja FM:n pikavalinnat
   const h = hrSt(), out = []; for (const k of ["FT8", "FT4"]) for (const f of Object.values(HR_FT[k])) out.push([f * 1000, k]);
-  ((h.vhf || {}).quick || []).forEach(q => out.push([q.hz, q.n])); return out;
+  ((h.vhf || {}).quick || []).forEach(q => out.push([q.hz, q.n])); if (h.v2 && !out.some(m => m[0] === h.aprs)) out.push([h.aprs, "APRS"]); return out;
 }
 function wfCss(n) {          // teeman värit muistissa, luetaan uudelleen parin sekunnin välein
   const t = Date.now(); if (!WF.css || t - WF.css.t > 2000) { const s = getComputedStyle(document.body); WF.css = {t, font: s.fontFamily}; for (const k of ["--accent", "--muted", "--line", "--text", "--warn"]) WF.css[k] = s.getPropertyValue(k).trim(); }
@@ -136,7 +139,7 @@ function wfTip() {
 }
 function wfUi() {          // painikkeet ja tilaus; kutsutaan aina, kun kuuntelun näkymä päivittyy
   if (!hrSt() || TAB !== "hf") return;
-  const z = wfZoom()[0], x = WF_ZOOM.map(o => `<button type="button" data-wfz="${o[0]}" class="${o[0] === z ? "on" : ""}" aria-pressed="${o[0] === z}">${esc(o[3])}</button>`).join("");
+  const z = wfZoom()[0], x = wfZooms().map(o => `<button type="button" data-wfz="${o[0]}" class="${o[0] === z ? "on" : ""}" aria-pressed="${o[0] === z}">${esc(o[3])}</button>`).join("");
   if ($("wfZoom").dataset.h !== x) { $("wfZoom").dataset.h = x; $("wfZoom").innerHTML = x; }
   $("wfCv").style.cursor = hfView() ? "default" : "crosshair"; $("wfHint").hidden = hfView();
   wfSub(); if (wfOpen()) wfFrame();
@@ -147,7 +150,7 @@ function wfUi() {          // painikkeet ja tilaus; kutsutaan aina, kun kuuntelu
   box.addEventListener("toggle", () => { try { localStorage.setItem("bmm.wfOpen", box.open ? "1" : "0"); } catch (e) { /* */ } if (!box.open) { WF.rows = []; WF.sig = ""; WF.lo = null; } wfUi(); });
   $("wfZoom").addEventListener("click", e => {
     const b = e.target.closest("[data-wfz]"); if (!b) return;
-    WF.z[wfKind(hrCur().m)] = b.dataset.wfz; try { localStorage.setItem("bmm.wfZoom", JSON.stringify(WF.z)); } catch (e2) { /* */ }
+    WF.z[wfKey()] = b.dataset.wfz; try { localStorage.setItem("bmm.wfZoom", JSON.stringify(WF.z)); } catch (e2) { /* */ }
     wfUi();
   });
   cv.addEventListener("pointermove", e => { if (e.pointerType === "touch" || !WF.view) return; WF.hover = e.offsetX; wfFrame(); });

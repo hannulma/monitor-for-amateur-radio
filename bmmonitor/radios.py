@@ -797,10 +797,12 @@ class SdrLink(DirewolfLink):
     def __init__(self, *a, hub=None, **kw):
         super().__init__(*a, **kw)
         self.hub = hub
-        self.stick = None                           # sdr.StickProc
+        self.stick = None                           # sdr.StickProc tai koko 2 metrin käytössä sdr.BandFeed
 
     def signature(self) -> tuple:
         s = self.cfg.get("sdr") or {}
+        if "pkt" in s:                              # tikun ohjelma on hubin: vahvistuksen muutos ei katkaise Direwolfia
+            return (self.cfg.get("type"), s["id"], s["pkt"], s["hz"])
         return (self.cfg.get("type"), *(s.get(k) for k in ("id", "hz", "gain", "ppm", "bias", "rate")))
 
     def explain(self, e):
@@ -813,17 +815,24 @@ class SdrLink(DirewolfLink):
         if not find_binary():
             raise LinkError(tr("Direwolf puuttuu tästä asennuksesta (lähdekoodista ajettaessa asenna direwolf)"))
         self.dwp.stop()
-        self.stick, fd = await self.hub.open(s, "aprs")
+        band = "pkt" in s
+        if band:
+            self.stick, fd = await self.hub.feed(s), asyncio.subprocess.PIPE
+        else:
+            self.stick, fd = await self.hub.open(s, "aprs")
         try:
             try:
                 await self.dwp.start(lambda port: build_conf({"adev_in": "stdin", "adev_out": "null", "modem": 1200}, port, rate=FM_RATE), stdin=fd)
+                if band:
+                    self.stick.w = self.dwp.proc.stdin
             finally:
-                os.close(fd)
+                if not band:
+                    os.close(fd)
             if not await self.dwp.wait_ready():
                 raise LinkError(self.stick.error or self.dwp.state.get("error") or tr("Direwolf ei käynnistynyt"))
             self.cfg["host"], self.cfg["port"] = "127.0.0.1", self.dwp.port
             await asyncio.sleep(0.3)
-            watch = asyncio.get_running_loop().create_task(self._watch())
+            watch = asyncio.get_running_loop().create_task(self._watch_band() if band else self._watch())
             try:
                 await KissTcpLink.session(self)
             except (LinkError, OSError):
@@ -843,6 +852,13 @@ class SdrLink(DirewolfLink):
                 self.stick.error = tr("Tikulta ei tule tietoa")
                 self.stick.stop()
                 return
+
+    async def _watch_band(self):
+        """Koko 2 m: hub käynnistää tikun itse uudelleen, ja Direwolf odottaa sen yli. Pitkä tauko näytetään virheenä."""
+        while time.time() - self.stick.at < 12:
+            await asyncio.sleep(2)
+        self.stick.error = (self.hub.state.get(self.stick.sid) or {}).get("error") or tr("Tikulta ei tule tietoa")
+        self.dwp.stop()
 
     def transmit(self, ax25: bytes):
         raise ConnectionError(tr("Radio {n} on vain vastaanottoon", n=self.name))

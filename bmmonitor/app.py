@@ -40,7 +40,7 @@ from .rptmap import RepeaterMap
 from .qso import CALL_RE, DEFAULT_LOG, SECRETS as QSO_SECRETS, QsoLog, adif_file, csv_file, normalize_log
 from .acars import DEFAULT_ACARS, AcarsFeed, normalize_acars
 from .hfrx import Listener
-from .sdr import AIR_USES, DEFAULT_SDR, MSG_USES, SdrHub, normalize_sdr
+from .sdr import AIR_USES, APRS_USES, DEFAULT_SDR, MSG_USES, SdrHub, normalize_sdr
 from .adsb import DEFAULT_ADSB, NET_URL, AdsbFeed, normalize_adsb
 from .ais import DEFAULT_AIS, AisFeed, normalize_ais
 from .gps import DEFAULT_GPS, Gps, normalize_gps
@@ -659,15 +659,15 @@ class Monitor:
         lentokonetaso lähteenä tikku, lentokoneiden viestit tai laivataso. Kun tikku poistuu käytöstä, muutos perutaan."""
         def use(*ks):
             return {s["id"] for s in self.cfg["sdr"].get("sticks") or [] if s["use"] in ks}
-        aprs, adsb, msgs, sea = use("aprs"), use(*AIR_USES), use(*MSG_USES), use("ais")
+        aprs, adsb, msgs, sea = use(*APRS_USES), use(*AIR_USES), use(*MSG_USES), use("ais")
         self.cfg["sdr"] = normalize_sdr(new, self.cfg["sdr"])
-        if use("aprs") - aprs and not self.cfg["aprsrx"].get("enabled"):
+        if use(*APRS_USES) - aprs and not self.cfg["aprsrx"].get("enabled"):
             rx = self.cfg["aprsrx"]
             rx["enabled"] = True
             r = (rx.get("radios") or [None])[0]
             if r and len(rx["radios"]) == 1 and r.get("id") == "graywolf" and (r.get("host"), r.get("port")) == ("127.0.0.1", 8001):
                 r["enabled"] = False               # oletusrivi, jota ei ole otettu käyttöön: ei turhaa yhteysvirhettä
-        elif aprs and not use("aprs") and not any(r.get("enabled") for r in self.cfg["aprsrx"].get("radios") or []):
+        elif aprs and not use(*APRS_USES) and not any(r.get("enabled") for r in self.cfg["aprsrx"].get("radios") or []):
             self.cfg["aprsrx"]["enabled"] = False      # ei enää yhtään radiota: vastaanotto pois, ei jäävää virhettä
         a = self.cfg["adsb"]
         if use(*AIR_USES) - adsb:

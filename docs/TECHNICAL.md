@@ -633,6 +633,15 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   text (level, squelch, decodes) and binary frames `A` (2-byte header + 12 kHz int16) and `W`/`N` (header `<cxHfd`: type, count, Hz per point,
   centre; then one byte per point, dBFS = (value − 255) / 2). `W` = whole 1.2 MHz, `N` = 48 kHz around the channel, about 12 rows/s; rows are computed
   only while somebody watches. `static/js/25-vesiputous.js` draws them; `wfPick()` turns a click into a dial frequency (FM: channel raster).
+- **Whole 2 m band with one dongle (use `v2`, 0.60.0b1)**: the same chain at 2.4 MS/s (RTL) or `airspyrx -o acars` (also 2.4 MS/s). `hfdec --pkt <offset>,<half width>` demodulates up to
+  four packet channels all the time next to the channel you listen to, and writes them as `P` frames (channel number + 24 kHz int16). `SdrHub.radios()` turns the dongle into two receive-only radios, `<id>`
+  (the country's APRS frequency, band `vhf`) and `<id>s` (145.825 MHz, band `sat`), each with its own Direwolf; `HfRx.read()` hands the audio to `BandFeed`, which writes it to Direwolf's stdin. The dongle's
+  process belongs to the hub, so a change of gain or a short break does not restart Direwolf. `v2_window()` picks the centre so that both packet channels always fit (±1.08 MHz), keeps it as long as the listening
+  frequency fits, and keeps the packet channels 15 kHz away from the centre, where some tuners have a spike. The listening frequency has its own setting (`sticks[].v2`), so the HF frequency is not lost.
+  - *Cost*: hfdec moves the filter's coefficients to the channel instead of mixing the whole band, so an extra channel costs about 0.7 % of one core on the development machine (2.3 GHz Xeon); both packet
+    channels, FM and the waterfall together 3.2 %. The filter loops use explicit 4-float vectors: GCC's own vectorisation at -O3 was about four times slower. Every 10 s hfdec reports its CPU use and missing samples
+    (`{"load", "lost"}`), shown in the dongle's report and as a warning when samples go missing.
+  - *Filter width* ±6 kHz: 100 simulated packets at C/N 9.5 dB (12 kHz) gave 88 decoded, rtl_fm with the settings of use `aprs` 70; 5 kHz deviation with 3.5 kHz frequency error still decoded fully at 14 dB.
 - **Aircraft from messages (0.56.0b7)**: `vdl2link.py` reads the frames without text: XID from an aircraft (`ac_location` with 0.1° and
   1000 ft resolution, `dst_airport`), XID from a ground station (`nearest_airport_id`, `airport_coverage`, `gs_location`) and the ATN
   logon (`atn_context_mgmt_logon_request`: flight, departure, destination). `GET /api/acars` returns them as `air` and `ground`; `news`
