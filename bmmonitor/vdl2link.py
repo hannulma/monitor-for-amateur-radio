@@ -141,6 +141,12 @@ def frame(v: dict) -> tuple[str, str, dict] | None:
     return "air", addr, d
 
 
+def is_beacon(v) -> bool:
+    """Maa-aseman oma säännöllinen lähetys (GSIF): kuuluu saman verran yötä päivää."""
+    xid = ((v.get("avlc") or {}).get("xid") or {}) if isinstance(v, dict) and isinstance(v.get("avlc"), dict) else {}
+    return isinstance(xid, dict) and xid.get("type") == "GSIF"
+
+
 def event(v: dict, d: dict) -> dict | None:
     """Kehys → yhteysrivi listalle tai None. d = frame():n tiedot. Radioyhteyden kuittaukset ja tuntemattomat kehykset jäävät pois."""
     avlc = v["avlc"]

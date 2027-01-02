@@ -401,9 +401,12 @@ class Monitor:
         self.rptmap = RepeaterMap(self, cfg_path.parent / "rptmap_devices.json", demo=demo)
         from .gpswatch import DEFAULT_GPSWATCH, GpsWatch
         from .ranges import RangeStore
+        from .rxwatch import DEFAULT_RXWATCH, RxWatch
         self.cfg["gpswatch"] = {**DEFAULT_GPSWATCH, **(self.cfg.get("gpswatch") or {})}
         self.ranges = RangeStore(self, cfg_path.parent / "range.sqlite", demo=demo)      # kuuluvuus suunnittain
         self.gpswatch = GpsWatch(self, demo=demo)              # merkit GPS-häiriöistä
+        self.cfg["rxwatch"] = {**DEFAULT_RXWATCH, **(self.cfg.get("rxwatch") or {})}
+        self.rxwatch = RxWatch(self, self.ranges)              # kuuleeko vastaanotin yhtä hyvin kuin tavallisesti
         self.ais = AisFeed(self, demo=demo)
         self.adsb = AdsbFeed(self, demo=demo)
         from .sral import SralStations
@@ -715,6 +718,9 @@ class Monitor:
         if "gpswatch" in new:
             from .gpswatch import normalize_gpswatch
             self.cfg["gpswatch"] = normalize_gpswatch(new["gpswatch"] or {}, self.cfg.get("gpswatch") or {})
+        if "rxwatch" in new:
+            from .rxwatch import normalize_rxwatch
+            self.cfg["rxwatch"] = normalize_rxwatch(new["rxwatch"] or {}, self.cfg.get("rxwatch") or {})
         if "log_csv" in new:
             self.cfg["log_csv"] = bool(new["log_csv"])
         if "calls_limit" in new:
@@ -1219,6 +1225,7 @@ class Monitor:
             "gps": self.gps.snapshot(),
             "backup": self.backups.snapshot(),
             "gpswatch": self.gpswatch.summary(),
+            "rxwatch": self.rxwatch.state,
             "wsjtx": self.wsjtx.snapshot(),
             "adsb": self.adsb.snapshot(),
             "acars": self.acars.snapshot(),
@@ -2772,11 +2779,23 @@ def make_app(mon: Monitor) -> web.Application:
             return web.json_response({"ok": False, "error": str(e)}, status=400)
 
     async def api_range(request):
-        """Kuuluvuus suunnittain: ?src=adsb|msg|ais|aprs&period=24h|7d|30d&radio=<id>."""
+        """Kuuluvuus suunnittain: ?src=adsb|msg|ais|aprs&period=24h|7d|30d&radio=<id>&mark=<antenninvaihto>."""
         q = request.query
         mon.ranges.flush()
         mon.aprsrx._commit()
-        return web.json_response(await in_thread(mon.ranges.view, q.get("src", ""), q.get("period", "24h"), q.get("radio", "")))
+        return web.json_response(await in_thread(mon.ranges.view, q.get("src", ""), q.get("period", "24h"), q.get("radio", ""),
+                                                   int(q["mark"]) if q.get("mark", "").isdigit() else 0))
+
+    async def api_range_mark(request):
+        """Antenninvaihto: {op: add, name, prev, t, src} tai {op: del, id}."""
+        try:
+            b = await request.json()
+            if b.get("op") == "del":
+                mon.ranges.del_mark(b.get("id"))
+                return web.json_response({"ok": True})
+            return web.json_response({"ok": True, "id": mon.ranges.add_mark(b.get("name"), float(b.get("t") or time.time()), str(b.get("src") or ""), b.get("prev"))})
+        except (ValueError, TypeError, AttributeError) as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
 
     async def api_gpswatch(_):
         return web.json_response(mon.gpswatch.view())
@@ -3479,6 +3498,7 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/acars/fresh", api_acars_fresh)
     app.router.add_post("/api/acars/derived", api_acars_derived)
     app.router.add_get("/api/range", api_range)
+    app.router.add_post("/api/range/mark", api_range_mark)
     app.router.add_get("/api/gpswatch", api_gpswatch)
     app.router.add_get("/api/acars/dump", api_acars_dump)
     app.router.add_post("/api/acars/dump", acars_dump_file)
@@ -3996,6 +4016,7 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.backups.run()))
     tasks.append(asyncio.create_task(mon.ranges.run()))
     tasks.append(asyncio.create_task(mon.gpswatch.run()))
+    tasks.append(asyncio.create_task(mon.rxwatch.run()))
     tasks.append(asyncio.create_task(mon.trip.run()))
     tasks.append(asyncio.create_task(mon.heardme.run()))
     tasks.append(asyncio.create_task(mon.prop.run()))

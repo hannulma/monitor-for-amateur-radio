@@ -950,6 +950,23 @@ from `aprs_rx.sqlite` (`direct = 1`, no objects). ADS-B and AIS positions count 
 `31-kuuluvuus.js` reads `GET /api/acars/fresh` once a minute and posts positions to `/api/acars/derived`; each message is
 counted once (`AcarsFeed.derived`). `GET /api/range?src=&period=24h|7d|30d&radio=`.
 
+**Antenna comparison (0.60):** `marks` in `range.sqlite` has the antenna changes (`src` empty = all receivers, `aprs:<radio>` = one
+radio). `compare()` takes the hours between the previous and the next change, drops the hour of the change and hours with less than
+45 minutes of listening (`rate.mins`), and picks the same number of hours per hour of day from both sides, nearest to the change first.
+`fair` is false when there are no common hours; then all hours are shown with a note. `GET /api/range?…&mark=<id>` adds `cmp`;
+`POST /api/range/mark` (`op`: add, del).
+
+## Reception watch (0.60)
+
+`rxwatch.RxWatch` counts messages per hour and receiver in `rate` (`hour, src, sig, n, fix, mins`), once a minute for receivers that are
+listening. `sig` is the use of the dongle, so a change of use starts a new baseline. `fix` counts transmitters with a constant rate: AIS base
+stations and aids to navigation, and VDL2 ground station GSIF frames. For `adsb`, `n` is aircraft-minutes. `judge()` compares the last two
+hours with the previous 14 days, leaving out the newest 20 h: with the median of the fixed stations if they are heard steadily (10th percentile over half of the
+median, at least 20 per hour), otherwise with all traffic at the same time of day (±1 h, at least 4 hours on 2 days). Low means under
+40 % (fixed) or 35 % (traffic) and below the 10th percentile; it must hold for 20 min or 2 h. In a simulation of 24 months with 3 % of days at under half the
+traffic, traffic-based alerts were wrong 0.2–0.7 times a month and fixed ones never; a fall to 10 % was noticed in 2–3 h. An antenna change also starts a new baseline.
+Snapshot key `rxwatch`, setting `cfg.rxwatch.alert`.
+
 ## GPS interference summary (0.59)
 
 `gpswatch.GpsWatch` uses only data the program already has. Aircraft: `nac_p` and `nic` from readsb-style JSON (version 2

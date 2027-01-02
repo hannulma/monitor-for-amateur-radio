@@ -19,6 +19,7 @@ from collections import deque
 
 from . import cpdlc, vdl2link
 from .ranges import heard
+from .rxwatch import hit
 
 log = logging.getLogger("bmmonitor.acars")
 
@@ -293,6 +294,7 @@ class AcarsFeed:
                 log.debug("VDL2-yhteyskehys: %s", e)
             st = self.sources.setdefault(src, {"n": 0, "last": None, "error": None, "ok": True})
             st["last"] = time.time()
+            hit(self.mon, "msg", isinstance(o, dict) and vdl2link.is_beacon(o.get("vdl2")))
             if m is None:
                 continue
             st["n"] += 1

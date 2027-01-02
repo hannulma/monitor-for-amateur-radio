@@ -450,6 +450,11 @@ and undocumented; the integration follows Pat 1.0.
   see the effect of the antenna and the terrain. The sources are aircraft (ADS-B), aircraft messages with a position, ships (AIS) and
   APRS stations heard directly, one radio at a time if needed. Only the direction, distance and hour are saved to disk, not the
   identities of aircraft or stations. Positions in messages are read while the program's page or window is open.
+  *I changed the antenna…* marks an antenna change, and the program compares reception before and after it: distances by direction,
+  the number of stations heard and messages per hour. The comparison uses the same times of day on both sides, because traffic varies
+  during the day. At the bottom of the section, the *reception watch* tells whether you hear as well as usual at this time of day, and it can
+  alert you if reception gets clearly worse (off by default). It relies first on fixed transmitters (AIS base stations, VDL2 ground stations),
+  because they transmit equally often day and night.
 - **GPS interference** gathers signs that satellite positioning does not work nearby: the accuracy reported by an aircraft drops, an aircraft
   sends a fault report about GPS or ADS-B, a ship loses its positioning or its position jumps, or the signal of your own GPS receiver
   drops suddenly. The summary shows observations, not the cause. An alert can be turned on (off by default).

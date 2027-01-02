@@ -2775,11 +2775,27 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <span class="seg rgsrc" id="rgSrc" role="group" aria-label="Lähde"></span>
         <select class="filter" id="rgRadio" aria-label="Radio" hidden></select>
         <select class="filter" id="rgPeriod" aria-label="Ajanjakso"><option value="24h">24 h</option><option value="7d" selected>7 päivää</option><option value="30d">30 päivää</option></select>
+        <label id="rgCmpL" style="margin:0" hidden>Vertaa: <select class="filter" id="rgCmpSel"></select></label>
+        <button type="button" id="rgMarkBtn" aria-expanded="false" aria-controls="rgMarkForm">Vaihdoin antennin…</button>
       </div>
+      <div id="rgMarkForm" class="note" hidden>
+        <div class="frow">
+          <div class="fld"><label for="rgMkName">Uusi antenni</label><input type="text" id="rgMkName" maxlength="40" placeholder="esim. diskone katolla" autocomplete="off"></div>
+          <div class="fld" id="rgMkPrevL"><label for="rgMkPrev">Edellinen antenni (valinnainen)</label><input type="text" id="rgMkPrev" maxlength="40" autocomplete="off"></div>
+          <div class="fld"><label for="rgMkT">Milloin vaihdoit</label><input type="datetime-local" id="rgMkT"></div>
+          <div class="fld"><label for="rgMkSrc">Koskee</label><select id="rgMkSrc"></select></div>
+        </div>
+        <div class="frow" style="margin-top:8px;align-items:center"><button type="button" class="primary" id="rgMkSave">Tallenna</button><span class="err" id="rgMarkErr"></span></div>
+        <div class="hint" style="margin-top:6px">Ohjelma vertaa vastaanottoa ennen vaihtoa ja sen jälkeen samoina kellonaikoina. Parhaan vertailun saat, kun kummallakin antennilla on kuunneltu vähintään vuorokausi.</div>
+      </div>
+      <div id="rgCmpBox" hidden><div id="rgLeg" class="rgleg"></div></div>
       <div id="rgPlot" class="rgplot"></div>
       <div id="rgInfo" class="rginfo" role="status"></div>
-      <details id="rgTbl" hidden><summary>Taulukkona</summary><table><thead><tr><th>Suunta</th><th class="num">Pisin etäisyys</th><th class="num">Asemia</th></tr></thead><tbody id="rgBody"></tbody></table></details>
+      <div id="rgSum" hidden><table class="gwstate rgnums"><tbody id="rgNums"></tbody></table><div class="hint" id="rgFair"></div><button type="button" id="rgMkDel">Poista merkintä</button></div>
+      <details id="rgTbl" hidden><summary>Taulukkona</summary><table><thead><tr id="rgTh"></tr></thead><tbody id="rgBody"></tbody></table></details>
       <div class="hint" id="rgHint"></div>
+      <div id="rgWatch" class="rgwatch" role="status"></div>
+      <div class="fld checks" style="margin-top:8px"><label><input type="checkbox" id="rgAlert"> Hälytä, jos vastaanotto heikkenee selvästi</label></div>
     </div>
   </section>
   <section data-tab="valvonta" class="form agroup" data-fold="valv-gps">

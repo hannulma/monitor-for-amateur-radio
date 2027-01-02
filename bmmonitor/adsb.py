@@ -376,11 +376,13 @@ class AdsbFeed:
         """Uudet havainnot → koneet säteen sisällä (etäisyys ja suunta kotoa), hätäkoodien hälytykset."""
         now = now or time.time()
         km = self.cfg["km"]
-        fresh, w = {}, getattr(self.mon, "gpswatch", None)
+        fresh, w, rw = {}, getattr(self.mon, "gpswatch", None), getattr(self.mon, "rxwatch", None)
         for a in rows:
             if now - a["ts"] > MAX_AGE:
                 continue
             d = _dist_km(home, (a["lat"], a["lon"]))
+            if a.get("rf") and rw:
+                rw.plane(a["hex"], a["heard"])
             if a.get("rf") and a["heard"] - a["ts"] < 30:          # kuuluvuuskuvioon myös kartan säteen ulkopuolelta
                 heard(self.mon, "adsb", a["hex"], a["lat"], a["lon"], a["ts"], 0 if a.get("ground") else a.get("alt_m"))
             gps = w.aircraft(a, now) if w else ""

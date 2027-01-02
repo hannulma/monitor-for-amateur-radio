@@ -445,6 +445,11 @@ tai dumpvdl2:lta.
 Kuviosta näkee antennin ja maaston vaikutuksen. Lähteinä ovat lentokoneet (ADS-B), lentokoneiden viestit, joissa on paikka,
 laivat (AIS) ja suoraan kuullut APRS-asemat, tarvittaessa radio kerrallaan. Levylle tallentuvat vain suunta, etäisyys ja
 tunti, ei koneiden eikä asemien tunnuksia. Viestien paikat luetaan, kun ohjelman sivu tai ikkuna on auki.
+*Vaihdoin antennin…* merkitsee antenninvaihdon, ja ohjelma vertaa vastaanottoa ennen ja jälkeen: etäisyydet suunnittain,
+kuultujen asemien määrä ja viestit tunnissa. Vertailuun otetaan samat kellonajat kummaltakin puolelta, koska liikenne vaihtelee
+vuorokauden mittaan. Osion alareunassa *vastaanoton vahti* kertoo, kuuluuko yhtä hyvin kuin tavallisesti samaan kellonaikaan, ja
+voi hälyttää, jos vastaanotto heikkenee selvästi (oletus pois). Se seuraa ensisijaisesti kiinteitä lähettimiä (AIS-tukiasemat,
+VDL2-maa-asemat), koska ne lähettävät yhtä usein yötä päivää.
 **GPS-häiriöt** kokoaa merkit siitä, että satelliittipaikannus ei toimi lähialueella: koneen ilmoittama tarkkuus heikkenee, kone
 lähettää vikailmoituksen GPS:stä tai ADS-B:stä, laivan paikannus katkeaa tai sen paikka hyppää, tai oman GPS-vastaanottimen
 signaali heikkenee äkisti. Kooste kertoo havainnot, ei syytä. Hälytyksen voi kytkeä päälle (oletus pois).
@@ -914,7 +919,7 @@ Asetukset, lokit ja tilastot tallentuvat vain omalle koneelle:
 | `config.json.bak` | asetusten edellinen ehjä versio |
 | `qso_log.sqlite` | oma loki (Lokit-välilehti) |
 | `backups/*.zip` | varmuuskopiot: asetukset ilman avaimia ja yhteysloki |
-| `range.sqlite` | kuuluvuus suunnittain: tunti, suunta ja etäisyys |
+| `range.sqlite` | kuuluvuus suunnittain (tunti, suunta, etäisyys), viestien määrä tunneittain ja antenninvaihdot |
 | `checkin.json`, `checkin/*.csv` | käynnissä oleva check-in-kierros ja päättyneiden kierrosten lokit |
 | `tg_names.json`, `feeds_state.json` | välimuistit |
 

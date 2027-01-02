@@ -2,6 +2,21 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.60.0b1",
+      "date": "2027-01-02",
+      "new": [
+        {
+          "fi": "Antennien vertailu (Valvonta → Kuuluvuus suunnittain): merkitse antenninvaihto, niin ohjelma näyttää kuviot ennen ja nyt samassa kuvassa sekä etäisyyden, kuultujen asemien ja viestien muutoksen. Vertailussa ovat samat kellonajat.",
+          "en": "Antenna comparison (Monitoring → Reception by direction): mark an antenna change, and the program shows the patterns before and now in one picture, with the change in distance, stations heard and messages. The comparison uses the same times of day."
+        },
+        {
+          "fi": "Vastaanoton vahti: ohjelma kertoo, kuuluuko yhtä hyvin kuin tavallisesti tähän aikaan, ja voi hälyttää, jos vastaanotto heikkenee selvästi.",
+          "en": "Reception watch: the program tells whether you hear as well as usual at this time of day, and it can alert you if reception gets clearly worse."
+        }
+      ],
+      "fixed": []
+    },
+    {
       "v": "0.59.0b4",
       "date": "2027-01-02",
       "new": [

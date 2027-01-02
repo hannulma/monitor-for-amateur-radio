@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 from .i18n import tr
+from .rxwatch import hit
 from .radios import (CONTROL_ONLY, FEND, FESC, TFEND, TFESC, LINKS, KissDecoder, default_radios, describe, kiss_frame, normalize_radios,  # noqa: F401
                      rts_shared)
 
@@ -682,6 +683,7 @@ class AprsRx:
 
     def _on_frame(self, frame: bytes, link):
         now, rid, seen = time.time(), str(getattr(link, "id", "") or ""), None
+        hit(self.mon, f"aprs:{rid}")                    # vastaanoton vahti: jokainen radio erikseen
         if len(self.links) > 1:
             k = dup_key(frame)
             seen = self.recent.get(k)

@@ -22,6 +22,7 @@ import time
 from . import __version__, secret_store
 from .i18n import tr
 from .ranges import heard
+from .rxwatch import hit
 
 log = logging.getLogger("bmmonitor.ais")
 
@@ -510,6 +511,7 @@ class AisFeed:
             return False
         kinds = self.rf["kinds"]
         kinds[m["kind"]] = kinds.get(m["kind"], 0) + 1
+        hit(self.mon, "ais", m["kind"] in ("base", "aton"))          # tukiasemat ja turvalaitteet lähettävät yhtä usein yötä päivää
         self.rf["kinds_at"][m["kind"]] = now         # milloin lajia on viimeksi kuultu: hiljentynyt lähetin näkyy heti
         self.rf.update(msgs=self.rf["msgs"] + 1, last=now, radio=radio or self.rf["radio"])
         self.mon.dirty = True
