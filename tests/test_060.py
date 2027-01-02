@@ -174,3 +174,11 @@ def test_receivers_are_counted(tmp_path, monkeypatch):
     W.tick(now)
     assert sorted(mon.ranges.db.execute("SELECT src, n, fix, mins FROM rate").fetchall()) == [("adsb", 1, 0, 1), ("msg", 0, 1, 1)]
     close(mon)
+
+
+def test_hidden_controls_stay_hidden():
+    """.form label ja .fld saavat tyyleistä display-arvon, joka ohittaisi hidden-määreen."""
+    css, html = (STATIC / "app.css").read_text("utf-8"), (STATIC / "index.html").read_text("utf-8")
+    assert ".rgbar [hidden], #rgMarkForm[hidden], #rgMarkForm [hidden] { display: none !important; }" in css
+    bar = html[html.index('class="frow rgbar"'):html.index('id="rgCmpBox"')]
+    assert all(f'id="{i}"' in bar for i in ("rgCmpL", "rgRadio", "rgPeriod", "rgMarkBtn", "rgMarkForm", "rgMkPrevL"))

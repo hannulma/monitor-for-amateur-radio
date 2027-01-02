@@ -40,7 +40,8 @@ function renderRange() {
   const rs = q && g.src === "aprs" ? g.radios : [], ro = rs.length ? `<option value="">${esc(T("Kaikki radiot"))}</option>` + rs.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("") : "";
   if ($("rgRadio").dataset.h !== ro) { $("rgRadio").dataset.h = ro; $("rgRadio").innerHTML = ro; } $("rgRadio").hidden = !ro; if (ro) $("rgRadio").value = g.radio;
   if (!g) { $("rgPlot").innerHTML = `<div class="empty">${esc(T("Ladataan…"))}</div>`; return; }
-  if (!q) { $("rgPlot").innerHTML = `<div class="empty">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</div>`; $("rgInfo").textContent = ""; $("rgTbl").hidden = true; return; }
+  $("rgMarkBtn").hidden = $("rgPeriod").hidden = !q; if (!q) { $("rgCmpL").hidden = $("rgCmpBox").hidden = $("rgSum").hidden = $("rgMarkForm").hidden = true; }          // ilman kotisijaintia ei ole etäisyyksiä
+  if (!q) { $("rgHint").textContent = $("rgWatch").textContent = ""; $("rgPlot").innerHTML = `<div class="empty">${esc(T("Aseta kotisijainti Palvelut-välilehdellä."))}</div>`; $("rgInfo").textContent = ""; $("rgTbl").hidden = true; return; }
   rgMarks(); const c = rgCmp(), w = Math.min(680, $("rgPlot").clientWidth || 520), has = g.sectors.some(s => s.km); $("rgPeriod").hidden = !!rgMark();
   $("rgWatch").innerHTML = rgWatchText();
   if (rgMark()) { rgCompare(g.cmp, c, w); return; }

@@ -576,7 +576,7 @@
   .seg { display: inline-flex; gap: 0; } .seg button { padding: 4px 10px; font-size: 12px; border-radius: 0; }
   .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
   .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .rgbar { gap: 8px; align-items: center; margin: 8px 0; } .rgbar select { margin: 0; } .rgsrc { flex-wrap: wrap; row-gap: 4px; } .rgsrc small { opacity: .75; }
+  .rgbar { gap: 8px; align-items: center; margin: 8px 0; } .rgbar select { margin: 0; } .rgbar [hidden], #rgMarkForm[hidden], #rgMarkForm [hidden] { display: none !important; } .rgsrc { flex-wrap: wrap; row-gap: 4px; } .rgsrc small { opacity: .75; }
   .rgplot { display: flex; justify-content: center; min-height: 120px; align-items: center; } .rgplot svg { display: block; max-width: 100%; height: auto; }
   .rgplot .rings { fill: none; stroke: var(--muted); stroke-opacity: .45; } .rgplot .wedges path { fill: #257de0; cursor: pointer; outline: none; }
   .rgplot .wedges path:hover, .rgplot .wedges path:focus-visible, .rgplot .wedges path.sel { fill: #5aa2f0; stroke: var(--text); stroke-width: 1.5; }
