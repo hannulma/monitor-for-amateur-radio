@@ -517,32 +517,11 @@ class AprsRx:
         self.mon = mon
         self.db_path = db_path
         self.db = sqlite3.connect(str(db_path), check_same_thread=False)
-        self.db.execute("PRAGMA journal_mode=WAL")      # raportit lukevat omalla yhteydellään kirjoituksen aikana
-        self.db.execute("""CREATE TABLE IF NOT EXISTS packets (ts REAL, src TEXT, via TEXT, direct INTEGER,
-                           path TEXT, lat REAL, lon REAL)""")
-        self.db.execute("CREATE INDEX IF NOT EXISTS packets_ts ON packets(ts)")
-        if self.db.execute("PRAGMA user_version").fetchone()[0] < 1:
-            self._fix_alias_via()                 # 0.45: jäljittävän digin kutsu yleisnimen sijaan (kerran)
-            self.db.execute("PRAGMA user_version = 1")
-        # muut kartan kohteet (0.16.0b2): sääasemat, objektit/itemit, iGaten välittämät ja APRS-IS:n asemat
-        self.db.execute("""CREATE TABLE IF NOT EXISTS extra (kind TEXT, name TEXT, source TEXT, ts REAL, lat REAL,
-                           lon REAL, sym TEXT, reporter TEXT, via TEXT, direct INTEGER, data TEXT, alive INTEGER,
-                           PRIMARY KEY (kind, name, source))""")
-        if "sym" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
-            self.db.execute("ALTER TABLE packets ADD COLUMN sym TEXT")     # APRS-symboli (0.14.0b14 alkaen)
-        if "radios" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
-            self.db.execute("ALTER TABLE packets ADD COLUMN radios TEXT")  # paketin kuulleet radiot ",id1,id2," (0.50; vanhoissa NULL)
-        if "obj" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
-            self.db.execute("ALTER TABLE packets ADD COLUMN obj TEXT")     # paketin objekti tai item: suodatin myös objekteille (0.51)
-        self.db.execute("CREATE INDEX IF NOT EXISTS packets_pos ON packets(src, ts) WHERE lat IS NOT NULL")      # aseman viimeisin sijainti
-        # 0.45: rikkinäisen iGaten paketeista syntyneet "asemat", joiden kutsu on polun yleisnimi (esim. WIDE2-1)
-        bad = [(k, n) for k, n in self.db.execute("SELECT DISTINCT kind, name FROM extra WHERE kind IN ('sta', 'wx')")
-               if not valid_source(n)]
-        for k, n in bad:
-            self.db.execute("DELETE FROM extra WHERE kind=? AND name=?", (k, n))
-        if bad:
-            log.info("Poistettu %d virheellistä asemaa (polun yleisnimi kutsuna)", len(bad))
-        self.db.commit()
+        try:
+            self._schema()
+        except sqlite3.Error:
+            self.db.close()                       # avoinna olevaa rikkinäistä tiedostoa ei voi siirtää syrjään (Windows)
+            raise
         self.status = {"connected": False, "error": None, "since": None, "last": None, "count": 0}
         self.wake = asyncio.Event()
         self.pending = 0
@@ -758,6 +737,34 @@ class AprsRx:
         if any(self.status.get(k) != v for k, v in kw.items()):
             self.status.update(kw)
             self.mon.touch()
+
+    def _schema(self):
+        self.db.execute("PRAGMA journal_mode=WAL")      # raportit lukevat omalla yhteydellään kirjoituksen aikana
+        self.db.execute("""CREATE TABLE IF NOT EXISTS packets (ts REAL, src TEXT, via TEXT, direct INTEGER,
+                           path TEXT, lat REAL, lon REAL)""")
+        self.db.execute("CREATE INDEX IF NOT EXISTS packets_ts ON packets(ts)")
+        if self.db.execute("PRAGMA user_version").fetchone()[0] < 1:
+            self._fix_alias_via()                 # 0.45: jäljittävän digin kutsu yleisnimen sijaan (kerran)
+            self.db.execute("PRAGMA user_version = 1")
+        # muut kartan kohteet (0.16.0b2): sääasemat, objektit/itemit, iGaten välittämät ja APRS-IS:n asemat
+        self.db.execute("""CREATE TABLE IF NOT EXISTS extra (kind TEXT, name TEXT, source TEXT, ts REAL, lat REAL,
+                           lon REAL, sym TEXT, reporter TEXT, via TEXT, direct INTEGER, data TEXT, alive INTEGER,
+                           PRIMARY KEY (kind, name, source))""")
+        if "sym" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
+            self.db.execute("ALTER TABLE packets ADD COLUMN sym TEXT")     # APRS-symboli (0.14.0b14 alkaen)
+        if "radios" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
+            self.db.execute("ALTER TABLE packets ADD COLUMN radios TEXT")  # paketin kuulleet radiot ",id1,id2," (0.50; vanhoissa NULL)
+        if "obj" not in {r[1] for r in self.db.execute("PRAGMA table_info(packets)")}:
+            self.db.execute("ALTER TABLE packets ADD COLUMN obj TEXT")     # paketin objekti tai item: suodatin myös objekteille (0.51)
+        self.db.execute("CREATE INDEX IF NOT EXISTS packets_pos ON packets(src, ts) WHERE lat IS NOT NULL")      # aseman viimeisin sijainti
+        # 0.45: rikkinäisen iGaten paketeista syntyneet "asemat", joiden kutsu on polun yleisnimi (esim. WIDE2-1)
+        bad = [(k, n) for k, n in self.db.execute("SELECT DISTINCT kind, name FROM extra WHERE kind IN ('sta', 'wx')")
+               if not valid_source(n)]
+        for k, n in bad:
+            self.db.execute("DELETE FROM extra WHERE kind=? AND name=?", (k, n))
+        if bad:
+            log.info("Poistettu %d virheellistä asemaa (polun yleisnimi kutsuna)", len(bad))
+        self.db.commit()
 
     def _fix_alias_via(self):
         """Vanhat paketit, joiden välittäjäksi tallentui kulutettu yleisnimi (WIDE2 …), vaikka polussa on sitä ennen

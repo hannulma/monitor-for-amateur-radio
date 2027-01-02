@@ -76,6 +76,19 @@ def test_program_recovers_broken_files(tmp_path):
     close(mon)
 
 
+def test_broken_history_is_closed(tmp_path):
+    """Windows ei siirrä avoinna olevaa tiedostoa: epäonnistunut avaus ei saa jättää tietokantaa auki, vaikka poikkeus olisi vielä tallessa."""
+    import sqlite3
+    from bmmonitor.aprsrx import AprsRx
+    p = tmp_path / "aprs_rx.sqlite"
+    p.write_bytes(b"roskaa" * 900)
+    with pytest.raises(sqlite3.DatabaseError) as e:
+        AprsRx(None, p)
+    rx = next(f.frame.f_locals["self"] for f in e.traceback if f.name == "__init__")
+    with pytest.raises(sqlite3.ProgrammingError):
+        rx.db.execute("SELECT 1")
+
+
 def close(mon):
     mon.aprsrx.close()
     mon.qso.close()
