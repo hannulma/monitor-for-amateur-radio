@@ -3929,6 +3929,10 @@
     "Varakentät": "Alternate airports",
     "Virheilmoitus": "Error message",
     "viestin aikaleima on koneen kellon mukaan tulevaisuudessa": "the message's time stamp is in the future according to the aircraft clock",
+    "Kuormauslaskelma vahvistettu": "Load sheet confirmed",
+    "Seisontapaikkatiedot": "Parking stand information",
+    "Vääntömomentti": "Torque",
+    "Potkurin kierrosluku (NP)": "Propeller speed (NP)",
   };
 
   const ATTRS = ["placeholder", "title", "aria-label"];

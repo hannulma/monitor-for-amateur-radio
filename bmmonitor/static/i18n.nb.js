@@ -4100,5 +4100,9 @@ window.I18N_LANGS.nb = {
     "Alternate airports": "Alternative flyplasser",
     "Error message": "Feilmelding",
     "the message's time stamp is in the future according to the aircraft clock": "meldingens tidsstempel er i fremtiden ifølge flyets klokke",
+    "Load sheet confirmed": "Lasteskjema bekreftet",
+    "Parking stand information": "Informasjon om oppstillingsplass",
+    "Torque": "Dreiemoment",
+    "Propeller speed (NP)": "Propellturtall (NP)",
 
 };

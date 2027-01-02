@@ -4120,5 +4120,9 @@ window.I18N_LANGS.es = {
     "Alternate airports": "Aeropuertos alternativos",
     "Error message": "Mensaje de error",
     "the message's time stamp is in the future according to the aircraft clock": "la hora del mensaje es futura según el reloj del avión",
+    "Load sheet confirmed": "Hoja de carga confirmada",
+    "Parking stand information": "Información del puesto de estacionamiento",
+    "Torque": "Par motor",
+    "Propeller speed (NP)": "Régimen de la hélice (NP)",
 
 };

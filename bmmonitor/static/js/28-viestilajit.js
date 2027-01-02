@@ -3,7 +3,7 @@
 const TK_KINDS = {
   pos: ["Sijainti ja reitti", ["Sijaintiraportti", "Sijaintiraportti lennonjohdolle", "Lentosuunnitelma", "Lennon tiedot", "Varakenttien tietojen pyyntö"]],
   time: ["Lähdöt ja saapumiset", ["Lähtö portilta", "Lentoonlähtö", "Laskeutuminen", "Saapuminen portille", "Arvioitu saapumisaika", "Lähtöraportti", "Saapumisraportti", "Lähtö- ja saapumisajat", "Lennon yhteenveto", "Porttitieto", "Jatkolennot", "Jatkolentojen portit",
-    "Saapumistiedot", "Lähdön suunnittelutiedot", "Lähtöaika (slot)", "Ovien tila", "Moottorit käynnistettiin", "Apuvoimalaite käynnistettiin", "Apuvoimalaite sammutettiin", "Ovet suljettu", "Ovet avattu", "Laskeutumistietojen pyyntö"]],
+    "Saapumistiedot", "Lähdön suunnittelutiedot", "Lähtöaika (slot)", "Ovien tila", "Kuormauslaskelma vahvistettu", "Seisontapaikkatiedot", "Moottorit käynnistettiin", "Apuvoimalaite käynnistettiin", "Apuvoimalaite sammutettiin", "Ovet suljettu", "Ovet avattu", "Laskeutumistietojen pyyntö"]],
   tech: ["Tekniikka", ["Moottoriraportti", "Moottorien lentoonlähtöraportti", "Moottorien matkalentoraportti", "Moottorien käynnistysraportti", "Lentoonlähtöraportti", "Apuvoimalaitteen raportti", "Ilmastointiraportti", "Kuormitusraportti", "Koneen tekninen raportti",
     "Huoltoraportti", "Huoltojärjestelmän viesti", "Laitekokoonpano", "Matkalennon suoritusarvot", "Lennon suoritusarvot", "Laskutelineet laskettiin", "Laskutelineet nostettiin"]],
   fault: ["Viat ja varoitukset", ["Vikailmoitus", "Vikaluettelo", "Lennon vikaraportti", "Maakokeen vikaraportti", "Koneen varoitus", "Koneen ilmoitus", "Ohjaamon ilmoitukset", "Moottorin huomautusraportti"]],

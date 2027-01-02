@@ -4100,5 +4100,9 @@ window.I18N_LANGS.is = {
     "Alternate airports": "Varaflugvellir",
     "Error message": "Villuboð",
     "the message's time stamp is in the future according to the aircraft clock": "tímastimpill skilaboðanna er í framtíðinni samkvæmt klukku vélarinnar",
+    "Load sheet confirmed": "Hleðsluskrá staðfest",
+    "Parking stand information": "Upplýsingar um flugvélastæði",
+    "Torque": "Snúningsvægi",
+    "Propeller speed (NP)": "Snúningshraði skrúfu (NP)",
 
 };

@@ -16,7 +16,7 @@ from pathlib import Path
 URL = "https://raw.githubusercontent.com/vradarserver/standing-data/main/airlines/schema-01/airlines.csv"
 OUT = Path(__file__).resolve().parent.parent / "bmmonitor" / "static" / "vendor" / "acars" / "airlines.json"
 # usean yhtiön tunnukset: nykyinen reittiliikenteen yhtiö (ICAO-tunnus)
-PICK = {"CA": "CCA", "MU": "CES", "CZ": "CSN", "U2": "EZY", "JL": "JAL", "NO": "NOS", "DP": "PBD", "4Y": "OCN", "BF": "FBU", "5F": "FIA", "2L": "OAW", "VL": "LHX", "H4": "HYS", "NT": "IBB", "N7": "FCM", "JO": "JTF", "JP": "JTD", "VF": "TKJ"}
+PICK = {"CA": "CCA", "MU": "CES", "CZ": "CSN", "U2": "EZY", "JL": "JAL", "NO": "NOS", "DP": "PBD", "4Y": "OCN", "BF": "FBU", "5F": "FIA", "2L": "OAW", "VL": "LHX", "H4": "HYS", "NT": "IBB", "N7": "FCM", "JO": "JTF", "JP": "JTD", "VF": "TKJ", "GI": "LHA"}
 NAME = {"BTI": "airBaltic", "JTF": "Jettime", "TAP": "TAP Air Portugal", "TVF": "Transavia France", "FDB": "flydubai", "FCM": "Nordic Regional Airlines (Norra)"}
 IATA = {"JTD": "JP"}          # puuttuu lähteestä: IATA on antanut lakkautetun Adria Airwaysin tunnuksen Jettimelle
 

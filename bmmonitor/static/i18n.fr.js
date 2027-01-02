@@ -4116,5 +4116,9 @@ window.I18N_LANGS.fr = {
     "Alternate airports": "Aéroports de dégagement",
     "Error message": "Message d'erreur",
     "the message's time stamp is in the future according to the aircraft clock": "l'horodatage du message est dans le futur selon l'horloge de l'avion",
+    "Load sheet confirmed": "Devis de masse confirmé",
+    "Parking stand information": "Informations sur le poste de stationnement",
+    "Torque": "Couple",
+    "Propeller speed (NP)": "Régime de l’hélice (NP)",
 
 };

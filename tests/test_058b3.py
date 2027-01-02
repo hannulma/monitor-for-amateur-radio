@@ -53,7 +53,7 @@ def test_numbers_and_fuel():
     own, other, lab = tulkkaa({"text": pos, "flight": "AY0999", "reg": "OH-LXX"}, {"text": pos, "flight": "XX0999", "reg": "XX-ABC"}, {"label": "38", "text": "/AY0999/010127/E 24.499/N 60.057/11914/LUTAL  /      /- 18/19374/ 31\r\n/535/"})
     for x in (own, other):
         assert not re.search(r"\d\d :", json.dumps(x, ensure_ascii=False))          # ennen kellonaika näkyi muodossa "17 :33:49"
-    assert dict(own["rows"])[fob].startswith("3,2 t") and dict(other["rows"])[fob] == "7 100 (yksikkö ei tiedossa)" and dict(own["rows"])["Tuuli"] == "185° / 27 kt" and dict(own["rows"])["Lentoreitti"] == "(61,333 N, 25,000 E) 16:57 → LUSEP 16:58 → NAPUN"
+    assert dict(own["rows"])[fob].startswith("3,2 t") and dict(other["rows"])[fob] == "3,2 t (7 100 lb)" and dict(own["rows"])["Tuuli"] == "185° / 27 kt" and dict(own["rows"])["Lentoreitti"] == "(61,333 N, 25,000 E) 16:57 → LUSEP 16:58 → NAPUN"
     r = dict(lab["rows"])
     assert r[fob] == "53,5 t" and r["Seuraava reittipiste"] == "LUTAL" and r["Tuuli"] == "194° / 31 kt"
 

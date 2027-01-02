@@ -123,7 +123,7 @@ def test_gates_squitter_alternates_and_free_text():
 def test_incomplete_report_keeps_route():
     x, ss = tulkkaa({"part": True, "text": A02.split("/T1")[0] + " … 0000,0000/X50000,0000/X60280,E0240,N600,038,254,N030,0800/X70280,E0240,N600,038,253,N043,XXXX,/"}, {"part": True, "text": "SS0340F_ 63\r\nX-9999  CKK999ZUCKEDDF020127034421ER\r\n30400032001834-2730000003000BSM00000A00\r\n  65901856 2501020127 034413\r\n".replace("30400032001", "30432001")})
     assert x["sum"][0] == "Rovaniemi → Helsinki" and dict(x["rows"])["Tuuli"] == "254° / 38 kt" and x["title"] == "Matkalennon suoritusarvot"
-    assert ss["sum"] == ["Chongqing → Frankfurt am Main", "32 001 ft"] and dict(ss["rows"])["Mach-luku"] == "0,834"
+    assert ss["sum"] == ["Chongqing → Frankfurt", "32 001 ft"] and dict(ss["rows"])["Mach-luku"] == "0,834"
 
 
 def test_ajet_and_old_browsers():

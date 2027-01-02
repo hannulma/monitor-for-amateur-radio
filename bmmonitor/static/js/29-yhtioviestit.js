@@ -74,9 +74,18 @@ function tkPegasus(m) {
 // China Southern (18): "POX,CZ0999,02JAN27,034000,ZGGG,EGKK, 59.200,  26.40,36000, 22800,  .85,-120.0,-150.0,  40.0,-57.00,023300,  120," = …, korkeus, polttoaine (kg), Mach, ?, tuulen suunta ja nopeus, lämpötila, lentoaikaa jäljellä
 // Xiamen (H1): "PO70201270150 40000N 5930.0E02730.0 200000400" = päivä ja aika, korkeus, paikka (asteet ja minuutit)
 // Air China (10): "POS020300,N 59.500,E 29.500,0510,420000,,,38000,40000": viides kenttä on tuntematon. Paunoina se olisi painon suuruinen, mutta se pieneni viidessätoista minuutissa yli kaksi kertaa niin paljon kuin polttoaine.
+// Sichuan (14): "PRESENT POSITION REPORT ⏎DMY 02JAN27,UTC 090000,LAT N 60.000,LON E 25.000,CAS 262,WD 24000,WS⏎   50,ALT 35000,FOB 20000,ETA 1200": tuulen suunta asteen sadasosina, polttoaine kiloina (kulutus 4,6 t/h)
+// Longhao (16): "POSGI0999/020800,ALT 33000,ETA ,FOB 400,N 60.000 E 25.000,WS   50,WD 24000,CAS ,HED ------": polttoaine satoina kiloina (Boeing 747:n kulutus); (H1) "ADSB-00000999ZHCCEBLG010127080000⏎…⏎PN60000E 2500008000033000-55240 50 900004000++++"
+//   = tunnus, lento, kentät ja päivä; kolmannella rivillä paikka (välilyönti = nolla), aika, korkeus, lämpötila, tuuli, maanopeus (km/h) ja tuntematon luku
 const TK_MON = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
 function tkAirPosMore(t) {
   const deg = (h, v) => v.length > 5 || +v.slice(0, 2) > 90 || h === "E" && v.length === 6 ? tkDeg(h, v.slice(0, 3) + "." + v.slice(3)) : tkDeg(h, v.slice(0, 2) + "." + v.slice(2)), sec = s => s.slice(0, 2) * 3600 + s.slice(2, 4) * 60 + (+s.slice(4) || 0), az = d => Math.round((+d + 360) % 360), base = {eta: null, other: [], likely: true}; let a;
+  if (a = t.replace(/\r?\n/g, "").match(/^PRESENT POSITION REPORT\s+DMY \d\d[A-Z]{3}\d\d,UTC (\d{6}),LAT ([NS]) ?(\d+\.\d+),LON ([EW]) ?(\d+\.\d+),CAS +(\d+|-+),WD +(\d{3,5}|-+),WS +(\d+|-+),ALT +(\d+),FOB +(\d+),ETA +(\d{4}|-*)/))
+    return {...base, at: sec(a[1]), lat: tkDeg(a[2], a[3]), lon: tkDeg(a[4], a[5]), cas: +a[6] || 0, wind: isNaN(a[7]) || isNaN(a[8]) ? null : [Math.round(a[7] / 100) % 360, +a[8]], alt: +a[9], kg: +a[10], eta: tkMin(a[11])};
+  if (a = t.match(new RegExp("^POS[A-Z0-9]{2}\\d{1,4}\\/\\d\\d" + TK_HM + ",ALT +(\\d+),ETA *(\\d{4}|),FOB +(\\d+),([NS]) ?(\\d+\\.\\d+) ([EW]) ?(\\d+\\.\\d+),WS +(\\d+),WD +(\\d{3,5}),CAS *(\\d*),HED")))
+    return {...base, at: tkMin(a[1]) * 60, alt: +a[2], eta: tkMin(a[3]), kg: a[4] * 100, lat: tkDeg(a[5], a[6]), lon: tkDeg(a[7], a[8]), wind: [Math.round(a[10] / 100) % 360, +a[9]], cas: +a[11] || 0};
+  if (a = t.match(/^ADS[A-Z0-9-]{6}\d{3,4}([A-Z]{4})([A-Z]{4})\d{12}\r?\n[^\r\n]*\r?\nP([NS])([ \d]{5})([EW])([ \d]{6})(\d{6})(\d{5})([-+ ]\d{2})(\d{3})([ \d]{3})([ \d]{4})(\d{6})/)) { const z = (s, n) => +(s.replace(/ /g, "0").slice(0, n) + "." + s.replace(/ /g, "0").slice(n));
+    return {...base, from: a[1], to: a[2], lat: (a[3] === "S" ? -1 : 1) * z(a[4], 2), lon: (a[5] === "W" ? -1 : 1) * z(a[6], 3), at: sec(a[7]), alt: +a[8], sat: +a[9], wind: [+a[10] % 360, +a[11]], other: [["Unknown field", a[12].trim() + " / " + a[13]]]}; }
   if (a = t.match(/^POS\s+\d{6}((?:[01]\d|2[0-3])[0-5]\d[0-5]\d)(\d{1,3}\.\d)(\d{5}) +(-?\d+\.\d+) +(-?\d+\.\d+) *(-?\d{1,3}\.\d)0?(\d+\.\d+) +(\d+)$/)) return {...base, at: sec(a[1]), kg: a[2] * 1000, alt: +a[3], lat: +a[4], lon: +a[5], wind: [az(a[6]), Math.round(a[7])], other: [["Unknown field", a[8]]]};
   if (a = t.match(new RegExp("^POS\\d\\d" + TK_HM + "\\/([NS]) *(\\d+\\.\\d+)\\/([EW]) *(\\d+\\.\\d+)\\/(\\d{4,6})\\/A(\\d{3,5})$"))) return {...base, at: tkMin(a[1]) * 60, lat: tkDeg(a[2], a[3]), lon: tkDeg(a[4], a[5]), fuel: +a[6], alt: +a[7]};
   if (a = t.match(/^POSA1([NS])(\d{5})([EW]) ?(\d{5,6}),([A-Z0-9]*) *,(\d{6})?,(\d{3}),([A-Z0-9]*) *,(\d{6})?,(-?\d+), *(\d+), *(\d+), *(\d{3})$/)) return {...base, at: null, lat: deg(a[1], a[2]), lon: deg(a[3], a[4]), alt: a[7] * 100, past: [a[5], a[6] && tkClock(sec(a[6]))].filter(Boolean).join(" "), next: [a[8], a[9] && tkClock(sec(a[9]))].filter(Boolean).join(" "), sat: +a[10], wkt: +a[11], kg: a[12] * 100, mach: a[13] / 1000};
@@ -128,7 +137,29 @@ function tkAltn(t) {
   const a = String(t || "").match(/^ALT\/WR([A-Z]{4}(?:\.[A-Z]{4})*)\//); if (!a) return null; const l = a[1].split(".");
   return tkOut("Varakenttien tietojen pyyntö", [l.slice(0, 6).map(tkCity).join(", ")], [["Varakentät", l.map(tkPlace).join(", ")]]);
 }
-function tkFreeText(m) {          // ohjaajien kirjoittama teksti: "/XXXXXXX.FREE⏎…" (label 80) ja "FTR⏎…" (label 81)
-  const a = String(m.text || "").match(/^\s*(?:\/[A-Z]{7}\.FREE|FTR)\r?\n([^]+)$/), s = a ? a[1].split(/\r?\n/).map(x => x.trim()).filter(Boolean).join(" · ") : ""; return s ? tkOut("Vapaa teksti", [s.slice(0, 160)], [["Vapaa teksti", s]], [], {maybe: false}) : null;
+function tkFreeText(m) {          // ohjaajien kirjoittama teksti: "/XXXXXXX.FREE⏎…", "/XXXXXXX.…", "FTR⏎…" ja "TXT⏎…" (labelit 80 ja 81)
+  const a = /^8[01]$/.test(m.label || "") && String(m.text || "").match(/^\s*(?:\/[A-Z]{7}\.(?:FREE\r?\n)?|(?:FTR|TXT)\r?\n)([^]+)$/), s = a ? a[1].split(/\r?\n/).map(x => x.trim().replace(/,+$/, "")).filter(Boolean).join(" · ") : ""; return s ? tkOut("Vapaa teksti", [s.slice(0, 160)], [["Vapaa teksti", s]], [], {maybe: false}) : null;
 }
-const tkCompany = m => tkTurkText(m) || tkPegasus(m) || tkEngStart(m.text) || tkSfRep(m.text) || tkRte(m.text) || tkGates(m.text) || tkSquit(m) || tkAltn(m.text) || tkFreeText(m);
+// "TC ABC#CRUISE#02-JAN-2027⏎08:00:00#1#1#0#0#0#35000#-27.0#-54.0#265#0.780#1# 60000#⏎ 88.0# 650# 92.0# 1200#…" (Belavian Boeing 737, otsikkorivit tulevat eri viestissä): korkeus, lämpötila anturissa ja ulkona, mittarinopeus, Mach, ?, paino (kg),
+// ja kummastakin moottorista 19 kenttää: N1, EGT, N2, kulutus, öljynpaine, öljyn lämpötila…
+function tkEngVal(t) {
+  if (!/^\*VALUES\r?\n/.test(t)) return null; const f = t.replace(/^\*VALUES\r?\n/, "").replace(/(\d{4})\r?\n(\d\d:)/, "$1 $2").replace(/\r?\n/g, "").split("#").map(x => x.trim()), h = (f[2] || "").match(/ ([01]\d|2[0-3]):([0-5]\d):/); if (!h || f.length < 38) return null;
+  const e = i => [+f[15 + i], +f[34 + i]]; return {ph: /^TAKE/.test(f[1]) ? "TO" : f[1] === "CRUISE" ? "CR" : "", tail: f[0].replace(" ", "-"), at: h[1] * 60 + +h[2], alt: +f[8], tat: +f[9], sat: +f[10], cas: +f[11], m: +f[12], gw: +f[14], n1: e(0), egt: e(1), n2: e(2), ff: e(3)};
+}
+// Boeing 737:n moottoriraporttien alku: "B07A⏎RTM1LOWXX-ABC  10999EYEFHKLIMECL0201101000⏎…" ja "B44C⏎XX-ABC 10000999EFHKGCTSTO020127101500⏎…": tunnus, kentät, lennon vaihe, päivä ja aika. Mittaustaulukoiden sarakkeita ei tunneta.
+function tkAcms(t) {
+  const a = String(t || "").match(/^[A-Z]\d\d[A-Z]\r?\n(?:RTM\dLOW)?([A-Z]{1,2}-[A-Z]{3,4}) +\w+?([A-Z]{4})([A-Z]{4})(TO|CL|CR|DE|AP)\d{4}(?:\d\d)?((?:[01]\d|2[0-3])[0-5]\d)[0-5]\d\r?\n/); if (!a || !tkPlaces || !tkPlaces.icao[a[2]] || !tkPlaces.icao[a[3]]) return null;
+  const ph = T({TO: "lentoonlähdössä", CL: "nousussa", CR: "matkalennolla", DE: "laskussa", AP: "lähestymisessä"}[a[4]]), at = tkHm(a[5]);
+  return tkOut("Koneen tekninen raportti", [tkCity(a[2]) + " → " + tkCity(a[3]), ph, at], [["Koneen tunnus", a[1]], ["Lähtöpaikka", tkPlace(a[2])], ["Määränpää", tkPlace(a[3])], ["Lennon vaihe", ph], ["Mittausaika", at]], [], {maybe: false});
+}
+function tkOldDay(rx, mon, day, sec) {          // "1.1. ", jos viestin oma aika on yli kuusi tuntia ennen vastaanottoa (kone lähettää vanhatkin viat, kun yhteys löytyy)
+  if (!rx || mon < 0) return ""; const y = new Date(rx * 1000).getUTCFullYear(); let s = Date.UTC(y, mon, day) / 1000 + sec; if (s - rx > 86400 * 180) s = Date.UTC(y - 1, mon, day) / 1000 + sec;
+  return rx - s > 21600 ? new Date(s * 1000).toLocaleDateString(LOC(), {day: "numeric", month: "numeric"}) + " " : "";
+}
+function tkSmall(m) {          // kuormauslaskelman kuittaus "V09XX000/LSCONF/SK0999/EFHK/ESSA/11111/--/" ja Rossijan lähtöilmoitus "ADC01SDM0999   /01010900ULLIUWPP⏎090000⏎FOB   80⏎LATN 60.000⏎LONE 30.000" (päivä, kentät, aika, polttoaine 100 kg, paikka)
+  const t = String(m.text || ""), a = t.match(/^\w*\/LSCONF\/([A-Z0-9]{3,8})\/([A-Z]{4})\/([A-Z]{4})\//); if (a) return tkOut("Kuormauslaskelma vahvistettu", [tkCity(a[2]) + " → " + tkCity(a[3])], [["Lento", a[1]], ["Lähtöpaikka", tkPlace(a[2])], ["Määränpää", tkPlace(a[3])]]);
+  const b = t.match(/^ADC\d\d([A-Z]{3}\d{1,4}[A-Z]?) *\/(\d\d)(\d\d)\d{4}([A-Z]{4})([A-Z]{4})\s+(\d\d)(\d\d)\d\d\s+FOB +(\d+)\s+LAT([NS]) *(\d+\.\d+)\s+LON([EW]) *(\d+\.\d+)\s*$/); if (!b) return null;
+  const s = b[6] * 3600 + b[7] * 60, at = tkOldDay(m.t, b[3] - 1, +b[2], s) + tkClock(s);
+  return tkOut("Sijaintiraportti", [tkCity(b[4]) + " → " + tkCity(b[5]), at], [["Aika viestissä", at], ["Lento", b[1]], ["Lähtöpaikka", tkPlace(b[4])], ["Määränpää", tkPlace(b[5])], ["Sijainti", tkLatLon({lat: tkDeg(b[9], b[10]), lon: tkDeg(b[11], b[12])})], [TK_ITEM.FOB, tkT(b[8] * 100)]]);
+}
+const tkCompany = m => tkAcms(m.text) || tkSmall(m) || tkTurkText(m) || tkPegasus(m) || tkEngStart(m.text) || tkSfRep(m.text) || tkRte(m.text) || tkGates(m.text) || tkSquit(m) || tkAltn(m.text) || tkFreeText(m);

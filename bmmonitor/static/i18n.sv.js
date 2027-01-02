@@ -4100,5 +4100,9 @@ window.I18N_LANGS.sv = {
     "Alternate airports": "Alternativflygplatser",
     "Error message": "Felmeddelande",
     "the message's time stamp is in the future according to the aircraft clock": "meddelandets tidsstämpel ligger i framtiden enligt planets klocka",
+    "Load sheet confirmed": "Lastbesked bekräftat",
+    "Parking stand information": "Information om uppställningsplats",
+    "Torque": "Vridmoment",
+    "Propeller speed (NP)": "Propellervarvtal (NP)",
 
 };

@@ -82,7 +82,7 @@ def test_performance_report_on_request_and_tail():
 @needs_node
 def test_cleared_fault_without_start():
     x, = tulkkaa({"text": "MM1202000101ACA\n12002903  111222\n"})
-    assert x["rows"] == [["Koodi 111-222", "poistui 12:00"]]
+    assert x["rows"] == [["Koodi 11-1222", "poistui 12:00"]]
 
 
 def test_jettime_has_its_own_code():

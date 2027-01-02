@@ -4114,5 +4114,9 @@ window.I18N_LANGS.it = {
     "Alternate airports": "Aeroporti alternati",
     "Error message": "Messaggio di errore",
     "the message's time stamp is in the future according to the aircraft clock": "l'orario del messaggio è nel futuro secondo l'orologio dell'aereo",
+    "Load sheet confirmed": "Foglio di carico confermato",
+    "Parking stand information": "Informazioni sulla piazzola di sosta",
+    "Torque": "Coppia",
+    "Propeller speed (NP)": "Regime dell’elica (NP)",
 
 };

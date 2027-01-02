@@ -4122,5 +4122,9 @@ window.I18N_LANGS.de = {
     "Alternate airports": "Ausweichflughäfen",
     "Error message": "Fehlermeldung",
     "the message's time stamp is in the future according to the aircraft clock": "der Zeitstempel der Nachricht liegt laut Flugzeuguhr in der Zukunft",
+    "Load sheet confirmed": "Ladeplan bestätigt",
+    "Parking stand information": "Informationen zur Parkposition",
+    "Torque": "Drehmoment",
+    "Propeller speed (NP)": "Propellerdrehzahl (NP)",
 
 };

@@ -55,8 +55,8 @@ function tkAirPosText(t, m) {
 // 1) "CRZ…IME FHK 010113001788 -29.2-55.8 390070.781 602188⏎… 88.6 88.6 91.6 91.6642633 1093 1070 …": kenttien tunnuksista puuttuu ensimmäinen kirjain, lopussa paino (kg)
 function tkEngCrz(t) {
   t = t.replace(/\r?\n/g, "");
-  const a = t.match(/^\s*(?:CRZ|TKO)[\d ]{6,20}([A-Z]{3}) +([A-Z]{3}) +\d{4}(\d{4})\d+ +(-?\d+\.\d) *(-?\d+\.\d) *([ \d]{5})(0\.\d{3})(?: +(\d{5})\d)?/), e = a && t.match(/ (\d{2,3}\.\d) +(\d{2,3}\.\d) +(\d{2,3}\.\d) +(\d{2,3}\.\d) *(\d{3}) *(\d{3}) +(\d{3,4}) +(\d{3,4})(?= |$)/m); if (!e) return null;
-  const full = c => { const l = Object.keys(tkPlaces.icao).filter(x => x.length === 4 && x.slice(1) === c), eu = l.filter(x => /^[EL]/.test(x)); return l.length === 1 ? l[0] : eu.length === 1 ? eu[0] : ""; };          // useasta vaihtoehdosta Euroopan kenttä: B737:n lennot
+  const a = t.match(/^\s*(?:CRZ|TKO)(?:[A-Z]{2} ?[A-Z]{3})?[\d ]{6,20}([A-Z]{3}(?= )|[A-Z]{4}) *([A-Z]{3,4}) *\d{4}(\d{4})\d+ +(-?\d+\.\d) *(-?\d+\.\d) *([ \d]{5})(0\.\d{3})(?: +(\d{5})(?=[\dA-Z]))?/), e = a && t.match(/ (\d{2,3}\.\d) +(\d{2,3}\.\d) +(\d{2,3}\.\d) +(\d{2,3}\.\d) *(\d{3}) *(\d{3}) +(\d{3,4}) +(\d{3,4})(?= |$)/m); if (!e) return null;
+  const full = c => { if (tkPlaces.icao[c]) return c; const l = Object.keys(tkPlaces.icao).filter(x => x.length === 4 && x.slice(1) === c), eu = l.filter(x => /^[EL]/.test(x)); return l.length === 1 ? l[0] : eu.length === 1 ? eu[0] : ""; };          // useasta vaihtoehdosta Euroopan kenttä: B737:n lennot
   return {ph: /^\s*TKO/.test(t) ? "TO" : "CR", at: tkMin(a[3]), tat: +a[4], sat: +a[5], alt: +a[6], m: +a[7], gw: +a[8] || 0, n1: [+e[1], +e[2]], n2: [+e[3], +e[4]], egt: [+e[5], +e[6]], ff: [+e[7], +e[8]], from: full(a[1]), to: full(a[2])};
 }
 // 2) Kiinteät sarakkeet, puuttuva arvo on tyhjää: "00058|010127|1300|03|0602|241|-55|-29|2|781|3900|642|633" = laskuri, päivä, aika, vaihe (02 lentoonlähtö, 03 matkalento), paino (100 kg),
@@ -84,7 +84,7 @@ function tkEngTko(t) {
   return {ph: "TO", tail: a[1], at: tkMin(a[3]), tat: c(a[4]), sat: c(a[5]), alt: +a[6], m: a[7] / 1000, gw: a[8] * 10, n1: [a[9] / 10, a[10] / 10], n2: [a[11] / 10, a[12] / 10], egt: [+a[13], +a[14]], ff: [+a[15], +a[16]]};
 }
 function tkCruise(t, reg) {
-  t = String(t || ""); const v = tkEngCrz(t) || tkEngCols(t) || tkEngB737(t) || tkEngTko(t) || tkEngTc(t);
+  t = String(t || ""); const v = tkEngCrz(t) || tkEngCols(t) || tkEngB737(t) || tkEngTko(t) || tkEngTc(t) || tkEngVal(t);
   if (!v || v.at == null || v.tat == null || !(v.m > .1 && v.m < 1) || !v.n1 || v.n1.some(x => x < 15 || x > 120)) return null;
   if (v.sat == null ? v.ph !== "TO" || Math.abs(v.tat) > 60 || Math.abs(v.n1[0] - v.n1[1]) > 5 || !v.egt || v.egt.some(x => x < 400 || x > 1100) : Math.abs((v.sat + 273.15) * (1 + .2 * v.m * v.m) - 273.15 - v.tat) > 2) return null;
   const f = (x, n, u) => dec(x.toFixed(n)) + " " + u, row = (c, x, g) => x && [T(TK_ENGINE[c]), g(x[0]), g(x[1])], ff = x => v.lb ? `${tkNum(Math.round(x * TK_LB))} kg/h (${tkNum(x)} lb/h)` : tkNum(x) + " kg/h", p = v.from && v.to, alt = v.alt ? tkNum(v.alt) + " ft" : "";
@@ -111,7 +111,8 @@ function tkPrmText(t) {
 }
 // REQPWI: ohjaajien tuulitietojen pyyntö reittipisteille, "/WQ340:IRBEX.VABER…" = lentopinnat ja pisteet
 function tkWindReq(t) {
-  const m = String(t || "").match(/^REQPWI\/(?:[^/]*\/)*?WQ([\d.]+):([A-Z0-9.]+)/); if (!m) return null;
+  const s = String(t || ""), m = s.match(/^REQPWI\/(?:[^/]*\/)*?WQ([\d.]+):([A-Z0-9.]+)/), only = !m && s.match(/^REQPWI\/(?:TS\d{6},\d{6}\/)?WQ(\d{3}(?:\.\d{3})*)[0-9A-F]{4}$/);          // ilman pisteitä: lopussa tarkiste
+  if (only) { const fl = only[1].split(".").join(", "); return {sum: [T("lentopinta {n}", {n: fl})], rows: [[T("Lentopinta"), fl]]}; } if (!m) return null;
   const p = m[2].split(".").filter(Boolean), fl = m[1].split(".").filter(Boolean).join(", ");
   return {sum: [T("lentopinta {n}", {n: fl}), T("reittipisteitä {n}", {n: p.length}) + (p.length > 1 ? `: ${p[0]} → ${p[p.length - 1]}` : "")], rows: [[T("Lentopinta"), fl]]};
 }
@@ -204,24 +205,25 @@ function tkObs(v, one) {          // säähavainto "58.841 N, 27.530 E, 21:50:00
 }
 function tkNice(c, v) {
   const hm = (h, m) => tkClock(h * 3600 + m * 60), ll = (a, b) => `${dec(a)}, ${dec(b)}`; let m;
+  if (m = v.match(/^(\d{3,}) pounds$/)) return tkFuelLb(+m[1]);
   if (c === "WIND" && (m = v.match(/^(\d+(?:\.\d+)?) degrees at (\d+) knots$/))) return `${Math.round(m[1])}° / ${m[2]} kt`;
   if (c === "WIND" && (m = v.match(/^\S*?\(([\d.]+ [NS]), ([\d.]+ [EW])\)@(\d\d):(\d\d):\d\d at (FL\d+): (\d+)° at (\d+)kt(?:, (-?\d+(?:\.\d+)?)°C)?/))) return [hm(m[3], m[4]), m[5], ll(m[1], m[2]), `${m[6]}° / ${m[7]} kt`, m[8] ? tkNum(m[8]) + " °C" : ""].filter(Boolean).join(" · ");
   if (c === "ROUTE" && /[@>]/.test(v)) return v.split(" > ").map(p => p.replace(/^\(([\d.]+ [NS]), ([\d.]+ [EW])\)/, (a, x, y) => `(${ll(x, y)})`).replace(/@(\d\d):(\d\d):\d\d/, (a, h, n) => " " + hm(h, n)).trim()).join(" → ");
   return "";
 }
-// Polttoaine kirjaston sijaintiraporteista. H1 "POSN…": sadat paunat (Finnairin Airbusit: yhdeksässä viestiparissa 1.1.2027 sama luku kuin kiloina samaan aikaan lähetetyssä raportissa). China Southern: kahdella koneella sama kuin
-// kiloina label 18 -viestissä; flydubai: kilot eivät mahtuisi Boeing 737:n tankkeihin. Muista yhtiöistä ei ole vertailua, joten yksikkö jätetään auki. PRG: Turkish ja AJet, perillä oleva polttoaine sopii kulutukseen vain paunoina. Label 38 "/AY0558/010127/E 25.151/N 60.470/6827/LUTAL  /…/- 7/19727/ 23/31/": seuraava reittipiste ja viimeisenä polttoaine (100 kg).
+// Polttoaine kirjaston sijaintiraporteista. H1 "POSN…" ja "PRG/…": sadat paunat. Tarkistettu 1.–2.1.2027 kaikista yhtiöistä, joilta oli vertailtavaa: Finnair (yhdeksän
+// viestiparia kiloina lähetetyn raportin kanssa), China Southern (sama kuin kiloina label 18 -viestissä), SAS ja Norwegian (paino paunoina samassa viestissä, polttoaine + tyhjäpaino = paino), flydubai (kilot eivät mahtuisi tankkeihin), Turkish ja AJet (kulutus). Label 38 "/AY0999/010127/E 25.000/N 60.000/6800/ABCDE  /…/- 7/19700/ 20/30/": seuraava reittipiste ja viimeisenä polttoaine (100 kg).
 const tkJettime = m => /^JP/.test(m.flight || "") || /^OY-J/.test(m.reg || "");
 function tkFuel(m, rows) {
   const t = String(m.text || ""), f = rows.find(x => x[0] === T(TK_ITEM.FOB)), n = f && /^POS[NS]\d/.test(t) ? +f[1].replace(/\D/g, "") : 0, out = [];
-  if (n && /^\D*$/.test(f[1].replace(/[\d\s]/g, ""))) f[1] = /^(AY|FIN|CZ|CSN|FZ|FDB)/.test(m.flight || "") || /^OH-L/.test(m.reg || "") ? tkFuelLb(n) : `${tkNum(n)} (${T("yksikkö ei tiedossa")})`;
+  if (n && /^\D*$/.test(f[1].replace(/[\d\s]/g, ""))) f[1] = tkFuelLb(n);
   const a = m.label === "38" && t.replace(/\r?\n/g, "").match(/^\/[A-Z0-9]+\/\d{6}\/[EW] *[\d.]+\/[NS] *[\d.]+\/\d+\/([A-Z0-9 -]+)\/[^/]*\/[^/]*\/[^/]*\/ *\d+\/ *(\d{1,4})\/? *$/);
   // Turkish (label 16): "/N 59.500/E 24.500/14000/0101/1200/210/1510/" = …, aika, polttoaine, saapuminen. Kilot päätelty: A330 kolmen tunnin päässä kotoa, 210 = 21,0 t. Viisi numeroa on kiloina.
   // Jettime (label 16): "120000,14000,1330, 100,…" = aika, korkeus, saapuminen, polttoaine (100 lb): siirtolennon lentoonlähtöraportissa koko koneen paino oli niin pieni, ettei siihen mahdu sama luku kiloina. PRG-viestissä sama yksikkö.
   const u = m.label === "16" && t.trim().match(/^\/[NS] *[\d.]+\/[EW] *[\d.]+\/\d+\/\d{4}\/\d{4}\/(\d{2,3}|\d{5})\/\d{4}\/?$/), jt = tkJettime(m), j = m.label === "16" && t.trim().match(/^\d{6},\d+,\d{4}, *(\d{1,3}),([^,]*)$/);
   if (u) { const q = +u[1] * (u[1].length < 5 ? 100 : 1); out.push([T(TK_ITEM.FOB), /^(TK|THY)/.test(m.flight || "") || /^TC-/.test(m.reg || "") ? dec((q / 1000).toFixed(1)) + " t" : `${tkNum(q)} (${T("yksikkö ei tiedossa")})`]); }
   if (j) { out.push([T(TK_ITEM.FOB), jt ? tkFuelLb(j[1] * 100) : `${tkNum(j[1] * 100)} (${T("yksikkö ei tiedossa")})`]); if (/^M+\.M/.test(j[2])) out.push([T(TK_ITEM.POS), T("kone ei ilmoittanut")]); }
-  const d = /^PRG\//.test(t) && rows.find(x => x[0] === T(TK_ITEM.DEST_FUEL)), dn = d ? +d[1].replace(/\D/g, "") : 0; if (dn) d[1] = jt || tkTurk(m) ? tkFuelLb(dn) : `${tkNum(dn)} (${T("yksikkö ei tiedossa")})`;
+  const d = /^(?:PRG\/|POS[NS]\d)/.test(t) && rows.find(x => x[0] === T(TK_ITEM.DEST_FUEL)), dn = d ? +d[1].replace(/\D/g, "") : 0; if (dn) d[1] = /,[A-Z0-9]*, \d/.test(t) ? `${tkNum(dn / 100)} (${T("yksikkö ei tiedossa")})` : tkFuelLb(dn);          // välilyönti edessä (" 22", Boeing 767): kolmen numeron kenttä, jonka yksikköä ei tiedetä
   if (a) { if (/[A-Z]/.test(a[1])) out.push([T("Seuraava reittipiste"), a[1].trim()]); out.push([T(TK_ITEM.FOB), dec((a[2] / 10).toFixed(1)) + " t"]); }
   return out;
 }
@@ -243,8 +245,8 @@ function tkLinkState(t) {
 // kaksi numeroa. Muoto päätelty 1/2027: jokaisella koodilla tila vaihtuu vuorotellen. Koodien nimiä ei tunneta. Vajaan viestin viimeinen rivi voi olla poikki, joten vain täydet rivit luetaan.
 function tkFde(t) {
   const h = String(t || "").match(/^(FDE|MM)([01]\d|2[0-3])([0-5]\d)[0-5]\d\d{4}[A-Z]{3}\r?\n/); if (!h) return null;
-  const by = new Map(); for (const x of t.slice(h[0].length).matchAll(h[1] === "MM" ? /^(\d\d)(\d\d)\d\d([0-2])\d *(\d{1,3}) ?(\d{3,4})\s*$/gm : /^(\d\d)(\d\d)\d\d([0-2])\d(\d{3})( .*)$/gm)) {
-    const k = h[1] === "MM" ? x[4] + "-" + x[5] : x[4], o = by.get(k) || {on: 0, off: null, n: 0, last: ""}; by.set(k, o); const at = x[1] * 3600 + x[2] * 60;
+  const by = new Map(); for (const x of t.slice(h[0].length).matchAll(h[1] === "MM" ? /^(\d\d)(\d\d)\d\d([0-2])\d([ \d]{3}\d)([ \d]{3}\d)[^\S\n]*$/gm : /^(\d\d)(\d\d)\d\d([0-2])\d(\d{3})( .*)$/gm)) {
+    const k = h[1] === "MM" ? x[4].trim() + "-" + x[5].trim() : x[4], o = by.get(k) || {on: 0, off: null, n: 0, last: ""}; by.set(k, o); const at = x[1] * 3600 + x[2] * 60;
     if (x[3] !== "0") { if (!o.n) o.on = at; if (o.last !== "on") o.n++; o.last = "on"; } else { if (!o.n) o.on = null; o.off = at; o.last = "off"; }
   }
   if (!by.size) return null; const live = [...by.values()].filter(o => o.last === "on").length, mm = h[1] === "MM";

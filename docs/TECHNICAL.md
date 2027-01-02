@@ -657,7 +657,7 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   `tkTrack()` Boeing 737 MAX position lists (every point goes to the aircraft's trail; times are checked against the reception time), `tkFlr()` Airbus faults, `tkRes()` acknowledgements,
   `tkReport()` details for ACMF, FDE and A350 REP004, and `tkPart()`: an incomplete message whose beginning was heard is interpreted like a complete one, without its last, possibly cut field.
   Since 0.58.0b3: `tkNum()` separates thousands only at the start of a number that does not begin with zero; counters, serial numbers and codes are shown as they are. `tkNice()` rewrites the library's wind, weather and route
-  values, `tkFuel()` gives the fuel of `POSN…` (hundreds of pounds, verified for Finnair only; for others "unit not known") and label 38 (hundreds of kg), `tkLinkState()` label SA, `tkFde()` Embraer E190 FDE and MM lists
+  values, `tkFuel()` gives the fuel of `POSN…` (hundreds of pounds) and label 38 (hundreds of kg), `tkLinkState()` label SA, `tkFde()` Embraer E190 FDE and MM lists
   (code names are not known), `tkWx81()` A330 weather, `tkEcam()`/`tkLru()` names of Airbus warnings and devices. Cruise performance reports are not used for positions (0.1° resolution, measured up to 30 min earlier).
 - **Late positions (0.59.0b1)**: `tkPos()` returns also `at`, the UTC second of the day inside the message. `tkPosTime()` turns it into the real time of the position (an aircraft without a link can send a report
   hours later), and the map uses that time. `tkAirPosCas()`, `tkSs()` and `tkEngTko()` show their fields only when airspeed, altitude, Mach number and temperatures agree (`tkMach()`), `tkA02Pos()` reads position and wind
@@ -666,6 +666,11 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   fuel and weight of QP/QQ/QR/QS (`tkOooi()`), Boeing 737 reports TKO/CRZ/STR/FLS (`tkEngTc()`, `tkEngStart()`), further position reports (`tkAirPosMore()`, also used by the map), SF Airlines plain text reports (`tkSfRep()`), Boeing 787
   fault list (`tkRte()`), undelivered gate list (`tkGates()`), ground station squitter (`tkSquit()`). Crew numbers and names in label 33 are not shown in the interpretation. Pegasus events are listed without a meaning. `tkClockOff()`
   compares the date and time in a message with the reception time; a wrong clock is reported and never makes a position look old. No regular expression may use lookbehind (Safari before 16.4).
+- **More airline formats (0.59.0b3)**: Sichuan label 14 and Longhao labels 16 and H1 `ADSB…` positions (`tkAirPosMore()`), Rossiya label 39 and load sheet confirmations (`tkSmall()`), the header of Boeing 737 engine reports (`tkAcms()`;
+  the columns of its tables are not known), Belavia's `*VALUES` cruise report (`tkEngVal()`), engine values from the tail of an Airbus takeoff report (`tkEngTko()`, rows `/S1…/S2…`) and the ATR engine report (`tkAtrEng()`).
+  Fuel in `POSN…` and `PRG/…` is now always hundreds of pounds: weight and fuel of SAS and Norwegian agree with it, and no airline has contradicted it. A weight given in pounds is shown in tonnes with the pounds in parentheses.
+  `tkOldDay()` adds the date when the aircraft's own time is over six hours older than the reception. `acFold()` keeps repeated "link established" rows (label SA) of one aircraft on one row. `FIX` in `tools/make_airports.py`
+  gives the name people use (LIMC = Milan Malpensa), because the source has the municipality where the airport is (Ferno).
 - **Message types (0.58.0b2)**: `28-viestilajit.js`. `tkKind()` gets the type from the interpreter's title (`TK_KINDS`; a test checks that every title has a type and that translations do not mix types).
   The settings hold the hidden types, so a new type is visible at once: `adsb.msg_hide` (map, default `ack`) and `acars.hide` (list). All messages are still received, because they give aircraft positions.
 - **Airline names, map rows and message file (0.58)**: `27-viestiapu.js`. `tkAirline()` maps the flight code to a name with `airlines.json` (tools/make_airlines.py, Virtual

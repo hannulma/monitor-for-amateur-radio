@@ -2,6 +2,42 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.59.0b3",
+      "date": "2027-01-02",
+      "new": [
+        {
+          "fi": "Lisää sijaintiraportteja, myös kartalle: Sichuan Airlines ja rahtiyhtiö Longhao Airlines.",
+          "en": "More position reports, also on the map: Sichuan Airlines and the cargo airline Longhao Airlines."
+        },
+        {
+          "fi": "Lisää moottoriraportteja selkokielellä: ATR-koneet, Belavia ja Airbusin vajaat lentoonlähtöraportit, joista on kuultu vain loppu.",
+          "en": "More engine reports in plain language: ATR aircraft, Belavia and incomplete Airbus takeoff reports of which only the end was heard."
+        },
+        {
+          "fi": "Tutut nimet lentokentille: esimerkiksi Milanon kentän kohdalla luki kunta, jossa kenttä sijaitsee (Ferno), nyt lukee Milan Malpensa.",
+          "en": "Familiar names for airports: Milan's airport, for example, was shown with the municipality where it is located (Ferno), and now it says Milan Malpensa."
+        },
+        {
+          "fi": "Polttoaine ja paino näkyvät tonneina myös SAS:n ja Norwegianin viesteissä, ja paunat ovat suluissa.",
+          "en": "Fuel and weight are shown in tonnes also in SAS and Norwegian messages, with pounds in parentheses."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Sijaintiraportissa saattoi lukea määränpään perässä koko lentoreitti. Reitti on nyt omalla rivillään.",
+          "en": "A position report could show the whole route after the destination. The route now has its own row."
+        },
+        {
+          "fi": "Kone, joka avasi tietoyhteyden muutaman minuutin välein, täytti viestilistan. Toistuvat rivit näkyvät nyt yhtenä.",
+          "en": "An aircraft that opened its data link every few minutes filled the message list. Repeated rows are now shown as one."
+        },
+        {
+          "fi": "Koneen vikailmoituksessa näkyy myös päivä, jos vika on edelliseltä päivältä. Embraer-koneiden vikaluettelosta puuttui osa koodeista.",
+          "en": "A fault message also shows the date if the fault is from the previous day. Some codes were missing from the fault list of Embraer aircraft."
+        }
+      ]
+    },
+    {
       "v": "0.59.0b2",
       "date": "2027-01-02",
       "new": [

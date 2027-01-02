@@ -118,10 +118,11 @@ function acarsFor(a) {     // ADS-B-kortti: saman koneen viimeisimmät viestit
   return ACARS.filter(m => m.text && ((hx && m.hex === hx) || (reg && m.reg === reg))).slice(0, 3);
 }
 // Kone toistaa saman viestin, kunnes se kuitataan: toistot samalle riville. Lentotietoviestissä vaihtuu vain lähetysaika.
-const acSame = m => m.link || m.part || m.atc || !m.text ? "" : [m.hex || m.reg, m.label, m.up, TK_ROUTE.test(m.text) ? m.text.replace(/\d{4}\/?\s*$/, "") : m.text].join("|");
+// Label SA = tietoyhteyden tila: kone voi avata saman yhteyden muutaman minuutin välein, ja vain kellonaika vaihtuu. Toistuvat pysyvät yhdellä rivillä.
+const acSame = m => m.link || m.part || m.atc || !m.text ? "" : [m.label === "SA" ? m.reg || m.hex : m.hex || m.reg, m.label, m.up, m.label === "SA" ? m.text.replace(/^0([EL][A-Z2])\d{6}/, "0$1") : TK_ROUTE.test(m.text) ? m.text.replace(/\d{4}\/?\s*$/, "") : m.text].join("|");
 function acFold(list) {          // uusin ensin; sama viesti kymmenen minuutin sisällä yhdeksi riviksi {…, n, t0}
   const by = new Map(), out = [];
-  for (const m of list) { const k = acSame(m), o = k && by.get(k); if (o && o.t - m.t < 600) { o.n++; o.t0 = m.t; continue; } const r = {...m, n: 1, t0: m.t}; if (k) by.set(k, r); out.push(r); }
+  for (const m of list) { const k = acSame(m), o = k && by.get(k); if (o && (m.label === "SA" ? o.t0 : o.t) - m.t < 600) { o.n++; o.t0 = m.t; continue; } const r = {...m, n: 1, t0: m.t}; if (k) by.set(k, r); out.push(r); }
   return out;
 }
 function renderAcars() {
