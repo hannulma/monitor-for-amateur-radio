@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 STATIC = Path(__file__).resolve().parents[1] / "bmmonitor" / "static"
-TULKKI, FORMATS = ((STATIC / "js" / f).read_text("utf-8") for f in ("23-tulkki.js", "26-viestimuodot.js"))
+TULKKI, FORMATS, COMPANY = ((STATIC / "js" / f).read_text("utf-8") for f in ("23-tulkki.js", "26-viestimuodot.js", "29-yhtioviestit.js"))
+FORMATS += "\n" + COMPANY
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="Node puuttuu")
 A02 = ("A02/A32002,1,1/CCOH-LXX,JAN01,164038,EFRO,EFHK,0001/C106,07201,5000,42,0010,0,0100,42,X/CEN341,37006,259,799,6331,320,C31091/CNN341,37026,259,801,6332,320"
        "/EC123456,01479,10065,00909,73,32,31/EE123465,54466,12288,29492,73/N10839,0839,0919,6120,1251,XXXXX/N20841,0839,0921,6150,1253,06277/S1XXXXX,0543,1242,4138,XXXX,015,N00"

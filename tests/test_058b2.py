@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 STATIC = Path(__file__).resolve().parents[1] / "bmmonitor" / "static"
-JS, TULKKI = ((STATIC / "js" / f).read_text("utf-8") for f in ("26-viestimuodot.js", "23-tulkki.js"))
+JS, COMPANY, TULKKI = ((STATIC / "js" / f).read_text("utf-8") for f in ("26-viestimuodot.js", "29-yhtioviestit.js", "23-tulkki.js"))
+JS += "\n" + COMPANY
 LIB = STATIC / "vendor" / "acars"
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="Node puuttuu")
 # tunnukset ja luvut keksittyjä; rakenne kuten oikeissa viesteissä

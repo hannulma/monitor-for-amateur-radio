@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 STATIC = Path(__file__).resolve().parents[1] / "bmmonitor" / "static"
-JS = (STATIC / "js" / "26-viestimuodot.js").read_text("utf-8")
+JS = "\n".join((STATIC / "js" / f).read_text("utf-8") for f in ("26-viestimuodot.js", "29-yhtioviestit.js"))
 TULKKI = (STATIC / "js" / "23-tulkki.js").read_text("utf-8")
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="Node puuttuu")
 # tunnukset ja luvut keksittyjä; rakenne kuten oikeissa viesteissä
@@ -134,7 +134,7 @@ def test_passenger_assistance_codes_and_free_text():
 def test_texts_are_translated_and_connected():
     en = (STATIC / "i18n.js").read_text("utf-8")
     labels = set(re.findall(r'\[+"([A-ZÄÖ][^"]+)", ', JS)) | set(re.findall(r'T\("([^"]+)"', JS)) | set(re.findall(r'[A-Z]{4,}: "([^"]+)"', JS)) | {"säätää", "kiinni", "Polttoainetta jäljellä (päätelty)", "Vapaa teksti"}
-    missing = [x for x in labels - {"Unknown field", "Uplink reference", "PD", "RGLT", "CLSD", "FF", "N1", "N2", "EGT"} if f'"{x}":' not in en]
+    missing = [x for x in labels - {"Unknown field", "Uplink reference", "PD", "TOFB", "TIFB", "Code", "Network", "Systems", "RGLT", "CLSD", "FF", "N1", "N2", "EGT"} if f'"{x}":' not in en]
     assert len(labels) >= 25 and missing == []
     for name in ("tkAirPosText(m.text, m)", "tkCruise(m.text, m.reg)", "tkPrm(tkOpened(m))", "tkWindReq(m.text)", "tkGenx(m.text)", "tkAirPos(m.text)", "tkSsr(m.text)", "tkFree(m.text)"):
         assert name in TULKKI, name

@@ -1,16 +1,16 @@
 // ---------- Viestilajit: käyttäjä valitsee, mitä lentokoneiden viestejä kartalla ja Valvonta-välilehden luettelossa näytetään ----------
 // Kaikki viestit otetaan silti vastaan, koska niistä saadaan koneiden paikat. Laji päätellään tulkin otsikosta; asetuksissa ovat piilotetut lajit, jotta uusi laji näkyisi heti.
 const TK_KINDS = {
-  pos: ["Sijainti ja reitti", ["Sijaintiraportti", "Sijaintiraportti lennonjohdolle", "Lentosuunnitelma", "Lennon tiedot"]],
+  pos: ["Sijainti ja reitti", ["Sijaintiraportti", "Sijaintiraportti lennonjohdolle", "Lentosuunnitelma", "Lennon tiedot", "Varakenttien tietojen pyyntö"]],
   time: ["Lähdöt ja saapumiset", ["Lähtö portilta", "Lentoonlähtö", "Laskeutuminen", "Saapuminen portille", "Arvioitu saapumisaika", "Lähtöraportti", "Saapumisraportti", "Lähtö- ja saapumisajat", "Lennon yhteenveto", "Porttitieto", "Jatkolennot", "Jatkolentojen portit",
-    "Saapumistiedot", "Lähdön suunnittelutiedot", "Lähtöaika (slot)", "Ovien tila", "Ovet suljettu", "Ovet avattu", "Laskeutumistietojen pyyntö"]],
+    "Saapumistiedot", "Lähdön suunnittelutiedot", "Lähtöaika (slot)", "Ovien tila", "Moottorit käynnistettiin", "Apuvoimalaite käynnistettiin", "Apuvoimalaite sammutettiin", "Ovet suljettu", "Ovet avattu", "Laskeutumistietojen pyyntö"]],
   tech: ["Tekniikka", ["Moottoriraportti", "Moottorien lentoonlähtöraportti", "Moottorien matkalentoraportti", "Moottorien käynnistysraportti", "Lentoonlähtöraportti", "Apuvoimalaitteen raportti", "Ilmastointiraportti", "Kuormitusraportti", "Koneen tekninen raportti",
     "Huoltoraportti", "Huoltojärjestelmän viesti", "Laitekokoonpano", "Matkalennon suoritusarvot", "Lennon suoritusarvot", "Laskutelineet laskettiin", "Laskutelineet nostettiin"]],
   fault: ["Viat ja varoitukset", ["Vikailmoitus", "Vikaluettelo", "Lennon vikaraportti", "Maakokeen vikaraportti", "Koneen varoitus", "Koneen ilmoitus", "Ohjaamon ilmoitukset", "Moottorin huomautusraportti"]],
   wx: ["Sää ja tuuli", ["Säätiedot", "Sääpyyntö", "Lentokentän ATIS-tiedote", "Lentokentän ATIS-tiedotteen pyyntö", "Tuulitiedot reitille", "Tuulitietojen pyyntö"]],
   atc: ["Lennonjohto", ["Lennonjohto koneelle", "Kone lennonjohdolle", "Lennonjohdon viesti", "Lähtöselvitys", "Kirjautuminen lennonjohdon tietoyhteyteen", "Lennonjohto hyväksyi kirjautumisen", "Lennonjohto pyytää kirjautumaan toiselle asemalle", "Lennonjohto tilaa sijaintiraportit"]],
   text: ["Vapaa teksti ja yhtiön viestit", ["Vapaa teksti", "Yhtiön oma viesti", "Yhtiön viesti koneelle", "Kuormaustiedot", "Rahtitiedot", "Matkustajatiedot", "Miehistön raportti"]],
-  ack: ["Kuittaukset ja tietoyhteys", ["Kuittaus", "Koneen kuittaus", "Vastaus", "Pyyntö hylätty", "Tietoyhteyden tila", "Taajuuden vaihto", "Viesti ei mennyt perille"]],
+  ack: ["Kuittaukset ja tietoyhteys", ["Kuittaus", "Koneen kuittaus", "Vastaus", "Pyyntö hylätty", "Tietoyhteyden tila", "Taajuuden vaihto", "Maa-aseman tunnistelähetys", "Viesti ei mennyt perille"]],
   other: ["Tulkitsemattomat", ["Pakattu viesti", "Pyyntö"]]};
 let tkKindBy = new Map(), tkKindLoc = ""; const tkKindMemo = new Map();
 function tkTitleKind(title) {          // käännetty otsikko → laji; "Pyyntö: säätiedot" kuuluu säähän, "Vastaus: …" kuittauksiin

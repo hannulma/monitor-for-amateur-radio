@@ -13,7 +13,7 @@ from bmmonitor.adsb import DEFAULT_ADSB, normalize_adsb
 ROOT = Path(__file__).parent.parent
 STATIC = Path(acars.__file__).parent / "static"
 JS = (STATIC / "js" / "23-tulkki.js").read_text("utf-8")
-MUODOT = (STATIC / "js" / "26-viestimuodot.js").read_text("utf-8")          # tulkin lisämuodot (0.58)
+MUODOT = "\n".join((STATIC / "js" / f).read_text("utf-8") for f in ("26-viestimuodot.js", "29-yhtioviestit.js"))          # tulkin lisämuodot (0.58)
 MAP = (STATIC / "js" / "24-viestikoneet.js").read_text("utf-8")
 AIR, GS = {"addr": "461e2a", "type": "Aircraft", "status": "Airborne"}, {"addr": "10AB20", "type": "Ground station"}
 

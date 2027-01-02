@@ -528,9 +528,9 @@ int main(int argc, char **argv)
 			fir_push(&f1, ci[i], cq[i]);
 			if (M.fm) {                                   /* vaiheen muutos näytteestä toiseen, 1,0 = 5 kHz:n poikkeama */
 				fir_get(&f1, &re, &im);
-				pw += re * re + im * im; pn++;
+				pw += (double)re * re + (double)im * im; pn++;
 				disc[i] = atan2f(im * pi - re * pq, re * pi + im * pq) * (float)(IQ_RATE / (2 * M_PI) / 5000); pi = re; pq = im;
-				float z = biq(&nb, disc[i]); nz += z * z;
+				float z = biq(&nb, disc[i]); nz += (double)z * z;
 				fir_push(&fa, disc[i], 0);
 				if (i % DECIM != DECIM - 1) continue;
 				fir_get(&fa, &re, &im);
@@ -544,7 +544,7 @@ int main(int argc, char **argv)
 			float c = (float)cos(ph), s = (float)sin(ph);
 			fir_push(&f2, re * c - im * s, re * s + im * c);
 			fir_get(&f2, &re, &im);
-			pw += re * re + im * im; pn++;
+			pw += (double)re * re + (double)im * im; pn++;
 			if (M.am) { float m = sqrtf(re * re + im * im); dc += (m - dc) * 0.0005; a = (float)(m - dc); }
 			else a = re * c + im * s;                  /* takaisin äänitaajuudelle, reaaliosa */
 			ph += w; if (ph > M_PI) ph -= 2 * M_PI; if (ph < -M_PI) ph += 2 * M_PI;

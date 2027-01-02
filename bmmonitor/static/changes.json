@@ -2,6 +2,42 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.59.0b2",
+      "date": "2027-01-02",
+      "new": [
+        {
+          "fi": "Turkish Airlinesin ja AJetin viestit selkokielellä: ovet, moottorien ja apuvoimalaitteen käynnistys, nousun ja laskun aika, polttoaine, paino ja moottoriraportit.",
+          "en": "Turkish Airlines and AJet messages in plain language: doors, engine and APU start, top of climb and descent, fuel, weight and engine reports."
+        },
+        {
+          "fi": "Lisää sijaintiraportteja, myös kartalle: China Southern, China Cargo, Hainan, Xiamen, Shanghai Airlines, SF Airlines ja Air China.",
+          "en": "More position reports, also on the map: China Southern, China Cargo, Hainan, Xiamen, Shanghai Airlines, SF Airlines and Air China."
+        },
+        {
+          "fi": "Viesti kertoo, kun koneen oma kello on väärässä tai kone ei tiedä paikkaansa. Syynä voi olla satelliittipaikannuksen häiriö.",
+          "en": "The message tells when the aircraft's own clock is wrong or the aircraft does not know its position. The reason can be interference with satellite navigation."
+        },
+        {
+          "fi": "Boeing 787:n ja Airbus A220:n monirivisistä vikaluetteloista näkyy jokainen vika, ja jatkolentojen portit ja maa-asemien tunnistelähetykset näkyvät selkokielellä.",
+          "en": "Every fault in the multi-line fault lists of the Boeing 787 and Airbus A220 is shown, and gates of connecting flights and ground station identifications are in plain language."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Turkish Airlinesin lähtö- ja saapumisviesteissä polttoaineen määrä oli väärin.",
+          "en": "The amount of fuel was wrong in the departure and arrival messages of Turkish Airlines."
+        },
+        {
+          "fi": "Air Chinan ja China Cargon Boeing-raporteissa näkyi koneen painona luku, joka ei ole paino. Se on poistettu.",
+          "en": "Boeing reports of Air China and China Cargo showed a number as the aircraft's weight that is not the weight. It has been removed."
+        },
+        {
+          "fi": "Vajaasta moottoriraportista näkyy taas myös lennon reitti, kun viestin alku on kuultu.",
+          "en": "An incomplete engine report shows the route again when the beginning of the message was heard."
+        }
+      ]
+    },
+    {
       "v": "0.59.0b1",
       "date": "2027-01-02",
       "new": [

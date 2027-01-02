@@ -63,6 +63,12 @@ function tkFault(m) {
   const rows = [["Viesti ohjaamossa", known ? `${T(known[1])} (${known[0]})` : ""], ["Taso", lv ? T(TK_LEVEL[lv]) : ""], ["Järjestelmä", (sys ? T(sys) + " " : "") + `(ATA ${f[1]}-${f[2]}${f[3] || "0"})`], [lv ? "Viestin koodi" : "Vian koodi", lv ? f[1] + f[2] + lv + f[6] : f[4]], ["Lennon vaihe", ph], ["Kellonaika", at]];
   return {title: T(!lv ? "Vikailmoitus" : lv === "W" || lv === "C" ? "Koneen varoitus" : "Koneen ilmoitus"), maybe: !!(known && known[2]), sum: [known ? T(known[1]) : sys ? T(sys) : `ATA ${f[1]}`, ph, at], rows: rows.filter(r => r[1]).map(r => [T(r[0]), r[1]]), eng: [], more: []};
 }
+function tkFaults(m) {          // A220: samassa viestissä voi olla monta riviä
+  const l = String(m.text || "").split(/\r?\n/).filter(x => x.trim()); if (l.length < 2 || l.length > 40) return tkFault(m);
+  const x = l.map(t => tkFault({text: t})); if (x.includes(null)) return null;
+  const row = (r, k) => (r.rows.find(c => c[0] === T(k)) || [])[1], warn = x.find(r => r.title === T("Koneen varoitus")) || x.find(r => r.title === T("Vikailmoitus")) || x[0], names = [...new Set(x.map(r => r.sum[0]))];
+  return {title: warn.title, maybe: x.some(r => r.maybe), sum: [T("{n} ilmoitusta", {n: x.length}), ...names.slice(0, 2), x[0].sum[2]], eng: [], more: [], rows: x.map(r => [row(r, "Viestin koodi") || row(r, "Vian koodi"), [row(r, "Viesti ohjaamossa") || r.sum[0], row(r, "Taso"), r.sum[1], r.sum[2]].filter(Boolean).join(" · ")])};
+}
 // Airbusin huoltojärjestelmän viesti (A350) on XML:ää. Pieni lukija riittää: keskeneräisestäkin viestistä saadaan alku, eikä viitteitä avata.
 function tkXml(t) {
   const root = {n: "", a: {}, t: "", c: []}, st = [root], ent = {amp: "&", lt: "<", gt: ">", quot: '"', apos: "'"}, un = s => s.replace(/&(amp|lt|gt|quot|apos);/g, (m, k) => ent[k]);
@@ -138,13 +144,14 @@ function tkPos(m) {          // koneen paikka viestistä: {lat, lon, alt (ft), t
   if (m.adsc) return {lat: m.adsc.lat, lon: m.adsc.lon, alt: m.adsc.alt != null ? m.adsc.alt : null, track: m.adsc.trk != null ? m.adsc.trk : null, at: tkSec(m.adsc.at)};
   if (m.up || m.part || !m.text || m.atc || tkState !== 2) return null;
   const wx = tkWx81(m.text); if (wx) return wx.pos;
-  const o = tkAirPos(m.text); if (o && o.rough) return null; if (o) return {lat: o.lat, lon: o.lon, alt: o.alt, track: null, at: o.at};
+  const off = tkClockOff(m) != null, o = tkAirPos(m.text); if (o && o.rough) return null; if (o) return {lat: o.lat, lon: o.lon, alt: o.alt, track: null, at: off ? null : o.at};
+  const tc = tkTurkPos(m); if (tc) return tc.lat == null ? null : {lat: tc.lat, lon: tc.lon, alt: tc.alt, track: null, at: tc.at};
   const op = tkPrm(tkOpened(m)); if (op && op.pos) return {...op.pos, alt: op.alt, track: op.hdg, at: op.at};
   const r = tkRaw(m), w = r ? r.raw : {}, p = w.position; if (!p) return null;
   if (w.report_time) return null;          // matkalennon suoritusarvot: paikka 0,1 asteen tarkkuudella ja mitattu jopa puoli tuntia ennen lähetystä
   const lat = Number(p.latitude), lon = Number(p.longitude); if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180) || (!lat && !lon)) return null;
   return {lat, lon, alt: w.altitude > 0 ? Number(w.altitude) : null, track: w.track != null && !isNaN(w.track) ? Number(w.track) : null,
-    at: w.message_timestamp > 0 ? w.message_timestamp % 86400 : /^POS[NS]\d/.test(m.text) && w.route && w.route.waypoints && w.route.waypoints[0] ? w.route.waypoints[0].time : null};
+    at: off ? null : w.message_timestamp > 0 ? w.message_timestamp % 86400 : /^POS[NS]\d/.test(m.text) && w.route && w.route.waypoints && w.route.waypoints[0] ? w.route.waypoints[0].time : null};
 }
 // Kone voi lähettää raportin vasta tuntien päästä, kun se ei ole saanut yhteyttä maahan: paikan ikä lasketaan viestin omasta kellonajasta, ei vastaanotosta
 const tkSec = s => { const m = String(s || "").match(/^(\d\d):(\d\d):(\d\d)$/); return m ? m[1] * 3600 + m[2] * 60 + +m[3] : null; };
@@ -286,7 +293,8 @@ function tkEngines(p) {          // samat mittaukset kummastakin moottorista vie
 function tkAtc(m) {          // CPDLC suoraan dumpvdl2:lta
   const line = p => { const t = TK_ATC[p.l]; return t ? T(t, {a: /^[A-Z]{4}$/.test(p.v[0] || "") ? tkPlace(p.v[0]) : dec(p.v[0] || ""), b: dec(p.v[1] || "")}) : null; };
   const own = m.atc.map(line);
-  return {title: T(m.up ? "Lennonjohto koneelle" : "Kone lennonjohdolle"), sum: own.map((x, i) => x || String(m.text || "").split("\n")[i] || "").filter(Boolean), rows: [], eng: [], more: []};
+  const plain = s => s === "UPLINK TIMESTAMP INDICATES FUTURE TIME" ? T("viestin aikaleima on koneen kellon mukaan tulevaisuudessa") : s.startsWith("ERROR ") ? T("Virheilmoitus") + " (" + s.slice(6) + ")" : s;
+  return {title: T(m.up ? "Lennonjohto koneelle" : "Kone lennonjohdolle"), sum: own.map((x, i) => x || plain(String(m.text || "").split("\n")[i] || "")).filter(Boolean), rows: [], eng: [], more: []};
 }
 function tkRaw(m) {
   const k = m.label + "|" + (m.inner ? m.inner.l : "") + "|" + m.text;
@@ -308,10 +316,11 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   if (m.link) return tkLink(m);
   if (m.adsc) return tkAdsc(m);
   if (m.part) return tkPart(m);
-  const flt = tkFault(m) || tkAtr(m.text || ""); if (flt) return flt;
+  const flt = tkFaults(m) || tkAtr(m.text || ""); if (flt) return flt;
   if (tkState !== 2 || !m.text) return null;
-  const xml = tkRes(m.text) || tkLinkState(m.text) || tkFde(m.text) || tkWx81(m.text) || tkFlr(m.text) || tkTrackText(m) || tkCms(m.text) || tkRoute(m.text) || tkMove(m.text) || tkArrival(m) || tkAirPosText(m.text, m) || tkCruise(m.text, m.reg) || tkPrmText(m.inner ? m.text : tkOpened(m)) || tkGenx(m.text); if (xml) return xml;
+  const xml = tkRes(m.text) || tkLinkState(m.text) || tkFde(m.text) || tkWx81(m.text) || tkFlr(m.text) || tkTrackText(m) || tkCms(m.text) || tkRoute(m.text) || tkMove(m.text) || tkCompany(m) || tkAirPosText(m.text, m) || tkCruise(m.text, m.reg) || tkPrmText(m.inner ? m.text : tkOpened(m)) || tkGenx(m.text); if (xml) return xml;
   const r = tkRaw(m), ssr = tkReadable(m.text) ? tkSsr(m.text) : []; if (!r && ssr.length) return {title: T("Vapaa teksti"), sum: ssr.slice(0, 1).map(x => x[1]), rows: ssr, eng: [], more: []};
+  const s0 = !r && tkSs(m.text); if (s0) { const h = m.text.match(/^SS03\S*(?: +\d+)?\r?\n\S+ +([A-Z]{3}\d{1,4}[A-Z]?)([A-Z]{4})([A-Z]{4})\d/); return {title: T("Koneen tekninen raportti"), maybe: true, sum: [h ? tkCity(h[2]) + " → " + tkCity(h[3]) : "", s0.alt].filter(Boolean), rows: [...(h ? [[T("Lento"), h[1]], [T("Lähtöpaikka"), tkPlace(h[2])], [T("Määränpää"), tkPlace(h[3])]] : []), ...s0.rows], eng: [], more: []}; }
   if (!r) return m.inner ? {title: T(TK_TITLE["MIAM Message"]), sum: [], rows: [], eng: [], more: []} : null;
   const cms = tkCms(r.raw.text || r.open || ""); if (cms) return cms;
   if (r.raw.ata_chapter && (r.raw.warning_message || r.raw.fault_message)) return tkCfds(r.raw);
@@ -338,6 +347,9 @@ function tulkkaa(m) {          // viesti → {title, sum, rows, eng, more} tai n
   for (const x of tkFuel(m, rows)) rows.push(x);
   const a02 = /^A(?:02|3\d\d)/.test(m.text) && tkA02Pos(m.text), ss = tkSs(m.text), now8 = /\/C1[^,/]*,[^,/]*,8\d{3},/.test(m.text);          // laukaisukoodi 8…: maa-asema pyysi raportin, joten kone voi olla laskussa
   if (a02) rows.push([T("Sijainti"), a02.where], [T("Tuuli"), a02.wind]); if (ss) { rows.push(...ss.rows); sum.push(ss.alt); }
+  for (const x of tkOooi(m, rows)) rows.push(x);
+  const off = tkClockOff(m); if (off != null) { sum.push(T("koneen kello väärässä")); rows.push(tkOffRow(off)); }
+  if (TK_TITLE[name] === "Sääpyyntö" && !sum.length) { const c = (m.text.match(/^\s*[A-Z]{4}(?: [A-Z]{4})*(?=-)/) || [""])[0].trim().split(" ").filter(Boolean); if (c.length) sum.push(c.slice(0, 6).map(tkCity).join(", ")); }
   if (/^PRG\//.test(m.text) && w.flight_number) rows.unshift([T("Lento"), w.flight_number]);
   const obs = r.items.filter(i => i.code === "WIND" && /@/.test(i.value)).length; if (obs) sum.push(T(obs === 1 ? "1 havainto" : "{n} havaintoa", {n: obs}));
   const wr = tkWindReq(m.text); if (wr) { sum.push(...wr.sum); rows.push(...wr.rows); }

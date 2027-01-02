@@ -661,7 +661,11 @@ modem calibration, reset, firmware, `bmmsettings` (BrandMeister API key). Demo m
   (code names are not known), `tkWx81()` A330 weather, `tkEcam()`/`tkLru()` names of Airbus warnings and devices. Cruise performance reports are not used for positions (0.1° resolution, measured up to 30 min earlier).
 - **Late positions (0.59.0b1)**: `tkPos()` returns also `at`, the UTC second of the day inside the message. `tkPosTime()` turns it into the real time of the position (an aircraft without a link can send a report
   hours later), and the map uses that time. `tkAirPosCas()`, `tkSs()` and `tkEngTko()` show their fields only when airspeed, altitude, Mach number and temperatures agree (`tkMach()`), `tkA02Pos()` reads position and wind
-  from the last rows of an Airbus performance report (shown only, not used on the map), `tkArrival()` Turkish labels 26/27.
+  from the last rows of an Airbus performance report (shown only, not used on the map).
+- **Airline messages (0.59.0b2)**: `29-yhtioviestit.js`, entry point `tkCompany()`. Turkish and AJet labels 16 and 23–33 (`tkTurkText()`; meanings come from the order of the messages of one turnaround, so they are marked as probable),
+  fuel and weight of QP/QQ/QR/QS (`tkOooi()`), Boeing 737 reports TKO/CRZ/STR/FLS (`tkEngTc()`, `tkEngStart()`), further position reports (`tkAirPosMore()`, also used by the map), SF Airlines plain text reports (`tkSfRep()`), Boeing 787
+  fault list (`tkRte()`), undelivered gate list (`tkGates()`), ground station squitter (`tkSquit()`). Crew numbers and names in label 33 are not shown in the interpretation. Pegasus events are listed without a meaning. `tkClockOff()`
+  compares the date and time in a message with the reception time; a wrong clock is reported and never makes a position look old. No regular expression may use lookbehind (Safari before 16.4).
 - **Message types (0.58.0b2)**: `28-viestilajit.js`. `tkKind()` gets the type from the interpreter's title (`TK_KINDS`; a test checks that every title has a type and that translations do not mix types).
   The settings hold the hidden types, so a new type is visible at once: `adsb.msg_hide` (map, default `ack`) and `acars.hide` (list). All messages are still received, because they give aircraft positions.
 - **Airline names, map rows and message file (0.58)**: `27-viestiapu.js`. `tkAirline()` maps the flight code to a name with `airlines.json` (tools/make_airlines.py, Virtual

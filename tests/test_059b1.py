@@ -48,7 +48,7 @@ def test_boeing_787_reports():
                      {"text": "SS0340C_154\r\nX-1234  CCA999EFHKZBAA010127120000ER\r\n28035000816-2862001053000BCG00A00A\r\n800000000 270010127 120000"})
     assert wx["sum"][1].startswith("205° / 65 kt · -57")
     assert dict(wx["rows"])["Tuuli"] == "205° / 65 kt" and wx["more"] == []
-    r = dict(ss["rows"]); assert r["Mach-luku"] == "0,816" and r["Koneen paino"] == "200,1 t" and r["Lämpötila anturissa"] == "-28,6 °C" and ss["maybe"]
+    r = dict(ss["rows"]); assert r["Mach-luku"] == "0,816" and "Koneen paino" not in r and r["Lämpötila anturissa"] == "-28,6 °C" and ss["maybe"]
 
 
 @needs_node
@@ -62,10 +62,8 @@ def test_takeoff_report_on_one_line():
 
 
 @needs_node
-def test_arrival_and_progress():
-    a, b, no, prg, jt = tulkkaa({"label": "27", "text": "/270101/1222/EFHK/", "flight": "TK0999"}, {"label": "26", "text": "/270101/1225/08000/EFHK/", "flight": "TK0999"}, {"label": "27", "text": "/270101/1222/QQQQ/"},
-                                {"text": crc("PRG/FNFIN99X/DTEFHK,15O,60,120000,29"), "flight": "JP0999"}, {"label": "16", "text": "120000,14000,1330, 100,MMMM.MMM MMMM.MMM", "flight": "JP0999"})
-    assert a["title"] == b["title"] == "Saapumistiedot" and a["maybe"] and a["sum"] == ["Helsinki (EFHK)", "12:22"] and dict(b["rows"])["Polttoainetta jäljellä"] == "8,0 t" and no is None
+def test_progress_report():
+    prg, jt = tulkkaa({"text": crc("PRG/FNFIN99X/DTEFHK,15O,60,120000,29"), "flight": "JP0999"}, {"label": "16", "text": "120000,14000,1330, 100,MMMM.MMM MMMM.MMM", "flight": "JP0999"})
     r = dict(prg["rows"]); assert r["Lento"] == "FIN99X" and r["Laskukiitotie"] == "15" and r["Polttoainetta perillä"] == "2,7 t (6 000 lb)"
     r = dict(jt["rows"]); assert r["Polttoainetta jäljellä"] == "4,5 t (10 000 lb)" and r["Sijainti"] == "kone ei ilmoittanut"
 
