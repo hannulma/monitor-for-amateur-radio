@@ -23,7 +23,7 @@ import re
 import time
 from pathlib import Path
 
-from . import __version__, logquiet
+from . import __version__, logquiet, safefile
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.activations")
@@ -810,7 +810,7 @@ class Activations:
             return
         self._refs_dirty = False
         try:
-            self.refs_path.write_text(json.dumps(self.refs), "utf-8")
+            safefile.write_json(self.refs_path, self.refs)
         except OSError:
             pass
 
@@ -1032,7 +1032,7 @@ class Activations:
         self.alerted[key] = now
         self.alerted = {k: v for k, v in self.alerted.items() if now - v < 14 * 24 * 3600}
         try:
-            self.state_path.write_text(json.dumps({"alerted": self.alerted}), "utf-8")
+            safefile.write_json(self.state_path, {"alerted": self.alerted})
         except OSError:
             pass
         return True

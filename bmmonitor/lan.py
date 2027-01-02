@@ -37,7 +37,8 @@ REMOTE_DENY = {("/api/update/install", "POST"), ("/api/shutdown", "POST"), ("/ap
                ("/api/aprsrx/audiodevices", "GET"), ("/api/aprsrx/mixer", "GET"), ("/api/aprsrx/mixer", "POST"),
                ("/api/aprsrx/txtest", "POST"), ("/api/config/export", "GET"), ("/api/config/restore", "POST"),
                ("/api/maps/refresh", "POST"), ("/api/maps/download", "POST"), ("/api/maps/cancel", "POST"),
-               ("/api/maps/delete", "POST"), ("/api/lan/pair/decide", "POST")}
+               ("/api/maps/delete", "POST"), ("/api/lan/pair/decide", "POST"),
+               ("/api/backup", "GET"), ("/api/backup", "POST"), ("/api/backup/file", "GET"), ("/api/backup/import", "POST")}
 # iOS hakee kotiruudun kuvakkeen myös juuresta (ilman kirjautumista) → kuvakkeet julkisia
 TOUCH_ICONS = ("/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/favicon.ico")
 REMOTE_PUBLIC = {"/login", "/api/lan/login", "/api/lan/pair", CA_PATH, "/sw.js", *TOUCH_ICONS}
@@ -50,7 +51,7 @@ ADDRESS_FIELDS = (("map_tiles",), ("feedback_url",), ("messaging", "server"), ("
                   ("winlink", "connect"), ("winlink", "radio"), ("adsb", "url"),
                   ("aprsrx", "kiss_server"), ("gps", "host"), ("gps", "tcp_port"), ("gps", "source"),
                   ("log", "wavelog_url"), ("log", "clublog_email"), ("wsjtx", "bind"), ("wsjtx", "port"), ("wsjtx", "multicast"),
-                  ("hf", "host"), ("hf", "port"))
+                  ("hf", "host"), ("hf", "port"), ("backup", "dir"))
 
 
 def host_url(ip: str) -> str:

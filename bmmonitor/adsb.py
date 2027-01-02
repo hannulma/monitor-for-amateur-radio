@@ -27,7 +27,9 @@ from urllib.parse import urlsplit
 
 from . import __version__, logquiet
 from .acars import kinds
+from .gpswatch import accuracy
 from .i18n import tr
+from .ranges import heard
 
 log = logging.getLogger("bmmonitor.adsb")
 
@@ -207,6 +209,7 @@ def parse_aircraft(a: dict, now: float) -> dict | None:
             "track": _heading(a),
             "vr_ms": round(vr * FT / 60, 1) if vr is not None else None, "vr_fpm": round(vr) if vr is not None else None,
             "squawk": sq, "emergency": EMERGENCY.get(sq, ""),
+            **accuracy(a),                                # koneen oma ilmoitus paikan tarkkuudesta (GPS-häiriöiden kooste)
             "ts": now - seen if seen is not None and 0 <= seen < 3600 else now,
             "heard": now - heard if heard is not None and 0 <= heard < 3600 else now}
 
@@ -373,13 +376,18 @@ class AdsbFeed:
         """Uudet havainnot → koneet säteen sisällä (etäisyys ja suunta kotoa), hätäkoodien hälytykset."""
         now = now or time.time()
         km = self.cfg["km"]
-        fresh = {}
+        fresh, w = {}, getattr(self.mon, "gpswatch", None)
         for a in rows:
             if now - a["ts"] > MAX_AGE:
                 continue
             d = _dist_km(home, (a["lat"], a["lon"]))
+            if a.get("rf") and a["heard"] - a["ts"] < 30:          # kuuluvuuskuvioon myös kartan säteen ulkopuolelta
+                heard(self.mon, "adsb", a["hex"], a["lat"], a["lon"], a["ts"], 0 if a.get("ground") else a.get("alt_m"))
+            gps = w.aircraft(a, now) if w else ""
             if d > km:
                 continue
+            if gps:
+                a = {**a, "gps": gps}
             if a.get("track") is None and a["hex"] in self.last_track:
                 a = {**a, "track": self.last_track[a["hex"]][0]}         # edellinen tunnettu suunta (esim. maassa)
             if a.get("track") is not None:

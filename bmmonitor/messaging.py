@@ -22,7 +22,7 @@ from pathlib import Path
 
 import aiohttp
 
-from . import logquiet
+from . import logquiet, safefile
 from .aprsquery import Queries, is_query
 from .aprswait import Waiting
 from .i18n import get_lang, tr
@@ -511,7 +511,7 @@ class FeedWatcher:
                 self.seen = {}
 
     def save(self):
-        self.state_path.write_text(json.dumps(self.seen), encoding="utf-8")
+        safefile.write_json(self.state_path, self.seen)
 
     async def run(self):
         while True:

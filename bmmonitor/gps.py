@@ -142,6 +142,13 @@ class Fix:
         self.last_line = 0.0
         self.talkers: set[str] = set()
         self._gsa = 0
+        self.snr: dict[str, tuple[float, list[float]]] = {}      # järjestelmä → (aika, signaalien voimakkuudet dB-Hz)
+        self._gsv: list[float] = []
+
+    def level(self) -> float | None:
+        """Neljän voimakkaimman satelliitin keskiarvo (dB-Hz): kertoo häiriöstä ennen kuin sijainti katoaa."""
+        v = sorted((x for t, l in self.snr.values() if self.last_line - t < 30 for x in l), reverse=True)[:4]
+        return sum(v) / len(v) if len(v) == 4 else None
 
     def feed(self, line: str, now: float | None = None) -> bool:
         f = nmea_fields(line)
@@ -187,6 +194,11 @@ class Fix:
                     self.fix = self._gsa
             elif kind == "GSV" and len(f) >= 4 and f[3].isdigit():
                 self.view[talker] = int(f[3])
+                if f[2] == "1":
+                    self._gsv = []
+                self._gsv += [v for i in range(7, len(f), 4) if (v := _f(f[i])) and v > 0]
+                if f[2] == f[1]:                          # kierros valmis; lopussa voi olla signaalin numero (NMEA 4.1)
+                    self.snr[talker + (f[-1] if len(f) % 4 == 1 else "")] = (now, self._gsv)
             elif kind == "VTG" and len(f) >= 8:
                 c, s = _f(f[1]), _f(f[7])
                 if s is not None:
@@ -224,6 +236,7 @@ class Fix:
             if sats:
                 self.view = {"gpsd": len(sats)}
                 self.sats = sum(1 for s in sats if s.get("used"))
+                self.snr = {"gpsd": (now, [float(s["ss"]) for s in sats if isinstance(s.get("ss"), (int, float)) and s["ss"] > 0])}
             if msg.get("hdop") is not None:
                 self.hdop = float(msg["hdop"])
             return True
@@ -247,6 +260,7 @@ class Fix:
                 "speed": round(self.speed, 1) if ok and self.speed is not None else None,
                 "course": round(self.course) % 360 if ok and self.course is not None else None,
                 "sats": self.sats, "view": sum(self.view.values()) if self.view else None,
+                "db": round(lv) if (lv := self.level()) else None,
                 "hdop": self.hdop, "utc": self.utc, "age": round(now - self.at, 1) if self.at else None,
                 "locator": latlon_to_locator(self.lat, self.lon) if ok else "",
                 "lines": self.lines, "data": bool(self.last_line and now - self.last_line <= NO_DATA)}

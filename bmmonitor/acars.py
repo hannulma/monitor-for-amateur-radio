@@ -18,11 +18,13 @@ import time
 from collections import deque
 
 from . import cpdlc, vdl2link
+from .ranges import heard
 
 log = logging.getLogger("bmmonitor.acars")
 
 KEEP = 500
 LOG_S, LOG_MAX = 24 * 3600, 8000          # luettelosta pudonneet viestit tiedostoon tallennusta varten: vain muistissa, ei levyllä
+FRESH_S = 120                # s: näin tuore paikka kelpaa kuuluvuuskuvioon
 BIG = 30_000                 # kootun tiedoston enimmäispituus merkkeinä
 # viestilajit, joita käyttäjä voi piilottaa (static/js/28-viestilajit.js): luettelossa acars.hide, kartalla adsb.msg_hide
 KINDS = ("pos", "time", "tech", "fault", "wx", "atc", "text", "ack", "other")
@@ -258,6 +260,7 @@ class AcarsFeed:
         self.transports = []
         self.tasks: list[asyncio.Task] = []
         self.count = self.news = 0
+        self.derived = 0                          # viimeisin viesti, jonka paikan selain on lukenut (fresh, derive)
         self.wake = asyncio.Event()
 
     @property
@@ -281,6 +284,11 @@ class AcarsFeed:
                 if isinstance(o, dict) and isinstance(o.get("vdl2"), dict) and self.links.add(o["vdl2"]):
                     self.news += 1                  # selain hakee uudet paikat, vaikka tekstiviestejä ei tulisi
                     self.mon.dirty = True
+                if self.links.pos and isinstance(o.get("vdl2"), dict):          # yhteyskehyksen paikka (0,1°) riittää kuuluvuuskuvioon
+                    hx, d = self.links.pos
+                    self.links.pos = None
+                    if 0 <= d["t"] - d["pt"] <= FRESH_S:
+                        self._heard(hx, d["lat"], d["lon"], d["pt"], d.get("alt"))
             except (ValueError, TypeError, KeyError, AttributeError) as e:
                 log.debug("VDL2-yhteyskehys: %s", e)
             st = self.sources.setdefault(src, {"n": 0, "last": None, "error": None, "ok": True})
@@ -322,9 +330,54 @@ class AcarsFeed:
             self.old.append(self.msgs[-1])
             while self.old and self.old[0]["t"] < m["t"] - LOG_S:
                 self.old.popleft()
-        self.msgs.appendleft(m)
         self.count += 1
+        m["id"] = self.count
+        self.msgs.appendleft(m)
         self.mon.dirty = True
+        w = getattr(self.mon, "gpswatch", None)
+        if w and not m.get("part"):
+            w.message(m)
+
+    def _heard(self, key: str, lat: float, lon: float, t: float, alt_ft=None):
+        heard(self.mon, "msg", key, lat, lon, t, alt_ft * 0.3048 if isinstance(alt_ft, (int, float)) and alt_ft > 0 else None)
+
+    def fresh(self, limit: int = 400) -> dict:
+        """Koneiden viestit, joista selain ei ole vielä lukenut paikkaa: viestien tulkki toimii selaimessa."""
+        out, old = [], self.derived
+        for m in [*self.old, *reversed(self.msgs)]:
+            if m.get("id", 0) <= old:
+                continue
+            upto = m["id"]
+            if m.get("up") or m.get("part") or not (m["text"].strip() or m.get("adsc")) or m.get("kind") == "HFDL":
+                continue
+            out.append(_view(m))
+            if len(out) >= limit:
+                return {"upto": upto, "msgs": out}
+        return {"upto": self.count, "msgs": out}
+
+    def derive(self, body: dict) -> int:
+        """Selaimen viesteistä lukemat paikat: {upto, pos: [{id, lat, lon, alt (ft), t}]}. Jokainen viesti lasketaan kerran."""
+        upto = int(body.get("upto") or 0)
+        if not self.derived < upto <= self.count:
+            return 0                                # toinen selain ehti ensin
+        ids = {m["id"]: m for m in [*self.old, *self.msgs] if self.derived < m.get("id", 0) <= upto}
+        self.derived, n = upto, 0
+        for p in (body.get("pos") or [])[:1000]:
+            m = ids.pop(p.get("id"), None) if isinstance(p, dict) else None
+            try:
+                lat, lon, t, alt = float(p["lat"]), float(p["lon"]), float(p["t"]), p.get("alt")
+            except (KeyError, TypeError, ValueError):
+                continue
+            key = m and (m["hex"] or m["reg"])
+            if not key or not (abs(lat) <= 90 and abs(lon) <= 180) or not 0 <= m["t"] - t <= 1800:
+                continue
+            w = getattr(self.mon, "gpswatch", None)
+            if w:
+                w.place(key, lat, lon, t)
+            if m["t"] - t <= FRESH_S:               # vanhempi paikka: kone on ehtinyt muualle
+                self._heard(key, lat, lon, t, alt)
+                n += 1
+        return n
 
     def reconfigure(self):
         self.wake.set()

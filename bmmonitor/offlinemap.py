@@ -26,7 +26,7 @@ import time
 from collections import OrderedDict
 from pathlib import Path
 
-from . import __version__
+from . import __version__, safefile
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.offlinemap")
@@ -211,7 +211,7 @@ class OfflineMaps:
                 raise RuntimeError(tr("Karttaluettelo ei kelpaa"))
             self.manifest = data
             self.manifest_error = None
-            (self.dir / "maps.json").write_text(json.dumps(data), "utf-8")
+            safefile.write_json(self.dir / "maps.json", data)
         except Exception as e:  # noqa: BLE001
             self.manifest_error = str(e) or e.__class__.__name__
             log.info("Offline-karttojen luettelo: %s", self.manifest_error)

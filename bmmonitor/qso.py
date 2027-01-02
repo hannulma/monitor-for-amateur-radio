@@ -503,6 +503,30 @@ class QsoLog:
         self.path = path
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
+        self._schema()
+        self.rev = 0
+        self.detector = QsoDetector(self.is_mine)
+        self.detector.attach(self.db)
+        self.secrets: dict[str, str] = {}
+        moved_any = False
+        for svc, (field, name) in SECRETS.items():
+            self.secrets[svc], moved = secret_store.load_field(self.cfg, field, name)
+            moved_any = moved_any or moved
+        if moved_any:
+            mon.save_config()
+        self.qrz_state = {"ok": None, "error": None, "callsign": None, "count": None, "checked": None}
+        self.svc_state = {s: {"ok": None, "error": None, "checked": None} for s in SERVICES[1:]}
+        self.clublog_stop = False             # 403: Club Login ohje – ei uusia yrityksiä ennen tunnusten muutosta
+        self.qsl_state = {s: {"ok": None, "error": None, "checked": self.meta_get(f"qsl_{s}_checked", 0.0, float),
+                              "new": None, "matched": None, "unmatched": None} for s in QSL_SERVICES}
+        self.qsl_busy = False
+        self._pending_deletes: list[str] = []
+        self._pending_hq_deletes: list[dict] = []
+        self._pending_hrd_deletes: list[dict] = []
+        self._wake = asyncio.Event()
+
+    def _schema(self):
+        """Taulut ja vanhojen versioiden puuttuvat sarakkeet (myös varmuuskopiosta palautetulle lokille)."""
         self.db.execute("""CREATE TABLE IF NOT EXISTS qsos (
             id INTEGER PRIMARY KEY AUTOINCREMENT, call TEXT NOT NULL, name TEXT, start REAL NOT NULL, end REAL,
             band TEXT, freq REAL, freq_rx REAL, mode TEXT, submode TEXT, rst_sent TEXT, rst_rcvd TEXT, qth TEXT,
@@ -536,26 +560,20 @@ class QsoLog:
                 self.db.execute(f"ALTER TABLE qsos ADD COLUMN qsl_{svc} TEXT")
         self.db.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
         self.db.commit()
-        self.rev = 0
+
+    def replace_with(self, path: Path) -> int:
+        """Korvaa lokin toisen lokitietokannan sisällöllä (varmuuskopion palautus). Palauttaa yhteyksien määrän."""
+        self.db.commit()
+        src = sqlite3.connect(str(path))
+        try:
+            src.backup(self.db)
+        finally:
+            src.close()
+        self._schema()
         self.detector = QsoDetector(self.is_mine)
         self.detector.attach(self.db)
-        self.secrets: dict[str, str] = {}
-        moved_any = False
-        for svc, (field, name) in SECRETS.items():
-            self.secrets[svc], moved = secret_store.load_field(self.cfg, field, name)
-            moved_any = moved_any or moved
-        if moved_any:
-            mon.save_config()
-        self.qrz_state = {"ok": None, "error": None, "callsign": None, "count": None, "checked": None}
-        self.svc_state = {s: {"ok": None, "error": None, "checked": None} for s in SERVICES[1:]}
-        self.clublog_stop = False             # 403: Club Login ohje – ei uusia yrityksiä ennen tunnusten muutosta
-        self.qsl_state = {s: {"ok": None, "error": None, "checked": self.meta_get(f"qsl_{s}_checked", 0.0, float),
-                              "new": None, "matched": None, "unmatched": None} for s in QSL_SERVICES}
-        self.qsl_busy = False
-        self._pending_deletes: list[str] = []
-        self._pending_hq_deletes: list[dict] = []
-        self._pending_hrd_deletes: list[dict] = []
-        self._wake = asyncio.Event()
+        self._changed()
+        return self.count()
 
     # ---------------- asetukset ----------------
     @property

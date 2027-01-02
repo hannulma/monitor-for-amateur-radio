@@ -101,3 +101,36 @@ def save_field(cfg: dict, field: str, name: str, value: str) -> None:
         cfg[field + "_store"] = "keyring"
     else:
         cfg[field] = value
+
+
+# ---------------- asetuskopiot ----------------
+# kentät, joissa salaisuus voi olla asetustiedostossa, jos salasanavarastoa ei ole
+SECRET_NAMES = {"bm_api_key", "passcode", "wwff_key", "password", "pw", "token", "qrz_key", "eqsl_pass", "hamqth_key", "lotw_pass",
+                "wavelog_key", "clublog_pass", "clublog_api", "hrdlog_code"}
+SECRET_KEYS = {("ais",), ("checkin", "sheet")}            # näissä osioissa kenttä "key"
+
+
+def _walk(o, path: tuple = ()):
+    """Kaikki salaiset kentät: (sanakirja, kenttä)."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if isinstance(v, str):
+                if v and (k in SECRET_NAMES or (k == "key" and path in SECRET_KEYS)):
+                    yield o, k
+            else:
+                yield from _walk(v, path + (k,))
+    elif isinstance(o, list):
+        for v in o:
+            yield from _walk(v, path)
+
+
+def values(cfg: dict) -> set[str]:
+    return {d[k] for d, k in _walk(cfg)}
+
+
+def scrub(cfg: dict, known=frozenset()) -> dict:
+    """Tyhjentää salaiset kentät (muuttaa annettua sanakirjaa). known = arvot, jotka saavat jäädä."""
+    for d, k in list(_walk(cfg)):
+        if d[k] not in known:
+            d[k] = ""
+    return cfg

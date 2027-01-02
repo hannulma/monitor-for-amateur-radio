@@ -923,11 +923,47 @@ notifications and sound for them, and `MessagingHub.announce` logs messages as `
 messages pass). `QuietHours.tick()` (every 15 s) adds one summary alert (service `quiet`) when the period ends; it is not sent to
 the radio. Snapshot key `quiet` tells whether the period is on.
 
+## Safe saving, recovery and backups (0.59)
+
+`safefile.write_bytes()` writes to `<name>.tmp` in the same folder, calls `fsync` and swaps the file in with `os.replace`
+(retries on Windows). All JSON state files are saved this way. `write_config()` also keeps the previous intact settings in
+`config.json.bak`; secrets that are no longer in the new settings are blanked there (`secret_store.scrub`).
+`load_config()` recovers a broken `config.json` from `.bak`, then from the newest backup, and keeps the broken file as
+`config.broken-<time>.json`. A missing file means a fresh start. `backups.rescue_log()` runs `PRAGMA quick_check` on
+`qso_log.sqlite` at startup and restores the newest intact backup; a broken `aprs_rx.sqlite` is set aside and started again.
+What was done is stored in `cfg.rescued` and shown in `#recBar` until the user confirms (`op: "seen"`).
+
+`backups.Backups` writes `backups/monitor-YYYYMMDD-HHMMSS.zip` (`info.json`, `config.json` without secrets,
+`qso_log.sqlite` copied with the SQLite backup API, `log.adi`) once a day and before an update, only when the fingerprint of settings and
+contacts has changed. `prune()` keeps the 7 newest and the newest of each month for 6 months. Downloads and the copy in the
+user's own folder (`cfg.backup.dir`) have `settings.json` (same format as the manual export) instead of `config.json`.
+`GET /api/backup`, `POST /api/backup` (`op`: make, log, settings, seen), `GET /api/backup/file`, `POST /api/backup/import`;
+all in `lan.REMOTE_DENY`, and `backup.dir` is an address field that remote devices cannot change.
+
+## Reception by direction (0.59)
+
+`ranges.RangeStore` keeps one row per day, source, 30° sector and station in `range.sqlite`: the longest distance and the time. The
+station is a keyed hash, so neither identities nor positions are on disk. Rows belong to the home position (rounded to 0.01°).
+Sources: `adsb` (own receiver, before the map radius filter), `msg` (ACARS/VDL2 positions), `ais` (own receiver); `aprs` is calculated
+from `aprs_rx.sqlite` (`direct = 1`, no objects). ADS-B and AIS positions count only when the previous one supports them
+(speed limit), and aircraft beyond the radio horizon of their altitude are dropped. Message positions are decoded in the browser:
+`31-kuuluvuus.js` reads `GET /api/acars/fresh` once a minute and posts positions to `/api/acars/derived`; each message is
+counted once (`AcarsFeed.derived`). `GET /api/range?src=&period=24h|7d|30d&radio=`.
+
+## GPS interference summary (0.59)
+
+`gpswatch.GpsWatch` uses only data the program already has. Aircraft: `nac_p` and `nic` from readsb-style JSON (version 2
+transmitters, not MLAT or TIS-B); low means NACp < 8 or NIC < 7 (14 CFR 91.227). The share is `(low − 1) / all` with the limits
+2 % and 10 % used by gpsjam.org, calculated from 10 aircraft up. An event is recorded when an aircraft that was good becomes low for at least 20 s.
+Ships: AIS second field 62 or 63 after normal reports, or an impossible jump (two ships with one MMSI are dropped). Messages:
+`fault()` and `clock_off()`; faults on the ground (Airbus flight phase 01, 02, 10) are ignored, wrong clocks and HFDL aircraft are shown but not
+counted. Own receiver: the mean of the four strongest satellites from GSV or gpsd SKY drops 8 dB, or the fix is lost while stationary.
+Everything is in memory for 24 h. `GET /api/gpswatch`, snapshot key `gpswatch`, setting `cfg.gpswatch.alert`.
+
 ## Settings backup and setup wizard
 
 `GET /api/config/export` returns `{"app", "kind": "settings-backup", "format": 1, "version", "created", "config"}`.
-`Monitor.backup()` drops `lan`, `ui` and `feedback_url` and blanks the secrets (`lan.SECRET_FIELDS`,
-`checkin.sheet.key`, the QSO service keys). `POST /api/config/restore` (`Monitor.restore()`) strips the same fields
+`Monitor.backup()` drops the settings of this computer (`BACKUP_SKIP`) and blanks the secrets (`secret_store.scrub`). `POST /api/config/restore` (`Monitor.restore()`) strips the same fields
 again, skips keys unknown to this version and an empty `language`, and applies each top-level key through
 `update_config()` so the normal validation runs; per-key errors are returned in `failed` instead of aborting.
 Both endpoints are in `lan.REMOTE_DENY` (own computer only).

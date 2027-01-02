@@ -440,6 +440,14 @@ lentokonelistalla, vaikka ADS-B ei kuuluisi. Tilarivillä näkyvät kuullut maa-
 VDL2-yhteyksien avaukset ja siirrot, kirjautumiset lennonjohdon tietoyhteyteen ja maa-asemien omat lähetykset. Lennonjohdon ja ohjaajien viestit (CPDLC) ja
 koneiden sijaintiraportit lennonjohdolle (ADS-C) näkyvät, kun viestit tulevat SDR-tikulta
 tai dumpvdl2:lta.
+
+**Kuuluvuus suunnittain** näyttää, kuinka kaukaa oma vastaanotin kuulee eri suunnista (12 suuntaa, 24 h, 7 tai 30 päivää).
+Kuviosta näkee antennin ja maaston vaikutuksen. Lähteinä ovat lentokoneet (ADS-B), lentokoneiden viestit, joissa on paikka,
+laivat (AIS) ja suoraan kuullut APRS-asemat, tarvittaessa radio kerrallaan. Levylle tallentuvat vain suunta, etäisyys ja
+päivä, ei koneiden eikä asemien tunnuksia. Viestien paikat luetaan, kun ohjelman sivu tai ikkuna on auki.
+**GPS-häiriöt** kokoaa merkit siitä, että satelliittipaikannus ei toimi lähialueella: koneen ilmoittama tarkkuus heikkenee, kone
+lähettää vikailmoituksen GPS:stä tai ADS-B:stä, laivan paikannus katkeaa tai sen paikka hyppää, tai oman GPS-vastaanottimen
+signaali heikkenee äkisti. Kooste kertoo havainnot, ei syytä. Hälytyksen voi kytkeä päälle (oletus pois).
 Välilehden alaosassa on kaikkien hälytysten loki.
 
 ### Tilastot
@@ -725,10 +733,14 @@ betan edellisen vakaan jälkeen, ja saatavilla olevan päivityksen muutokset enn
   *iGate ei välitä* tai *Päivitys ei onnistu*: kukin tarkistaa ohjelman nykyisen tilan (yhteydet, asetukset, viimeisimmät
   virheet) ja näyttää, mikä on kunnossa ✅, mikä vialla ❌, sekä linkin oikeaan asetukseen. Kaikki toimii paikallisesti
   ilman tekoälyä; mitään ei lähetetä verkkoon.
-- **Asetusten varmuuskopio** (Ohjelma → Asetusten varmuuskopio) – kaikki asetukset JSON-tiedostoon ja takaisin tälle
-  tai toiselle koneelle. Avaimia ja salasanoja (BrandMeister API-avain, APRS-passcode, lokipalvelujen avaimet) ei
-  kirjoiteta tiedostoon, ja palautus säilyttää nykyiset. Lähiverkkokäytön asetukset ja ohjelman tiedot (lokit, viestit)
-  eivät kuulu varmuuskopioon. Vain ohjelman omalla koneella.
+- **Varmuuskopiot** (Ohjelma → Varmuuskopiot) – ohjelma ottaa asetuksista ja yhteyslokista kopion kerran vuorokaudessa,
+  jos jokin on muuttunut, sekä ennen päivitystä. Talteen jää seitsemän uusinta kopiota ja yksi kuukaudessa puolen vuoden
+  ajalta. Kopiossa on myös loki ADIF-muodossa. Asetukset tai lokin voi palauttaa luettelosta; nykyisestä lokista ohjelma
+  tekee ensin oman kopion. Kopion voi tallentaa lisäksi omaan kansioon (toinen levy, verkkolevy tai pilvikansio) ja viedä
+  toiselle koneelle. *Asetukset tiedostoon* tallentaa vain asetukset. Avaimia ja salasanoja (BrandMeister API-avain,
+  APRS-passcode, lokipalvelujen avaimet) ei kirjoiteta kopioihin, ja palautus säilyttää nykyiset. Vain ohjelman omalla koneella.
+  Jos asetustiedosto tai loki on rikki esimerkiksi sähkökatkon jälkeen, ohjelma ottaa käynnistyessään käyttöön edellisen
+  ehjän version ja kertoo siitä.
 - **Selainkäyttö lähiverkossa** (Ohjelma → Selainkäyttö lähiverkossa, oletus pois) – ohjelmaa voi käyttää puhelimella,
   tabletilla tai toisella koneella kotiverkossa. Etälaitteelta kirjaudutaan salasanalla (vähintään 8 merkkiä);
   käyttöoikeudeksi *Täysi käyttö* tai *Vain katselu*. Etälaitteelta ei voi koskaan sulkea tai päivittää ohjelmaa,
@@ -899,7 +911,10 @@ Asetukset, lokit ja tilastot tallentuvat vain omalle koneelle:
 | `config.json` | asetukset (BrandMeister API-avain ja oma APRS-passcode ovat Windowsissa ja macOS:ssä käyttöjärjestelmän salasanavarastossa, muuten tässä tiedostossa) |
 | `calls.csv` | seuratut puhelut (aukeaa Excelissä) |
 | `monitor.log` | loki, kun ohjelma toimii ilman komentoikkunaa |
+| `config.json.bak` | asetusten edellinen ehjä versio |
 | `qso_log.sqlite` | oma loki (Lokit-välilehti) |
+| `backups/*.zip` | varmuuskopiot: asetukset ilman avaimia ja yhteysloki |
+| `range.sqlite` | kuuluvuus suunnittain: päivä, suunta ja etäisyys |
 | `checkin.json`, `checkin/*.csv` | käynnissä oleva check-in-kierros ja päättyneiden kierrosten lokit |
 | `tg_names.json`, `feeds_state.json` | välimuistit |
 

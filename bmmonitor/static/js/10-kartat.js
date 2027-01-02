@@ -1673,7 +1673,7 @@ function gpsLine(g) {
   if (!(g.fix >= 2)) return `<span class="warn">${esc(T("Ei sijaintia – GPS etsii satelliitteja (tarvitsee näkymän taivaalle)"))}</span>`
     + (sat ? " · " + esc(sat) : "") + (g.data ? "" : " · " + esc(T("ei dataa")));
   const parts = [`<span class="ok">● ${esc(g.fix === 3 ? T("Sijainti 3D") : T("Sijainti 2D"))}</span>`, esc(sat),
-    g.hdop != null ? "HDOP " + esc(dec(g.hdop.toFixed(1))) : "",
+    g.db != null ? esc(T("signaali {n} dB", {n: g.db})) : "", g.hdop != null ? "HDOP " + esc(dec(g.hdop.toFixed(1))) : "",
     `${esc(dec(g.lat.toFixed(5)))}, ${esc(dec(g.lon.toFixed(5)))} (${esc(g.locator)})`,
     g.alt != null ? esc(T("korkeus {m} m", {m: Math.round(g.alt)})) : "",
     g.speed != null ? esc(KMH(g.speed)) + (g.course != null && g.speed >= 2 ? ` · ${esc(String(g.course))}° ${esc(DIRS8()[Math.round(g.course / 45) % 8])}` : "") : "",
@@ -2085,7 +2085,7 @@ function adsbIcon(a) {
   const k = AC_SHAPE[a.kind] ? a.kind : "other";
   const px = Math.round(AC_SHAPE[k][1] * (AC_SCALE[adsbCfg().icon] || 1));
   return L.divIcon({className: "stamark", iconSize: [px, px], iconAnchor: [px / 2, px / 2],
-    html: (a.msg && now() - a.ts > 600 ? '<span style="opacity:.6">' : "<span>") + acSvg(k, adsbColor(a), px, k === "other" ? null : (a.track != null ? a.track : 0)) + "</span>"});
+    html: (a.msg && now() - a.ts > 600 ? '<span style="opacity:.6">' : a.gps === "worse" ? '<span class="acgps">' : "<span>") + acSvg(k, adsbColor(a), px, k === "other" ? null : (a.track != null ? a.track : 0)) + "</span>"});
 }
 function adsbLabel(a) {
   const id = a.call || a.reg || a.hex.toUpperCase();
@@ -2105,7 +2105,7 @@ function adsbPopup(a) {
   const vr = a.vr_ms == null || a.ground ? "" : Math.abs(a.vr_ms) < 0.3 ? T("tasalento") : (a.vr_ms > 0 ? "+" : "") + (IMPERIAL() ? `${a.vr_fpm.toLocaleString(LOC())} ft/min`
     : `${dec(a.vr_ms.toFixed(1))} m/s (${a.vr_fpm.toLocaleString(LOC())} ft/min)`);
   const rows = [["Nousu / lasku", vr], ["Squawk", a.squawk], ["Etäisyys kotoa", `${D(a.km, a.km < 10 ? 1 : 0)} · ${DIRS8()[Math.round(a.brg / 45) % 8]}`],
-    ["Määränpää", inf.dst ? tkPlace(inf.dst) : ""], ["ICAO-tunnus", a.hex.toUpperCase()], ["Havaittu", T("{a} · {s}", {a: ago(a.ts), s: a.rf ? T("oma vastaanotin") : adsbNetName(adsbIsOwn(adsbCfg()) ? adsbCfg().net : adsbCfg().source)})]]
+    ["Määränpää", inf.dst ? tkPlace(inf.dst) : ""], ["Paikan tarkkuus", a.nacp == null || a.ground ? "" : gpsAcc(a.nacp) + (a.gps === "worse" ? " ⚠ " + T("heikkeni äsken") : "")], ["ICAO-tunnus", a.hex.toUpperCase()], ["Havaittu", T("{a} · {s}", {a: ago(a.ts), s: a.rf ? T("oma vastaanotin") : adsbNetName(adsbIsOwn(adsbCfg()) ? adsbCfg().net : adsbCfg().source)})]]
     .filter(r => r[1]);
   return `<div class="accard"><div class="h">${acSvg(AC_SHAPE[a.kind] ? a.kind : "other", adsbColor(a), 24)}`
     + `<div><b>${esc(id)}</b><br><span class="muted">${esc([a.reg !== id ? a.reg : "", a.desc || a.type].filter(Boolean).join(" · "))}</span></div></div>`

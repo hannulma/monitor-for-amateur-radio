@@ -252,7 +252,7 @@ function render() {
   safe(renderGate);
   safe(renderUpdate);
   safe(renderDoctor);
-  safe(renderQuiet);
+  safe(renderQuiet); safe(renderBackup); safe(renderRescue);
   if (TAB === "checkin") safe(renderCheckin);
   if (TAB === "tyokalut") safe(ospRender);
   if (hmVisible()) safe(hmRender);
@@ -295,7 +295,7 @@ function render() {
   safe(renderDevices);
   if (TAB === "palvelut") safe(renderServices);
   if (["palvelut", "seuranta", "valvonta", "radiosaa", "aprs", "winlink"].includes(TAB)) safe(smsHints);
-  if (TAB === "valvonta") safe(renderValv);
+  if (TAB === "valvonta") { safe(renderValv); safe(rangeTick); safe(gwTick); }
 
   // Puhelusuodatin
   const sel = $("callFilter"), cur = sel.value;
@@ -423,7 +423,7 @@ function fillBmCfg() {       // BrandMeister → Asetukset
 }
 function fillSettings() {    // Ohjelma-välilehti
   $("verInfo").textContent = ""; aboutLine(); fillUi(); $("themeSel").value = S.config.theme || "dark";
-  safe(fillCarCfg); safe(fillQuiet);
+  safe(fillCarCfg); safe(fillQuiet); safe(fillBackup);
   $("langSel").value = LANG; $("unitSel").value = S.config.units || "metric"; $("updAuto").checked = S.config.update_check !== false; $("updBeta").checked = !!S.config.update_beta;
   const p = S.paths;
   $("paths").innerHTML = [["Asetukset", p.config], ["Puheluloki", p.calls_csv], ["SMS/data-loki", p.data_csv], ["Datan raakatapahtumat", p.raw]]

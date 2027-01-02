@@ -38,7 +38,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import __version__, logquiet
+from . import __version__, logquiet, safefile
 from .direwolf import NO_WINDOW, _cmdline, _die_with_parent
 from .hfrx import HfRx, center_hz, direct, iq_args, normalize_hf, normalize_wsjtx, tuned_hz
 from .i18n import tr
@@ -760,7 +760,7 @@ class SdrHub:
                 continue
             try:
                 self.workdir.mkdir(parents=True, exist_ok=True)
-                (self.workdir / f"{what}.json").write_text(json.dumps(dict(list(d.items())[-20:])), "utf-8")
+                safefile.write_json(self.workdir / f"{what}.json", dict(list(d.items())[-20:]))
             except OSError as e:
                 log.info("Tikun tietojen tallennus ei onnistunut: %s", e)
 

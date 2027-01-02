@@ -200,6 +200,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
     </span></span>
 </nav>
 
+<div class="note recbar localonly" id="recBar" role="status" hidden></div>
 <main>
   <section class="wide" data-tab="satelliitit" data-fold="sat-map">
     <h2>Satelliitit kartalla <span class="count" id="satCount"></span>
@@ -815,7 +816,7 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
       <button type="button" class="localonly" data-sgo="cfg-lan"><b>Selainkäyttö lähiverkossa</b><span class="gchip" data-sgchip="cfg-lan"></span></button>
       <button type="button" data-sgo="cfg-push"><b>Ilmoitukset puhelimeen ja tablettiin</b><span class="gchip" data-sgchip="cfg-push"></span></button>
       <button type="button" data-sgo="cfg-quiet"><b>Hiljaiset tunnit</b><span class="gchip" data-sgchip="cfg-quiet"></span></button>
-      <button type="button" class="localonly" data-sgo="cfg-backup"><b>Asetusten varmuuskopio</b><span class="gchip" data-sgchip="cfg-backup"></span></button>
+      <button type="button" class="localonly" data-sgo="cfg-backup"><b>Varmuuskopiot</b><span class="gchip" data-sgchip="cfg-backup"></span></button>
       <button type="button" data-sgo="cfg-update"><b>Versio ja päivitykset</b><span class="gchip" data-sgchip="cfg-update"></span></button>
       <button type="button" data-sgo="cfg-program"><b>Palaute, vikailmoitukset ja tiedot</b><span class="gchip" data-sgchip="cfg-program"></span></button>
     </nav>
@@ -1050,11 +1051,29 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         </div>
       </section>
       <section data-sg="cfg-backup" class="cfg form setgroup localonly" data-tab="asetukset" data-fold="cfg-backup" data-fold-default="closed">
-        <h2>Asetusten varmuuskopio</h2>
+        <h2>Varmuuskopiot</h2>
         <div class="inner">
+          <div class="hint">Ohjelma ottaa asetuksista ja yhteyslokista kopion kerran vuorokaudessa, jos jokin on muuttunut. Talteen jää seitsemän uusinta kopiota sekä yksi kopio kuukaudessa puolen vuoden ajalta. Avaimet ja salasanat eivät tallennu kopioihin.</div>
+          <div class="fld checks" style="margin-top:8px"><label><input type="checkbox" id="buOn"> Automaattinen varmuuskopio käytössä</label></div>
+          <div class="fld" style="margin-top:8px"><label for="buDir">Tallenna kopio myös kansioon (valinnainen)</label>
+            <div class="burow"><input type="text" id="buDir" autocomplete="off" spellcheck="false"> <button id="btnBuDir">Tallenna</button></div>
+            <div class="hint">Toinen levy, verkkolevy tai pilvikansio: kopio säilyy, vaikka tämä tietokone rikkoutuisi.</div></div>
+          <div class="err" id="buErr"></div>
+          <div id="buState" class="hint" style="margin-top:8px"></div>
+          <div class="frow" style="margin:6px 0 10px">
+            <button id="btnBuNow">Tee varmuuskopio nyt</button>
+            <button id="btnBuAdd">Tuo varmuuskopio tiedostosta…</button>
+            <input type="file" id="buFile" accept=".zip,application/zip" style="display:none"></div>
+          <div id="buAsk" class="note" style="display:none">
+            <div id="buAskTxt"></div>
+            <div class="frow" style="margin-top:8px"><button class="primary" id="btnBuYes">Palauta</button><button id="btnBuNo">Peruuta</button></div>
+          </div>
+          <div class="scroll"><table class="tbl butbl" id="buTbl" style="display:none"><thead><tr><th>Tallennettu</th><th class="num">Yhteyksiä</th><th>Versio</th><th class="num">Koko</th><th></th></tr></thead>
+            <tbody id="buList"></tbody></table></div>
+          <h3 style="margin-top:16px">Asetukset tiedostoon</h3>
           <div class="hint">Tallentaa ohjelman asetukset tiedostoon, jonka voi palauttaa tälle tai toiselle koneelle (esimerkiksi uuteen tietokoneeseen siirryttäessä).
             Avaimet ja salasanat eivät tallennu tiedostoon: palautuksen jälkeen syötä BrandMeister-API-avain, APRS-passcode ja lokipalvelujen avaimet uudelleen.
-            Lähiverkkokäytön asetukset ja ohjelman tiedot (lokit, viestit) eivät kuulu varmuuskopioon.</div>
+            Lähiverkkokäytön asetukset ja ohjelman tiedot (lokit, viestit) eivät kuulu tähän tiedostoon.</div>
           <div class="frow" style="margin:10px 0 4px">
             <button id="btnBkExport">Tallenna asetukset tiedostoon</button>
             <button id="btnBkImport">Palauta asetukset tiedostosta…</button>
@@ -2746,6 +2765,31 @@ html[data-theme="light"] #splash .sp-st.sp-err { color: #c0392b; }
         <table class="actbl"><thead><tr><th>Aika</th><th>Kone</th><th>Lento</th><th>Label</th><th>Viesti</th><th>Lähde</th></tr></thead><tbody id="acBody"></tbody></table>
         <div class="empty" id="acEmpty"></div>
       </div>
+    </div>
+  </section>
+  <section data-tab="valvonta" class="form agroup" data-fold="valv-range">
+    <h2>Kuuluvuus suunnittain</h2>
+    <div class="inner">
+      <div class="hint">Kuinka kaukaa oma vastaanotin kuulee eri suunnista. Näet antennin ja maaston vaikutuksen sekä suunnat, joissa jokin on edessä.</div>
+      <div class="frow rgbar">
+        <span class="seg rgsrc" id="rgSrc" role="group" aria-label="Lähde"></span>
+        <select class="filter" id="rgRadio" aria-label="Radio" hidden></select>
+        <select class="filter" id="rgPeriod" aria-label="Ajanjakso"><option value="24h">24 h</option><option value="7d" selected>7 päivää</option><option value="30d">30 päivää</option></select>
+      </div>
+      <div id="rgPlot" class="rgplot"></div>
+      <div id="rgInfo" class="rginfo" role="status"></div>
+      <details id="rgTbl" hidden><summary>Taulukkona</summary><table><thead><tr><th>Suunta</th><th class="num">Pisin etäisyys</th><th class="num">Asemia</th></tr></thead><tbody id="rgBody"></tbody></table></details>
+      <div class="hint" id="rgHint"></div>
+    </div>
+  </section>
+  <section data-tab="valvonta" class="form agroup" data-fold="valv-gps">
+    <h2>GPS-häiriöt <span class="gchip" id="gwChip"></span></h2>
+    <div class="inner">
+      <div class="hint">Merkkejä siitä, että satelliittipaikannus ei toimi lähialueella. Tiedot tulevat lentokoneista, laivoista ja omasta GPS-vastaanottimesta, joita ohjelma seuraa muutenkin.</div>
+      <table class="gwstate"><tbody id="gwState"></tbody></table>
+      <div class="scroll" id="gwTbl" style="max-height:340px" hidden><table><thead><tr><th>Aika</th><th>Kone tai laiva</th><th>Mitä havaittiin</th><th>Paikka</th></tr></thead><tbody id="gwBody"></tbody></table></div>
+      <div class="fld checks" style="margin-top:10px"><label><input type="checkbox" id="gwAlert"> Hälytä, kun havaintoja on useita tunnin sisällä</label></div>
+      <div class="hint">Kooste kertoo havainnot, ei syytä: heikko tarkkuus tai vikailmoitus voi johtua myös koneen tai laivan omista laitteista. Havainnot pysyvät muistissa vuorokauden, eikä niitä lähetetä minnekään.</div>
     </div>
   </section>
   <section data-tab="valvonta" class="wide" data-fold="valv-alerts">

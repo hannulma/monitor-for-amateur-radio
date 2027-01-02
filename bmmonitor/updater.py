@@ -24,7 +24,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import __version__
+from . import __version__, safefile
 from .i18n import tr
 from .messaging import friendly_error, http_session, read_body
 
@@ -243,7 +243,7 @@ class Updater:
     def _save(self):
         try:
             keep = {k: self.state.get(k) for k in ("current", "checked", "latest", "url", "notes", "published", "asset", "changes")}
-            self.state_file.write_text(json.dumps(keep, ensure_ascii=False), encoding="utf-8")
+            safefile.write_json(self.state_file, keep)
         except OSError:
             pass
 

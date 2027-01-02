@@ -175,13 +175,17 @@ class Links:
         self.air: dict[str, dict] = {}
         self.gs: dict[str, dict] = {}
         self.events: deque[dict] = deque(maxlen=MAX_ROWS)
+        self.pos: tuple | None = None                           # viimeksi lisätyn kehyksen koneen paikka: (osoite, tiedot)
 
     def add(self, v: dict) -> bool:
         """Lisää kehyksen tiedot. True, kun koneesta tai maa-asemasta selvisi jotain uutta."""
+        self.pos = None
         f = frame(v)
         if f is None:
             return False
         kind, addr, d = f
+        if kind == "air" and d.get("pt") and d.get("lat") is not None:
+            self.pos = (addr, d)
         tbl, cap = (self.air, MAX_AIR) if kind == "air" else (self.gs, MAX_GROUND)
         old = tbl.pop(addr, None)
         if old and kind == "air" and d["t"] - old["t"] > KEEP_S:

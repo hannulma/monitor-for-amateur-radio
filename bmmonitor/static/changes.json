@@ -2,6 +2,42 @@
   "_ohje": "Uusin ensin. Jokaiselle julkaistulle versiolle oma merkintä: v, date, stable (vakaa = koonti edellisen vakaan jälkeen), new ja fixed: listat {fi, en}. Muut kielet näyttävät englannin.",
   "versions": [
     {
+      "v": "0.59.0b4",
+      "date": "2027-01-02",
+      "new": [
+        {
+          "fi": "Kuuluvuus suunnittain (Valvonta): kuvio näyttää, kuinka kaukaa oma vastaanotin kuulee eri suunnista. Lähteinä ovat lentokoneet, lentokoneiden viestit, laivat ja suoraan kuullut APRS-asemat.",
+          "en": "Reception by direction (Monitoring): a chart shows how far your own receiver hears in each direction. The sources are aircraft, aircraft messages, ships and APRS stations heard directly."
+        },
+        {
+          "fi": "GPS-häiriöt (Valvonta): kooste merkeistä, jotka kertovat satelliittipaikannuksen ongelmista lähialueella. Tiedot tulevat lentokoneista, laivoista ja omasta GPS-vastaanottimesta. Hälytyksen voi kytkeä päälle.",
+          "en": "GPS interference (Monitoring): a summary of signs that satellite positioning has problems nearby. The information comes from aircraft, ships and your own GPS receiver. An alert can be turned on."
+        },
+        {
+          "fi": "Automaattiset varmuuskopiot: asetukset ja yhteysloki kerran vuorokaudessa ja ennen päivitystä. Ne voi palauttaa luettelosta ja tallentaa myös omaan kansioon (Ohjelma → Varmuuskopiot).",
+          "en": "Automatic backups: the settings and the contact log once a day and before an update. You can restore them from a list and also save them to a folder of your own (App → Backups)."
+        },
+        {
+          "fi": "Lentokoneen kortissa näkyy, kuinka tarkasti kone tietää paikkansa.",
+          "en": "The aircraft card shows how accurately the aircraft knows its position."
+        }
+      ],
+      "fixed": [
+        {
+          "fi": "Asetukset saattoivat palautua oletuksiksi, jos virta katkesi kesken tallennuksen. Tallennus on nyt varma, ja ohjelma ottaa rikkinäisen tiedoston tilalle edellisen ehjän version.",
+          "en": "The settings could return to defaults if the power went out while saving. Saving is now safe, and the program replaces a damaged file with the previous intact version."
+        },
+        {
+          "fi": "Ohjelma ei käynnistynyt, jos yhteysloki tai APRS-vastaanoton historia oli rikki.",
+          "en": "The program did not start if the contact log or the APRS reception history was damaged."
+        },
+        {
+          "fi": "Asetusten tiedostoon tallennus jättää nyt pois myös DAPNET-salasanan, jos se on asetustiedostossa.",
+          "en": "Saving the settings to a file now also leaves out the DAPNET password if it is in the settings file."
+        }
+      ]
+    },
+    {
       "v": "0.59.0b3",
       "date": "2027-01-02",
       "new": [

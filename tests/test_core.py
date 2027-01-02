@@ -1289,7 +1289,7 @@ def test_ais_ships(tmp_path):
                         "heading": 511, "timestamp": 30, "timestampExternal": 1764250000000}},
         {"mmsi": 1, "geometry": {"coordinates": []}, "properties": {}}]})
     assert locs == [{"mmsi": 230145000, "lat": 60.15, "lon": 24.95, "sog": 12.3, "cog": 181.5, "heading": None, "nav": 0,
-                     "ts": 1764250000.0}]
+                     "sec": 30, "ts": 1764250000.0}]
     v = feed.parse_vessel({"mmsi": 219598000, "name": "NORD SUPERIOR ", "callSign": "OWPA2", "shipType": 80, "draught": 118,
                            "destination": "NL AMS", "referencePointA": 148, "referencePointB": 35, "referencePointC": 23,
                            "referencePointD": 9, "imo": 9692129, "eta": 416128, "posType": 1, "timestamp": 1591521868371})

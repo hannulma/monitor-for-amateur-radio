@@ -19,6 +19,8 @@ import math
 import time
 from pathlib import Path
 
+from . import safefile
+
 log = logging.getLogger("bmmonitor.satellites")
 
 TLE_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP=amateur&FORMAT=tle"
@@ -346,8 +348,7 @@ class SatData:
         self.fetched = time.time()
         if self.cache:
             try:
-                self.cache.write_text(json.dumps({"fetched": self.fetched, "tle": self.tle, "tx": self.tx}),
-                                      encoding="utf-8")
+                safefile.write_json(self.cache, {"fetched": self.fetched, "tle": self.tle, "tx": self.tx})
             except OSError as e:
                 log.warning("Satelliittivälimuisti: %s", e)
 

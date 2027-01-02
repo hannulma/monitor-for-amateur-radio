@@ -183,6 +183,16 @@ def system_checks(mon, cfg_dir: Path) -> list[dict]:
         out.append(_item("disk", "base", False if free < DISK_BAD else None,
                          "Levytilaa on vähän: {n} Mt vapaana.",
                          "Vapauta levytilaa; ohjelman tietokannat ja ladatut kartat tarvitsevat tilaa.", n=int(free / 1024 / 1024)))
+    # varmuuskopiot (Ohjelma → Varmuuskopiot)
+    bk = getattr(mon, "backups", None)
+    if bk is not None and bk.cfg.get("on"):
+        e, d = bk.state.get("error"), bk.state.get("dir_error")
+        if e:
+            out.append(_item("backup", "base", False, "Varmuuskopio epäonnistui: {e}", "Tarkista levytila ja asetuskansion käyttöoikeudet.", "cfg-backup", e=e))
+        elif d:
+            out.append(_item("backup", "base", None, "Kopio omaan kansioon epäonnistui: {e}", "Tarkista, että levy tai verkkokansio on käytettävissä.", "cfg-backup", e=d))
+        elif bk.state.get("last"):
+            out.append(_item("backup", "base", True, "Asetuksista ja yhteyslokista on varmuuskopio."))
     # oma Direwolf (äänikorttiradio)
     rx = mon.cfg.get("aprsrx") or {}
     if rx.get("enabled") and any((r or {}).get("type") == "dw_audio" for r in rx.get("radios") or []):

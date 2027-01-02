@@ -130,11 +130,11 @@ def decode_bits(bits: str) -> dict | None:
     if t in (1, 2, 3):
         lat, lon = _pos(b.s(89, 27), b.s(61, 28), 600000)
         m.update(kind="pos", lat=lat, lon=lon, nav=b.u(38, 4), sog=_na(b.u(50, 10), 10, 1023),
-                 cog=_na(b.u(116, 12), 10, 3600), heading=_na(b.u(128, 9), 1, 511))
+                 cog=_na(b.u(116, 12), 10, 3600), heading=_na(b.u(128, 9), 1, 511), sec=b.u(137, 6))
     elif t in (18, 19):
         lat, lon = _pos(b.s(85, 27), b.s(57, 28), 600000)
         m.update(kind="pos", lat=lat, lon=lon, sog=_na(b.u(46, 10), 10, 1023), cog=_na(b.u(112, 12), 10, 3600),
-                 heading=_na(b.u(124, 9), 1, 511))
+                 heading=_na(b.u(124, 9), 1, 511), sec=b.u(133, 6))
         if t == 19:
             m.update(name=b.t(143, 120), ship_type=b.u(263, 8), length=(b.u(271, 9) or 0) + (b.u(280, 9) or 0) or None)
     elif t == 9:

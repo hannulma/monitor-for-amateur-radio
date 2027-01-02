@@ -21,6 +21,7 @@ import time
 
 from . import __version__, secret_store
 from .i18n import tr
+from .ranges import heard
 
 log = logging.getLogger("bmmonitor.ais")
 
@@ -224,6 +225,7 @@ class AisFeed:
             out.append({"mmsi": int(mmsi), "lat": float(g[1]), "lon": float(g[0]),
                         "sog": _num(p.get("sog"), bad=102.3), "cog": _num(p.get("cog"), bad=360),
                         "heading": _num(p.get("heading"), bad=360), "nav": p.get("navStat"),
+                        "sec": p["timestamp"] if isinstance(p.get("timestamp"), int) and 0 <= p["timestamp"] < 64 else None,
                         "ts": (ts / 1000.0) if ts and ts > 1e11 else ts})
         return out
 
@@ -259,6 +261,8 @@ class AisFeed:
                 continue
             fresh[s["mmsi"]] = {**self.meta.get(s["mmsi"], {}), **s}
             self._trail_add(fresh[s["mmsi"]])
+            if (w := getattr(self.mon, "gpswatch", None)):
+                w.ship(fresh[s["mmsi"]], now)
         self.ships = fresh
         self.state = {"ok": True, "error": None, "updated": now}
         self.mon.dirty = True
@@ -529,7 +533,12 @@ class AisFeed:
                 return False
             s.update({k: m[k] for k in ("lat", "lon", "sog", "cog", "heading", "nav", "alt") if k in m and m[k] is not None})
             s["ts"] = now
+            s["sec"] = m.get("sec")
             self._trail_add(s)
+            if m["kind"] == "pos":
+                heard(self.mon, "ais", str(mmsi), m["lat"], m["lon"], now)
+                if (w := getattr(self.mon, "gpswatch", None)):
+                    w.ship(s, now)
         if m.get("name"):
             s["name"] = m["name"]
         for k in ("call", "dest", "draught", "length", "imo"):

@@ -18,6 +18,7 @@ import random
 import re
 import secrets
 import socket
+import sqlite3
 import ssl
 import sys
 import time
@@ -57,6 +58,8 @@ from .webpush import PushHub, device_name
 from .messaging import (ssl_context as client_ssl_context, DEFAULT_MESSAGING, MessagingHub, friendly_error, http_session, normalize_messaging, split_message,
                         validate_passcode, ws_options)
 from .bmapi import BMApi, BMApiError
+from . import safefile
+from .backups import DEFAULT_BACKUP, LOG_NAME, Backups, configs, normalize_backup, rescue_log, rescue_rx
 from .quiet import DEFAULT_QUIET, QuietHours, normalize_quiet
 from .tripwatch import DEFAULT_TRIP, TripWatch, normalize_trip
 from .services import (DEFAULT_SERVICES, MA_COUNTRIES, MA_FEED, ServiceHub, apply_sources, distance_km, fetch_text, ma_areas,
@@ -266,14 +269,15 @@ class Monitor:
         self.demo = demo
         self.ui = None                  # desktop.Desktop, kun käyttöliittymä on omassa ikkunassa
         self.cfg = dict(DEFAULT_CONFIG)
-        if cfg_path.exists():
-            try:
-                saved = json.loads(cfg_path.read_text(encoding="utf-8"))
-                self.cfg.update(saved)
-                if isinstance(saved, dict) and "onboarded" not in saved:
-                    self.cfg["onboarded"] = True        # 0.30.0b2: aiemmin käyttöön otettu asennus, ei ohjattua aloitusta
-            except Exception as e:  # noqa: BLE001
-                log.warning("Asetustiedoston luku epäonnistui: %s", e)
+        # rikkinäinen asetustiedosto ei palauta oletuksia, jos edellinen versio tai varmuuskopio on tallella
+        saved, src, broken = safefile.load_config(cfg_path, lambda: configs(cfg_path.parent / "backups"))
+        if saved is not None:
+            self.cfg.update(saved)
+            if "onboarded" not in saved:
+                self.cfg["onboarded"] = True        # 0.30.0b2: aiemmin käyttöön otettu asennus, ei ohjattua aloitusta
+        rescued = {k: v for k, v in (("cfg", {"from": src, "broken": broken} if src else None),
+                                     ("log", rescue_log(cfg_path.parent / LOG_NAME, cfg_path.parent / "backups"))) if v}
+        self.cfg["backup"] = {**DEFAULT_BACKUP, **(self.cfg.get("backup") or {})}
         self.cfg["talkgroups"] = parse_patterns(self.cfg.get("talkgroups", []))
         self.cfg["messaging"] = {**DEFAULT_MESSAGING, **(self.cfg.get("messaging") or {})}
         self.cfg["watch"] = {**DEFAULT_WATCH, **(self.cfg.get("watch") or {})}
@@ -371,16 +375,35 @@ class Monitor:
         self.hub.command_handler = self.commands.handle
         self.updater = Updater(self)
         self.checkin = CheckIn(self, self.api)
-        self.aprsrx = AprsRx(self, cfg_path.parent / "aprs_rx.sqlite")
+        rx_db = cfg_path.parent / "aprs_rx.sqlite"
+        try:
+            self.aprsrx = AprsRx(self, rx_db)
+        except sqlite3.OperationalError:
+            raise
+        except sqlite3.DatabaseError as e:               # rikkinäinen historia ei saa estää käynnistystä
+            log.error("Vastaanottohistoria %s on rikki: %s", rx_db, e)
+            self.aprsrx = None
+        if self.aprsrx is None:                          # vasta täällä: poikkeus piti rikkinäistä tiedostoa auki (Windows)
+            rescued["rx"] = {"broken": getattr(rescue_rx(rx_db), "name", "")}
+            self.aprsrx = AprsRx(self, rx_db)
+        if rescued:                                      # kerrotaan käyttäjälle, kunnes hän kuittaa ilmoituksen
+            self.cfg["rescued"] = {**(self.cfg.get("rescued") or {}), **rescued, "t": int(time.time())}
+            self.save_config()
         self.hub.rf = self.aprsrx              # APRS-viestit myös radiolla (jos sallittu)
         from .station import Station
         self.station = Station(self)           # oma majakka ja iGate
         self.hub.station = self.station
         self.nets = NetCalendar(self, cfg_path.parent / "nets_cache")
-        self.qso = QsoLog(self, cfg_path.parent / "qso_log.sqlite")
+        self.qso = QsoLog(self, cfg_path.parent / LOG_NAME)
+        self.backups = Backups(self, cfg_path.parent)          # asetukset ja loki talteen kerran vuorokaudessa
         from .pskr import PskReporter
         self.pskr = PskReporter(self, self.qso)
         self.rptmap = RepeaterMap(self, cfg_path.parent / "rptmap_devices.json", demo=demo)
+        from .gpswatch import DEFAULT_GPSWATCH, GpsWatch
+        from .ranges import RangeStore
+        self.cfg["gpswatch"] = {**DEFAULT_GPSWATCH, **(self.cfg.get("gpswatch") or {})}
+        self.ranges = RangeStore(self, cfg_path.parent / "range.sqlite", demo=demo)      # kuuluvuus suunnittain
+        self.gpswatch = GpsWatch(self, demo=demo)              # merkit GPS-häiriöistä
         self.ais = AisFeed(self, demo=demo)
         self.adsb = AdsbFeed(self, demo=demo)
         from .sral import SralStations
@@ -576,20 +599,15 @@ class Monitor:
                 "platform": sys.platform}
 
     # ---------------- asetusten varmuuskopio ----------------
-    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base", "gps", "openspot", "repeaterbook")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat, GPS-portti)
+    BACKUP_SKIP = ("lan", "ui", "feedback_url", "map_base", "gps", "openspot", "repeaterbook", "backup", "rescued")   # koneen omat (lähiverkon salasana, käyttöliittymä, ladatut kartat, GPS-portti)
 
-    def backup(self) -> dict:
-        """Asetukset yhteen tiedostoon ilman salasanoja ja avaimia."""
+    def backup(self, cfg: dict | None = None) -> dict:
+        """Asetukset yhteen tiedostoon ilman salasanoja ja avaimia (cfg: varmuuskopiosta luetut, muuten nykyiset)."""
         import copy
-        c = copy.deepcopy(self.cfg)
+        c = copy.deepcopy(self.cfg if cfg is None else cfg)
         for k in self.BACKUP_SKIP:
             c.pop(k, None)
-        for path in lanmod.SECRET_FIELDS + (("checkin", "sheet", "key"),):
-            d = c
-            for k in path[:-1]:
-                d = d.get(k) if isinstance(d, dict) else None
-            if isinstance(d, dict) and path[-1] in d:
-                d[path[-1]] = ""
+        secret_store.scrub(c)
         for f, _ in QSO_SECRETS.values():
             (c.get("log") or {}).pop(f, None)
         return {"app": APP_NAME, "kind": "settings-backup", "format": 1, "version": __version__,
@@ -631,7 +649,7 @@ class Monitor:
         return {"ok": ok, "failed": failed}
 
     def save_config(self):
-        self.cfg_path.write_text(json.dumps(self.cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+        safefile.write_config(self.cfg_path, self.cfg)
 
     def _update_sdr(self, new: dict):
         """SDR-tikkujen asetukset. Kun tikulle valitaan käyttö, sen tarvitsema osa menee samalla päälle: APRS-vastaanotto tai
@@ -691,6 +709,12 @@ class Monitor:
             self.cfg["data_filter"] = new["data_filter"]
         if "min_duration" in new:
             self.cfg["min_duration"] = max(0, float(new["min_duration"] or 0))
+        if "backup" in new:
+            self.cfg["backup"] = normalize_backup(new["backup"] or {}, self.cfg.get("backup") or {})
+            self.backups.wake.set()
+        if "gpswatch" in new:
+            from .gpswatch import normalize_gpswatch
+            self.cfg["gpswatch"] = normalize_gpswatch(new["gpswatch"] or {}, self.cfg.get("gpswatch") or {})
         if "log_csv" in new:
             self.cfg["log_csv"] = bool(new["log_csv"])
         if "calls_limit" in new:
@@ -937,7 +961,7 @@ class Monitor:
                 self.tg_names = {int(k): str(v) for k, v in data.items() if str(k).isdigit()}
             elif isinstance(data, list):
                 self.tg_names = {int(x["ID"]): str(x.get("Name", "")) for x in data if "ID" in x}
-            self.names_cache.write_text(json.dumps(self.tg_names, ensure_ascii=False), encoding="utf-8")
+            safefile.write_json(self.names_cache, self.tg_names)
             log.info("Ladattu %d puheryhmän nimeä", len(self.tg_names))
             self.dirty = True
         except Exception as e:  # noqa: BLE001
@@ -1193,6 +1217,8 @@ class Monitor:
             "ais": self.ais.snapshot(),
             "maps": self.maps.snapshot(full=False),
             "gps": self.gps.snapshot(),
+            "backup": self.backups.snapshot(),
+            "gpswatch": self.gpswatch.summary(),
             "wsjtx": self.wsjtx.snapshot(),
             "adsb": self.adsb.snapshot(),
             "acars": self.acars.snapshot(),
@@ -1999,6 +2025,47 @@ def make_app(mon: Monitor) -> web.Application:
         except Exception as e:  # noqa: BLE001
             return web.json_response({"ok": False, "error": str(e)}, status=400)
 
+    async def backup_list(_):
+        return web.json_response({"ok": True, "items": await in_thread(mon.backups.items), **mon.backups.snapshot(), "dir": str(mon.backups.dir),
+                                  "now": mon.qso.count()}, headers={"Cache-Control": "no-store"})
+
+    async def backup_do(request):
+        """op = make (heti), log (palauta loki), settings (palauta asetukset)."""
+        try:
+            b = await request.json()
+            op, name = b.get("op"), b.get("name") or ""
+            if op == "make":
+                p = await mon.backups.make(force=True)
+                return web.json_response({"ok": True, "name": p.name if p else ""})
+            if op == "log":
+                return web.json_response({"ok": True, "qsos": await mon.backups.restore_log(name)})
+            if op == "seen":                         # ilmoitus rikkinäisestä tiedostosta on luettu
+                if mon.cfg.pop("rescued", None):
+                    mon.save_config()
+                    mon.dirty = True
+                return web.json_response({"ok": True, "config": mon.public_config()})
+            if op == "settings":
+                return web.json_response({"ok": True, **mon.restore(await in_thread(mon.backups.settings, name)), "config": mon.public_config()})
+            raise ValueError(tr("Virheellinen valinta"))
+        except Exception as e:  # noqa: BLE001
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
+    async def backup_file(request):
+        """Kopio ladattavaksi ilman avaimia ja salasanoja."""
+        try:
+            p = mon.backups.path(request.query.get("name", ""))
+            data = await in_thread(mon.backups.public, p)
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=404)
+        return web.Response(body=data, content_type="application/zip",
+                            headers={"Content-Disposition": f'attachment; filename="{p.name}"', "Cache-Control": "no-store"})
+
+    async def backup_import(request):
+        try:
+            return web.json_response({"ok": True, "name": await in_thread(mon.backups.add_file, await request.read())})
+        except ValueError as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
     async def clear(_):
         mon.calls.clear()
         mon.data.clear()
@@ -2256,6 +2323,11 @@ def make_app(mon: Monitor) -> web.Application:
 
     async def update_install(_):
         try:
+            if mon.cfg["backup"].get("on"):
+                try:
+                    await mon.backups.make()        # uusi versio voi muuttaa asetusten ja lokin muotoa
+                except Exception:  # noqa: BLE001 – päivitys ei saa jäädä tästä kiinni (esim. levy täynnä)
+                    pass
             await mon.updater.install()
             return web.json_response({"ok": True})
         except Exception as e:  # noqa: BLE001
@@ -2689,6 +2761,25 @@ def make_app(mon: Monitor) -> web.Application:
         return web.json_response({"ok": True, "msgs": mon.acars.messages(to, hexes, 300 if hexes is None else 20),
                                   **({"air": mon.acars.links.aircraft(mon.acars.names), "ground": mon.acars.links.ground()} if hexes is None else {}),
                                   **mon.acars.snapshot()})
+
+    async def api_acars_fresh(_):
+        return web.json_response({"ok": True, **mon.acars.fresh()}, headers={"Cache-Control": "no-store"})
+
+    async def api_acars_derived(request):
+        try:
+            return web.json_response({"ok": True, "n": mon.acars.derive(await request.json())})
+        except (ValueError, TypeError, AttributeError) as e:
+            return web.json_response({"ok": False, "error": str(e)}, status=400)
+
+    async def api_range(request):
+        """Kuuluvuus suunnittain: ?src=adsb|msg|ais|aprs&period=24h|7d|30d&radio=<id>."""
+        q = request.query
+        mon.ranges.flush()
+        mon.aprsrx._commit()
+        return web.json_response(await in_thread(mon.ranges.view, q.get("src", ""), q.get("period", "24h"), q.get("radio", "")))
+
+    async def api_gpswatch(_):
+        return web.json_response(mon.gpswatch.view())
 
     async def api_acars_dump(request):
         """Viestit viime tunneilta tiedostoon tallennusta varten (?hours=1–24). Väliaikainen: poistetaan, kun tulkki on valmis."""
@@ -3385,6 +3476,10 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_post("/api/openspot", openspot_action)
     app.router.add_post("/api/openspot/restore", openspot_restore)
     app.router.add_get("/api/acars", api_acars)
+    app.router.add_get("/api/acars/fresh", api_acars_fresh)
+    app.router.add_post("/api/acars/derived", api_acars_derived)
+    app.router.add_get("/api/range", api_range)
+    app.router.add_get("/api/gpswatch", api_gpswatch)
     app.router.add_get("/api/acars/dump", api_acars_dump)
     app.router.add_post("/api/acars/dump", acars_dump_file)
     app.router.add_get("/api/acars/dump/file", acars_dump_file)
@@ -3751,6 +3846,10 @@ def make_app(mon: Monitor) -> web.Application:
     app.router.add_get("/api/config", get_config)
     app.router.add_post("/api/config", post_config)
     app.router.add_get("/api/config/export", config_backup)
+    app.router.add_get("/api/backup", backup_list)
+    app.router.add_post("/api/backup", backup_do)
+    app.router.add_get("/api/backup/file", backup_file)
+    app.router.add_post("/api/backup/import", backup_import)
     app.router.add_post("/api/config/restore", config_restore)
     app.router.add_post("/api/clear", clear)
     app.router.add_get("/static/app.js", app_js)
@@ -3894,6 +3993,9 @@ async def _run(args, mon, cfg_path, ui):
     tasks.append(asyncio.create_task(mon.lan_tls_watch()))
     tasks.append(asyncio.create_task(mon.push.run(mon.alert_text)))
     tasks.append(asyncio.create_task(mon.quiet.run()))
+    tasks.append(asyncio.create_task(mon.backups.run()))
+    tasks.append(asyncio.create_task(mon.ranges.run()))
+    tasks.append(asyncio.create_task(mon.gpswatch.run()))
     tasks.append(asyncio.create_task(mon.trip.run()))
     tasks.append(asyncio.create_task(mon.heardme.run()))
     tasks.append(asyncio.create_task(mon.prop.run()))
@@ -3925,6 +4027,7 @@ async def _run(args, mon, cfg_path, ui):
         mon.rptmap.save_last()
         mon.aprsrx.close()
         mon.qso.close()
+        mon.ranges.close()
         mon.winlink.rigprocs.stop_all()
 
 
@@ -3993,10 +4096,7 @@ def use_window(args) -> bool:
     if args.browser or args.diag:
         return False
     cfg_path = Path(args.config) if args.config else config_dir() / "config.json"
-    try:
-        ui = json.loads(cfg_path.read_text(encoding="utf-8")).get("ui", "window")
-    except Exception:  # noqa: BLE001
-        ui = "window"
+    ui = (safefile.read_dict(cfg_path) or safefile.read_dict(safefile.bak_path(cfg_path)) or {}).get("ui", "window")
     return ui != "browser" and desktop.available()
 
 
@@ -4006,10 +4106,7 @@ def run_windowed(args) -> None:
     # --no-browser ilman --wait-for-exit = käynnistys Windowsin mukana: ikkuna piiloon, kuvake näkyviin.
     # Päivityksen jälkeen (--wait-for-exit) ikkuna avataan, koska vanhan version ikkuna sulkeutui.
     cfg_path = Path(args.config) if args.config else config_dir() / "config.json"
-    try:
-        light = json.loads(cfg_path.read_text(encoding="utf-8")).get("theme") == "light"
-    except Exception:  # noqa: BLE001
-        light = False
+    light = (safefile.read_dict(cfg_path) or safefile.read_dict(safefile.bak_path(cfg_path)) or {}).get("theme") == "light"
     ui = desktop.Desktop(start_hidden=args.no_browser and not args.wait_for_exit, light=light)
     errors = []
 

@@ -39,7 +39,7 @@ from urllib.parse import quote, urlparse
 
 import aiohttp
 
-from . import rigctl
+from . import rigctl, safefile
 from .i18n import tr
 
 log = logging.getLogger("bmmonitor.winlink")
@@ -692,12 +692,11 @@ class Winlink:
 
     def _save(self):
         try:
-            self.state_path.write_text(json.dumps({"seen": sorted(self.seen)[-2000:], "last_fetch": self.last_fetch,
-                                                   "last_result": self.last_result, "primed": self.primed,
-                                                   "gw_prev": self.gw_prev, "pat_managed": self.pat_managed,
-                                                   "radio_applied": self.radio_applied, "pos_last": self.pos_last,
-                                                   "ev_pos": self.ev_pos}),
-                                       "utf-8")
+            safefile.write_json(self.state_path, {"seen": sorted(self.seen)[-2000:], "last_fetch": self.last_fetch,
+                                                  "last_result": self.last_result, "primed": self.primed,
+                                                  "gw_prev": self.gw_prev, "pat_managed": self.pat_managed,
+                                                  "radio_applied": self.radio_applied, "pos_last": self.pos_last,
+                                                  "ev_pos": self.ev_pos})
         except OSError as e:
             log.warning("Winlink-tilan tallennus: %s", e)
 

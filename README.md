@@ -446,6 +446,13 @@ and undocumented; the integration follows Pat 1.0.
   transmissions. Messages between air traffic control and pilots (CPDLC) and position reports to air traffic
   control (ADS-C) are shown when they come from the SDR
   dongle or dumpvdl2.
+- **Reception by direction** shows how far your own receiver hears in each direction (12 directions; 24 h, 7 or 30 days), so you
+  see the effect of the antenna and the terrain. The sources are aircraft (ADS-B), aircraft messages with a position, ships (AIS) and
+  APRS stations heard directly, one radio at a time if needed. Only the direction, distance and day are saved to disk, not the
+  identities of aircraft or stations. Positions in messages are read while the program's page or window is open.
+- **GPS interference** gathers signs that satellite positioning does not work nearby: the accuracy reported by an aircraft drops, an aircraft
+  sends a fault report about GPS or ADS-B, a ship loses its positioning or its position jumps, or the signal of your own GPS receiver
+  drops suddenly. The summary shows observations, not the cause. An alert can be turned on (off by default).
 
 ### Propagation
 
@@ -600,10 +607,13 @@ and undocumented; the integration follows Pat 1.0.
   *Messages don't reach the radio*, *Radio doesn't transmit*, *iGate doesn't gate* or *Update fails*: each one checks the
   program's current state (connections, settings, latest errors) and shows what is OK ✅, what is wrong ❌ and a link to
   the right setting. Everything runs locally without AI; nothing is sent to the network.
-- **Settings backup** (App → Settings backup) – save all settings to a JSON file and restore them on this or another
-  computer. Keys and passwords (BrandMeister API key, APRS passcode, logbook service keys) are never written to the file;
-  restoring keeps the current ones. LAN access settings and program data (logs, messages) are not included.
-  Only available on the program's own computer.
+- **Backups** (App → Backups) – the program copies the settings and the contact log once a day if something has changed, and
+  before an update. It keeps the seven newest copies and one per month for half a year. A copy also has the log in ADIF format.
+  You can restore the settings or the log from the list; the current log is first saved as a copy of its own. Copies can
+  also go to a folder of your own (another disk, a network drive or a cloud folder) and be taken to another computer. *Settings to a
+  file* saves only the settings. Keys and passwords (BrandMeister API key, APRS passcode, logbook service keys) are never
+  written to the copies; restoring keeps the current ones. Only available on the program's own computer. If the settings file or the
+  log is damaged, for example after a power cut, the program starts with the previous intact version and tells you about it.
 - **Browser access on the local network** (App → Browser access on the local network, off by default) – use the
   program from your phone, tablet or another computer on the home network. Remote devices log in with a password
   (at least 8 characters); choose *Full access* or *View only*. A remote device can never close or update the program,
