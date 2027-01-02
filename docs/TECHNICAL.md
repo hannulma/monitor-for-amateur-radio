@@ -942,7 +942,7 @@ all in `lan.REMOTE_DENY`, and `backup.dir` is an address field that remote devic
 
 ## Reception by direction (0.59)
 
-`ranges.RangeStore` keeps one row per day, source, 30° sector and station in `range.sqlite`: the longest distance and the time. The
+`ranges.RangeStore` keeps one row per hour, source, 30° sector and station in `range.sqlite`: the longest distance and the time. The
 station is a keyed hash, so neither identities nor positions are on disk. Rows belong to the home position (rounded to 0.01°).
 Sources: `adsb` (own receiver, before the map radius filter), `msg` (ACARS/VDL2 positions), `ais` (own receiver); `aprs` is calculated
 from `aprs_rx.sqlite` (`direct = 1`, no objects). ADS-B and AIS positions count only when the previous one supports them

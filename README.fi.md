@@ -444,7 +444,7 @@ tai dumpvdl2:lta.
 **Kuuluvuus suunnittain** näyttää, kuinka kaukaa oma vastaanotin kuulee eri suunnista (12 suuntaa, 24 h, 7 tai 30 päivää).
 Kuviosta näkee antennin ja maaston vaikutuksen. Lähteinä ovat lentokoneet (ADS-B), lentokoneiden viestit, joissa on paikka,
 laivat (AIS) ja suoraan kuullut APRS-asemat, tarvittaessa radio kerrallaan. Levylle tallentuvat vain suunta, etäisyys ja
-päivä, ei koneiden eikä asemien tunnuksia. Viestien paikat luetaan, kun ohjelman sivu tai ikkuna on auki.
+tunti, ei koneiden eikä asemien tunnuksia. Viestien paikat luetaan, kun ohjelman sivu tai ikkuna on auki.
 **GPS-häiriöt** kokoaa merkit siitä, että satelliittipaikannus ei toimi lähialueella: koneen ilmoittama tarkkuus heikkenee, kone
 lähettää vikailmoituksen GPS:stä tai ADS-B:stä, laivan paikannus katkeaa tai sen paikka hyppää, tai oman GPS-vastaanottimen
 signaali heikkenee äkisti. Kooste kertoo havainnot, ei syytä. Hälytyksen voi kytkeä päälle (oletus pois).
@@ -914,7 +914,7 @@ Asetukset, lokit ja tilastot tallentuvat vain omalle koneelle:
 | `config.json.bak` | asetusten edellinen ehjä versio |
 | `qso_log.sqlite` | oma loki (Lokit-välilehti) |
 | `backups/*.zip` | varmuuskopiot: asetukset ilman avaimia ja yhteysloki |
-| `range.sqlite` | kuuluvuus suunnittain: päivä, suunta ja etäisyys |
+| `range.sqlite` | kuuluvuus suunnittain: tunti, suunta ja etäisyys |
 | `checkin.json`, `checkin/*.csv` | käynnissä oleva check-in-kierros ja päättyneiden kierrosten lokit |
 | `tg_names.json`, `feeds_state.json` | välimuistit |
 

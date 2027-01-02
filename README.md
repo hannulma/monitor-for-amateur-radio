@@ -448,7 +448,7 @@ and undocumented; the integration follows Pat 1.0.
   dongle or dumpvdl2.
 - **Reception by direction** shows how far your own receiver hears in each direction (12 directions; 24 h, 7 or 30 days), so you
   see the effect of the antenna and the terrain. The sources are aircraft (ADS-B), aircraft messages with a position, ships (AIS) and
-  APRS stations heard directly, one radio at a time if needed. Only the direction, distance and day are saved to disk, not the
+  APRS stations heard directly, one radio at a time if needed. Only the direction, distance and hour are saved to disk, not the
   identities of aircraft or stations. Positions in messages are read while the program's page or window is open.
 - **GPS interference** gathers signs that satellite positioning does not work nearby: the accuracy reported by an aircraft drops, an aircraft
   sends a fault report about GPS or ADS-B, a ship loses its positioning or its position jumps, or the signal of your own GPS receiver

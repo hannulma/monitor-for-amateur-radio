@@ -3,7 +3,7 @@
 Havainnot tulevat asemista, jotka kertovat itse paikkansa: lentokoneet (ADS-B), lentokoneiden viestit (ACARS/VDL2), laivat (AIS)
 ja suoraan kuullut APRS-asemat. Tulos on 12 sektoria (30°), joista näytetään pisin etäisyys ja asemien määrä.
 
-Levylle (range.sqlite) tallennetaan vain vuorokausi, suunta, etäisyys ja aseman tunnuksen satunnaistettu tiiviste, jotta sama
+Levylle (range.sqlite) tallennetaan vain tunti, suunta, etäisyys ja aseman tunnuksen satunnaistettu tiiviste, jotta sama
 asema lasketaan kerran. Tunnuksia tai paikkoja ei tallenneta. APRS lasketaan vastaanottohistoriasta (aprs_rx.sqlite).
 Havainnot kuuluvat kotisijaintiin: kun se vaihtuu, kuvio alkaa alusta, ja vanhat palaavat, jos paikka palautetaan.
 """
@@ -24,7 +24,7 @@ log = logging.getLogger("bmmonitor.ranges")
 SECTORS = 12
 SOURCES = ("adsb", "msg", "ais", "aprs")
 PERIODS = {"24h": 86400, "7d": 7 * 86400, "30d": 30 * 86400}
-KEEP_DAYS = 120
+KEEP_DAYS = 60
 FLUSH = 60
 LIMIT_KM = {"adsb": 700, "msg": 700, "ais": 300, "aprs": 600}        # tätä kauempaa ei voi kuulua: paikka on väärä
 FAST = {"adsb": 1500, "ais": 120}        # km/h: tätä nopeampi siirtymä tarkoittaa väärää paikkaa
@@ -80,9 +80,9 @@ class RangeStore:
         db = sqlite3.connect(path, check_same_thread=False)
         try:
             db.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
-            db.execute("""CREATE TABLE IF NOT EXISTS obs (home TEXT, day INTEGER, src TEXT, sec INTEGER, k TEXT, km REAL, t REAL,
-                          PRIMARY KEY (home, day, src, sec, k)) WITHOUT ROWID""")
-            db.execute("DELETE FROM obs WHERE day < ?", (int(time.time() // 86400) - KEEP_DAYS,))
+            db.execute("""CREATE TABLE IF NOT EXISTS obs (home TEXT, hour INTEGER, src TEXT, sec INTEGER, k TEXT, km REAL, t REAL,
+                          PRIMARY KEY (home, hour, src, sec, k)) WITHOUT ROWID""")
+            db.execute("DELETE FROM obs WHERE hour < ?", (int(time.time() // 3600) - KEEP_DAYS * 24,))
             db.commit()
         except sqlite3.DatabaseError:
             db.close()
@@ -115,7 +115,7 @@ class RangeStore:
         if km > limit:
             return False
         k = hashlib.blake2s(key.encode(), key=self.salt.encode()[:32], digest_size=6).hexdigest()
-        p = self.pending.setdefault((self.home_key(home), int(t // 86400), src, sector(brg), k), [0.0, 0.0])
+        p = self.pending.setdefault((self.home_key(home), int(t // 3600), src, sector(brg), k), [0.0, 0.0])
         p[0], p[1] = max(p[0], km), max(p[1], t)
         return True
 
@@ -124,7 +124,7 @@ class RangeStore:
             return
         rows, self.pending = [(*k, round(v[0], 1), v[1]) for k, v in self.pending.items()], {}
         try:
-            self.db.executemany("""INSERT INTO obs VALUES (?,?,?,?,?,?,?) ON CONFLICT(home, day, src, sec, k)
+            self.db.executemany("""INSERT INTO obs VALUES (?,?,?,?,?,?,?) ON CONFLICT(home, hour, src, sec, k)
                                    DO UPDATE SET km = MAX(km, excluded.km), t = MAX(t, excluded.t)""", rows)
             self.db.commit()
             self.rev += 1
@@ -150,8 +150,8 @@ class RangeStore:
         return {"sectors": [{"km": round(s["km"], 1), "n": len(s["n"])} for s in secs], "n": len(keys)}
 
     def _stored(self, src: str, since: float, home) -> list:
-        return self.db.execute("SELECT sec, k, km FROM obs WHERE home=? AND src=? AND day>=? AND t>=?",
-                               (self.home_key(home), src, int(since // 86400), since)).fetchall()
+        return self.db.execute("SELECT sec, k, km FROM obs WHERE home=? AND src=? AND hour>=? AND t>=?",
+                               (self.home_key(home), src, int(since // 3600), since)).fetchall()
 
     def _aprs(self, since: float, home, radio: str) -> list:
         """Suoraan kuulluista paketeista; objektien paikka ei ole lähettäjän paikka, ja satelliitit kulkevat digin kautta."""
@@ -200,7 +200,7 @@ class RangeStore:
         for src, kms in shape.items():
             for i, km in enumerate(kms):
                 for n in range(rnd.randint(2, 9) if km else 0):
-                    self.pending[(self.home_key(home), int(now // 86400), src, i, f"{src}{n}{i if src in ('ais', 'aprs') else ''}")] = [km * (1 if not n else rnd.uniform(.3, .95)), now]
+                    self.pending[(self.home_key(home), int(now // 3600), src, i, f"{src}{n}{i if src in ('ais', 'aprs') else ''}")] = [km * (1 if not n else rnd.uniform(.3, .95)), now]
         self.flush()
 
     def close(self):
